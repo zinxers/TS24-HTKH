@@ -1,5 +1,8 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import type { MyKpi } from '@ts24-htkh/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { overview, trend } from '../../../features/team/fixtures.test-utils';
+import { ApiError, apiClient } from '../../../lib/api-client';
 import { renderWithUser } from '../../../test/render-with-user';
 import Page from './page';
 
@@ -10,51 +13,68 @@ const USER = {
   role: 'manager' as const,
   teamId: 't1',
 };
+const MINE = { lines: [], tongSoLuong: 5, tongTien: 1000, byPhanLoai: {}, byDay: [], items: [] } as unknown as MyKpi;
 
-describe('trang /: tài khoản', () => {
-  it.each([
-    ['head', true],
-    ['manager', true],
-    ['staff', false],
-  ] as const)('%s: liên kết Quản lý tài khoản hiện = %s', (role, shown) => {
-    renderWithUser(<Page />, { ...USER, role, teamId: role === 'head' ? null : 't1' });
-    const link = screen.queryByRole('link', { name: /Quản lý tài khoản/ });
-    if (shown) expect(link).toHaveAttribute('href', '/accounts');
-    else expect(link).not.toBeInTheDocument();
-  });
+beforeEach(() => {
+  vi.restoreAllMocks();
+  vi.spyOn(apiClient.kpi, 'mine').mockResolvedValue(MINE);
+  vi.spyOn(apiClient.kpi, 'trend').mockImplementation(async (_t, unit) => trend(unit, [1, 2, 3]));
+  vi.spyOn(apiClient.kpi, 'overview').mockResolvedValue(overview());
+});
 
-  it.each([
-    ['head', true],
-    ['manager', true],
-    ['staff', false],
-  ] as const)('%s: liên kết KPI theo team hiện = %s', (role, shown) => {
-    renderWithUser(<Page />, { ...USER, role, teamId: role === 'head' ? null : 't1' });
-    const link = screen.queryByRole('link', { name: /KPI theo team/ });
-    if (shown) expect(link).toHaveAttribute('href', '/team');
-    else expect(link).not.toBeInTheDocument();
-  });
+const as = (role: 'staff' | 'manager' | 'head') => renderWithUser(<Page />, { ...USER, role, teamId: role === 'head' ? null : 't1' });
+const links = () => within(screen.getByRole('navigation', { name: 'Lối tắt' })).getAllByRole('link').map((a) => a.getAttribute('href'));
 
-  it('mọi vai trò có ô Báo cáo KPI, KPI của tôi, Đơn giá KPI', () => {
-    renderWithUser(<Page />, { ...USER, role: 'staff' });
-    expect(screen.getByRole('link', { name: /^Báo cáo KPI/ })).toHaveAttribute('href', '/kpi');
-    expect(screen.getByRole('link', { name: /KPI của tôi/ })).toHaveAttribute('href', '/kpi/mine');
-    expect(screen.getByRole('link', { name: /Đơn giá KPI/ })).toHaveAttribute('href', '/kpi/rates');
-  });
-
-  it('nhân viên chỉ thấy 3 ô', () => {
-    renderWithUser(<Page />, { ...USER, role: 'staff' });
-    const nav = screen.getByRole('navigation', { name: 'Thao tác' });
-    expect(within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/kpi', '/kpi/mine', '/kpi/rates']);
-  });
-
-  it('nhãn vai trò Nhân Viên', () => {
-    renderWithUser(<Page />, { ...USER, role: 'staff' });
-    expect(screen.getByText(/Nhân Viên · /)).toBeInTheDocument();
-  });
-
-  it('hiện họ tên, vai trò và email trong lời chào', () => {
-    renderWithUser(<Page />, USER);
+describe('trang /: lời chào', () => {
+  it('hiện họ tên, vai trò; không còn email', () => {
+    as('manager');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Xin chào, Trần Thị Quản Lý Một');
-    expect(screen.getAllByText(/Quản lý · quan.ly.1@example.com/)).toHaveLength(1);
+    expect(screen.getByText('Quản lý')).toBeInTheDocument();
+    expect(screen.queryByText(/quan.ly.1@example.com/)).not.toBeInTheDocument();
+  });
+
+  it('nhãn vai trò Nhân Viên và kỳ đang chạy', () => {
+    as('staff');
+    expect(screen.getByText('Nhân Viên')).toBeInTheDocument();
+    expect(screen.getByText(/^Kỳ tháng \d+: \d\d\/\d\d – \d\d\/\d\d$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Tuần \d+: \d\d\/\d\d – \d\d\/\d\d$/)).toBeInTheDocument();
+  });
+});
+
+describe('trang /: lối tắt theo vai trò', () => {
+  it('nhân viên chỉ thấy 3 lối tắt', () => {
+    as('staff');
+    expect(links()).toEqual(['/kpi', '/kpi/mine', '/kpi/rates']);
+  });
+
+  it.each(['manager', 'head'] as const)('%s thấy đủ 6 lối tắt', (role) => {
+    as(role);
+    expect(links()).toEqual(['/kpi', '/kpi/mine', '/kpi/rates', '/team', '/reports', '/accounts']);
+  });
+});
+
+describe('trang /: thẻ số liệu theo vai trò', () => {
+  it.each([
+    ['staff', ['Ticket kỳ tháng của tôi', 'Hôm nay', 'KPI tạm tính kỳ tháng']],
+    ['manager', ['Ticket team tuần trước', 'KPI tạm tính team tuần trước', 'Ticket kỳ tháng của tôi']],
+    ['head', ['Ticket phòng tuần trước', 'Ticket phòng kỳ tháng', 'KPI tạm tính phòng kỳ tháng', 'Nhân sự đã báo cáo kỳ này']],
+  ] as const)('%s', async (role, labels) => {
+    as(role);
+    const region = screen.getByRole('region', { name: 'Số liệu' });
+    for (const l of labels) expect(await within(region).findByText(l)).toBeInTheDocument();
+  });
+
+  it('trưởng phòng có sparkline 12 tuần và thanh nhân sự', async () => {
+    as('head');
+    expect(await screen.findByRole('img', { name: 'Ticket 12 tuần' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '4 trên 8 người' })).toBeInTheDocument();
+  });
+
+  it('lỗi API: báo lỗi, lời chào và lối tắt vẫn còn', async () => {
+    vi.mocked(apiClient.kpi.mine).mockRejectedValue(new ApiError('UNAUTHENTICATED', 401, 'Phiên đăng nhập đã hết'));
+    as('staff');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Phiên đăng nhập đã hết');
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(links()).toHaveLength(3);
   });
 });
