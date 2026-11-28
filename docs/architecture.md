@@ -68,7 +68,7 @@ ts24-htkh/
 │  │  ├─ src/app/api/v1/           route handler mỏng → @ts24-htkh/core
 │  │  │  └─ _lib/                  handle() (lỗi → JSON), parseVi() (thông báo zod tiếng Việt), requireUser(), cookie phiên
 │  │  ├─ src/proxy.ts              gợi ý điều hướng theo cookie có/không (lớp giao diện, không phải luật)
-│  │  ├─ src/components/           ConfirmDialog, FormDialog, shell/ (AppShell, Sidebar, TopBar, PageSkeleton)
+│  │  ├─ src/components/           ConfirmDialog, FormDialog, Sparkline (SVG tay, không thư viện biểu đồ), shell/ (AppShell, Sidebar, TopBar, PageSkeleton)
 │  │  ├─ src/features/<nghiệp vụ>/ màn hình + hook (vd team: TeamKpiScreen)
 │  │  ├─ src/lib/api-client.ts     nơi duy nhất giao diện gọi API
 │  │  ├─ src/lib/current-user.tsx  context người dùng hiện tại cho khung app
