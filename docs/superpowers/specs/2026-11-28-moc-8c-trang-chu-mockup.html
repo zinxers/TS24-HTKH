@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TS24-HTKH · Mockup trang chủ (Mốc 8c)</title>
+<style>
+/* Mốc 8c. Token lấy từ apps/web/src/app/globals.css (đã duyệt ở 8a/8b). Token mới đánh dấu "mới". */
+:root {
+  color-scheme: light dark;
+  --label: light-dark(#1a2433, #eaf0f7);       /* trên --card 15.6:1 · 13.0:1 */
+  --secondary: light-dark(#5b6b7f, #9aabc0);   /* trên --card 5.5:1 · 6.4:1 */
+  --separator: light-dark(rgba(11, 58, 111, 0.14), rgba(150, 175, 205, 0.22));
+  --accent: light-dark(#0b3a6f, #3dd6c0);      /* nét sparkline: trên --card 11.4:1 · 8.2:1 (đồ họa cần 3:1) */
+  --on-accent: light-dark(#ffffff, #0b2a4a);
+  --success: light-dark(#1a7f37, #32d74b);     /* chữ tăng: trên --card 5.1:1 · 7.8:1 */
+  --danger: light-dark(#d70015, #ff6961);      /* chữ giảm: trên --card 5.4:1 · 5.3:1 */
+  --ring: light-dark(rgba(18, 165, 148, 0.45), rgba(61, 214, 192, 0.45));
+  --shell-a: light-dark(#0b2a4a, #050d18);
+  --shell-b: light-dark(#0b3a6f, #0a1626);
+  --on-shell: #eaf0f7;
+  --on-shell-muted: rgba(234, 240, 247, 0.72);
+  --panel: light-dark(#f7f9fc, #0f1f33);
+  --card: light-dark(#ffffff, #132840);
+  --shadow-lift: light-dark(0 10px 24px rgba(11, 42, 74, 0.14), 0 10px 24px rgba(0, 0, 0, 0.5));
+  /* mới: vùng tô dưới sparkline, chỉ trang trí */
+  --spark-fill: light-dark(rgba(11, 58, 111, 0.10), rgba(61, 214, 192, 0.16));
+  /* mới: nền ô icon lối tắt. Icon --accent trên nền này (đã trộn với --card): 9.9:1 · 6.4:1 */
+  --tile-icon-bg: light-dark(rgba(11, 58, 111, 0.08), rgba(61, 214, 192, 0.12));
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --gutter: clamp(16px, 3vw, 48px);
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 -apple-system, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; color: var(--label);
+  background: linear-gradient(160deg, var(--shell-a), var(--shell-b)); min-height: 100dvh; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- khung rút gọn (đã duyệt ở 8a, chỉ để đặt bối cảnh) ---------- */
+.app { display: grid; grid-template-columns: 248px 1fr; min-height: 100dvh; }
+.side { padding: 20px 12px; color: var(--on-shell); }
+.side .brand { font-weight: 700; padding: 4px 12px 20px; letter-spacing: .2px; }
+.side a { display: flex; gap: 12px; align-items: center; padding: 9px 12px; border-radius: 10px; color: var(--on-shell-muted); text-decoration: none; font-size: 14px; }
+.side a[aria-current] { background: var(--panel); color: var(--label); }
+.panel { margin: 8px 8px 8px 0; border-radius: 20px; background: var(--panel); min-width: 0; }
+.appbar { display: flex; align-items: center; gap: 8px; padding: 14px var(--gutter); }
+.pill { border: 1px solid var(--separator); border-radius: 999px; padding: 6px 12px; font-size: 13px; background: var(--card); }
+.grow { flex: 1; }
+.menu-btn { display: none; }
+
+/* ---------- trang chủ 8c ---------- */
+.page { padding: 8px var(--gutter) 40px; max-width: 1440px; }
+.page > * { animation: rise 350ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+.hello h1 { margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -.3px; }
+.hello p { margin: 6px 0 0; color: var(--secondary); display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.hello .role { font-weight: 600; color: var(--label); }
+.dot::before { content: '·'; margin-right: 10px; }
+
+h2.sec { margin: 28px 0 12px; font-size: 13px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--secondary); }
+
+.stats { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.stat { position: relative; display: grid; grid-template-rows: auto auto 1fr; gap: 4px; padding: 18px 18px 14px; border: 1px solid var(--separator); border-radius: 16px;
+  background: var(--card); color: inherit; text-decoration: none; min-width: 0;
+  transition: transform 200ms var(--ease), box-shadow 200ms var(--ease); }
+.stat:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
+.stat:active { transform: scale(.98); }
+.stat .k { font-size: 13px; color: var(--secondary); }
+.stat .v { font-size: 28px; font-weight: 700; letter-spacing: -.4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat .v small { font-size: 15px; font-weight: 600; margin-left: 2px; }
+.stat .foot { display: flex; align-items: end; justify-content: flex-end; margin-top: 6px; }
+.stat .sub { font-size: 13px; color: var(--secondary); }
+.delta { font-weight: 600; white-space: nowrap; }
+.delta.up { color: var(--success); }
+.delta.down { color: var(--danger); }
+.spark { width: 120px; height: 40px; flex: none; overflow: visible; }
+.spark .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.spark .area { fill: var(--spark-fill); stroke: none; }
+.spark .end { fill: var(--accent); }
+.meter { height: 6px; width: 120px; border-radius: 3px; background: var(--spark-fill); overflow: hidden; flex: none; }
+.meter > span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.tile { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--separator); border-radius: 14px; background: var(--card);
+  color: inherit; text-decoration: none; min-width: 0; transition: transform 200ms var(--ease), box-shadow 200ms var(--ease); }
+.tile:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
+.tile:active { transform: scale(.98); }
+.tile .ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--tile-icon-bg); color: var(--accent); flex: none; }
+.tile .t { font-weight: 600; font-size: 14px; }
+.tile .d { font-size: 12.5px; color: var(--secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .tx { min-width: 0; }
+.tile .go { margin-left: auto; color: var(--secondary); }
+
+.note { margin-top: 28px; padding: 12px 14px; border: 1px dashed var(--separator); border-radius: 12px; font-size: 13px; color: var(--secondary); }
+.note code { font-size: 12px; }
+
+@media (max-width: 767px) {
+  .app { grid-template-columns: 1fr; }
+  .side { display: none; }
+  .panel { margin: 0; border-radius: 0; min-height: 100dvh; }
+  .menu-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--label); }
+  .hello h1 { font-size: 24px; }
+  .stats { grid-template-columns: 1fr; gap: 12px; }
+  .stat { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto; column-gap: 12px; padding: 14px; }
+  .stat .k, .stat .v, .stat .sub { grid-column: 1; }
+  .stat .v { font-size: 24px; }
+  .stat .foot { grid-column: 2; grid-row: 1 / span 3; align-items: center; margin: 0; }
+  .spark, .meter { width: 96px; }
+  .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
+  .tile .d, .tile .go { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page > * { animation: fade 150ms linear backwards; animation-delay: 0ms; }
+  .stat, .tile { transition: box-shadow 150ms linear; }
+  .stat:hover, .tile:hover, .stat:active, .tile:active { transform: none; }
+  @keyframes fade { from { opacity: 0; } }
+}
+
+/* ---------- điều khiển mockup (không thuộc app) ---------- */
+.mk { position: fixed; right: 16px; bottom: 16px; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 12px; background: #111c; backdrop-filter: blur(8px); max-width: calc(100vw - 32px); }
+.mk button { font: 13px system-ui; padding: 6px 10px; border-radius: 8px; border: 0; background: #fff2; color: #fff; cursor: pointer; }
+.mk button[aria-pressed='true'] { background: #3dd6c0; color: #0b2a4a; }
+.frame { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; background: #000a; }
+.frame.on { display: grid; }
+.frame iframe { width: 375px; height: min(812px, 92dvh); border: 0; border-radius: 24px; background: #fff; }
+.frame .x { position: absolute; top: 16px; right: 16px; bottom: auto; }
+html.embed .mk { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">TS24 · HTKH</div>
+    <nav id="sidenav" aria-label="Điều hướng"></nav>
+  </aside>
+  <main class="panel">
+    <header class="appbar">
+      <button class="menu-btn" aria-label="Mở menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <span class="pill">Tuần 48 · 27/11–03/12</span>
+      <span class="grow"></span>
+      <span class="pill">◐</span>
+      <span class="pill">+</span>
+    </header>
+    <div class="page" id="page"></div>
+  </main>
+</div>
+
+<div class="mk" id="mk">
+  <button data-role="staff">Nhân viên</button>
+  <button data-role="manager">Quản lý</button>
+  <button data-role="head">Trưởng phòng</button>
+  <button id="mkTheme">Sáng/Tối</button>
+  <button id="mk375">Xem 375px</button>
+</div>
+<div class="frame" id="frame"><div class="mk x"><button id="frameX">Đóng</button></div><iframe id="ifr" title="Xem ở 375px"></iframe></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const root = document.documentElement;
+const ICON = {
+  kpi: '<path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/>',
+  mine: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>',
+  rates: '<path d="M12 3v18M16 7.5c0-1.4-1.8-2.5-4-2.5s-4 1.1-4 2.5 1.8 2.5 4 2.5 4 1.1 4 2.5-1.8 2.5-4 2.5-4-1.1-4-2.5"/>',
+  team: '<path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0m1-9.2a3 3 0 0 0 0-5.6M21 20a5 5 0 0 0-4-4.9"/>',
+  reports: '<path d="M6 3h9l4 4v14H6V3Zm8 0v5h5M9 13h7M9 17h7"/>',
+  accounts: '<path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Zm-3 9 2 2 4-4"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5M5 9.5V20h5v-6h4v6h5V9.5"/>',
+};
+const svg = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+// Lối tắt = NAV_ITEMS (trừ Trang chủ), cùng thứ tự và cùng luật ẩn mục lead với thanh bên.
+const NAV = [
+  { href: '/kpi', label: 'Báo cáo KPI', icon: 'kpi', d: 'Nhập ticket kỳ đang chạy' },
+  { href: '/kpi/mine', label: 'KPI của tôi', icon: 'mine', d: 'Các kỳ đã gửi, kết quả' },
+  { href: '/kpi/rates', label: 'Đơn giá KPI', icon: 'rates', d: 'Đơn giá theo loại việc' },
+  { href: '/team', label: 'KPI theo team', icon: 'team', d: 'So sánh team, chi tiết người', lead: 1 },
+  { href: '/reports', label: 'Báo cáo tổng hợp', icon: 'reports', d: 'WR/MR/QR, đối soát, xlsx', lead: 1 },
+  { href: '/accounts', label: 'Quản lý tài khoản', icon: 'accounts', d: 'Thêm, khoá, phân team', lead: 1 },
+];
+
+// Sparkline: polyline + vùng tô, chuẩn hóa theo max; giống components/Sparkline.tsx sẽ viết.
+function spark(values, label) {
+  const W = 120, H = 40, max = Math.max(1, ...values), n = values.length;
+  const pts = values.map((v, i) => [n === 1 ? W : (i * W) / (n - 1), H - 2 - (v / max) * (H - 6)]);
+  const line = pts.map((p) => p.map((x) => x.toFixed(1)).join(',')).join(' ');
+  const [ex, ey] = pts[pts.length - 1];
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">
+    <polygon class="area" points="0,${H} ${line} ${W},${H}"/><polyline class="line" points="${line}"/>
+    <circle class="end" cx="${ex}" cy="${ey}" r="3"/></svg>`;
+}
+const fmt = (n) => n.toLocaleString('vi-VN');
+const delta = (cur, prev, unit) => {
+  const p = Math.round(((cur - prev) / prev) * 100);
+  return `<span class="delta ${p >= 0 ? 'up' : 'down'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}%</span> so với ${unit} trước`;
+};
+
+const DAILY = [5, 8, 6, 0, 9, 7, 11, 6, 4, 0, 8, 10, 12]; // 16/11 → 28/11
+const W12 = [112, 98, 130, 125, 141, 120, 150, 138, 162, 149, 171, 64]; // 12 tuần, tuần cuối đang chạy
+const W12M = W12.map((t) => t * 15500);
+const M6 = [1820, 1960, 2105, 1990, 2240, 980]; // 6 kỳ tháng, kỳ cuối đang chạy
+const M6M = M6.map((t) => t * 15200);
+const PERSON = { staff: ['Lê Thị Nhân Viên', 'Nhân viên'], manager: ['Trần Thị Quản Lý', 'Quản lý · TaxOnline'], head: ['Nguyễn Văn An', 'Trưởng phòng'] };
+
+// Mỗi thẻ ghi nguồn dữ liệu (endpoint có sẵn) để người duyệt kiểm.
+const CARDS = {
+  staff: [
+    { k: 'Ticket kỳ tháng của tôi', v: fmt(86), foot: spark(DAILY, 'Ticket theo ngày từ 16/11'), sub: 'Trung bình 6,6/ngày có báo cáo', src: 'mine (kỳ tháng) · tongSoLuong, byDay' },
+    { k: 'Hôm nay', v: fmt(12), foot: '', sub: 'Ticket đã gửi hôm nay', src: 'mine · byDay ngày hôm nay' },
+    { k: 'KPI tạm tính kỳ tháng', v: fmt(1290000) + '<small>đ</small>', foot: '', sub: 'Theo đơn giá đang áp dụng', src: 'mine · tongTien' },
+  ],
+  manager: [
+    { k: 'Ticket team tuần trước', v: fmt(W12[10]), foot: spark(W12, 'Ticket team 12 tuần'), sub: delta(W12[10], W12[9], 'tuần'), src: 'trend?team=&lt;team mình&gt;&amp;unit=week' },
+    { k: 'KPI tạm tính team tuần trước', v: fmt(W12M[10]) + '<small>đ</small>', foot: spark(W12M, 'Tiền KPI team 12 tuần'), sub: '12 tuần gần nhất', src: 'trend (unit=week) · money' },
+    { k: 'Ticket kỳ tháng của tôi', v: fmt(86), foot: spark(DAILY, 'Ticket của tôi theo ngày'), sub: 'Trung bình 6,6/ngày có báo cáo', src: 'mine (kỳ tháng) · tongSoLuong, byDay' },
+  ],
+  head: [
+    { k: 'Ticket phòng tuần trước', v: fmt(W12[10]), foot: spark(W12, 'Ticket phòng 12 tuần'), sub: delta(W12[10], W12[9], 'tuần'), src: 'trend?team=all&amp;unit=week' },
+    { k: 'Ticket phòng kỳ tháng', v: fmt(980), foot: spark(M6, 'Ticket phòng 6 tháng'), sub: delta(980, 912, 'cùng đoạn kỳ'), src: 'overview · totals.total, change · trend unit=month' },
+    { k: 'KPI tạm tính phòng kỳ tháng', v: fmt(M6M[5]) + '<small>đ</small>', foot: spark(M6M, 'Tiền KPI phòng 6 tháng'), sub: '6 kỳ tháng gần nhất', src: 'overview · totals.money · trend money' },
+    { k: 'Nhân sự đã báo cáo kỳ này', v: '18<small>/21</small>', foot: '<div class="meter" role="img" aria-label="18 trên 21 người"><span style="width:86%"></span></div>', sub: '3 người chưa có báo cáo', src: 'overview · totals.active, people' },
+  ],
+};
+
+function render(role) {
+  const [name, roleLabel] = PERSON[role];
+  const cards = CARDS[role].map((c) => `
+    <div class="stat">
+      <span class="k">${c.k}</span>
+      <span class="v">${c.v}</span>
+      <span class="sub">${c.sub}</span>
+      ${c.foot ? `<span class="foot">${c.foot}</span>` : ''}
+    </div>`).join('');
+  const tiles = NAV.filter((t) => !t.lead || role !== 'staff').map((t) => `
+    <a class="tile" href="#"><span class="ic">${svg(t.icon)}</span>
+      <span class="tx"><div class="t">${t.label}</div><div class="d">${t.d}</div></span><span class="go" aria-hidden="true">›</span></a>`).join('');
+  $('#page').innerHTML = `
+    <section class="hello" style="--i:0"><h1>Xin chào, ${name}</h1>
+      <p><span class="role">${roleLabel}</span><span class="dot">Kỳ tháng 12: 16/11 – 15/12</span><span class="dot">Tuần 48: 27/11 – 03/12</span></p></section>
+    <h2 class="sec" style="--i:1">Số liệu</h2>
+    <section class="stats" style="--i:2" aria-label="Số liệu">${cards}</section>
+    <h2 class="sec" style="--i:3">Lối tắt</h2>
+    <nav class="tiles" style="--i:4" aria-label="Lối tắt">${tiles}</nav>
+    <div class="note" style="--i:5"><b>Nguồn dữ liệu (chỉ mockup, không có trong app):</b> ${CARDS[role].map((c) => `${c.k}: <code>${c.src}</code>`).join(' · ')}</div>`;
+  $('#sidenav').innerHTML = [{ label: 'Trang chủ', icon: 'home' }, ...NAV.filter((t) => !t.lead || role !== 'staff')]
+    .map((t, i) => `<a href="#" ${i === 0 ? 'aria-current="page"' : ''}>${svg(t.icon)}${t.label}</a>`).join('');
+  document.querySelectorAll('[data-role]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.role === role)));
+  state.role = role;
+}
+
+const state = { role: 'head' };
+function applyHash() {
+  const f = location.hash.slice(1).split(',');
+  if (f.includes('embed')) root.classList.add('embed');
+  if (f.includes('dark')) root.setAttribute('data-theme', 'dark');
+  if (f.includes('light')) root.setAttribute('data-theme', 'light');
+  render(['staff', 'manager', 'head'].find((r) => f.includes(r)) || state.role);
+}
+document.querySelectorAll('[data-role]').forEach((b) => (b.onclick = () => render(b.dataset.role)));
+$('#mkTheme').onclick = () => root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+$('#mk375').onclick = () => {
+  const th = root.getAttribute('data-theme');
+  $('#ifr').src = location.href.split('#')[0] + '#embed,' + state.role + (th ? ',' + th : '');
+  $('#frame').classList.add('on');
+};
+$('#frameX').onclick = () => $('#frame').classList.remove('on');
+applyHash();
+</script>
+</body>
+</html>
