@@ -58,13 +58,15 @@
 
 ```bash
 SRC="/d/Downloads/AI/TEMPLATES/TS24-HTKH/Wallpaper-icon"; OUT=apps/web/public/teams; mkdir -p "$OUT"
-ffmpeg -y -nostdin -i "$SRC/team 1 icon.png" -vf "crop=600:600:212:206,scale=256:256" -quality 85 "$OUT/taxonline-icon.webp"
-ffmpeg -y -nostdin -i "$SRC/team 2 icon.png" -vf "crop=616:616:204:204,scale=256:256" -quality 85 "$OUT/ibhxh-icon.webp"
-ffmpeg -y -nostdin -i "$SRC/team 3 icon.png" -vf "crop=600:600:212:206,scale=256:256" -quality 85 "$OUT/ixhd-icon.webp"
-i=1; for n in taxonline ibhxh ixhd; do ffmpeg -y -nostdin -i "$SRC/team $i wallpaper.png" -vf "scale='min(800,iw)':-1" -quality 80 "$OUT/$n-art.webp"; i=$((i+1)); done
+ffmpeg -y -nostdin -i "$SRC/team 1 icon.png" -vf "crop=572:572:224:222,scale=256:256" -quality 85 "$OUT/taxonline-icon.webp"
+ffmpeg -y -nostdin -i "$SRC/team 2 icon.png" -vf "crop=584:584:216:216,scale=256:256" -quality 85 "$OUT/ibhxh-icon.webp"
+ffmpeg -y -nostdin -i "$SRC/team 3 icon.png" -vf "crop=572:572:224:222,scale=256:256" -quality 85 "$OUT/ixhd-icon.webp"
+ffmpeg -y -nostdin -i "$SRC/team 1 wallpaper.png" -vf "scale='min(800,iw)':-1" -quality 80 "$OUT/taxonline-art.webp"
+ffmpeg -y -nostdin -i "$SRC/team 2 wallpaper.png" -vf "crop=870:1122:0:0,scale=600:-1" -quality 80 "$OUT/ibhxh-art.webp"
+ffmpeg -y -nostdin -i "$SRC/team 3 wallpaper.png" -vf "scale='min(800,iw)':-1" -quality 80 "$OUT/ixhd-art.webp"
 ```
 
-Góc ảnh nguồn còn nền ngoài ô. Review đã thử: bo 22% vẫn lộ góc tối ở cả ba icon. Cắt sát hơn hoặc bo khoảng 30%, chọn bằng mắt trên mockup.
+Mockup đã duyệt: cắt sát như trên và bo 30%. Ảnh iBHXH chỉ lấy nửa trái để bỏ chữ "LIFE INSURANCE".
 
 - [ ] **Step 2:** Mở cả 6 ảnh kiểm: không còn chữ quảng cáo trên icon, ảnh minh họa còn nền trong suốt. `ffprobe`: icon 256×256, ảnh ≤ 800px rộng. Mục tiêu mỗi file < 80 KB.
 - [ ] **Step 3:** Commit `feat(web): ảnh và icon team`.
@@ -85,7 +87,8 @@ export const TEAM_ART: Record<string, { icon: string; art: string } | undefined>
   iXHD: { icon: '/teams/ixhd-icon.webp', art: '/teams/ixhd-art.webp' },
 };
 // TeamCard.tsx — ruột thẻ, dùng trong <button role="tab"> hoặc <div>
-export function TeamCard({ shortName, name }: { shortName: string; name?: string }): ReactNode;
+// icon: thay ảnh/chữ cái đầu (thẻ "Tổng quan phòng": icon tòa nhà, name "So sánh các team")
+export function TeamCard({ shortName, name, icon }: { shortName: string; name?: string; icon?: ReactNode }): ReactNode;
 ```
 
 - [ ] **Step 1: Test hỏng** (`TeamCard.test.tsx`)
@@ -134,7 +137,7 @@ Các `.count` đang có là số đếm hoặc trạng thái, không phải mô 
 |---|---|---|---|
 | `/kpi` | KPI | Báo cáo KPI | Nhập ticket đã xử lý và gửi báo cáo. |
 | `/kpi/mine` | KPI | KPI của tôi | Số ticket và tiền KPI theo kỳ. |
-| `/kpi/rates` | KPI | Đơn giá | Đơn giá áp dụng theo từng thời điểm. |
+| `/kpi/rates` | KPI | Đơn giá | Mỗi phiên bản áp dụng từ ngày hiệu lực. (câu đang có, thay chỗ cũ) |
 | `/team` | KPI | KPI theo team | Kết quả từng thành viên theo kỳ. |
 | `/reports` | Báo cáo | Báo cáo tổng hợp | Báo cáo tuần, tháng, quý và đối soát KPI. |
 | `/accounts` | Quản trị | Quản lý tài khoản | Thêm, sửa, khóa tài khoản và chuyển Trưởng phòng. |
