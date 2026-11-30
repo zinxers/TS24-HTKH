@@ -1,63 +1,83 @@
 'use client';
 
+import { runningMonthPeriod, toVnDate, tsWeekNumber, weekPeriod } from '@ts24-htkh/shared';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
+import { useState } from 'react';
+import { NavGlyph } from '../../../components/shell/icons';
+import { navFor } from '../../../components/shell/nav';
 import { ROLE_LABEL } from '../../../features/accounts/labels';
-import { HOME_ART, type HomeArtKey } from '../../../features/home/HomeArt';
+import { StatCardView } from '../../../features/home/StatCardView';
+import { useHomeStats } from '../../../features/home/useHomeStats';
 import { useCurrentUser } from '../../../lib/current-user';
 
-interface Tile {
-  href: string;
-  title: string;
-  desc: string;
-  art: HomeArtKey;
-  /** Chỉ Quản lý và Trưởng phòng (giao diện chỉ gợi ý; API mới là luật). */
-  lead?: boolean;
-  size?: 'wide' | 'full';
-}
+const LINK_DESC: Record<string, string> = {
+  '/kpi': 'Nhập ticket kỳ đang chạy',
+  '/kpi/mine': 'Các kỳ đã gửi, kết quả',
+  '/kpi/rates': 'Đơn giá theo loại việc',
+  '/team': 'So sánh team, chi tiết người',
+  '/reports': 'WR/MR/QR, đối soát, xlsx',
+  '/accounts': 'Thêm, khoá, phân team',
+};
 
-const TILES: Tile[] = [
-  { href: '/kpi', title: 'Báo cáo KPI', desc: 'Nhập số ticket theo kênh và loại việc cho kỳ đang chạy.', art: 'kpi', size: 'wide' },
-  { href: '/kpi/mine', title: 'KPI của tôi', desc: 'Xem lại các kỳ đã gửi và kết quả KPI của bạn.', art: 'mine' },
-  { href: '/kpi/rates', title: 'Đơn giá KPI', desc: 'Đơn giá theo loại việc đang áp dụng cho từng team.', art: 'rates' },
-  { href: '/team', title: 'KPI theo team', desc: 'So sánh kết quả các team và xem chi tiết từng người.', art: 'team', lead: true },
-  { href: '/reports', title: 'Báo cáo tổng hợp', desc: 'Báo cáo tuần, tháng, quý và tải file xlsx đã ký.', art: 'reports', lead: true },
-  {
-    href: '/accounts',
-    title: 'Quản lý tài khoản',
-    desc: 'Thêm, khoá tài khoản, phân team, đặt lại mật khẩu và sửa họ tên.',
-    art: 'accounts',
-    lead: true,
-    size: 'full',
-  },
-];
+const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 export default function Page() {
   const { me: user } = useCurrentUser();
+  const [today] = useState(() => toVnDate(new Date()));
+  const { cards, error } = useHomeStats(user, today);
+  const month = runningMonthPeriod(today);
+  const week = weekPeriod(today);
+  const loading = !cards && !error;
 
   return (
     <>
-      <section className="home-hero">
+      <section className="home-hello">
         <h1>Xin chào, {user.fullName}</h1>
         <p>
-          {ROLE_LABEL[user.role]} · {user.email}
+          <span className="role">{ROLE_LABEL[user.role]}</span>
+          <span className="dot">{`Kỳ tháng ${Number(month.end.slice(5, 7))}: ${dm(month.start)} – ${dm(month.end)}`}</span>
+          <span className="dot">{`Tuần ${tsWeekNumber(week.start)}: ${dm(week.start)} – ${dm(week.end)}`}</span>
         </p>
       </section>
-      <nav className={user.role === 'staff' ? 'tiles two' : 'tiles'} aria-label="Thao tác">
-        {TILES.filter((t) => !t.lead || user.role !== 'staff').map((t, i) => (
-          <Link key={t.href} className={`tile ${t.size ?? ''}`} href={t.href} style={{ '--i': i } as CSSProperties}>
-            <div className="text">
-              <h2>{t.title}</h2>
-              <p>{t.desc}</p>
-            </div>
-            <div className="art" aria-hidden="true">
-              {HOME_ART[t.art]}
-            </div>
-            <span className="go" aria-hidden="true">
-              ›
+
+      <h2 className="home-sec" id="home-stats-h">
+        Số liệu
+      </h2>
+      <section className="home-stats" aria-labelledby="home-stats-h" aria-busy={loading}>
+        {error && <p role="alert" className="banner-error">{error}</p>}
+        {loading && (
+          <>
+            <span role="status" className="visually-hidden">
+              Đang tải số liệu
             </span>
-          </Link>
-        ))}
+            {Array.from({ length: user.role === 'head' ? 4 : 3 }, (_, i) => (
+              <div key={i} className="home-stat sk" aria-hidden="true" />
+            ))}
+          </>
+        )}
+        {cards?.map((c) => <StatCardView key={c.key} card={c} />)}
+      </section>
+
+      <h2 className="home-sec" id="home-links-h">
+        Lối tắt
+      </h2>
+      <nav className="home-links" aria-labelledby="home-links-h">
+        {navFor(user.role)
+          .filter((i) => i.href !== '/')
+          .map((i) => (
+            <Link key={i.href} className="home-link" href={i.href}>
+              <span className="ic">
+                <NavGlyph name={i.icon} />
+              </span>
+              <span className="tx">
+                <span className="t">{i.label}</span>
+                <span className="d">{LINK_DESC[i.href]}</span>
+              </span>
+              <span className="go" aria-hidden="true">
+                ›
+              </span>
+            </Link>
+          ))}
       </nav>
     </>
   );

@@ -6,14 +6,14 @@
   --label: light-dark(#1a2433, #eaf0f7); /* 14.4:1 · 13.8:1 */
   --secondary: light-dark(#5b6b7f, #9aabc0); /* 5.0:1 trên --bg · 6.8:1 trên --group */
   --separator: light-dark(rgba(11, 58, 111, 0.14), rgba(150, 175, 205, 0.22));
-  --accent: light-dark(#0b3a6f, #3dd6c0); /* nền nút, chip/tab đang chọn, viền ô đang nhập */
+  --accent: light-dark(#0b3a6f, #3dd6c0); /* nền nút, chip/tab đang chọn, viền ô đang nhập; nét sparkline trên --card 11.4:1 · 8.2:1 */
   --accent-hover: light-dark(#0e4a8c, #6be3d1);
   --on-accent: light-dark(#ffffff, #0b2a4a); /* chữ trên nền nhấn: 11.4:1 · 8.0:1 */
   --link: light-dark(#0e7c70, #3dd6c0); /* link chữ: 4.7:1 · 8.7:1 */
-  --danger: light-dark(#d70015, #ff6961);
+  --danger: light-dark(#d70015, #ff6961); /* chữ trên --card 5.4:1 · 5.3:1 */
   --on-danger: light-dark(#fff, #3a0a0f); /* chữ trắng trên #ff6961 chỉ 2.82:1; #3a0a0f đạt 6.05:1 */
   --danger-bg: light-dark(#fff0f1, #3a1d26);
-  --success: light-dark(#1a7f37, #32d74b);
+  --success: light-dark(#1a7f37, #32d74b); /* chữ trên --card 5.1:1 · 7.8:1 */
   --ring: light-dark(rgba(18, 165, 148, 0.45), rgba(61, 214, 192, 0.45));
   --shadow-color: light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.6));
   --shadow-edge: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.12));
@@ -37,6 +37,9 @@
   --avatar-bg: #3dd6c0;
   --on-avatar: #0b2a4a; /* 8.0:1 */
   --shadow-lift: light-dark(0 10px 24px rgba(11, 42, 74, 0.14), 0 10px 24px rgba(0, 0, 0, 0.5));
+  /* Token trang chủ (Mốc 8c, duyệt mockup 2026-11-28). */
+  --spark-fill: light-dark(rgba(11, 58, 111, 0.1), rgba(61, 214, 192, 0.16)); /* vùng tô sparkline, nền thanh tỉ lệ: chỉ trang trí */
+  --tile-icon-bg: light-dark(rgba(11, 58, 111, 0.08), rgba(61, 214, 192, 0.12)); /* ô icon lối tắt: icon --accent trên nền này (trộn --card) 9.9:1 · 6.4:1 */
   /* Token trang đăng nhập (Mốc 8b, duyệt 2026-11-28). Nửa trái: sáng xanh nhạt như mẫu, tối dùng navy khung. */
   --login-art-a: light-dark(#e6eef8, #0b2a4a);
   --login-art-b: light-dark(#f1f5fa, #0a1626);

@@ -1,23 +1,7 @@
-/* Chuyển động chung toàn web (Mốc 7): thẻ hiện dần từ dưới lên (vào trang: AppShell, Mốc 8a); nút đổi màu mượt khi rê chuột.
+/* Chuyển động chung toàn web (Mốc 7): nút đổi màu mượt khi rê chuột (vào trang: AppShell, Mốc 8a).
    Nhấn vẫn đổi tức thì (controls.css). Giảm chuyển động: tắt hết. */
 :root {
   --ease-reveal: cubic-bezier(0.28, 0.11, 0.32, 1);
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
-
-.tile {
-  /* backwards: hết chuyển động thì trả transform cho hover và popover position:fixed. */
-  animation: rise 700ms var(--ease-reveal) backwards;
-}
-.tile {
-  animation-duration: 800ms;
-  animation-delay: calc(120ms + min(var(--i, 0), 6) * 70ms);
 }
 
 .btn,
@@ -41,9 +25,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile {
-    animation: none;
-  }
   .btn,
   .chip,
   .text-btn,
