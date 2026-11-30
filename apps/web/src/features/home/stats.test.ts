@@ -47,7 +47,7 @@ describe('weekCards', () => {
   it('team: ticket và tiền tuần trước, % so với tuần trước nữa', () => {
     const cards = weekCards(trend('week', [10, 20, 23]), 'team');
     expect(keys(cards)).toEqual(['team-week', 'team-money']);
-    expect(cards[0]).toMatchObject({ value: '20', delta: { pct: 100, vs: 'tuần trước' }, sub: 'so với tuần trước' });
+    expect(cards[0]).toMatchObject({ value: '20', delta: { pct: 100 }, sub: 'so với tuần trước đó' });
     // Bỏ tuần đang chạy (23) để sparkline khớp số tuần trước.
     expect(cards[0]!.series).toEqual({ values: [10, 20], label: 'Ticket 11 tuần đã xong' });
     expect(cards[1]).toMatchObject({ value: '20.000', unit: 'đ' });

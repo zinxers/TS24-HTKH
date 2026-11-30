@@ -58,6 +58,9 @@
   transform: translateY(-4px);
   box-shadow: var(--shadow-lift);
 }
+.home-stat:not(.sk):active {
+  transform: scale(0.98);
+}
 .home-stat .k,
 .home-stat .sub {
   font-size: 13px;
@@ -190,6 +193,12 @@
   .content .home-hello h1 {
     font-size: 24px;
   }
+  .content .home-hello p {
+    flex-direction: column;
+  }
+  .home-hello .dot::before {
+    content: none;
+  }
   .home-stats {
     grid-template-columns: 1fr;
     gap: 12px;
@@ -241,6 +250,7 @@
     transition: box-shadow 150ms linear;
   }
   .home-stat:not(.sk):hover,
+  .home-stat:not(.sk):active,
   .home-link:hover,
   .home-link:focus-visible,
   .home-link:active {

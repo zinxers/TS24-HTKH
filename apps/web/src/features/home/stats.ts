@@ -2,17 +2,13 @@ import { addDays, daysBetween, type DeptOverview, type IsoDate, type KpiTrend, t
 import { fmtNumber } from '../../lib/format';
 
 /** Dữ liệu một thẻ số liệu trang chủ (Mốc 8c); thẻ cụ thể chốt theo mockup đã duyệt. */
-export interface StatDelta {
-  pct: number;
-  vs: string;
-}
 export interface StatCard {
   key: string;
   label: string;
   value: string;
   unit?: 'đ';
   sub: string;
-  delta?: StatDelta;
+  delta?: { pct: number };
   series?: { values: number[]; label: string };
   meter?: { ratio: number; label: string };
 }
@@ -51,13 +47,13 @@ export function weekCards(trend: KpiTrend, scope: 'team' | 'dept'): StatCard[] {
   const p = trend.periods.slice(0, -1);
   const prev = p.at(-1);
   const prev2 = p.at(-2);
-  const delta = prev && prev2 && prev2.total > 0 ? { pct: Math.round(((prev.total - prev2.total) / prev2.total) * 100), vs: 'tuần trước' } : undefined;
+  const delta = prev && prev2 && prev2.total > 0 ? { pct: Math.round(((prev.total - prev2.total) / prev2.total) * 100) } : undefined;
   const cards: StatCard[] = [
     {
       key: `${scope}-week`,
       label: scope === 'team' ? 'Ticket team tuần trước' : 'Ticket phòng tuần trước',
       value: fmtNumber(prev?.total ?? 0),
-      sub: delta ? 'so với tuần trước' : '11 tuần đã xong',
+      sub: delta ? 'so với tuần trước đó' : '11 tuần đã xong',
       ...(delta && { delta }),
       series: { values: p.map((x) => x.total), label: 'Ticket 11 tuần đã xong' },
     },
