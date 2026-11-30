@@ -17,9 +17,10 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 /* Ảnh cắt trong phần tử con để không cắt vòng focus của thẻ. */
 .team-card-art { position: absolute; inset: 0; border-radius: 15px; overflow: hidden; pointer-events: none; }
 .team-card-art img { position: absolute; right: 0; top: 0; width: 50%; height: 100%; object-fit: cover; opacity: 0.6; -webkit-mask-image: linear-gradient(to right, transparent 40%, #000 100%); mask-image: linear-gradient(to right, transparent 40%, #000 100%); }
-.team-card-ic { position: relative; flex: none; width: 56px; height: 56px; border-radius: 30%; overflow: hidden; display: grid; place-items: center; background: var(--tile-icon-bg); color: var(--accent); font-size: 24px; font-weight: 700; }
+.team-card-ic { position: relative; z-index: 1; flex: none; width: 56px; height: 56px; border-radius: 30%; overflow: hidden; display: grid; place-items: center; background: var(--tile-icon-bg); color: var(--accent); font-size: 24px; font-weight: 700; }
 .team-card-ic img { width: 100%; height: 100%; display: block; }
-.team-card-tx { position: relative; min-width: 0; max-width: 58%; line-height: 1.45; }
+/* Nền --card mờ biên sau chữ: ảnh không làm chữ xuống dưới 4.5:1. */
+.team-card-tx { position: relative; min-width: 0; max-width: 58%; line-height: 1.45; background: var(--card); box-shadow: 0 0 8px 6px var(--card); }
 .team-card-tx b { display: block; font-size: 17px; }
 .team-card-tx span { display: block; margin-top: 2px; color: var(--secondary); font-size: 13px; line-height: 1.35; }
 .team-card:not(:has(.team-card-art)) .team-card-tx { max-width: none; }

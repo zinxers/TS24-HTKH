@@ -23,6 +23,7 @@
   font-size: 15px;
 }
 .page-head .count {
+  display: inline-block;
   color: var(--label);
   font-weight: 600;
 }

@@ -79,6 +79,14 @@ describe('TeamKpiScreen', () => {
     await screen.findByRole('table', { name: 'Thành viên' });
   });
 
+  it('Trưởng phòng: danh sách team chưa về thì hiện khung chờ, lỗi thì chỉ hiện thông báo', async () => {
+    vi.mocked(apiClient.teams.list).mockRejectedValue(new ApiError('INTERNAL', 500, 'Lỗi hệ thống'));
+    renderWithUser(<TeamKpiScreen />, HEAD);
+    expect(screen.getByRole('status', { name: 'Đang tải' })).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Lỗi hệ thống');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('đổi kỳ nhanh gọi lại kpi.team', async () => {
     renderWithUser(<TeamKpiScreen />, MANAGER);
     await screen.findByRole('table', { name: 'Thành viên' });
