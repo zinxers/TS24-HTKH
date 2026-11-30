@@ -2,6 +2,7 @@
 
 import { runningMonthPeriod, toVnDate, tsWeekNumber, weekPeriod } from '@ts24-htkh/shared';
 import Link from 'next/link';
+import { useState } from 'react';
 import { NavGlyph } from '../../../components/shell/icons';
 import { navFor } from '../../../components/shell/nav';
 import { ROLE_LABEL } from '../../../features/accounts/labels';
@@ -22,7 +23,7 @@ const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 export default function Page() {
   const { me: user } = useCurrentUser();
-  const today = toVnDate(new Date());
+  const [today] = useState(() => toVnDate(new Date()));
   const { cards, error } = useHomeStats(user, today);
   const month = runningMonthPeriod(today);
   const week = weekPeriod(today);
@@ -39,16 +40,28 @@ export default function Page() {
         </p>
       </section>
 
-      <h2 className="home-sec">Số liệu</h2>
-      <section className="home-stats" aria-label="Số liệu" aria-busy={loading}>
+      <h2 className="home-sec" id="home-stats-h">
+        Số liệu
+      </h2>
+      <section className="home-stats" aria-labelledby="home-stats-h" aria-busy={loading}>
         {error && <p role="alert" className="banner-error">{error}</p>}
-        {loading &&
-          Array.from({ length: user.role === 'head' ? 4 : 3 }, (_, i) => <div key={i} className="home-stat sk" aria-hidden="true" />)}
+        {loading && (
+          <>
+            <span role="status" className="visually-hidden">
+              Đang tải số liệu
+            </span>
+            {Array.from({ length: user.role === 'head' ? 4 : 3 }, (_, i) => (
+              <div key={i} className="home-stat sk" aria-hidden="true" />
+            ))}
+          </>
+        )}
         {cards?.map((c) => <StatCardView key={c.key} card={c} />)}
       </section>
 
-      <h2 className="home-sec">Lối tắt</h2>
-      <nav className="home-links" aria-label="Lối tắt">
+      <h2 className="home-sec" id="home-links-h">
+        Lối tắt
+      </h2>
+      <nav className="home-links" aria-labelledby="home-links-h">
         {navFor(user.role)
           .filter((i) => i.href !== '/')
           .map((i) => (

@@ -64,9 +64,9 @@ describe('trang /: thẻ số liệu theo vai trò', () => {
     for (const l of labels) expect(await within(region).findByText(l)).toBeInTheDocument();
   });
 
-  it('trưởng phòng có sparkline 12 tuần và thanh nhân sự', async () => {
+  it('trưởng phòng có sparkline tuần và thanh nhân sự', async () => {
     as('head');
-    expect(await screen.findByRole('img', { name: 'Ticket 12 tuần' })).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'Ticket 11 tuần đã xong' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '4 trên 8 người' })).toBeInTheDocument();
   });
 

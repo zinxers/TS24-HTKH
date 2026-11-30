@@ -46,20 +46,20 @@ export function mineCards(mine: MyKpi, from: IsoDate, today: IsoDate): StatCard[
   ];
 }
 
-/** Thẻ tuần: số của tuần trước (kỳ áp chót), vì tuần đang chạy chưa đủ ngày. */
+/** Thẻ tuần: số của tuần trước (kỳ áp chót), vì tuần đang chạy chưa đủ ngày; sparkline cũng bỏ tuần đang chạy cho khớp số. */
 export function weekCards(trend: KpiTrend, scope: 'team' | 'dept'): StatCard[] {
-  const p = trend.periods;
-  const prev = p.at(-2);
-  const prev2 = p.at(-3);
+  const p = trend.periods.slice(0, -1);
+  const prev = p.at(-1);
+  const prev2 = p.at(-2);
   const delta = prev && prev2 && prev2.total > 0 ? { pct: Math.round(((prev.total - prev2.total) / prev2.total) * 100), vs: 'tuần trước' } : undefined;
   const cards: StatCard[] = [
     {
       key: `${scope}-week`,
       label: scope === 'team' ? 'Ticket team tuần trước' : 'Ticket phòng tuần trước',
       value: fmtNumber(prev?.total ?? 0),
-      sub: delta ? 'so với tuần trước' : '12 tuần gần nhất',
+      sub: delta ? 'so với tuần trước' : '11 tuần đã xong',
       ...(delta && { delta }),
-      series: { values: p.map((x) => x.total), label: 'Ticket 12 tuần' },
+      series: { values: p.map((x) => x.total), label: 'Ticket 11 tuần đã xong' },
     },
   ];
   if (scope === 'team')
@@ -68,8 +68,8 @@ export function weekCards(trend: KpiTrend, scope: 'team' | 'dept'): StatCard[] {
       label: 'KPI tạm tính team tuần trước',
       value: fmtNumber(prev?.money ?? 0),
       unit: 'đ',
-      sub: '12 tuần gần nhất',
-      series: { values: p.map((x) => x.money), label: 'Tiền KPI 12 tuần' },
+      sub: '11 tuần đã xong',
+      series: { values: p.map((x) => x.money), label: 'Tiền KPI 11 tuần đã xong' },
     });
   return cards;
 }

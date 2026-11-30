@@ -4,7 +4,7 @@ import type { StatCard } from './stats';
 /** Một thẻ số liệu trang chủ: nhãn, số, câu phụ (có % tăng/giảm), sparkline hoặc thanh tỉ lệ. */
 export function StatCardView({ card }: { card: StatCard }) {
   const { delta } = card;
-  const up = delta && delta.pct >= 0;
+  const up = delta && delta.pct > 0;
   return (
     <div className="home-stat">
       <span className="k">{card.label}</span>
@@ -13,7 +13,8 @@ export function StatCardView({ card }: { card: StatCard }) {
         {card.unit && <small>{card.unit}</small>}
       </span>
       <span className="sub">
-        {delta && (
+        {delta?.pct === 0 && <span className="home-delta">Không đổi </span>}
+        {delta && delta.pct !== 0 && (
           <>
             <span className={`home-delta ${up ? 'up' : 'down'}`}>
               <span aria-hidden="true">{up ? '▲' : '▼'} </span>

@@ -49,8 +49,10 @@
     box-shadow 200ms var(--ease);
 }
 .home-stat.sk {
+  display: block;
   min-height: 132px;
   border: 0;
+  border-radius: 16px;
 }
 .home-stat:not(.sk):hover {
   transform: translateY(-4px);
@@ -205,6 +207,8 @@
   }
   .home-stat .v {
     font-size: 24px;
+    white-space: normal;
+    overflow-wrap: anywhere; /* số tiền rất lớn không đẩy tràn ngang ở 375px */
   }
   .home-stat .foot {
     grid-column: 2;

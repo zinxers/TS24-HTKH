@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { CurrentUser, IsoDate, MyKpi } from '@ts24-htkh/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
@@ -59,5 +59,15 @@ describe('useHomeStats', () => {
     vi.mocked(apiClient.kpi.mine).mockRejectedValue(new ApiError('FORBIDDEN', 403, 'Không có quyền'));
     const r = await run(USER);
     expect(r).toEqual({ cards: null, error: 'Không có quyền' });
+  });
+
+  it('đổi người dùng khi yêu cầu cũ chưa xong: bỏ kết quả cũ', async () => {
+    let finishOld!: (m: MyKpi) => void;
+    vi.mocked(apiClient.kpi.mine).mockReturnValueOnce(new Promise((r) => (finishOld = r)));
+    const { result, rerender } = renderHook(({ user }) => useHomeStats(user, TODAY), { initialProps: { user: USER } });
+    rerender({ user: { ...USER, role: 'head', teamId: null } });
+    await waitFor(() => expect(result.current.cards).toHaveLength(4));
+    await act(async () => finishOld(MINE));
+    expect(keys(result.current)?.[0]).toBe('dept-week');
   });
 });
