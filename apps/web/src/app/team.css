@@ -25,13 +25,13 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 .team-card:not(:has(.team-card-art)) .team-card-tx { max-width: none; }
 
 /* Bảng cuộn ngang trong khung; cột Họ tên cố định bên trái. min-width theo mẫu duyệt. */
-.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; background: var(--group); }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }
 .team-table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 15px; }
 .team-table.narrow { min-width: 620px; }
 .team-table th, .team-table td { padding: 10px 12px; border-bottom: 0.5px solid var(--separator); white-space: nowrap; }
 .team-table thead th { font-size: 13px; color: var(--secondary); font-weight: 600; text-align: right; }
 .team-table thead th:first-child { text-align: left; }
-.team-table .name { position: sticky; left: 0; z-index: 1; min-width: 180px; background: var(--group); text-align: left; font-weight: 400; }
+.team-table .name { position: sticky; left: 0; z-index: 1; min-width: 180px; background: var(--card); text-align: left; font-weight: 400; }
 .team-table .name button { all: unset; cursor: pointer; color: var(--link); }
 .team-table .name button:focus-visible { outline: 2px solid var(--accent); border-radius: 4px; }
 .team-table tr.off td, .team-table tr.off .name, .team-table tr.off .name button { color: var(--secondary); }
@@ -40,12 +40,12 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 .team-up { color: var(--success); }
 .team-down { color: var(--danger); }
 
-.member { margin-top: 16px; background: var(--group); border-radius: 12px; padding: 16px; }
+.member { margin-top: 16px; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); padding: 16px; }
 .member h3 { margin: 0 0 4px; font-size: 17px; }
 .head-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .trend-head { margin-top: 24px; }
 
-.trend { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 160px; margin: 0; padding: 12px; list-style: none; background: var(--group); border-radius: 12px; }
+.trend { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 160px; margin: 0; padding: 12px; list-style: none; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }
 .trend.m6 { grid-template-columns: repeat(6, 1fr); }
 .trend .col { display: flex; flex-direction: column; align-items: center; justify-content: end; height: 100%; min-width: 0; font-size: 11px; color: var(--secondary); gap: 4px; }
 .trend .b { width: 100%; max-width: 28px; background: var(--accent); border-radius: 4px 4px 0 0; }

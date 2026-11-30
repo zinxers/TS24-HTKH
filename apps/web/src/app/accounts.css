@@ -42,8 +42,28 @@
 .table-wrap {
   position: relative;
   overflow-x: auto;
-  background: var(--group);
-  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--separator);
+  border-radius: 16px;
+}
+/* Hover hàng dữ liệu của mọi bảng: chỉ đổi màu. Hàng nhóm/tổng/team giữ nền; bảng đang nhập (.entry-table) không áp. */
+:is(.team-table, .sum-table, .rate-table, .sent-table, .rep-table, .rc-table, .accounts-table) tbody tr,
+.team-table tbody .name,
+.rc-table tbody td:first-child {
+  transition: background-color 200ms;
+}
+@media (hover: hover) {
+  :is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table) tbody tr:not(.grp, .team, .sum, .rate):hover,
+  .team-table tbody tr:hover .name,
+  .rc-table tbody tr:not(.team, .sum, .rate):hover td:first-child {
+    background-color: var(--row-hover);
+  }
+}
+/* ≤ 640px hai bảng này thành danh sách thụt lề, nền hover sẽ tràn góc khung. */
+@media (hover: hover) and (min-width: 641px) {
+  :is(.accounts-table, .sent-table) tbody tr:hover {
+    background-color: var(--row-hover);
+  }
 }
 .accounts-table {
   width: 100%;
@@ -73,9 +93,6 @@
 }
 .accounts-table td.actions {
   padding: 0 6px;
-}
-.accounts-table tbody tr:hover {
-  background: var(--fill);
 }
 .accounts-table .name {
   font-weight: 600;

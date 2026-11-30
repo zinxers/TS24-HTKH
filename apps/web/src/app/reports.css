@@ -9,7 +9,7 @@
 .rep-table tr.sum td { font-weight: 600; background: var(--fill); }
 .dl { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0 8px; }
 .dl a.btn { text-decoration: none; }
-.notes { background: var(--group); border-radius: 12px; padding: 16px; }
+.notes { border: 1px solid var(--separator); border-radius: 16px; background: var(--card); padding: 16px; }
 .notes h3 { margin: 16px 0 8px; font-size: 15px; color: var(--secondary); }
 .notes section:first-child h3 { margin-top: 0; }
 .nf { display: grid; gap: 4px; margin-bottom: 12px; }
@@ -25,25 +25,25 @@
 /* Tab Đối soát KPI (mẫu duyệt 2026-11-25) */
 .rc-warn { background: var(--danger-bg); color: var(--label); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin: 0 0 16px; }
 .rc-warn b { color: var(--danger); }
-.rc-wrap { background: var(--group); border-radius: 12px; overflow-x: auto; }
+.rc-wrap { border: 1px solid var(--separator); border-radius: 16px; background: var(--card); overflow-x: auto; }
 .rc-table { border-collapse: separate; border-spacing: 0; font-size: 14px; table-layout: fixed; width: 100%; min-width: 1196px; font-variant-numeric: tabular-nums; }
 .rc-table col.c-name { width: 220px; } .rc-table col.c-tot { width: 64px; } .rc-table col.c-k { width: 72px; } .rc-table col.c-kpi { width: 120px; }
 .rc-table th, .rc-table td { padding: 8px 10px; border-top: 0.5px solid var(--separator); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rc-table th:first-child, .rc-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--group); z-index: 1; box-shadow: 1px 0 0 var(--separator); }
+.rc-table th:first-child, .rc-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; box-shadow: 1px 0 0 var(--separator); }
 .rc-table thead th { border-top: 0; color: var(--secondary); font-size: 12px; font-weight: 600; white-space: normal; vertical-align: bottom; }
 .rc-table thead tr.grp th { text-align: left; color: var(--label); }
 .rc-table thead tr.grp th.g { border-bottom: 2px solid var(--accent); }
 .rc-table tr.rate td { color: var(--secondary); font-size: 12px; }
-.rc-table tr.team td { position: static; background: linear-gradient(var(--fill), var(--fill)), var(--group); font-weight: 600; font-size: 13px; text-align: left; box-shadow: none; overflow: visible; }
+.rc-table tr.team td { position: static; background: linear-gradient(var(--fill), var(--fill)), var(--card); font-weight: 600; font-size: 13px; text-align: left; box-shadow: none; overflow: visible; }
 .rc-table tr.team td span { position: sticky; left: 10px; }
 .rc-table tr.mgr td { color: var(--secondary); }
 .rc-table tr.mgr td.note { text-align: left; font-size: 12px; }
-.rc-table tr.sum td { font-weight: 700; background: linear-gradient(var(--fill), var(--fill)), var(--group); border-top: 1px solid var(--label); }
+.rc-table tr.sum td { font-weight: 700; background: linear-gradient(var(--fill), var(--fill)), var(--card); border-top: 1px solid var(--label); }
 .rc-table td.kpi { font-weight: 600; }
 .rc-table td.z { color: var(--secondary); opacity: .55; }
 .flags { margin-top: 28px; }
 .flags h2 { font-size: 22px; margin: 0 0 4px; }
-.flag-list { list-style: none; padding: 0; margin: 12px 0 0; background: var(--group); border-radius: 12px; }
+.flag-list { list-style: none; padding: 0; margin: 12px 0 0; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }
 .flag-list li { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 12px 16px; border-top: 0.5px solid var(--separator); }
 .flag-list li:first-child { border-top: 0; }
 .flag-list .who { font-weight: 600; }
