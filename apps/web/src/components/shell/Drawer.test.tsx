@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Drawer } from './Drawer';
 
@@ -26,5 +26,16 @@ describe('Drawer', () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(container.querySelector('dialog')!);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Esc ở hộp thoại con không đóng ngăn kéo', () => {
+    const onClose = vi.fn();
+    render(
+      <Drawer open onClose={onClose}>
+        <dialog data-testid="con" onCancel={() => undefined} />
+      </Drawer>,
+    );
+    fireEvent(screen.getByTestId('con'), new Event('cancel', { bubbles: false, cancelable: true }));
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

@@ -21,7 +21,7 @@ function initials(fullName: string): string {
 /** Avatar + họ tên (thu gọn: chỉ avatar) trong chân thanh bên; mở menu Sửa họ tên / Đăng xuất. Người dùng lấy từ context. */
 export function UserMenu() {
   const { me: user, setMe, setNotice } = useCurrentUser();
-  const { pos, triggerRef, menuRef, open, toggle, close, onKeyDown } = usePopover(WIDTH);
+  const { pos, container, triggerRef, menuRef, open, toggle, close, onKeyDown } = usePopover(WIDTH);
   const [editing, setEditing] = useState(false);
   const metaId = useId();
   // Hết phiên khi sửa: tải lại trang để màn hình chạy luồng 401 của nó.
@@ -83,7 +83,7 @@ export function UserMenu() {
               Hủy
             </button>
           </div>,
-          document.body,
+          container,
         )}
       {editing && (
         <ProfileDialog
