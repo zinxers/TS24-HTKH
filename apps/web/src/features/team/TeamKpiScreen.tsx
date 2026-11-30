@@ -2,18 +2,26 @@
 
 import type { Period, Team } from '@ts24-htkh/shared';
 import { useEffect, useState, type KeyboardEvent } from 'react';
+import { PageHead } from '../../components/PageHead';
+import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { useCurrentUser } from '../../lib/current-user';
 import { PeriodPicker, defaultPeriod } from '../kpi/PeriodPicker';
 import { DeptOverviewPanel } from './DeptOverviewPanel';
+import { TeamCard } from './TeamCard';
 import { TeamTable } from './TeamTable';
 
 const DEPT = 'dept';
 const PANEL = 'team-tabpanel';
+const DEPT_ICON = (
+  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 21V6l8-3 8 3v15M2 21h20M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4" />
+  </svg>
+);
 
 /**
- * Trang /team. Trưởng phòng: tab mọi team + "Tổng quan phòng". Người khác: thẳng team mình, không có tab.
+ * Trang /team. Trưởng phòng: tab mọi team + "Tổng quan phòng". Người khác: thẻ team mình, không có tab.
  * Ẩn/hiện chỉ là gợi ý; API kiểm quyền (Nhân viên nhận 403 và thấy thông báo).
  */
 export function TeamKpiScreen() {
@@ -21,6 +29,7 @@ export function TeamKpiScreen() {
   const [range, setRange] = useState<Period>(defaultPeriod);
   const [teams, setTeams] = useState<Team[]>([]);
   const [tab, setTab] = useState<string | null>(null);
+  const [ownTeam, setOwnTeam] = useState<Team | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isHead = me.role === 'head';
 
@@ -57,33 +66,41 @@ export function TeamKpiScreen() {
 
   const content = (
     <>
+      {isHead && !tab && !error && <ContentSkeleton cards={3} />}
       {isHead && tab === DEPT && <DeptOverviewPanel range={range} />}
-      {teamId && <TeamTable key={teamId} teamId={teamId} range={range} />}
+      {teamId && <TeamTable key={teamId} teamId={teamId} range={range} onTeam={isHead ? undefined : setOwnTeam} />}
     </>
   );
 
   return (
     <>
-      <h1>KPI theo team</h1>
+      <PageHead group="KPI" title="KPI theo team" desc="Kết quả từng thành viên theo kỳ." />
 
       {showTabs && (
-        <div className="tabs" role="tablist" aria-label="Chọn team" onKeyDown={onTabKey}>
+        <div className="team-cards" role="tablist" aria-label="Chọn team" onKeyDown={onTabKey}>
           {tabs.map((t) => (
             <button
               key={t.id}
               id={`tab-${t.id}`}
-              className={t.id === DEPT ? 'chip dept' : 'chip'}
+              className="team-card"
               type="button"
               role="tab"
               title={t.title}
+              aria-label={t.label}
               aria-selected={tab === t.id}
               aria-controls={tab === t.id ? PANEL : undefined}
               tabIndex={tab === t.id ? 0 : -1}
               onClick={() => setTab(t.id)}
             >
-              {t.label}
+              <TeamCard shortName={t.label} name={t.title ?? 'So sánh các team'} icon={t.id === DEPT ? DEPT_ICON : undefined} />
             </button>
           ))}
+        </div>
+      )}
+
+      {ownTeam && (
+        <div className="team-card">
+          <TeamCard shortName={ownTeam.shortName} name={ownTeam.name} />
         </div>
       )}
 

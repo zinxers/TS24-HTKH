@@ -31,9 +31,10 @@
   --shell-hover: rgba(255, 255, 255, 0.08); /* chữ on-shell trên hover: thấp nhất 7.9:1 */
   --shell-focus: #3dd6c0; /* vòng focus: 6.3:1 trên #0b3a6f · 10.0:1 trên #0a1626 (UI cần 3:1) */
   --panel: light-dark(#f7f9fc, #0f1f33); /* tấm nội dung + tab đang chọn. Sáng tách khung 10.8:1; tối chỉ 1.1:1 nên tấm tối cần viền inset sáng nhẹ */
-  --card: light-dark(#ffffff, #132840); /* thẻ: trên --panel chỉ 1.05:1 · 1.11:1, tách bằng viền --separator + bóng */
+  --card: light-dark(#ffffff, #132840); /* thẻ: trên --panel chỉ 1.05:1 · 1.11:1, tách bằng viền --separator + bóng. Chữ trên thẻ: secondary 5.4:1 · 6.4:1, link 5.1:1 · 8.2:1 */
   --skeleton: light-dark(rgba(11, 58, 111, 0.08), rgba(150, 175, 205, 0.12)); /* 1.16:1 · 1.25:1: chỉ trang trí, không cần 3:1 */
   --skeleton-hi: light-dark(rgba(11, 58, 111, 0.04), rgba(150, 175, 205, 0.06));
+  --row-hover: light-dark(color-mix(in srgb, #0b3a6f 5%, #ffffff), color-mix(in srgb, #96afcd 8%, #132840)); /* nền hàng khi hover, đục để ô dính không lộ chữ. label 14.3:1 · 11.3:1, secondary 5.0:1 · 5.5:1, link 4.7:1 · 7.1:1, success 4.7:1 · 6.7:1, danger 4.9:1 · 4.6:1 */
   --avatar-bg: #3dd6c0;
   --on-avatar: #0b2a4a; /* 8.0:1 */
   --shadow-lift: light-dark(0 10px 24px rgba(11, 42, 74, 0.14), 0 10px 24px rgba(0, 0, 0, 0.5));

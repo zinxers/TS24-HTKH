@@ -4,6 +4,8 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   // Hướng dẫn agent nằm ở CLAUDE.md; không để Next sinh AGENTS.md.
   agentRules: false,
+  // Chỉ ở dev: nút của Next mặc định góc dưới trái, che avatar ở chân thanh bên.
+  devIndicators: { position: 'bottom-right' },
   // Monorepo: trace từ gốc repo để chép templates/*.xlsx vào route tải file.
   outputFileTracingRoot: path.join(__dirname, '../..'),
   outputFileTracingIncludes: {

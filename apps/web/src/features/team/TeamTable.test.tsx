@@ -46,6 +46,20 @@ describe('TeamTable', () => {
     expect(within(table).getByRole('columnheader', { name: 'PI / PO' })).toBeInTheDocument();
   });
 
+  it('chưa có dữ liệu: khung chờ', () => {
+    team.mockReturnValue(new Promise(() => undefined));
+    render(<TeamTable teamId="t1" range={RANGE} />);
+    expect(screen.getByRole('status', { name: 'Đang tải' })).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('gọi onTeam với team của dữ liệu', async () => {
+    team.mockResolvedValue(teamKpi([row({})], TEAMS[1]));
+    const onTeam = vi.fn();
+    render(<TeamTable teamId="t2" range={RANGE} onTeam={onTeam} />);
+    await screen.findByRole('table', { name: 'Thành viên' });
+    expect(onTeam).toHaveBeenCalledExactlyOnceWith(TEAMS[1]);
+  });
+
   it('team rỗng hiện "Chưa có dữ liệu"', async () => {
     team.mockResolvedValue(teamKpi([]));
     render(<TeamTable teamId="t1" range={RANGE} />);

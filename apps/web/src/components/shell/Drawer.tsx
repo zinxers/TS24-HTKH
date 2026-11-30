@@ -23,6 +23,7 @@ export function Drawer({ open, onClose, children }: DrawerProps) {
       className="drawer"
       aria-label="Điều hướng"
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return; // React chuyển tiếp cancel của hộp thoại con (Sửa họ tên) lên đây
         e.preventDefault(); // để React điều khiển qua prop open
         onClose();
       }}

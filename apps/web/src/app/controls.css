@@ -88,7 +88,7 @@
 /* ---------- Menu kéo xuống ---------- */
 .popover {
   position: fixed;
-  z-index: 10;
+  z-index: 40; /* trên .side (30) */
   width: 200px;
   padding: 5px;
   border-radius: 10px;

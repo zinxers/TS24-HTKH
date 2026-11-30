@@ -2,6 +2,7 @@
 
 import type { DeptLine, DeptOverview, Period } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtDate, fmtNumber } from '../../lib/format';
@@ -57,7 +58,7 @@ export function DeptOverviewPanel({ range }: { range: Period }) {
         {error}
       </p>
     );
-  if (!data) return loading ? <p role="status" aria-busy="true">Đang tải…</p> : null;
+  if (!data) return loading ? <ContentSkeleton cards={3} /> : null;
   const { teams, noTeam, totals, groups, prev } = data;
 
   return (

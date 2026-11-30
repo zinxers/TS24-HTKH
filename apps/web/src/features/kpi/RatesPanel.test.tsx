@@ -26,6 +26,14 @@ beforeEach(() => {
 });
 
 describe('RatesPanel', () => {
+  it('khung chờ khi chưa có dữ liệu, biến mất khi lỗi', async () => {
+    vi.spyOn(apiClient.kpi, 'rates').mockRejectedValue(new ApiError('INTERNAL', 500, 'Lỗi hệ thống'));
+    renderWithUser(<RatesPanel />, user('staff'));
+    expect(screen.getByRole('status', { name: 'Đang tải' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByRole('status', { name: 'Đang tải' })).not.toBeInTheDocument());
+  });
+
   it('mọi người xem được lịch sử theo cột phiên bản, mới nhất trước', async () => {
     setup('staff');
     const table = await screen.findByRole('table', { name: 'Lịch sử đơn giá' });

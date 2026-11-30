@@ -1,7 +1,8 @@
 'use client';
 
-import { KENH_GROUPS, type KenhCounts, type Period, type TeamKpi } from '@ts24-htkh/shared';
+import { KENH_GROUPS, type KenhCounts, type Period, type Team, type TeamKpi } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtNumber } from '../../lib/format';
@@ -11,7 +12,7 @@ import { TrendCard } from './TrendCard';
 const groupSum = (byKenh: KenhCounts, kenh: readonly (keyof KenhCounts)[]) => kenh.reduce((s, k) => s + byKenh[k], 0);
 
 /** Tab một team: 3 thẻ số, bảng thành viên, chi tiết người được bấm, xu hướng team. Chỉ xem. */
-export function TeamTable({ teamId, range }: { teamId: string; range: Period }) {
+export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Period; onTeam?: (team: Team) => void }) {
   const [data, setData] = useState<TeamKpi | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -25,13 +26,14 @@ export function TeamTable({ teamId, range }: { teamId: string; range: Period }) 
     apiClient.kpi
       .team(teamId, { from: range.start, to: range.end })
       .then(
-        (d) => !stale && setData(d),
+        (d) => !stale && (setData(d), onTeam?.(d.team)),
         (e: unknown) => !stale && (setData(null), setError(errorMessage(e))),
       )
       .finally(() => !stale && setLoading(false));
     return () => {
       stale = true;
     };
+    // onTeam là setState của cha (ổn định), không đưa vào deps để không tải lại.
   }, [teamId, range]);
 
   if (error)
@@ -40,7 +42,7 @@ export function TeamTable({ teamId, range }: { teamId: string; range: Period }) 
         {error}
       </p>
     );
-  if (!data) return loading ? <p role="status" aria-busy="true">Đang tải…</p> : null;
+  if (!data) return loading ? <ContentSkeleton cards={3} /> : null;
   const { rows, totals } = data;
 
   return (

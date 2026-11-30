@@ -47,6 +47,15 @@ describe('Sidebar', () => {
     expect(screen.getByRole('button', { name: 'Mở rộng thanh bên' })).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('nút thu/mở chính là logo khiên', () => {
+    render(<Sidebar role="staff" collapsed={false} onToggle={vi.fn()} />);
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toContainElement(document.querySelector('.logo-wide'));
+    expect(buttons[0]).toContainElement(document.querySelector('.logo-mark'));
+    expect(buttons[0]).toHaveAttribute('title', 'Thu gọn thanh bên');
+  });
+
   it('thu gọn: link giữ tên truy cập và có title', () => {
     render(<Sidebar role="staff" collapsed />);
     expect(screen.getByRole('link', { name: 'Đơn giá KPI' })).toHaveAttribute('title', 'Đơn giá KPI');

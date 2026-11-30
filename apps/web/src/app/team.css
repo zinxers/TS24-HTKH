@@ -3,14 +3,36 @@
 .tabs .chip[aria-selected='true'] { background: var(--accent); color: var(--on-accent); }
 .tabs .chip.dept { font-weight: 600; }
 
+/* Thẻ team (mockup duyệt 2026-11-30). Nút = tab của Trưởng phòng; div = thẻ team mình, không bấm được. */
+.team-cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 24px; }
+.team-card { position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 112px; padding: 16px; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); color: var(--label); font: inherit; text-align: left; }
+div.team-card { max-width: 440px; margin-bottom: 24px; }
+button.team-card { cursor: pointer; transition: transform 200ms var(--ease), box-shadow 200ms var(--ease), border-color 200ms; }
+button.team-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
+button.team-card:active { transform: scale(0.98); }
+button.team-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Thẻ chọn: viền + inset cùng màu để không đổi kích thước; --accent trên --panel 10.8:1 · 9.2:1. */
+.team-card[aria-selected='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-lift); }
+/* Ảnh cắt trong phần tử con để không cắt vòng focus của thẻ. */
+.team-card-art { position: absolute; inset: 0; border-radius: 15px; overflow: hidden; pointer-events: none; }
+.team-card-art img { position: absolute; right: 0; top: 0; width: 50%; height: 100%; object-fit: cover; opacity: 0.6; -webkit-mask-image: linear-gradient(to right, transparent 40%, #000 100%); mask-image: linear-gradient(to right, transparent 40%, #000 100%); }
+.team-card-ic { position: relative; z-index: 1; flex: none; width: 56px; height: 56px; border-radius: 30%; overflow: hidden; display: grid; place-items: center; background: var(--tile-icon-bg); color: var(--accent); font-size: 24px; font-weight: 700; }
+.team-card-ic img { width: 100%; height: 100%; display: block; }
+/* Nền --card mờ biên sau chữ: ảnh không làm chữ xuống dưới 4.5:1. */
+.team-card-tx { position: relative; min-width: 0; max-width: 58%; line-height: 1.45; background: var(--card); box-shadow: 0 0 8px 6px var(--card); }
+.team-card-tx b { display: block; font-size: 17px; }
+.team-card-tx span { display: block; margin-top: 2px; color: var(--secondary); font-size: 13px; line-height: 1.35; }
+.team-card:not(:has(.team-card-art)) .team-card-tx { max-width: none; }
+
 /* Bảng cuộn ngang trong khung; cột Họ tên cố định bên trái. min-width theo mẫu duyệt. */
-.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; background: var(--group); }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }
 .team-table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 15px; }
 .team-table.narrow { min-width: 620px; }
 .team-table th, .team-table td { padding: 10px 12px; border-bottom: 0.5px solid var(--separator); white-space: nowrap; }
 .team-table thead th { font-size: 13px; color: var(--secondary); font-weight: 600; text-align: right; }
 .team-table thead th:first-child { text-align: left; }
-.team-table .name { position: sticky; left: 0; z-index: 1; min-width: 180px; background: var(--group); text-align: left; font-weight: 400; }
+.team-table .name { position: sticky; left: 0; z-index: 1; min-width: 180px; background: var(--card); text-align: left; font-weight: 400; }
 .team-table .name button { all: unset; cursor: pointer; color: var(--link); }
 .team-table .name button:focus-visible { outline: 2px solid var(--accent); border-radius: 4px; }
 .team-table tr.off td, .team-table tr.off .name, .team-table tr.off .name button { color: var(--secondary); }
@@ -19,19 +41,31 @@
 .team-up { color: var(--success); }
 .team-down { color: var(--danger); }
 
-.member { margin-top: 16px; background: var(--group); border-radius: 12px; padding: 16px; }
+.member { margin-top: 16px; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); padding: 16px; }
 .member h3 { margin: 0 0 4px; font-size: 17px; }
 .head-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .trend-head { margin-top: 24px; }
 
-.trend { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 160px; margin: 0; padding: 12px; list-style: none; background: var(--group); border-radius: 12px; }
+.trend { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 160px; margin: 0; padding: 12px; list-style: none; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }
 .trend.m6 { grid-template-columns: repeat(6, 1fr); }
 .trend .col { display: flex; flex-direction: column; align-items: center; justify-content: end; height: 100%; min-width: 0; font-size: 11px; color: var(--secondary); gap: 4px; }
 .trend .b { width: 100%; max-width: 28px; background: var(--accent); border-radius: 4px 4px 0 0; }
 .trend .col.running .b { opacity: 0.45; }
 
 @media (max-width: 640px) {
+  /* Lưới 2×2: icon trên, chữ dưới, ảnh góc trên phải. */
+  .team-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .team-cards .team-card { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; min-height: 124px; }
+  .team-cards .team-card-ic { width: 44px; height: 44px; font-size: 20px; }
+  .team-cards .team-card-tx { max-width: 100%; }
+  .team-cards .team-card-tx b { font-size: 15px; }
+  .team-cards .team-card-tx span { font-size: 12px; }
+  .team-cards .team-card-art img { width: 62%; height: 72px; -webkit-mask-image: linear-gradient(to right, transparent 10%, #000 80%); mask-image: linear-gradient(to right, transparent 10%, #000 80%); }
   .team-table th, .team-table td { padding-left: 8px; padding-right: 8px; }
   .team-table .name { min-width: 140px; }
   .trend { gap: 3px; padding: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.team-card:hover, button.team-card:active { transform: none; }
 }

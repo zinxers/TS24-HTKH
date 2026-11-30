@@ -32,10 +32,10 @@ describe('DeptOverviewPanel', () => {
     expect(within(groups).getByRole('row', { name: /PI \/ PO/ })).toHaveTextContent('13');
   });
 
-  it('đang tải hiện "Đang tải…", lỗi API hiện thông báo', async () => {
+  it('đang tải hiện khung chờ, lỗi API hiện thông báo', async () => {
     vi.mocked(apiClient.kpi.overview).mockRejectedValue(new ApiError('FORBIDDEN', 403, 'Chỉ Trưởng phòng được xem tổng quan phòng'));
     render(<DeptOverviewPanel range={RANGE} />);
-    expect(screen.getByText('Đang tải…')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('status', { name: 'Đang tải' })).toHaveAttribute('aria-busy', 'true');
     expect(await screen.findByRole('alert')).toHaveTextContent('Chỉ Trưởng phòng được xem tổng quan phòng');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
