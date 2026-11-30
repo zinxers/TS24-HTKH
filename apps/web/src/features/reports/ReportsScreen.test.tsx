@@ -30,6 +30,15 @@ const asHead = async () => {
 };
 
 describe('ReportsScreen', () => {
+  it('khung chờ khi chưa có dữ liệu, biến mất khi lỗi', async () => {
+    load.mockRejectedValue(new ApiError('INTERNAL', 500, 'Lỗi hệ thống'));
+    renderWithUser(<ReportsScreen />, HEAD);
+    expect(screen.getByRole('status', { name: 'Đang tải' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByRole('status', { name: 'Đang tải' })).not.toBeInTheDocument());
+    expect(screen.getByRole('alert')).toHaveTextContent('Lỗi hệ thống');
+  });
+
   it('mặc định WR và kỳ reportPeriods[1]; đổi sang MR gọi preview(MR, kỳ [1] của MR)', async () => {
     await asHead();
     expect(load).toHaveBeenCalledWith('WR', periods('WR')[1]!.start);

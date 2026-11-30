@@ -38,6 +38,15 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('MyKpiScreen', () => {
+  it('khung chờ khi chưa có dữ liệu, biến mất khi lỗi', async () => {
+    mine.mockRejectedValue(new ApiError('INTERNAL', 500, 'Lỗi hệ thống'));
+    renderWithUser(<MyKpiScreen />, USER);
+    expect(screen.getByRole('status', { name: 'Đang tải' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByRole('status', { name: 'Đang tải' })).not.toBeInTheDocument());
+    expect(screen.getByRole('alert')).toHaveTextContent('Lỗi hệ thống');
+  });
+
   it('chọn "Tháng này" gọi mine với runningMonthPeriod(hôm nay VN)', async () => {
     const p = runningMonthPeriod(TODAY as never);
     renderWithUser(<MyKpiScreen />, USER);

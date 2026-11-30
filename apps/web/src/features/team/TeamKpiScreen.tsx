@@ -2,6 +2,8 @@
 
 import type { Period, Team } from '@ts24-htkh/shared';
 import { useEffect, useState, type KeyboardEvent } from 'react';
+import { PageHead } from '../../components/PageHead';
+import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { useCurrentUser } from '../../lib/current-user';
@@ -64,6 +66,7 @@ export function TeamKpiScreen() {
 
   const content = (
     <>
+      {isHead && !tab && !error && <ContentSkeleton cards={3} />}
       {isHead && tab === DEPT && <DeptOverviewPanel range={range} />}
       {teamId && <TeamTable key={teamId} teamId={teamId} range={range} onTeam={isHead ? undefined : setOwnTeam} />}
     </>
@@ -71,7 +74,7 @@ export function TeamKpiScreen() {
 
   return (
     <>
-      <h1>KPI theo team</h1>
+      <PageHead group="KPI" title="KPI theo team" desc="Kết quả từng thành viên theo kỳ." />
 
       {showTabs && (
         <div className="team-cards" role="tablist" aria-label="Chọn team" onKeyDown={onTabKey}>

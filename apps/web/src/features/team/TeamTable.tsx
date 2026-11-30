@@ -2,6 +2,7 @@
 
 import { KENH_GROUPS, type KenhCounts, type Period, type Team, type TeamKpi } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtNumber } from '../../lib/format';
@@ -41,7 +42,7 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
         {error}
       </p>
     );
-  if (!data) return loading ? <p role="status" aria-busy="true">Đang tải…</p> : null;
+  if (!data) return loading ? <ContentSkeleton cards={3} /> : null;
   const { rows, totals } = data;
 
   return (

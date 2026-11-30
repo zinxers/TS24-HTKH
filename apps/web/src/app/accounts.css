@@ -11,10 +11,26 @@
 .page-head h1 {
   margin: 0;
 }
-.page-head .count {
+.page-head .group-label {
+  margin: 0;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 600;
+}
+.page-head .desc {
   margin: 4px 0 0;
   color: var(--secondary);
   font-size: 15px;
+}
+.page-head .count {
+  color: var(--label);
+  font-weight: 600;
+}
+.page-head .count::before {
+  content: '·';
+  margin: 0 8px 0 4px;
+  color: var(--secondary);
+  font-weight: 400;
 }
 .page-actions {
   display: flex;

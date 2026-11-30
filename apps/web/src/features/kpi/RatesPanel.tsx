@@ -4,6 +4,8 @@ import { KENH, KENH_GROUPS, toVnDate, type IsoDate, type Kenh, type RateVersion 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { PageHead } from '../../components/PageHead';
+import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { Field, FormDialog } from '../../components/FormDialog';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
@@ -21,11 +23,15 @@ const parseAmount = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/[.
 export function RatesPanel() {
   const { me, setNotice, leave } = useCurrentUser();
   const [versions, setVersions] = useState<RateVersion[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState(false);
   const action = useConfirmAction(() => void leave());
 
   useEffect(() => {
-    apiClient.kpi.rates().then(setVersions, (e: unknown) => setNotice(errorMessage(e)));
+    apiClient.kpi.rates().then(setVersions, (e: unknown) => {
+      setFailed(true);
+      setNotice(errorMessage(e));
+    });
   }, [setNotice]);
 
   const today = toVnDate(new Date());
@@ -49,23 +55,18 @@ export function RatesPanel() {
 
   return (
     <>
-      <div className="section-actions">
-        <div>
-          <h1>Đơn giá</h1>
-          <p className="muted">Mỗi phiên bản áp dụng từ ngày hiệu lực.</p>
-        </div>
-        <div className="page-actions">
-          <Link className="btn btn-secondary" href="/kpi/mine">
-            KPI của tôi
-          </Link>
-          {me.role === 'head' && versions && (
-            <button className="btn btn-primary" type="button" onClick={() => setEditing(true)}>
-              Đổi đơn giá
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHead group="KPI" title="Đơn giá" desc="Mỗi phiên bản áp dụng từ ngày hiệu lực.">
+        <Link className="btn btn-secondary" href="/kpi/mine">
+          KPI của tôi
+        </Link>
+        {me.role === 'head' && versions && (
+          <button className="btn btn-primary" type="button" onClick={() => setEditing(true)}>
+            Đổi đơn giá
+          </button>
+        )}
+      </PageHead>
 
+      {!versions && !failed && <ContentSkeleton />}
       {versions && (
         <div className="table-wrap rate-wrap">
           <table className="rate-table" aria-label="Lịch sử đơn giá">

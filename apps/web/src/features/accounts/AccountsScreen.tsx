@@ -3,6 +3,7 @@
 import type { AccountView, Team } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { PageHead } from '../../components/PageHead';
 import { PageSkeleton } from '../../components/shell/PageSkeleton';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
@@ -68,22 +69,16 @@ export function AccountsScreen() {
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Quản lý tài khoản</h1>
-          <p className="count">{accounts.length} tài khoản</p>
-        </div>
-        <div className="page-actions">
-          {head && (
-            <button className="btn btn-secondary" type="button" onClick={() => setForm({ kind: 'transfer' })}>
-              Bàn giao Trưởng phòng
-            </button>
-          )}
-          <button className="btn btn-primary" type="button" onClick={() => setForm({ kind: 'create' })}>
-            Tạo tài khoản
+      <PageHead group="Quản trị" title="Quản lý tài khoản" desc="Thêm, sửa, khóa tài khoản và chuyển Trưởng phòng." count={`${accounts.length} tài khoản`}>
+        {head && (
+          <button className="btn btn-secondary" type="button" onClick={() => setForm({ kind: 'transfer' })}>
+            Bàn giao Trưởng phòng
           </button>
-        </div>
-      </div>
+        )}
+        <button className="btn btn-primary" type="button" onClick={() => setForm({ kind: 'create' })}>
+          Tạo tài khoản
+        </button>
+      </PageHead>
       {banner && (
         <p role="alert" className="banner-error">
           {banner}

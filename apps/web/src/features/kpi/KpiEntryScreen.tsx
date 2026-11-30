@@ -4,6 +4,7 @@ import { KENH, MAX_ROWS_PER_SUBMIT, PHAN_LOAI, type KpiRowResult } from '@ts24-h
 import Link from 'next/link';
 import { useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { PageHead } from '../../components/PageHead';
 import { apiClient } from '../../lib/api-client';
 import { useConfirmAction } from '../accounts/useConfirmAction';
 import { useCurrentUser } from '../../lib/current-user';
@@ -55,17 +56,11 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Báo cáo KPI</h1>
-          <p className="count">{n} dòng nháp · tự lưu trên máy này</p>
-        </div>
-        <div className="page-actions">
-          <Link className="btn btn-secondary" href="/kpi/mine">
-            KPI của tôi
-          </Link>
-        </div>
-      </div>
+      <PageHead group="KPI" title="Báo cáo KPI" desc="Nhập ticket đã xử lý và gửi báo cáo." count={`${n} dòng nháp · tự lưu trên máy này`}>
+        <Link className="btn btn-secondary" href="/kpi/mine">
+          KPI của tôi
+        </Link>
+      </PageHead>
 
       <div className="table-wrap entry-wrap">
         <table className="entry-table">

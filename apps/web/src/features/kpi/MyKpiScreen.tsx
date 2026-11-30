@@ -9,6 +9,8 @@ import {
 } from '@ts24-htkh/shared';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { PageHead } from '../../components/PageHead';
+import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtDate, fmtNumber } from '../../lib/format';
@@ -46,20 +48,14 @@ export function MyKpiScreen() {
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>KPI của tôi</h1>
-          {teamName && <p className="count">{teamName}</p>}
-        </div>
-        <div className="page-actions">
-          <Link className="btn btn-secondary" href="/kpi/rates">
-            Đơn giá
-          </Link>
-          <Link className="btn btn-secondary" href="/kpi">
-            Báo cáo KPI
-          </Link>
-        </div>
-      </div>
+      <PageHead group="KPI" title="KPI của tôi" desc="Số ticket và tiền KPI theo kỳ." count={teamName}>
+        <Link className="btn btn-secondary" href="/kpi/rates">
+          Đơn giá
+        </Link>
+        <Link className="btn btn-secondary" href="/kpi">
+          Báo cáo KPI
+        </Link>
+      </PageHead>
 
       <PeriodPicker value={range} onChange={setRange} />
 
@@ -68,6 +64,7 @@ export function MyKpiScreen() {
           {error}
         </p>
       )}
+      {!kpi && !error && <ContentSkeleton cards={2} />}
       {kpi && <KpiResult kpi={kpi} />}
     </>
   );

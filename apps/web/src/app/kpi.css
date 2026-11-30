@@ -57,8 +57,6 @@ textarea.kin { height: 36px; padding: 7px 10px; resize: vertical; line-height: 1
 .multi { color: var(--secondary); font-style: italic; }
 .sent-table .tk { font-weight: 600; white-space: nowrap; }
 
-.section-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 12px; }
-.section-actions h2 { margin: 0; font-size: 20px; }
 .rate-table th.ver { text-align: right; white-space: nowrap; }
 .rate-table th.ver small { display: block; font-weight: 400; }
 .rate-table td.cur, .rate-table th.cur { background: color-mix(in srgb, var(--accent) 8%, transparent); }

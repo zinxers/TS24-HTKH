@@ -3,6 +3,8 @@
 import { DEPT_SCOPE, reportFieldsFor, reportPeriods, toVnDate, type ReportPreview, type ReportType } from '@ts24-htkh/shared';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { PageHead } from '../../components/PageHead';
+import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { useConfirmAction } from '../accounts/useConfirmAction';
@@ -191,10 +193,7 @@ export function ReportsScreen() {
 
   return (
     <>
-      <div className="head-row">
-        <h1>Báo cáo tổng hợp</h1>
-        <span className="muted">{isHead ? 'Cả phòng' : (teams[0]?.shortName ?? '')}</span>
-      </div>
+      <PageHead group="Báo cáo" title="Báo cáo tổng hợp" desc="Báo cáo tuần, tháng, quý và đối soát KPI." count={isHead ? 'Cả phòng' : teams[0]?.shortName} />
 
       <div className="pick">
         <div className="chips" role="group" aria-label="Loại báo cáo">
@@ -241,6 +240,7 @@ export function ReportsScreen() {
             </p>
           )}
 
+          {!preview && !loadError && <ContentSkeleton />}
           {preview && (
             <>
               <ReportTable preview={preview} />
