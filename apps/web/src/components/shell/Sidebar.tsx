@@ -14,7 +14,7 @@ const SPRING = { type: 'spring', stiffness: 500, damping: 40 } as const;
 interface SidebarProps {
   role: Role | null; // null: chưa có thông tin người dùng, chỉ hiện logo
   collapsed: boolean;
-  onToggle?: () => void; // không truyền (ngăn kéo): không có nút thu/mở
+  onToggle?: () => void; // không truyền (ngăn kéo): logo không bấm được
   onNavigate?: () => void; // ngăn kéo: đóng khi chọn mục
   userMenu?: ReactNode;
 }
@@ -22,6 +22,15 @@ interface SidebarProps {
 export function Sidebar({ role, collapsed, onToggle, onNavigate, userMenu }: SidebarProps) {
   const pathname = usePathname();
   const items = role ? navFor(role) : [];
+  const toggleLabel = collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên';
+  const logo = (
+    <>
+      <Logo className="logo-wide" onDark />
+      <span className="logo-mark">
+        <ShieldMark onDark />
+      </span>
+    </>
+  );
   return (
     <motion.aside
       className={`side${collapsed ? ' is-collapsed' : ''}`}
@@ -30,23 +39,20 @@ export function Sidebar({ role, collapsed, onToggle, onNavigate, userMenu }: Sid
       transition={SPRING}
     >
       <div className="brand">
-        <Logo className="logo-wide" onDark />
-        <span className="logo-mark">
-          <ShieldMark onDark />
-        </span>
-        {onToggle && (
+        {onToggle ? (
           <button
             type="button"
-            className="toggle"
+            className="brand-btn"
             onClick={onToggle}
-            aria-label={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+            title={toggleLabel}
+            aria-label={toggleLabel}
             aria-expanded={!collapsed}
             aria-controls="main-nav"
           >
-            <svg className="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m15 6-6 6 6 6" />
-            </svg>
+            {logo}
           </button>
+        ) : (
+          logo
         )}
       </div>
       <nav id="main-nav" className="nav" aria-label="Điều hướng chính">
