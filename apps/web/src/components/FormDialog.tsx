@@ -46,6 +46,7 @@ export function FormDialog({ title, submitLabel, submitDisabled, hint, error, bu
       className="form-dialog"
       aria-labelledby={titleId}
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return; // hủy hộp chọn file cũng bắn cancel nổi bọt lên đây
         e.preventDefault();
         if (!busy) cancel();
       }}

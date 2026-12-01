@@ -97,7 +97,12 @@ describe('AvatarDialog', () => {
     render(show());
     pick();
     await waitFor(() => expect(save()).toBeEnabled());
-    fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [] } });
+    const input = document.querySelector('input[type=file]')!;
+    fireEvent.change(input, { target: { files: [] } });
+    // Trình duyệt bắn `cancel` nổi bọt từ input; hộp thoại không được hiểu là Esc.
+    fireEvent(input, new Event('cancel', { bubbles: true }));
+    expect(props.onCancel).not.toHaveBeenCalled();
+    expect(preview()).toHaveAttribute('src', 'blob:1');
     expect(save()).toBeEnabled();
     expect(resize).toHaveBeenCalledTimes(1);
   });
