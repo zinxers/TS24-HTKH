@@ -147,13 +147,14 @@ describe('set', () => {
     expect(fake.log).toEqual(['put U/moi1.jpg', 'begin', 'commit']);
   });
 
-  it('put lỗi: DB và audit không đổi', async () => {
+  it('put lỗi: dọn file có thể đã ghi, DB và audit không đổi', async () => {
     fake.withAvatar('cu');
     fake.failPut = new StorageError('kho lỗi');
     await expect(fake.service.set(actor('cu'), jpeg(10))).rejects.toBe(fake.failPut);
     expect(fake.row?.avatar_key).toBe('cu');
     expect(fake.audits).toEqual([]);
-    expect(fake.log).toEqual(['put U/moi1.jpg']);
+    expect(fake.log).toEqual(['put U/moi1.jpg', 'remove U/moi1.jpg']);
+    expect([...fake.files.keys()]).toEqual(['U/cu.jpg']);
   });
 
   it('transaction lỗi: xóa file mới, giữ file cũ, ném đúng lỗi gốc', async () => {

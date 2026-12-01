@@ -29,8 +29,13 @@ describe('proxy', () => {
     expect(run('/', true).location).toBeNull();
   });
 
-  it('API không bị chuyển hướng', () => {
-    expect(run('/api/v1/auth/me', false).location).toBeNull();
+  it('matcher bỏ API; trang có tên bắt đầu bằng api vẫn qua proxy', () => {
+    const re = new RegExp(`^${config.matcher[0]}$`);
+    for (const path of ['/api/v1/auth/me', '/api/v1/me/avatar', '/api/v1/users/u1/avatar']) {
+      expect(re.test(path)).toBe(false);
+    }
+    expect(re.test('/apis')).toBe(true);
+    expect(re.test('/kpi/api/x')).toBe(true);
   });
 
   it('matcher bỏ tài nguyên tĩnh', () => {

@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { renderWithUser } from '../test/render-with-user';
 import { Avatar, initials } from './Avatar';
 
 const props = { userId: 'u1', fullName: 'Lê Văn Một', size: 36 } as const;
@@ -24,6 +25,23 @@ describe('Avatar', () => {
     const { container } = render(<Avatar {...props} avatarKey="k1" />);
     expect(img(container)).toHaveAttribute('src', '/api/v1/users/u1/avatar?v=k1');
     expect(img(container)).toHaveAttribute('alt', '');
+  });
+
+  it('ảnh của chính mình lấy theo phiên, dữ liệu màn hình có thể cũ', () => {
+    const me = { id: 'u1', email: 'a@example.com', fullName: 'Lê Văn Một', role: 'staff', teamId: null, avatarKey: 'moi' } as const;
+    const { container } = renderWithUser(<Avatar {...props} avatarKey="cu" />, me);
+    expect(img(container)).toHaveAttribute('src', '/api/v1/users/u1/avatar?v=moi');
+  });
+
+  it('người khác: theo dữ liệu màn hình', () => {
+    const me = { id: 'toi', email: 'a@example.com', fullName: 'Tôi', role: 'staff', teamId: null, avatarKey: 'moi' } as const;
+    const { container } = renderWithUser(<Avatar {...props} avatarKey="k1" />, me);
+    expect(img(container)).toHaveAttribute('src', '/api/v1/users/u1/avatar?v=k1');
+  });
+
+  it('tải lười', () => {
+    const { container } = render(<Avatar {...props} avatarKey="k1" />);
+    expect(img(container)).toHaveAttribute('loading', 'lazy');
   });
 
   it('là trang trí: ẩn với trình đọc màn hình, nhận cỡ', () => {

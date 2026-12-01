@@ -17,6 +17,7 @@ export function getEnv(source: NodeJS.ProcessEnv = process.env): Env {
 export function getStorageEnv(source: NodeJS.ProcessEnv = process.env): { url: string; serviceRoleKey: string } {
   const url = source.SUPABASE_URL;
   if (!url) throw new Error('Thiếu biến môi trường SUPABASE_URL');
+  if (!URL.canParse(url)) throw new Error('SUPABASE_URL không phải URL');
   const serviceRoleKey = source.SUPABASE_SERVICE_ROLE_KEY;
   if (!serviceRoleKey) throw new Error('Thiếu biến môi trường SUPABASE_SERVICE_ROLE_KEY');
   return { url, serviceRoleKey };

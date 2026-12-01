@@ -79,6 +79,16 @@ describe('get', () => {
     expect(await setup(() => json(400, { statusCode: '404', error: 'not_found' })).storage.get(PATH)).toBeNull();
   });
 
+  it('thiếu bucket không bị coi là không có file', async () => {
+    const body = { statusCode: '404', error: 'Bucket not found', message: 'Bucket not found', code: 'NoSuchBucket' };
+    const bodies = [body, { ...body, code: undefined }, { ...body, error: 'đổi câu chữ' }];
+    for (const status of [400, 404]) for (const b of bodies) {
+      const e = await failure(setup(() => json(status, b)).storage.get(PATH));
+      expect(e.message).toBe('Kho file thiếu bucket');
+      expectNoSecret(e);
+    }
+  });
+
   it('HTTP 400 khác → StorageError', async () => {
     await failure(setup(() => json(400, { statusCode: '400' })).storage.get(PATH));
     await failure(setup(() => new Response('không phải json', { status: 400 })).storage.get(PATH));
@@ -86,6 +96,15 @@ describe('get', () => {
 });
 
 describe('remove', () => {
+  it('chờ tối đa 3 giây, ngắn hơn put và get', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const { storage } = setup(() => json(200, []));
+    await storage.put(PATH, BYTES, 'image/jpeg');
+    await storage.remove(PATH);
+    expect(timeout.mock.calls).toEqual([[10_000], [3_000]]);
+    timeout.mockRestore();
+  });
+
   it('DELETE theo danh sách, không có file (trả []) vẫn thành công', async () => {
     const { storage, calls } = setup(() => json(200, []));
     await storage.remove(PATH);

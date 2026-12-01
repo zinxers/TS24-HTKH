@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { avatarUrl } from '../lib/api-client';
+import { CurrentUserContext } from '../lib/current-user';
 
 export function initials(fullName: string): string {
   const words = fullName.trim().split(/\s+/);
@@ -19,13 +20,16 @@ export interface AvatarProps {
 export function Avatar({ userId, fullName, avatarKey, size }: AvatarProps) {
   // Nhớ URL đã lỗi chứ không nhớ cờ: khóa mới cho URL mới nên tự thử lại.
   const [failed, setFailed] = useState<string | null>(null);
-  const url = avatarKey ? avatarUrl(userId, avatarKey) : null;
+  // Ảnh của chính mình theo phiên: đổi ảnh xong mọi màn hình thấy ngay, không chờ tải lại dữ liệu.
+  const me = useContext(CurrentUserContext)?.me;
+  const key = me?.id === userId ? me.avatarKey : avatarKey;
+  const url = key ? avatarUrl(userId, key) : null;
   return (
     <span className={`avatar s${size}`} aria-hidden="true">
       {initials(fullName)}
       {url && url !== failed && (
         // eslint-disable-next-line @next/next/no-img-element -- ảnh 256px cần cookie phiên, bộ tối ưu ảnh không gửi cookie
-        <img src={url} alt="" onError={() => setFailed(url)} />
+        <img src={url} alt="" loading="lazy" onError={() => setFailed(url)} />
       )}
     </span>
   );
