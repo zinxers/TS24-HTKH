@@ -40,6 +40,9 @@ class Fake {
   failPut: Error | null = null;
   failRemove: Error | null = null;
   failTx: Error | null = null;
+  /** DB đã commit nhưng kết nối đứt trước khi báo về. */
+  lostAck: Error | null = null;
+  failRead: Error | null = null;
   private keys = 0;
 
   storage: FileStorage = {
@@ -60,7 +63,10 @@ class Fake {
   };
 
   private users = {
-    findById: async (id: string) => (this.row?.id === id ? this.row : null),
+    findById: async (id: string) => {
+      if (this.failRead) throw this.failRead;
+      return this.row?.id === id ? this.row : null;
+    },
     findByIdForUpdate: async (id: string) => (this.row?.id === id ? this.row : null),
     update: async (_id: string, patch: UpdateUserPatch) => {
       this.row = { ...this.row!, avatar_key: patch.avatarKey ?? null };
@@ -78,12 +84,13 @@ class Fake {
         const result = await fn({ users: this.users, audit } as unknown as Repos);
         if (this.failTx) throw this.failTx;
         this.log.push('commit');
-        return result;
+        if (!this.lostAck) return result;
       } catch (e) {
         this.row = row;
         this.audits = audits;
         throw e;
       }
+      throw this.lostAck;
     },
   };
 
@@ -161,6 +168,19 @@ describe('set', () => {
     fake.failTx = new Error('DB lỗi');
     fake.failRemove = new StorageError('kho lỗi');
     await expect(fake.service.set(actor(), jpeg(10))).rejects.toBe(fake.failTx);
+  });
+
+  it('commit xong nhưng mất tín hiệu: giữ file mới đang dùng, vẫn ném lỗi gốc', async () => {
+    fake.lostAck = new Error('đứt kết nối');
+    await expect(fake.service.set(actor(), jpeg(10))).rejects.toBe(fake.lostAck);
+    expect([...fake.files.keys()]).toEqual([`U/${fake.row!.avatar_key}.jpg`]);
+  });
+
+  it('transaction lỗi và không đọc lại được DB: giữ file mới, ném lỗi gốc', async () => {
+    fake.failTx = new Error('DB lỗi');
+    fake.failRead = new Error('DB chết');
+    await expect(fake.service.set(actor(), jpeg(10))).rejects.toBe(fake.failTx);
+    expect([...fake.files.keys()]).toEqual(['U/moi1.jpg']);
   });
 
   it('tài khoản vừa bị xóa: NotFoundError, dọn file mới', async () => {

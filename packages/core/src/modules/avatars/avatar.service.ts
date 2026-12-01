@@ -34,7 +34,7 @@ export class AvatarService {
     try {
       return await this.change(actor, key);
     } catch (error) {
-      await this.tryRemove(pathOf(actor.id, key));
+      if (!(await this.mayBeInUse(actor.id, key))) await this.tryRemove(pathOf(actor.id, key));
       throw error;
     }
   }
@@ -64,6 +64,15 @@ export class AvatarService {
     });
     if (oldKey) await this.tryRemove(pathOf(actor.id, oldKey));
     return user;
+  }
+
+  /** Kết nối có thể đứt sau khi DB đã commit: đọc lại; không đọc được thì coi như đang dùng. */
+  private async mayBeInUse(userId: string, key: string): Promise<boolean> {
+    try {
+      return (await this.deps.users.findById(userId))?.avatar_key === key;
+    } catch {
+      return true;
+    }
   }
 
   /** File mồ côi chấp nhận được (không route nào trả nó ra): lỗi xóa chỉ ghi cảnh báo. */
