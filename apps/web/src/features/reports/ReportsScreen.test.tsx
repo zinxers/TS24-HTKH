@@ -226,11 +226,14 @@ describe('ReportsScreen', () => {
     expect(click).not.toHaveBeenCalled();
   });
 
-  it('chip Đối soát KPI chỉ có với Trưởng phòng', async () => {
+  it('chip Đối soát KPI có với Trưởng phòng', async () => {
     await asHead();
     expect(screen.getByRole('button', { name: 'Đối soát KPI' })).toBeInTheDocument();
+  });
+
+  it('chip Đối soát KPI không có với Quản lý', async () => {
     renderWithUser(<ReportsScreen />, MANAGER);
-    await screen.findAllByRole('table', { name: 'Số liệu theo team' });
-    expect(screen.getAllByRole('button', { name: 'Đối soát KPI' })).toHaveLength(1);
+    await screen.findByRole('table', { name: 'Số liệu theo team' });
+    expect(screen.queryByRole('button', { name: 'Đối soát KPI' })).toBeNull();
   });
 });

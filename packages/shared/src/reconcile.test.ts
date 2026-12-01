@@ -36,4 +36,9 @@ describe('tiêu đề và tên file', () => {
       'HTKH - Doi soat KPI 16.10.2026-15.11.2026.xlsx',
     );
   });
+  it('khoảng một ngày: lặp cùng ngày', () => {
+    const day = { from: d('2026-11-03'), to: d('2026-11-03') };
+    expect(reconcileFileName(day)).toBe('HTKH - Đối soát KPI 03.11.2026-03.11.2026.xlsx');
+    expect(reconcileFileNameAscii(day)).toBe('HTKH - Doi soat KPI 03.11.2026-03.11.2026.xlsx');
+  });
 });
