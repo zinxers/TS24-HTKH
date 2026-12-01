@@ -95,3 +95,10 @@ export function canReport(actor: CurrentUser, _action: ReportAction, scope: Repo
 export function canReconcile(actor: CurrentUser): boolean {
   return actor.role === 'head';
 }
+
+export type AvatarAction = 'avatar.set' | 'avatar.view';
+
+/** Chỉ đặt, gỡ ảnh của mình (kể cả Trưởng phòng); mọi tài khoản đang hoạt động xem được ảnh của nhau. */
+export function canAvatar(actor: CurrentUser, action: AvatarAction, targetId: string): boolean {
+  return action === 'avatar.view' || actor.id === targetId;
+}

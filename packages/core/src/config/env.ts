@@ -12,3 +12,12 @@ export function getEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (Buffer.byteLength(sessionSecret, 'utf8') < 32) throw new Error('SESSION_SECRET phải dài ít nhất 32 byte');
   return { databaseUrl, sessionSecret };
 }
+
+/** Đọc riêng ở lần đầu dùng Storage, không nằm trong getEnv(): thiếu biến chỉ làm hỏng route ảnh đại diện. */
+export function getStorageEnv(source: NodeJS.ProcessEnv = process.env): { url: string; serviceRoleKey: string } {
+  const url = source.SUPABASE_URL;
+  if (!url) throw new Error('Thiếu biến môi trường SUPABASE_URL');
+  const serviceRoleKey = source.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceRoleKey) throw new Error('Thiếu biến môi trường SUPABASE_SERVICE_ROLE_KEY');
+  return { url, serviceRoleKey };
+}
