@@ -1,6 +1,6 @@
 # Mốc 7b: ảnh đại diện Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Người dùng tự đặt, thay, gỡ ảnh đại diện; đồng nghiệp thấy ảnh ở `/accounts` và `/team`.
 
@@ -9,6 +9,8 @@
 **Tech Stack:** Next 16, React 19, TypeScript strict, Vitest, PostgreSQL (Supabase), `fetch` gọi Storage REST. Không thêm dependency.
 
 **Spec:** `docs/superpowers/specs/2026-12-01-moc-7b-avatar-design.md` (đã duyệt, gồm cả 6 điểm ở mục 9).
+
+**Duyệt:** người dùng duyệt plan ngày 2026-12-01. Thực thi bằng `superpowers:executing-plans` (Native), TDD, mỗi task một commit đúng message trong plan.
 
 ## Global Constraints
 
@@ -153,5 +155,5 @@ export class AvatarService {
 - [ ] **Step 2:** `staging.md`: hai biến mới (Sensitive, Production và Preview); tạo bucket `avatars` private, 100 KB, `image/jpeg`, không policy; sửa mục 3: migration thêm cột mà code mới đọc thì chạy **trước** khi merge.
 - [ ] **Step 3:** Chạy toàn bộ: `pnpm turbo lint typecheck test`, `pnpm depcruise`, build web, `db reset`, `gen:types` (không diff), `test:db`, `pnpm check:rls`.
 - [ ] **Step 4:** Chạy app thật với Supabase local đầy đủ: đặt ảnh dọc, ngang, PNG trong suốt; thay; gỡ; đăng nhập Quản lý xem ảnh Nhân Viên; Esc trong hộp thoại ở 375px không đóng thanh bên; tắt Storage thì lùi về chữ cái đầu và đăng nhập vẫn chạy. Chụp 1440px và 375px, sáng và tối.
-- [ ] **Step 5:** Review cả nhánh bằng subagent: một lượt chung, một lượt bảo mật. Sửa phát hiện, chạy lại Step 3.
+- [ ] **Step 5:** Commit tài liệu `docs: cập nhật kiến trúc và runbook cho ảnh đại diện`. Review cả nhánh (so với `main`) bằng một subagent reviewer, gồm cả bảo mật. Phát hiện Critical/Important: viết test fail trước rồi sửa, commit riêng. Chạy lại Step 3.
 - [ ] **Step 6:** DỪNG. Gửi ảnh chụp cho người dùng duyệt, nêu chưa kiểm: staging, Tauri. Chỉ push và mở PR khi người dùng duyệt. Lưu ý **trước khi push**: người dùng chạy migration staging (Preview của PR dùng chung DB), tạo bucket, đặt hai biến Vercel. Nhắc cập nhật whiteboard.
