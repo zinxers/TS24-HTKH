@@ -77,6 +77,7 @@ textarea.kin { height: 36px; padding: 7px 10px; resize: vertical; line-height: 1
   .entry-table, .entry-table tbody { display: block; min-width: 0; }
   .entry-table colgroup, .entry-table thead { display: none; }
   .entry-table tr { display: block; margin-bottom: 12px; padding: 4px 0; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }
+  .entry-table tr.has-error { border-color: var(--danger); background: var(--card); }
   .entry-table td { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: start; padding: 8px 16px; border: 0; }
   .entry-table td::before { content: attr(data-label); padding-top: 8px; color: var(--secondary); font-size: 13px; font-weight: 600; }
   .entry-table td.x { display: block; padding: 0 12px 6px; text-align: right; }
