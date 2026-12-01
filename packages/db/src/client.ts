@@ -11,6 +11,7 @@ const isoTimestamp = {
 };
 
 // prepare: false để chạy được qua pooler (Supavisor transaction mode).
+// max_pipeline: 1 vì Supavisor trước 2.10 làm mất câu trả lời của truy vấn gửi dồn: request treo tới hết hạn.
 export function createSql(url: string): Sql {
-  return postgres(url, { prepare: false, types: { isoTimestamp } }) as unknown as Sql;
+  return postgres(url, { prepare: false, max_pipeline: 1, types: { isoTimestamp } }) as unknown as Sql;
 }

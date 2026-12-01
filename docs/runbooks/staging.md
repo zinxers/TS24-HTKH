@@ -12,7 +12,7 @@ Dành cho người vận hành. Staging chỉ chứa **dữ liệu giả**; khô
 | URL | `https://ts24-htkh-staging.vercel.app` (alias), `https://ts24-htkh-zinxers.vercel.app` (production của project) |
 | Bảo vệ | Vercel Authentication bật cho domain `*.vercel.app`: phải đăng nhập Vercel bằng tài khoản trong team mới mở được |
 
-Host `db.<ref>.supabase.co` (kết nối trực tiếp) chỉ có IPv6, Vercel không gọi được: luôn dùng pooler. Client DB đã đặt `prepare: false` cho transaction mode.
+Host `db.<ref>.supabase.co` (kết nối trực tiếp) chỉ có IPv6, Vercel không gọi được: luôn dùng pooler. Client DB đã đặt `prepare: false` và `max_pipeline: 1` cho transaction mode (Supavisor trước 2.10 treo khi nhận truy vấn gửi dồn).
 
 ## 2. Biến môi trường trên Vercel
 
