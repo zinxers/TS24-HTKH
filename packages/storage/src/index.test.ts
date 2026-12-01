@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { PACKAGE_NAME } from './index';
+import * as storage from './index';
 
-it('xuất đúng tên package', () => {
-  expect(PACKAGE_NAME).toBe('@ts24-htkh/storage');
+it('xuất StorageError và SupabaseFileStorage', () => {
+  expect(Object.keys(storage).sort()).toEqual(['StorageError', 'SupabaseFileStorage']);
 });
