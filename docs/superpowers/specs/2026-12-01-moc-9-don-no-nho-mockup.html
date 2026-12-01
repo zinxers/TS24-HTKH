@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mốc 9: mockup</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif}
+.th{padding:24px;background:var(--bg);color:var(--label)}
+.light{--bg:#f3f6fa;--label:#1a2433;--sec:#5b6b7f;--sep:rgba(11,58,111,.14);--danger:#d70015;--dbg:#fff0f1;--card:#fff;--fill:#dfe6ee}
+.dark{--bg:#0a1626;--label:#eaf0f7;--sec:#9aabc0;--sep:rgba(150,175,205,.22);--danger:#ff6961;--dbg:#3a1d26;--card:#132840;--fill:#24405f}
+h2{margin:0 0 16px}h3{font-size:14px;margin:0 0 8px;color:var(--sec)}
+.g{display:flex;flex-wrap:wrap;gap:24px;margin-bottom:28px}.g>div{width:343px;max-width:100%}
+.row{border:1px solid var(--sep);border-radius:16px;padding:4px 0}
+.old{background:color-mix(in srgb,var(--danger) 5%,transparent)}.new{background:var(--card);border-color:var(--danger)}
+.f{display:grid;grid-template-columns:84px 1fr;gap:8px;padding:8px 16px}.f>b{font-size:13px;color:var(--sec);padding-top:8px}
+.in{height:36px;padding:7px 10px;border:1px solid var(--sep);border-radius:8px;background:var(--bg)}.bad{border-color:var(--danger);background:var(--dbg)}
+.e{color:var(--danger);font-size:13px}
+.tc{display:flex;align-items:center;gap:14px;min-height:112px;padding:16px;border:1px solid var(--sep);border-radius:16px;background:var(--card);margin-bottom:16px}
+.ic{width:56px;height:56px;border-radius:30%;background:var(--fill);flex:none}.l{height:12px;border-radius:6px;background:var(--fill);margin:6px 0}
+.c{border:1px solid var(--sep);border-radius:10px;padding:12px;background:var(--card)}
+.s b{display:block;font-size:24px}.s span{color:var(--sec);font-size:13px}
+</style>
+<body><div id="r"></div><script>
+const card=c=>`<div class="row ${c}"><div class="f"><b>Ticket</b><div><div class="in bad">ABC</div><span class="e">Ticket không hợp lệ</span></div></div><div class="f"><b>Kênh</b><div class="in">PI Hoàn thành</div></div></div>`;
+const sec=t=>`<section class="th ${t}"><h2>${t==='light'?'Sáng':'Tối'}</h2><div class="g"><div><h3>Việc 6 · hiện tại</h3>${card('old')}</div><div><h3>Việc 6 · sau khi sửa</h3>${card('new')}</div></div><div class="g"><div><h3>Việc 7 · đang tải (hiện tại: không có thẻ)</h3><div class="c">Chọn kỳ</div></div><div><h3>Việc 7 · đang tải (sau khi sửa)</h3><div class="tc"><div class="ic"></div><div><div class="l" style="width:70px"></div><div class="l" style="width:120px"></div></div></div><div class="c">Chọn kỳ</div></div><div><h3>Việc 7 · tải xong (không dịch)</h3><div class="tc"><div class="ic"></div><div><b>TEC</b><br>Team mẫu</div></div><div class="c">Chọn kỳ</div></div></div><div class="g"><div><h3>Việc 8 · hiện tại</h3><div class="c s"><b>12</b><span>Nhân viên có dòng</span></div></div><div><h3>Việc 8 · sau khi sửa</h3><div class="c s"><b>9</b><span>Nhân viên có ticket</span></div></div></div></section>`;
+r.innerHTML=sec('light')+sec('dark');
+</script></body></html>

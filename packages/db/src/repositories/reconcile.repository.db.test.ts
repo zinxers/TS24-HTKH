@@ -61,7 +61,9 @@ describe('ReconcileRepository', () => {
       expect(by.get(us[0]!.id)!.inactive).toBe(true);
       expect(by.get(us[1]!.id)!.inactive).toBe(true);
       expect(users.some((u) => !u.inactive)).toBe(true);
-      expect(users.filter((u) => u.role === 'head').every((u) => !u.inactive)).toBe(true);
+      const heads = users.filter((u) => u.role === 'head');
+      expect(heads.length).toBeGreaterThan(0);
+      expect(heads.every((u) => !u.inactive)).toBe(true);
     });
   });
 });

@@ -63,6 +63,15 @@ const putJson = (body: unknown) => sendJson('PUT', body);
 /** Khóa mới mỗi lần đổi ảnh nên URL cũ trong cache không bị dùng lại. */
 export const avatarUrl = (userId: string, avatarKey: string) => `/api/v1/users/${userId}/avatar?v=${avatarKey}`;
 
+/** Chuỗi %-encode hỏng coi như không có. */
+function decodeOrNull(s: string | undefined): string | null {
+  try {
+    return s === undefined ? null : decodeURIComponent(s);
+  } catch {
+    return null;
+  }
+}
+
 /** Nơi duy nhất giao diện gọi API. */
 export const apiClient = {
   auth: {
@@ -129,8 +138,8 @@ export const apiClient = {
       });
       if (!res.ok) return throwApiError(res);
       const cd = res.headers.get('content-disposition') ?? '';
-      const star = /filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1];
-      const fileName = (star && decodeURIComponent(star)) || /filename="([^"]+)"/.exec(cd)?.[1] || 'doi-soat.xlsx';
+      const star = decodeOrNull(/filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1]);
+      const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || 'doi-soat.xlsx';
       return { blob: await res.blob(), fileName };
     },
   },

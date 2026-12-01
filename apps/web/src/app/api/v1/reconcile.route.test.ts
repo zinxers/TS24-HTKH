@@ -38,10 +38,13 @@ describe('reconcile routes', () => {
     ['view', () => view.GET(get('?from=x&to=y'))],
     ['file', () => file.GET(get('?from=x&to=y'))],
   ])('403 Quản lý cả khi query sai: %s', async (_n, call) => {
+    const manager = { ...USER, role: 'manager', teamId: 't1' };
+    authService.authenticate.mockResolvedValue(manager);
     reconcileService.assertCanView.mockImplementation(() => {
       throw new ForbiddenError('Không có quyền');
     });
     expect((await call()).status).toBe(403);
+    expect(reconcileService.assertCanView).toHaveBeenCalledWith(manager);
     expect(reconcileService.view).not.toHaveBeenCalled();
     expect(reconcileService.file).not.toHaveBeenCalled();
   });

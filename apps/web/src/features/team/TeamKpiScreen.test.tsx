@@ -1,6 +1,6 @@
-import type { CurrentUser } from '@ts24-htkh/shared';
+import type { CurrentUser, TeamKpi } from '@ts24-htkh/shared';
 import { runningMonthPeriod } from '@ts24-htkh/shared';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { TEAMS, overview, row, teamKpi, trend } from './fixtures.test-utils';
@@ -92,6 +92,65 @@ describe('TeamKpiScreen', () => {
     await screen.findByRole('table', { name: 'Thành viên' });
     fireEvent.click(screen.getByRole('button', { name: 'Tháng trước' }));
     await waitFor(() => expect(team).toHaveBeenLastCalledWith('t2', { from: '2026-10-16', to: '2026-11-15' }));
+  });
+
+  describe('khung giữ chỗ thẻ team', () => {
+    const cards = () => document.querySelectorAll('div.team-card');
+    const pending = () => {
+      let resolve!: (d: TeamKpi) => void;
+      let reject!: (e: unknown) => void;
+      team.mockReturnValueOnce(
+        new Promise<TeamKpi>((res, rej) => {
+          resolve = res;
+          reject = rej;
+        }),
+      );
+      return { resolve: (d: TeamKpi) => act(async () => resolve(d)), reject: (e: unknown) => act(async () => reject(e)) };
+    };
+
+    it('Quản lý: có khung khi đang tải, có dữ liệu thì thay bằng thẻ', async () => {
+      const call = pending();
+      renderWithUser(<TeamKpiScreen />, MANAGER);
+      expect(document.querySelectorAll('div.team-card[aria-hidden="true"]')).toHaveLength(1);
+      await call.resolve(teamKpi([row({})], TEAMS[1]));
+      expect(cards()).toHaveLength(1);
+      expect(cards()[0]).not.toHaveAttribute('aria-hidden');
+      expect(cards()[0]).toHaveTextContent('iBHXH');
+    });
+
+    it('Quản lý: tải lỗi thì bỏ khung', async () => {
+      const call = pending();
+      renderWithUser(<TeamKpiScreen />, MANAGER);
+      expect(cards()).toHaveLength(1);
+      await call.reject(new ApiError('INTERNAL', 500, 'Lỗi hệ thống'));
+      expect(cards()).toHaveLength(0);
+      expect(screen.getByRole('alert')).toHaveTextContent('Lỗi hệ thống');
+    });
+
+    it('Quản lý đã có thẻ: đổi kỳ tải lỗi thì giữ thẻ', async () => {
+      renderWithUser(<TeamKpiScreen />, MANAGER);
+      await screen.findByRole('table', { name: 'Thành viên' });
+      team.mockRejectedValueOnce(new ApiError('INTERNAL', 500, 'Lỗi hệ thống'));
+      fireEvent.click(screen.getByRole('button', { name: 'Tháng trước' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Lỗi hệ thống');
+      expect(cards()).toHaveLength(1);
+      expect(cards()[0]).toHaveTextContent('iBHXH');
+    });
+
+    it('Nhân viên có team: không có khung khi đang tải', () => {
+      pending();
+      renderWithUser(<TeamKpiScreen />, { ...MANAGER, role: 'staff' });
+      expect(team).toHaveBeenCalled();
+      expect(cards()).toHaveLength(0);
+    });
+
+    it('Trưởng phòng: không có khung', async () => {
+      pending();
+      renderWithUser(<TeamKpiScreen />, HEAD);
+      expect(cards()).toHaveLength(0);
+      await screen.findAllByRole('tab');
+      expect(cards()).toHaveLength(0);
+    });
   });
 
   it('Nhân viên: hiện thông báo 403 của API', async () => {

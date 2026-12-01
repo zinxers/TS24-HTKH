@@ -1,7 +1,7 @@
 'use client';
 
 import { previousPeriod, runningMonthPeriod, toVnDate, type Period, type Reconcile } from '@ts24-htkh/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtNumber } from '../../lib/format';
@@ -10,14 +10,35 @@ import { ReconcileFlags } from './ReconcileFlags';
 import { ReconcileTable } from './ReconcileTable';
 import { saveBlob } from './saveBlob';
 
+/** Nhân viên có ticket ở bất kỳ kênh nào; không dùng `total` vì nó bỏ Nhận thông tin. Một người ở hai khối đếm một. */
+const staffWithTickets = (data: Reconcile) =>
+  new Set(
+    data.teams
+      .flatMap((t) => t.rows)
+      .filter((r) => !r.manager && Object.values(r.counts).some((n) => n > 0))
+      .map((r) => r.userId),
+  ).size;
+
 /** Tab Đối soát KPI (chỉ Trưởng phòng; API kiểm quyền). Chỉ xem và tải nên không hỏi xác nhận. */
 export function ReconcilePanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const [range, setRange] = useState<Period>(() => previousPeriod(runningMonthPeriod(toVnDate(new Date()))));
   const [data, setData] = useState<Reconcile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const mounted = useRef(false);
 
-  const fail = (e: unknown) => (e instanceof ApiError && e.status === 401 ? onUnauthorized() : setError(errorMessage(e)));
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  // Đã rời tab: chỉ còn 401 có ý nghĩa.
+  const fail = (e: unknown) => {
+    if (e instanceof ApiError && e.status === 401) onUnauthorized();
+    else if (mounted.current) setError(errorMessage(e));
+  };
 
   useEffect(() => {
     let stale = false;
@@ -42,9 +63,9 @@ export function ReconcilePanel({ onUnauthorized }: { onUnauthorized: () => void 
     setDownloading(true);
     apiClient.reports
       .reconcileFile({ from: range.start, to: range.end })
-      .then(({ blob, fileName }) => saveBlob(blob, fileName))
+      .then(({ blob, fileName }) => mounted.current && saveBlob(blob, fileName))
       .catch(fail)
-      .finally(() => setDownloading(false));
+      .finally(() => mounted.current && setDownloading(false));
   };
 
   return (
@@ -67,8 +88,8 @@ export function ReconcilePanel({ onUnauthorized }: { onUnauthorized: () => void 
               <span className="l">Tổng tiền KPI (đ)</span>
             </div>
             <div className="stat">
-              <span className="v">{data.teams.reduce((n, t) => n + t.rows.filter((r) => !r.manager).length, 0)}</span>
-              <span className="l">Nhân viên có dòng</span>
+              <span className="v">{fmtNumber(staffWithTickets(data))}</span>
+              <span className="l">Nhân viên có ticket</span>
             </div>
           </div>
           {data.rateChanged && (

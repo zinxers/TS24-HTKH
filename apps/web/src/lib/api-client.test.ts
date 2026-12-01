@@ -1,3 +1,4 @@
+import { isoDate } from '@ts24-htkh/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from './api-client';
 
@@ -91,5 +92,28 @@ describe('apiClient.auth', () => {
     const fetch = mockFetch(204);
     await expect(apiClient.auth.logout()).resolves.toBeUndefined();
     expect(fetch).toHaveBeenCalledWith('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
+  });
+});
+
+describe('apiClient.reports.reconcileFile', () => {
+  const range = { from: isoDate('2026-10-16'), to: isoDate('2026-11-15') };
+
+  it.each([
+    [`attachment; filename="a.xlsx"; filename*=UTF-8''%C4%90%E1%BB%91i.xlsx`, 'Đối.xlsx'],
+    [`attachment; filename="a.xlsx"; filename*=UTF-8''%E0%A4%A`, 'a.xlsx'],
+    [`attachment; filename*=UTF-8''%E0%A4%A`, 'doi-soat.xlsx'],
+    ['attachment; filename="a.xlsx"', 'a.xlsx'],
+    [null, 'doi-soat.xlsx'],
+  ])('content-disposition %s → %s', async (cd, fileName) => {
+    const headers = cd === null ? undefined : { 'content-disposition': cd };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 200, headers })));
+    await expect(apiClient.reports.reconcileFile(range)).resolves.toMatchObject({ fileName });
+  });
+
+  it('403 → ApiError', async () => {
+    mockFetch(403, { error: { code: 'FORBIDDEN', message: 'm' } });
+    const error = await apiClient.reports.reconcileFile(range).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 403 });
   });
 });

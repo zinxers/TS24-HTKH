@@ -24,6 +24,11 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 .team-card-tx b { display: block; font-size: 17px; }
 .team-card-tx span { display: block; margin-top: 2px; color: var(--secondary); font-size: 13px; line-height: 1.35; }
 .team-card:not(:has(.team-card-art)) .team-card-tx { max-width: none; }
+/* Khung giữ chỗ thẻ team khi đang tải. */
+.team-card-ic.sk { border-radius: 30%; } /* .sk (shell.css) đặt 10px, giữ cùng góc với thẻ thật */
+.team-card-sk { display: grid; gap: 8px; flex: 1; }
+.team-card-sk .sk { width: 60%; height: 14px; }
+.team-card-sk .sk:first-child { width: 40%; height: 18px; }
 
 /* Bảng cuộn ngang trong khung; cột Họ tên cố định bên trái. min-width theo mẫu duyệt. */
 .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }

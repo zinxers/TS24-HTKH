@@ -29,7 +29,7 @@ export function TeamKpiScreen() {
   const [range, setRange] = useState<Period>(defaultPeriod);
   const [teams, setTeams] = useState<Team[]>([]);
   const [tab, setTab] = useState<string | null>(null);
-  const [ownTeam, setOwnTeam] = useState<Team | null>(null);
+  const [ownTeam, setOwnTeam] = useState<Team | null>(); // undefined: đang chờ, null: tải lỗi
   const [error, setError] = useState<string | null>(null);
   const isHead = me.role === 'head';
 
@@ -48,6 +48,9 @@ export function TeamKpiScreen() {
       stale = true;
     };
   }, [isHead]);
+
+  // null = tải lỗi: giữ thẻ đã có, chưa có thì bỏ khung chờ.
+  const onOwnTeam = (team: Team | null) => setOwnTeam((cur) => team ?? cur ?? null);
 
   const teamId = isHead ? (tab === DEPT ? null : tab) : (me.teamId ?? null);
   const tabs = [...teams.map((t) => ({ id: t.id, label: t.shortName, title: t.name })), { id: DEPT, label: 'Tổng quan phòng', title: undefined }];
@@ -68,7 +71,7 @@ export function TeamKpiScreen() {
     <>
       {isHead && !tab && !error && <ContentSkeleton cards={3} />}
       {isHead && tab === DEPT && <DeptOverviewPanel range={range} />}
-      {teamId && <TeamTable key={teamId} teamId={teamId} range={range} onTeam={isHead ? undefined : setOwnTeam} />}
+      {teamId && <TeamTable key={teamId} teamId={teamId} range={range} onTeam={isHead ? undefined : onOwnTeam} />}
     </>
   );
 
@@ -101,6 +104,15 @@ export function TeamKpiScreen() {
       {ownTeam && (
         <div className="team-card">
           <TeamCard shortName={ownTeam.shortName} name={ownTeam.name} />
+        </div>
+      )}
+      {me.role === 'manager' && me.teamId && ownTeam === undefined && (
+        <div className="team-card" aria-hidden="true">
+          <span className="team-card-ic sk" />
+          <span className="team-card-sk">
+            <span className="sk" />
+            <span className="sk" />
+          </span>
         </div>
       )}
 

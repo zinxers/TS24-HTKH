@@ -76,6 +76,10 @@ describe('reconcileSheetXml', () => {
     );
     expect(cellOf(xml, 'O8')).toContain('<v>1</v>');
     expect(cellOf(xml, 'R8')).toContain('TEAM 1 (Thuế)');
+    for (const [ref, s] of [['O9', '34'], ['R9', '32']] as const) {
+      expect(cellOf(xml, ref)).toContain(`s="${s}"`); // dòng không đầu khối: ô gộp để trống
+      expect(cellOf(xml, ref)).not.toMatch(/<v>|<is>/);
+    }
     expect(cellOf(xml, 'A11')).toContain('>Cê<'); // Team 2 trống: không dòng, không gộp
     expect(cellOf(xml, 'R11')).toContain('TEAM 3');
     expect(xml).toContain(
