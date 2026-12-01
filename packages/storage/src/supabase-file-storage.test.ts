@@ -81,8 +81,9 @@ describe('get', () => {
 
   it('thiếu bucket không bị coi là không có file', async () => {
     const body = { statusCode: '404', error: 'Bucket not found', message: 'Bucket not found', code: 'NoSuchBucket' };
-    for (const status of [400, 404]) {
-      const e = await failure(setup(() => json(status, body)).storage.get(PATH));
+    const bodies = [body, { ...body, code: undefined }, { ...body, error: 'đổi câu chữ' }];
+    for (const status of [400, 404]) for (const b of bodies) {
+      const e = await failure(setup(() => json(status, b)).storage.get(PATH));
       expect(e.message).toBe('Kho file thiếu bucket');
       expectNoSecret(e);
     }

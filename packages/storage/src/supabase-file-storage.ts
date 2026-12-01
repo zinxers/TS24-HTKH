@@ -38,7 +38,7 @@ export class SupabaseFileStorage implements FileStorage {
     const reply = await this.request('GET', `object/authenticated/${this.bucket()}/${encodePath(path)}`);
     if (reply.ok) return reply.bytes;
     const body = errorBody(reply);
-    if (body.error === 'Bucket not found') throw new StorageError('Kho file thiếu bucket');
+    if (body.code === 'NoSuchBucket' || body.error === 'Bucket not found') throw new StorageError('Kho file thiếu bucket');
     if (reply.status === 404 || (reply.status === 400 && String(body.statusCode) === '404')) return null;
     throw failed('đọc', reply);
   }
@@ -88,7 +88,7 @@ const encodePath = (path: string) => path.split('/').map(encodeURIComponent).joi
 const failed = (action: string, { status }: Reply) => new StorageError(`Kho file báo lỗi ${status} khi ${action} file`);
 
 /** Storage có thể trả HTTP 400 kèm `statusCode: "404"` trong JSON; body không phải JSON thì coi như rỗng. */
-function errorBody({ bytes }: Reply): { statusCode?: unknown; error?: unknown } {
+function errorBody({ bytes }: Reply): { statusCode?: unknown; error?: unknown; code?: unknown } {
   try {
     return (JSON.parse(new TextDecoder().decode(bytes)) as object | null) ?? {};
   } catch {
