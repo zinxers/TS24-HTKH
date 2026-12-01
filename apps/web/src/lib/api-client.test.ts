@@ -39,6 +39,26 @@ describe('apiClient tài khoản', () => {
   });
 });
 
+describe('apiClient.me ảnh đại diện', () => {
+  it('setAvatar gửi PUT nguyên blob JPEG, trả user', async () => {
+    const fetch = mockFetch(200, { user: USER });
+    const blob = new Blob(['x'], { type: 'image/jpeg' });
+    await expect(apiClient.me.setAvatar(blob)).resolves.toEqual(USER);
+    expect(fetch).toHaveBeenCalledWith('/api/v1/me/avatar', {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'image/jpeg' },
+      body: blob,
+    });
+  });
+
+  it('removeAvatar gửi DELETE, trả user', async () => {
+    const fetch = mockFetch(200, { user: USER });
+    await expect(apiClient.me.removeAvatar()).resolves.toEqual(USER);
+    expect(fetch).toHaveBeenCalledWith('/api/v1/me/avatar', { method: 'DELETE', credentials: 'same-origin' });
+  });
+});
+
 describe('apiClient.auth', () => {
   it('login gửi JSON, credentials same-origin, trả user', async () => {
     const fetch = mockFetch(200, { user: USER });

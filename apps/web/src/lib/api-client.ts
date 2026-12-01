@@ -137,5 +137,14 @@ export const apiClient = {
   me: {
     updateProfile: async (fullName: string) =>
       (await request<{ user: CurrentUser }>('/me', patchJson({ fullName }))).user,
+    setAvatar: async (blob: Blob) =>
+      (
+        await request<{ user: CurrentUser }>('/me/avatar', {
+          method: 'PUT',
+          headers: { 'content-type': 'image/jpeg' },
+          body: blob,
+        })
+      ).user,
+    removeAvatar: async () => (await request<{ user: CurrentUser }>('/me/avatar', { method: 'DELETE' })).user,
   },
 };
