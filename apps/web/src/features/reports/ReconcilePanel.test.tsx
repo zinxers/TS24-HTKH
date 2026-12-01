@@ -1,8 +1,9 @@
 import type { Reconcile } from '@ts24-htkh/shared';
 import { RECONCILE_KENH } from '@ts24-htkh/shared';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiClient } from '../../lib/api-client';
+import { ApiError, apiClient } from '../../lib/api-client';
 import { ReconcilePanel } from './ReconcilePanel';
 
 const counts = (n: number) => Object.fromEntries(RECONCILE_KENH.map((k) => [k, n])) as Reconcile['totals']['counts'];
@@ -94,6 +95,54 @@ describe('ReconcilePanel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Tải file xlsx' }));
     await waitFor(() => expect(click).toHaveBeenCalled());
     expect(file).toHaveBeenCalledWith({ from: '2026-10-16', to: '2026-11-15' });
+  });
+
+  describe('file đang tải', () => {
+    type File = Awaited<ReturnType<typeof apiClient.reports.reconcileFile>>;
+    let resolve: (f: File) => void;
+    let reject: (e: unknown) => void;
+    let click: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      vi.spyOn(apiClient.reports, 'reconcile').mockResolvedValue(base);
+      vi.spyOn(apiClient.reports, 'reconcileFile').mockReturnValue(
+        new Promise<File>((res, rej) => {
+          resolve = res;
+          reject = rej;
+        }),
+      );
+      URL.createObjectURL = vi.fn(() => 'blob:x');
+      URL.revokeObjectURL = vi.fn();
+      click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    });
+
+    it('rời tab rồi mới tải xong: không lưu file', async () => {
+      const { unmount } = render(<ReconcilePanel onUnauthorized={vi.fn()} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Tải file xlsx' }));
+      unmount();
+      await act(async () => resolve({ blob: new Blob(['x']), fileName: base.fileName }));
+      expect(click).not.toHaveBeenCalled();
+    });
+
+    it('rời tab rồi mới hết phiên: vẫn gọi onUnauthorized một lần', async () => {
+      const onUnauthorized = vi.fn();
+      const { unmount } = render(<ReconcilePanel onUnauthorized={onUnauthorized} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Tải file xlsx' }));
+      unmount();
+      await act(async () => reject(new ApiError('AUTH', 401, 'Hết phiên')));
+      expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    });
+
+    it('StrictMode, còn ở tab: vẫn lưu file', async () => {
+      render(
+        <StrictMode>
+          <ReconcilePanel onUnauthorized={vi.fn()} />
+        </StrictMode>,
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Tải file xlsx' }));
+      await act(async () => resolve({ blob: new Blob(['x']), fileName: base.fileName }));
+      expect(click).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('lỗi API hiện role=alert', async () => {

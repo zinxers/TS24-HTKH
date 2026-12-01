@@ -1,7 +1,7 @@
 'use client';
 
 import { previousPeriod, runningMonthPeriod, toVnDate, type Period, type Reconcile } from '@ts24-htkh/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtNumber } from '../../lib/format';
@@ -16,8 +16,20 @@ export function ReconcilePanel({ onUnauthorized }: { onUnauthorized: () => void 
   const [data, setData] = useState<Reconcile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const mounted = useRef(false);
 
-  const fail = (e: unknown) => (e instanceof ApiError && e.status === 401 ? onUnauthorized() : setError(errorMessage(e)));
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  // Đã rời tab: chỉ còn 401 có ý nghĩa.
+  const fail = (e: unknown) => {
+    if (e instanceof ApiError && e.status === 401) onUnauthorized();
+    else if (mounted.current) setError(errorMessage(e));
+  };
 
   useEffect(() => {
     let stale = false;
@@ -42,9 +54,9 @@ export function ReconcilePanel({ onUnauthorized }: { onUnauthorized: () => void 
     setDownloading(true);
     apiClient.reports
       .reconcileFile({ from: range.start, to: range.end })
-      .then(({ blob, fileName }) => saveBlob(blob, fileName))
+      .then(({ blob, fileName }) => mounted.current && saveBlob(blob, fileName))
       .catch(fail)
-      .finally(() => setDownloading(false));
+      .finally(() => mounted.current && setDownloading(false));
   };
 
   return (
