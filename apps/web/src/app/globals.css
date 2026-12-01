@@ -86,7 +86,7 @@ body {
   border-radius: 12px;
   overflow: hidden;
 }
-.group:focus-within {
+.group:not(:has(.avatar-pick)):focus-within {
   box-shadow: 0 0 0 4px var(--ring);
 }
 .field {
