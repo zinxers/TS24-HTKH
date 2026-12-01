@@ -69,6 +69,14 @@ describe('TeamTable', () => {
     expect(onTeam).toHaveBeenCalledExactlyOnceWith(TEAMS[1]);
   });
 
+  it('tải lỗi: gọi onTeam với null', async () => {
+    team.mockRejectedValue(new Error('x'));
+    const onTeam = vi.fn();
+    render(<TeamTable teamId="t2" range={RANGE} onTeam={onTeam} />);
+    await screen.findByRole('alert');
+    expect(onTeam).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
   it('team rỗng hiện "Chưa có dữ liệu"', async () => {
     team.mockResolvedValue(teamKpi([]));
     render(<TeamTable teamId="t1" range={RANGE} />);

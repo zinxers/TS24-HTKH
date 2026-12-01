@@ -13,7 +13,7 @@ import { TrendCard } from './TrendCard';
 const groupSum = (byKenh: KenhCounts, kenh: readonly (keyof KenhCounts)[]) => kenh.reduce((s, k) => s + byKenh[k], 0);
 
 /** Tab một team: 3 thẻ số, bảng thành viên, chi tiết người được bấm, xu hướng team. Chỉ xem. */
-export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Period; onTeam?: (team: Team) => void }) {
+export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Period; onTeam?: (team: Team | null) => void }) {
   const [data, setData] = useState<TeamKpi | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -28,13 +28,13 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
       .team(teamId, { from: range.start, to: range.end })
       .then(
         (d) => !stale && (setData(d), onTeam?.(d.team)),
-        (e: unknown) => !stale && (setData(null), setError(errorMessage(e))),
+        (e: unknown) => !stale && (setData(null), setError(errorMessage(e)), onTeam?.(null)),
       )
       .finally(() => !stale && setLoading(false));
     return () => {
       stale = true;
     };
-    // onTeam là setState của cha (ổn định), không đưa vào deps để không tải lại.
+    // onTeam (null = tải lỗi) chỉ gọi setState của cha, không đưa vào deps để không tải lại.
   }, [teamId, range]);
 
   if (error)
