@@ -132,6 +132,18 @@ describe('SessionRepository', () => {
     });
   });
 
+  it('findActiveWithUser trả avatar_key', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const id = await idOf(tx, 'quan.ly.2@example.com');
+      const key = '11111111-1111-4111-8111-111111111111';
+      const sessions = new SessionRepository(tx);
+      await sessions.create(id, 'hash-anh', future());
+      expect((await sessions.findActiveWithUser('hash-anh'))?.user.avatar_key).toBeNull();
+      await tx`update app_user set avatar_key = ${key} where id = ${id}`;
+      expect((await sessions.findActiveWithUser('hash-anh'))?.user.avatar_key).toBe(key);
+    });
+  });
+
   it('phiên hết hạn hoặc user đã xóa mềm thì null', async () => {
     await inRollback(appSql(), async (tx) => {
       const id = await idOf(tx, 'quan.ly.3@example.com');

@@ -51,6 +51,7 @@ export interface AccountView {
   teamId: string | null;
   teamName: string | null;
   status: AccountStatus;
+  avatarKey: string | null;
   createdAt: string;
 }
 

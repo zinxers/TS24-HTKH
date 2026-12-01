@@ -10,6 +10,7 @@ const user = (id: string, role: CurrentUser['role'], teamId: string | null): Cur
   fullName: id,
   role,
   teamId,
+  avatarKey: null,
 });
 
 const H = user('H', 'head', null);

@@ -8,8 +8,8 @@ import { renderWithUser } from '../../test/render-with-user';
 import { ReportsScreen } from './ReportsScreen';
 
 
-const HEAD: CurrentUser = { id: 'h', email: 'truong.phong@example.com', fullName: 'Trưởng Phòng', role: 'head', teamId: null };
-const MANAGER: CurrentUser = { id: 'm2', email: 'quan.ly.2@example.com', fullName: 'Quản Lý Hai', role: 'manager', teamId: TEAMS[1]!.id };
+const HEAD: CurrentUser = { id: 'h', email: 'truong.phong@example.com', fullName: 'Trưởng Phòng', role: 'head', teamId: null, avatarKey: null };
+const MANAGER: CurrentUser = { id: 'm2', email: 'quan.ly.2@example.com', fullName: 'Quản Lý Hai', role: 'manager', teamId: TEAMS[1]!.id, avatarKey: null };
 const CONFLICT = 'Nội dung vừa được người khác sửa, vui lòng tải lại';
 
 const periods = (t: 'WR' | 'MR' | 'QR') => reportPeriods(t, TODAY as never);

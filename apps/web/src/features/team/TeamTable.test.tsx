@@ -15,6 +15,7 @@ beforeEach(() => {
     team: TEAMS[0]!,
     userId: 'u1',
     fullName: 'Lê Thị An',
+    avatarKey: null,
     money: 12000,
     items: [{ createdAt: '2026-11-15T09:42:00.000Z', ticket: 'TICKET/88412', kenh: 'Chat Hoàn Thành', phanLoai: 'Hỗ trợ sử dụng', noiDung: 'Hướng dẫn kê khai', amount: 1000 }],
   });

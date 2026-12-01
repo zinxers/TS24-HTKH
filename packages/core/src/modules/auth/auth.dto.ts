@@ -14,5 +14,6 @@ export function toCurrentUser(row: UserRow): CurrentUser {
     // DB có check constraint role in ('head','manager','staff').
     role: row.role as Role,
     teamId: row.team_id,
+    avatarKey: row.avatar_key,
   };
 }

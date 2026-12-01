@@ -14,6 +14,7 @@ export const row = (over: Partial<TeamKpiRow>): TeamKpiRow => ({
   fullName: 'Lê Thị An',
   role: 'staff',
   active: true,
+  avatarKey: null,
   byKenh: kenh(1),
   byPhanLoai: phanLoai(0),
   total: KENH.length,

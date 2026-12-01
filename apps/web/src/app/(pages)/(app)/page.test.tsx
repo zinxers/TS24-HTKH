@@ -12,6 +12,7 @@ const USER = {
   fullName: 'Trần Thị Quản Lý Một',
   role: 'manager' as const,
   teamId: 't1',
+  avatarKey: null,
 };
 const MINE = { lines: [], tongSoLuong: 5, tongTien: 1000, byPhanLoai: {}, byDay: [], items: [] } as unknown as MyKpi;
 

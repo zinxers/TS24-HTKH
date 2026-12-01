@@ -17,6 +17,7 @@ const account = (id: string, fullName: string, role: AccountView['role'], teamId
   teamId,
   teamName: teamId === A ? 'Team A' : teamId === B ? 'Team B' : null,
   status,
+  avatarKey: null,
   createdAt: '2026-11-18T00:00:00.000Z',
 });
 
@@ -24,7 +25,7 @@ const H = account('h', 'Trưởng Phòng', 'head', null);
 const M = account('m', 'Quản Lý', 'manager', A);
 const SA = account('sa', 'Nhân Viên A', 'staff', A);
 const SL = account('sl', 'Nhân Viên Khóa', 'staff', A, 'locked');
-const asUser = (a: AccountView): CurrentUser => ({ id: a.id, email: a.email, fullName: a.fullName, role: a.role, teamId: a.teamId });
+const asUser = (a: AccountView): CurrentUser => ({ id: a.id, email: a.email, fullName: a.fullName, role: a.role, teamId: a.teamId, avatarKey: a.avatarKey });
 
 function setup(me: AccountView, accounts: AccountView[]) {
   const list = vi.spyOn(apiClient.accounts, 'list').mockResolvedValue(accounts);

@@ -18,6 +18,7 @@ const USER: CurrentUser = {
   fullName: 'Trần Thị Quản Lý Một',
   role: 'manager',
   teamId: 't1',
+  avatarKey: null,
 };
 
 function Child() {

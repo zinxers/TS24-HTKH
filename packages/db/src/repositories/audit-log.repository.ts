@@ -9,6 +9,8 @@ export type AuditAction =
   | 'account.set_password'
   | 'account.transfer_head'
   | 'profile.update'
+  | 'avatar.set'
+  | 'avatar.remove'
   | 'rate.set'
   | 'report.note.save';
 

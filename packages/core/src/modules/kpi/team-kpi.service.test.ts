@@ -21,6 +21,7 @@ const actor = (id: string, role: CurrentUser['role'], teamId: string | null): Cu
   fullName: id,
   role,
   teamId,
+  avatarKey: null,
 });
 const H = actor('H', 'head', null);
 const M = actor('M', 'manager', A);
@@ -52,7 +53,7 @@ const line = (userId: string, fullName: string, teamId: string | null, kenh: str
 });
 
 const user = (id: string, fullName: string, role: string, teamId: string, status = 'active') =>
-  ({ id, full_name: fullName, role, team_id: teamId, status }) as UserListRow;
+  ({ id, full_name: fullName, role, team_id: teamId, status, avatar_key: id === ANH ? 'anh-cua-anh' : id === BAO ? 'anh-cua-bao' : null }) as UserListRow;
 
 class Fake {
   users = [
@@ -213,6 +214,21 @@ describe('report', () => {
     expect(r.totals.total).toBe(0);
     expect(r.totals.money).toBe(0);
     expect(Object.values(r.totals.byKenh).every((n) => n === 0)).toBe(true);
+  });
+});
+
+describe('avatarKey', () => {
+  it('report: người đang ở team có ảnh, chưa có ảnh là null, người đã rời team là null', async () => {
+    const { rows } = await service.report(H, A, RANGE);
+    const keyOf = (id: string) => rows.find((r) => r.userId === id)?.avatarKey;
+    expect(keyOf(ANH)).toBe('anh-cua-anh');
+    expect(keyOf(DAT)).toBeNull();
+    expect(keyOf(BAO)).toBeNull();
+  });
+
+  it('member: người đang ở team có ảnh, người đã rời team là null', async () => {
+    expect((await service.member(H, A, ANH, RANGE)).avatarKey).toBe('anh-cua-anh');
+    expect((await service.member(H, A, BAO, RANGE)).avatarKey).toBeNull();
   });
 });
 

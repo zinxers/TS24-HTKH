@@ -9,4 +9,6 @@ export interface CurrentUser {
   fullName: string;
   role: Role;
   teamId: string | null;
+  /** Khóa ảnh đại diện hiện tại; null = chưa có ảnh. */
+  avatarKey: string | null;
 }

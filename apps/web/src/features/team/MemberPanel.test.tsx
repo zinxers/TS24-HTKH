@@ -14,6 +14,7 @@ describe('MemberPanel', () => {
       team: TEAMS[0]!,
       userId: 'u1',
       fullName: 'Lê Thị An',
+      avatarKey: null,
       money: 331500,
       items: [{ createdAt: '2026-11-15T16:30:00.000Z', ticket: 'TICKET/1', kenh: 'PI Hoàn Thành', phanLoai: 'Hỗ trợ sử dụng', noiDung: 'X', amount: 1 }],
     });

@@ -7,7 +7,7 @@ import { renderWithUser } from '../../test/render-with-user';
 import { RatesPanel } from './RatesPanel';
 
 
-const user = (role: CurrentUser['role']): CurrentUser => ({ id: 'u', email: 'a@example.com', fullName: 'Người Dùng', role, teamId: null });
+const user = (role: CurrentUser['role']): CurrentUser => ({ id: 'u', email: 'a@example.com', fullName: 'Người Dùng', role, teamId: null, avatarKey: null });
 const V0: RateVersion = { from: '2000-01-01' as never, rates: DEFAULT_KPI_RATES, createdBy: null, createdAt: '2026-11-01T00:00:00Z' };
 const V1: RateVersion = {
   from: '2026-11-01' as never,

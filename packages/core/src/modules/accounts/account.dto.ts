@@ -13,6 +13,7 @@ export function toAccountView(row: UserRow, teamName: string | null): AccountVie
     teamId: row.team_id,
     teamName,
     status: row.status as AccountStatus,
+    avatarKey: row.avatar_key,
     createdAt: row.created_at,
   };
 }

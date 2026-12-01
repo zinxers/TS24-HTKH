@@ -137,6 +137,7 @@ class Fake {
       status: u.status,
       failed_login_count: u.failed_login_count,
       login_blocked_until: u.login_blocked_until,
+      avatar_key: null,
       created_at: NOW.toISOString(),
       updated_at: NOW.toISOString(),
       deleted_at: null,
@@ -188,6 +189,7 @@ describe('login', () => {
       fullName: 'Trần Thị Quản Lý Một',
       role: 'manager',
       teamId: 't1',
+      avatarKey: null,
     });
     expect(fake.calls).toContain('deleteExpiredByUser:u1');
   });
