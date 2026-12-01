@@ -35,6 +35,7 @@ describe('getStorageEnv', () => {
 
   it('thiếu biến thì báo tên biến', () => {
     expect(() => getStorageEnv({})).toThrow('Thiếu biến môi trường SUPABASE_URL');
+    expect(() => getStorageEnv({ SUPABASE_URL: 'x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' })).toThrow('SUPABASE_URL không phải URL');
     expect(() => getStorageEnv({ SUPABASE_URL: 'http://x' })).toThrow('Thiếu biến môi trường SUPABASE_SERVICE_ROLE_KEY');
   });
 });

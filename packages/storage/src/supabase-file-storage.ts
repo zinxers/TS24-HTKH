@@ -6,6 +6,9 @@ export interface SupabaseStorageConfig {
   bucket: string;
 }
 
+/** Xóa chỉ là dọn dẹp, người dùng đang chờ kết quả: không chờ lâu. */
+const REMOVE_TIMEOUT_MS = 3_000;
+
 interface Reply {
   ok: boolean;
   status: number;
@@ -34,14 +37,17 @@ export class SupabaseFileStorage implements FileStorage {
   async get(path: string): Promise<Uint8Array | null> {
     const reply = await this.request('GET', `object/authenticated/${this.bucket()}/${encodePath(path)}`);
     if (reply.ok) return reply.bytes;
-    if (isNotFound(reply)) return null;
+    const body = errorBody(reply);
+    if (body.error === 'Bucket not found') throw new StorageError('Kho file thiếu bucket');
+    if (reply.status === 404 || (reply.status === 400 && String(body.statusCode) === '404')) return null;
     throw failed('đọc', reply);
   }
 
   async remove(path: string): Promise<void> {
     // Xóa theo danh sách: file không có thì Storage trả [] chứ không báo lỗi.
     const body = JSON.stringify({ prefixes: [path] });
-    const reply = await this.request('DELETE', `object/${this.bucket()}`, body, { 'content-type': 'application/json' });
+    const headers = { 'content-type': 'application/json' };
+    const reply = await this.request('DELETE', `object/${this.bucket()}`, body, headers, Math.min(REMOVE_TIMEOUT_MS, this.timeoutMs));
     if (!reply.ok) throw failed('xóa', reply);
   }
 
@@ -58,6 +64,7 @@ export class SupabaseFileStorage implements FileStorage {
     path: string,
     body?: BodyInit,
     headers: Record<string, string> = {},
+    timeoutMs = this.timeoutMs,
   ): Promise<Reply> {
     const { url, serviceRoleKey } = this.settings();
     try {
@@ -66,7 +73,7 @@ export class SupabaseFileStorage implements FileStorage {
         headers: { apikey: serviceRoleKey, authorization: `Bearer ${serviceRoleKey}`, ...headers },
         body,
         redirect: 'error', // không mang khóa sang máy khác
-        signal: AbortSignal.timeout(this.timeoutMs), // tính cả lúc đọc body
+        signal: AbortSignal.timeout(timeoutMs), // tính cả lúc đọc body
       });
       return { ok: res.ok, status: res.status, bytes: new Uint8Array(await res.arrayBuffer()) };
     } catch {
@@ -80,13 +87,11 @@ const encodePath = (path: string) => path.split('/').map(encodeURIComponent).joi
 
 const failed = (action: string, { status }: Reply) => new StorageError(`Kho file báo lỗi ${status} khi ${action} file`);
 
-/** Storage có thể trả HTTP 400 kèm `statusCode: "404"` trong JSON. */
-function isNotFound({ status, bytes }: Reply): boolean {
-  if (status === 404) return true;
-  if (status !== 400) return false;
+/** Storage có thể trả HTTP 400 kèm `statusCode: "404"` trong JSON; body không phải JSON thì coi như rỗng. */
+function errorBody({ bytes }: Reply): { statusCode?: unknown; error?: unknown } {
   try {
-    return String((JSON.parse(new TextDecoder().decode(bytes)) as { statusCode?: unknown }).statusCode) === '404';
+    return (JSON.parse(new TextDecoder().decode(bytes)) as object | null) ?? {};
   } catch {
-    return false;
+    return {};
   }
 }
