@@ -67,6 +67,37 @@ describe('ReconcilePanel', () => {
     expect(screen.queryByText('Đơn giá đổi trong khoảng này.')).not.toBeInTheDocument();
   });
 
+  it('ô Nhân viên có ticket: bỏ Quản lý và người 0 ticket, tính Nhận thông tin, người ở hai team đếm một', async () => {
+    const rowOf = (userId: string, c: Partial<Reconcile['totals']['counts']>, total: number, manager = false) => ({
+      userId,
+      name: userId,
+      manager,
+      counts: { ...counts(0), ...c },
+      total,
+      money: 0,
+    });
+    vi.spyOn(apiClient.reports, 'reconcile').mockResolvedValue({
+      ...base,
+      teams: [
+        {
+          teamId: 't1',
+          label: 'TEAM 1',
+          rows: [
+            rowOf('m', { 'Chăm sóc KH': 3 }, 3, true),
+            rowOf('a', {}, 0),
+            rowOf('b', { 'PI Nhận thông tin': 1 }, 0),
+            rowOf('c', { 'Chăm sóc KH': 1 }, 1),
+          ],
+        },
+        { teamId: 't2', label: 'TEAM 2', rows: [rowOf('c', { 'Chăm sóc KH': 1 }, 1)] },
+      ],
+    });
+    render(<ReconcilePanel onUnauthorized={vi.fn()} />);
+    await screen.findByRole('table');
+    expect(screen.queryByText('Nhân viên có dòng')).not.toBeInTheDocument();
+    expect(screen.getByText('Nhân viên có ticket').closest('.stat')?.querySelector('.v')).toHaveTextContent(/^2$/);
+  });
+
   it('đổi kỳ gọi lại API với from/to mới', async () => {
     const rec = vi.spyOn(apiClient.reports, 'reconcile').mockResolvedValue(base);
     render(<ReconcilePanel onUnauthorized={vi.fn()} />);

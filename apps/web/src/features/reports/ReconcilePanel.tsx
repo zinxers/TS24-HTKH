@@ -10,6 +10,15 @@ import { ReconcileFlags } from './ReconcileFlags';
 import { ReconcileTable } from './ReconcileTable';
 import { saveBlob } from './saveBlob';
 
+/** Nhân viên có ticket ở bất kỳ kênh nào; không dùng `total` vì nó bỏ Nhận thông tin. Một người ở hai khối đếm một. */
+const staffWithTickets = (data: Reconcile) =>
+  new Set(
+    data.teams
+      .flatMap((t) => t.rows)
+      .filter((r) => !r.manager && Object.values(r.counts).some((n) => n > 0))
+      .map((r) => r.userId),
+  ).size;
+
 /** Tab Đối soát KPI (chỉ Trưởng phòng; API kiểm quyền). Chỉ xem và tải nên không hỏi xác nhận. */
 export function ReconcilePanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const [range, setRange] = useState<Period>(() => previousPeriod(runningMonthPeriod(toVnDate(new Date()))));
@@ -79,8 +88,8 @@ export function ReconcilePanel({ onUnauthorized }: { onUnauthorized: () => void 
               <span className="l">Tổng tiền KPI (đ)</span>
             </div>
             <div className="stat">
-              <span className="v">{data.teams.reduce((n, t) => n + t.rows.filter((r) => !r.manager).length, 0)}</span>
-              <span className="l">Nhân viên có dòng</span>
+              <span className="v">{fmtNumber(staffWithTickets(data))}</span>
+              <span className="l">Nhân viên có ticket</span>
             </div>
           </div>
           {data.rateChanged && (
