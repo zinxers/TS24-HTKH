@@ -99,6 +99,13 @@ Hệ thống cũ phải **tiếp tục chạy bình thường** cho tới khi TS
 7. Báo rõ cái chưa kiểm tra được (vd chưa chạy trên staging, chưa thử Windows 10).
 8. Báo cáo, recap và câu hỏi gửi người dùng viết bằng tiếng Việt.
 
+## Thực thi plan của một mốc
+
+- **TDD:** mỗi task viết test fail trước, rồi code cho đạt. **Mỗi task một commit**, message đúng như plan ghi.
+- **Review cả nhánh** (so với `main`) bằng một subagent reviewer trước khi báo xong.
+- **Sửa lỗi Critical/Important** từ review: viết test fail tái hiện lỗi trước, rồi mới sửa.
+- **Xong khi:** commit của từng task có mặt trong nhánh, toàn repo xanh (mục 1 phía trên), review đã xong và lỗi Critical/Important đã sửa.
+
 ## Lỗi đã gặp
 
 Cập nhật khi một lỗi lặp lại 2 lần hoặc review bắt được lỗi lẽ ra phải biết. Mỗi dòng: lỗi → cách tránh.
