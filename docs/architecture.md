@@ -3,18 +3,20 @@
 Tài liệu này là **nguồn chuẩn** của kiến trúc. Whiteboard "TS24-HTKH: kiến trúc monorepo" chỉ là bản hình minh họa:
 khi hai nơi khác nhau, tài liệu này đúng. Mọi thay đổi kiến trúc đi kèm một ADR trong `docs/adr/`.
 
+Phần ghi **(chưa dựng)** là thiết kế đích, code chưa có. Dựng xong thì bỏ nhãn trong cùng PR.
+
 ## 1. Sơ đồ 5 lớp
 
 ```mermaid
 flowchart TB
   subgraph FE["Frontend"]
     WEB["Web: Next.js trên trình duyệt<br/>apps/web/src/app/(pages)"]
-    DESK["Desktop Windows: Tauri 2 vỏ mỏng<br/>apps/desktop (mở URL web)"]
+    DESK["Desktop Windows: Tauri 2 vỏ mỏng (chưa dựng)<br/>apps/desktop (mở URL web)"]
   end
   API["API: /api/v1 (Route Handlers)<br/>apps/web/src/app/api/v1"]
-  BE["Backend: Service · Policy · Entity<br/>packages/core"]
+  BE["Backend: Service · Policy<br/>packages/core"]
   DB[("Database: PostgreSQL (Supabase)<br/>packages/db + supabase/migrations")]
-  FS[("File storage: Supabase Storage<br/>packages/storage")]
+  FS[("File storage: Supabase Storage (chưa dựng)<br/>packages/storage")]
 
   WEB -- "HTTPS + cookie httpOnly" --> API
   DESK -- "HTTPS + cookie httpOnly (cùng tên miền)" --> API
@@ -27,14 +29,14 @@ flowchart TB
 |---|---|---|---|
 | Frontend | `apps/web/src/app/(pages)`, `components/`, `features/`, `lib/`; `apps/desktop` | Hiển thị, form, gợi ý quyền (ẩn/hiện nút) | Chứa luật nghiệp vụ, gọi Supabase trực tiếp |
 | API | `apps/web/src/app/api/v1/**/route.ts` | Đọc request, `requireUser()`, kiểm input (zod), gọi service, trả JSON + mã lỗi | Viết SQL, chứa nghiệp vụ |
-| Backend | `packages/core` | Nghiệp vụ, phân quyền (Policy), nhật ký, tích hợp TS24 | Biết về HTTP, import `react`/`next` |
+| Backend | `packages/core` | Nghiệp vụ, phân quyền (Policy), nhật ký, tích hợp TS24 (chưa dựng) | Biết về HTTP, import `react`/`next` |
 | Database | `packages/db`, `supabase/migrations` | Kết nối, transaction, repository, soft delete; schema, constraint, trigger, RLS | Chứa luật nghiệp vụ trong repository |
-| File storage | `packages/storage` | Interface `FileStorage` + `SupabaseFileStorage` | Bucket public |
+| File storage | `packages/storage` | Interface `FileStorage` + `SupabaseFileStorage` (chưa dựng, package mới có khung rỗng) | Bucket public |
 
 Package dùng chung:
 - `packages/shared`: logic thuần (kỳ, quý, tuần lịch), hằng số, schema zod. Không IO, không phụ thuộc package nào.
-- `packages/xlsx-report`: điền mẫu WR/MR/QR, lịch, đối soát bằng sửa XML ô.
-- `packages/platform`: interface `Platform` (lưu file, thông báo, mở link) + `WebPlatform`, `TauriPlatform`.
+- `packages/xlsx-report`: điền mẫu WR/MR/QR, đối soát bằng sửa XML ô; lịch (chưa dựng).
+- `packages/platform`: interface `Platform` (lưu file, thông báo, mở link) + `WebPlatform`, `TauriPlatform` (chưa dựng, package mới có khung rỗng).
 - `packages/config`: tsconfig, eslint, prettier.
 
 ## 2. Quy tắc phụ thuộc
@@ -63,35 +65,37 @@ shared                                      ──► (không gì cả)
 ts24-htkh/
 ├─ apps/
 │  ├─ web/                        @ts24-htkh/web — Next.js, deploy Vercel (Root Directory = apps/web)
-│  │  ├─ src/app/(pages)/          login, kpi (kpi, kpi/mine, kpi/rates), team, reports, schedule, ts24, accounts
-│  │  │  └─ (app)/                 nhóm route có khung app (AppShell); login nằm ngoài nhóm
+│  │  ├─ src/app/(pages)/          login; các trang còn lại nằm trong (app)/
+│  │  │  └─ (app)/                 nhóm route có khung app (AppShell): trang chủ, kpi (kpi, kpi/mine, kpi/rates), team, reports, accounts; schedule, ts24 (chưa dựng)
 │  │  ├─ src/app/api/v1/           route handler mỏng → @ts24-htkh/core
-│  │  │  └─ _lib/                  handle() (lỗi → JSON), parseVi() (thông báo zod tiếng Việt), requireUser(), cookie phiên
+│  │  │  └─ _lib/                  handle() (lỗi → JSON), parseVi() (thông báo zod tiếng Việt), readJson(), requireUser(), cookie phiên
 │  │  ├─ src/proxy.ts              gợi ý điều hướng theo cookie có/không (lớp giao diện, không phải luật)
-│  │  ├─ src/components/           ConfirmDialog, FormDialog, PageHead (tiêu đề trang), Sparkline (SVG tay, không thư viện biểu đồ), shell/ (AppShell, Sidebar, TopBar, PageSkeleton)
+│  │  ├─ src/components/           ConfirmDialog, FormDialog, PageHead (tiêu đề trang), Sparkline (SVG tay, không thư viện biểu đồ), Logo, ThemeMenu, shell/ (AppShell, Sidebar, Drawer, TopBar, PageSkeleton)
 │  │  ├─ public/teams/              icon và ảnh team (webp), gán theo shortName ở features/team/team-art.ts
-│  │  ├─ src/features/<nghiệp vụ>/ màn hình + hook (vd team: TeamKpiScreen)
+│  │  ├─ src/features/<nghiệp vụ>/ màn hình + hook: accounts, auth, home, kpi, profile, reports, team
 │  │  ├─ src/lib/api-client.ts     nơi duy nhất giao diện gọi API
 │  │  ├─ src/lib/current-user.tsx  context người dùng hiện tại cho khung app
-│  │  └─ tests/e2e/
-│  └─ desktop/                    @ts24-htkh/desktop — Tauri 2 vỏ mỏng
+│  │  └─ tests/e2e/               (chưa dựng)
+│  └─ desktop/                    @ts24-htkh/desktop — Tauri 2 vỏ mỏng; mới có package.json và README.md, phần dưới (chưa dựng)
 │     ├─ src/offline.html
 │     ├─ src-tauri/  (src/lib.rs, tauri.conf.json, tauri.store.conf.json, capabilities/remote.json, icons/)
 │     └─ packaging/msix/
 ├─ packages/
-│  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, kpi: gồm team-kpi.service.ts, reports: ReportService + ReportPolicy), container.ts
-│  ├─ db/  storage/  xlsx-report/  shared/  platform/  config/
+│  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy), container.ts; integrations/ts24/ (chưa dựng)
+│  ├─ db/  xlsx-report/  shared/  config/
+│  └─ storage/  platform/         khung rỗng (chưa dựng)
 ├─ tools/
-│  ├─ sheets-migration/           ETL một lần Google Sheet → PostgreSQL (chỉ đọc Sheet)
+│  ├─ sheets-migration/           ETL một lần Google Sheet → PostgreSQL (chỉ đọc Sheet) (chưa dựng)
 │  ├─ set-password/               CLI đặt mật khẩu khẩn cấp; đường chính là trang /accounts (runbooks/dat-mat-khau.md)
-│  └─ backup-verify/
-├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate…), seed.sql, config.toml
-├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
-├─ docs/                          architecture.md, adr/, specs/, plans/, runbooks/, GLOSSARY.md
+│  └─ backup-verify/              (chưa dựng)
+├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate, report_note; view kpi_report_priced), seed.sql, config.toml
+├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, doi-soat.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
+├─ docs/                          architecture.md, adr/, specs/, superpowers/ (specs/, plans/ theo mốc), runbooks/, GLOSSARY.md
 ├─ .claude/rules/                 quy tắc cho Claude Code theo vùng code
-├─ .github/workflows/             ci.yml, deploy.yml, release-desktop.yml, backup.yml
+├─ .github/workflows/             ci.yml; deploy.yml, release-desktop.yml, backup.yml (chưa dựng). Ruleset: .github/rulesets/
+├─ tests/                         test luật depcruise và phụ thuộc workspace
 ├─ .dependency-cruiser.cjs  pnpm-workspace.yaml  turbo.json  package.json  .env.example
-└─ CLAUDE.md  README.md
+└─ CLAUDE.md
 ```
 
 Bên trong một module nghiệp vụ (ví dụ `accounts`):
@@ -112,18 +116,18 @@ Bố cục web dùng token trong `apps/web/src/app/globals.css`: `--page-max: 14
 
 ## 4. Luồng một request: nhân viên gửi báo cáo KPI
 
-1. `features/reports` gọi `apiClient.kpiReports.submit(rows)`.
-2. `api/v1/kpi-reports/route.ts`: `requireUser()` → `schemas.kpiSubmit.parse(body)` → `container.kpiReportService.submit(user, dto)`.
-3. `KpiReportService.submit`: `KpiReportPolicy.assertCanSubmit` → tính kỳ bằng `shared/period` → mở transaction → `KpiReportRepository.insertMany` (lưu họ tên, team tại lúc gửi) → `AuditLog.record` → commit.
-4. Route trả `201` + số dòng đã lưu; lỗi trả mã chuẩn (400/401/403/409).
+1. `features/kpi` gọi `apiClient.kpi.submit(rows)`.
+2. `api/v1/kpi-reports/route.ts`: `requireUser()` → `parseVi(kpiSubmitSchema, body)` → `getContainer().kpiReportService.submit(user, rows)`.
+3. `KpiReportService.submit`: `KpiPolicy.assert(actor, 'kpi.submit')` → kiểm từng dòng bằng `checkKpiRow` (shared) → mở transaction → `KpiReportRepository.insertMany` các dòng hợp lệ (lưu họ tên, team tại lúc gửi; `row_id` đã có thì bỏ qua) → commit. Không tính kỳ, không ghi `audit_log`.
+4. Route trả `200` với `createdAt` và kết quả từng dòng (dòng lỗi không chặn dòng hợp lệ); lỗi cả lần gửi trả mã chuẩn (400/401/403).
 
 ## 5. Môi trường
 
 | Môi trường | Web | Desktop | Database |
 |---|---|---|---|
-| Local | `turbo dev` | `tauri dev` → web local | `supabase start` |
+| Local | `turbo dev` | `tauri dev` → web local (chưa dựng) | `supabase start` |
 | Preview | Vercel Preview (mỗi PR) | — | Supabase staging |
-| Staging | Vercel (`main`) | bản beta trỏ staging | Supabase staging |
-| Production | Vercel Production | bản stable trỏ production | Supabase production |
+| Staging | Vercel (`main`) | bản beta trỏ staging (chưa dựng) | Supabase staging |
+| Production (chưa dựng) | Vercel Production | bản stable trỏ production | Supabase production |
 
 Cấu hình và cách vận hành staging: `docs/runbooks/staging.md`.
