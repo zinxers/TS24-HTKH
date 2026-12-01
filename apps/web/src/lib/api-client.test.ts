@@ -1,3 +1,4 @@
+import { isoDate } from '@ts24-htkh/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from './api-client';
 
@@ -95,7 +96,7 @@ describe('apiClient.auth', () => {
 });
 
 describe('apiClient.reports.reconcileFile', () => {
-  const range = { from: '2026-10-16', to: '2026-11-15' };
+  const range = { from: isoDate('2026-10-16'), to: isoDate('2026-11-15') };
 
   it.each([
     [`attachment; filename="a.xlsx"; filename*=UTF-8''%C4%90%E1%BB%91i.xlsx`, 'Đối.xlsx'],
