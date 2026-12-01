@@ -85,6 +85,7 @@ Hệ thống cũ phải **tiếp tục chạy bình thường** cho tới khi TS
 - Trước khi sửa code: `git status` sạch. Mỗi thay đổi một nhánh `feat/...`, `fix/...`, `chore/...`.
 - Conventional Commits, scope là package: `feat(core): soft delete tài khoản`.
 - Không push thẳng `main`; mọi thay đổi qua PR, CI đạt, ít nhất 0 review.
+- **Tag theo mốc, không theo PR:** sau khi mốc merge vào `main`, CI xanh và staging chạy ổn, đề xuất gắn annotated tag (`git tag -a`) lên merge commit, message ghi tên mốc (vd `Mốc 7b: ảnh đại diện`). Chỉ gắn cho bản đã nghiệm thu; PR docs/chore lẻ không tag. SemVer: xong mốc `v0.N.0`, sửa lỗi sau mốc `v0.N.1`, chuyển hẳn từ hệ thống cũ `v1.0.0`. Chỉ push tag khi người dùng đồng ý. Lưu ý: `ci-cd.md` định nghĩa tag `v*` kích hoạt deploy production (workflow chưa dựng); khi dựng `deploy.yml` phải đổi trigger cho khỏi bắn production theo tag mốc.
 - Commit `pnpm-lock.yaml` cùng thay đổi dependency. Không commit `.env*` (trừ `.env.example`), dữ liệu thật, file backup, `src-tauri/target/`.
 - Kiểu xuống dòng LF.
 
