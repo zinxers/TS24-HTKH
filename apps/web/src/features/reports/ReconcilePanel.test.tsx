@@ -164,6 +164,16 @@ describe('ReconcilePanel', () => {
       expect(onUnauthorized).toHaveBeenCalledTimes(1);
     });
 
+    it('rời tab rồi mới lỗi khác 401: không gọi onUnauthorized, không lưu file', async () => {
+      const onUnauthorized = vi.fn();
+      const { unmount } = render(<ReconcilePanel onUnauthorized={onUnauthorized} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Tải file xlsx' }));
+      unmount();
+      await act(async () => reject(new ApiError('INTERNAL', 500, 'Lỗi hệ thống')));
+      expect(onUnauthorized).not.toHaveBeenCalled();
+      expect(click).not.toHaveBeenCalled();
+    });
+
     it('StrictMode, còn ở tab: vẫn lưu file', async () => {
       render(
         <StrictMode>

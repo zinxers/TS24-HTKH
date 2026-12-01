@@ -49,6 +49,9 @@ export function TeamKpiScreen() {
     };
   }, [isHead]);
 
+  // null = tải lỗi: giữ thẻ đã có, chưa có thì bỏ khung chờ.
+  const onOwnTeam = (team: Team | null) => setOwnTeam((cur) => team ?? cur ?? null);
+
   const teamId = isHead ? (tab === DEPT ? null : tab) : (me.teamId ?? null);
   const tabs = [...teams.map((t) => ({ id: t.id, label: t.shortName, title: t.name })), { id: DEPT, label: 'Tổng quan phòng', title: undefined }];
   const showTabs = isHead && teams.length > 0;
@@ -68,7 +71,7 @@ export function TeamKpiScreen() {
     <>
       {isHead && !tab && !error && <ContentSkeleton cards={3} />}
       {isHead && tab === DEPT && <DeptOverviewPanel range={range} />}
-      {teamId && <TeamTable key={teamId} teamId={teamId} range={range} onTeam={isHead ? undefined : (team) => setOwnTeam((cur) => team ?? cur ?? null)} />}
+      {teamId && <TeamTable key={teamId} teamId={teamId} range={range} onTeam={isHead ? undefined : onOwnTeam} />}
     </>
   );
 
