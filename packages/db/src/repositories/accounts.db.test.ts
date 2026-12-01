@@ -91,6 +91,20 @@ describe('UserRepository: tài khoản', () => {
     });
   });
 
+  it('avatar_key: ghi, đọc ở mọi truy vấn, gỡ về null', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const users = new UserRepository(tx);
+      const u = await newStaff(tx, 'anh.dai.dien@example.com');
+      const key = '11111111-1111-4111-8111-111111111111';
+      expect(u.avatar_key).toBeNull();
+      expect((await users.update(u.id, { avatarKey: key })).avatar_key).toBe(key);
+      expect((await users.findById(u.id))?.avatar_key).toBe(key);
+      expect((await users.findByIdForUpdate(u.id))?.avatar_key).toBe(key);
+      expect((await users.listActive({})).find((x) => x.id === u.id)?.avatar_key).toBe(key);
+      expect((await users.update(u.id, { avatarKey: null })).avatar_key).toBeNull();
+    });
+  });
+
   it('update và setStatus trả dòng mới', async () => {
     await inRollback(appSql(), async (tx) => {
       const users = new UserRepository(tx);

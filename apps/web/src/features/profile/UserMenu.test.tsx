@@ -2,11 +2,14 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
+import { resizeAvatar } from './resize-image';
 import { UserMenu } from './UserMenu';
+
+vi.mock('./resize-image', () => ({ resizeAvatar: vi.fn() }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 
-const USER = { id: 'u1', email: 'nhan.vien.1a@example.com', fullName: 'Lê Văn Một A', role: 'staff' as const, teamId: 't1' };
+const USER = { id: 'u1', email: 'nhan.vien.1a@example.com', fullName: 'Lê Văn Một A', role: 'staff' as const, teamId: 't1', avatarKey: null };
 const realLocation = window.location;
 
 function rename(to: string) {
@@ -21,6 +24,12 @@ beforeEach(() => vi.restoreAllMocks());
 afterEach(() => Object.defineProperty(window, 'location', { value: realLocation, configurable: true }));
 
 describe('UserMenu', () => {
+  it('có ảnh: nút tài khoản hiện ảnh của mình, tên truy cập không đổi', () => {
+    renderWithUser(<UserMenu />, { ...USER, avatarKey: 'k1' });
+    const btn = screen.getByRole('button', { name: 'Tài khoản Lê Văn Một A' });
+    expect(btn.querySelector('.avatar img')).toHaveAttribute('src', '/api/v1/users/u1/avatar?v=k1');
+  });
+
   it('đổi tên thành công: setMe với tên mới và nút hiện tên mới', async () => {
     const updated = { ...USER, fullName: 'Tên Mới' };
     vi.spyOn(apiClient.me, 'updateProfile').mockResolvedValue(updated);
@@ -57,5 +66,73 @@ describe('UserMenu', () => {
     expect(within(menu).queryByText(/nhan\.vien\.1a@example\.com/)).not.toBeInTheDocument();
     expect(within(menu).queryByRole('button', { name: 'Hủy' })).not.toBeInTheDocument();
     expect(menu).toHaveAccessibleDescription(/Lê Văn Một A.*nhan\.vien\.1a@example\.com/);
+  });
+});
+
+describe('UserMenu: ảnh đại diện', () => {
+  const BLOB = new Blob(['x'], { type: 'image/jpeg' });
+  const confirm = (label: string) =>
+    fireEvent.click(within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name: label }));
+  const openMenu = (item: string) => {
+    fireEvent.click(screen.getByRole('button', { name: /^Tài khoản / }));
+    fireEvent.click(screen.getByRole('menuitem', { name: item }));
+    return screen.getByRole('dialog', { name: item });
+  };
+  async function pickAndSave() {
+    const dialog = openMenu('Ảnh đại diện');
+    fireEvent.change(dialog.querySelector('input[type=file]')!, { target: { files: [new File(['x'], 'a.png')] } });
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Lưu' })).toBeEnabled());
+    fireEvent.submit(dialog.querySelector('form')!);
+    return dialog;
+  }
+  const closed = () => waitFor(() => expect(document.querySelector('input[type=file]')).toBeNull());
+
+  beforeEach(() => {
+    vi.mocked(resizeAvatar).mockResolvedValue(BLOB);
+    URL.createObjectURL = () => 'blob:1';
+    URL.revokeObjectURL = () => {};
+  });
+
+  it('mục "Ảnh đại diện" nằm trên "Sửa họ tên"', () => {
+    renderWithUser(<UserMenu />, USER);
+    fireEvent.click(screen.getByRole('button', { name: /^Tài khoản / }));
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Ảnh đại diện', 'Sửa họ tên', 'Đăng xuất']);
+  });
+
+  it('lưu: xác nhận rồi mới gọi API, setMe, đóng hộp', async () => {
+    const updated = { ...USER, avatarKey: 'moi' };
+    const set = vi.spyOn(apiClient.me, 'setAvatar').mockResolvedValue(updated);
+    const { value } = renderWithUser(<UserMenu />, USER);
+    await pickAndSave();
+    expect(screen.getByText('Dùng ảnh này làm ảnh đại diện? Đồng nghiệp sẽ thấy ảnh.')).toBeInTheDocument();
+    expect(set).not.toHaveBeenCalled();
+    confirm('Lưu');
+    await closed();
+    expect(set).toHaveBeenCalledWith(BLOB);
+    expect(value.setMe).toHaveBeenCalledWith(updated);
+  });
+
+  it('gỡ: xác nhận rồi mới gọi API, setMe, đóng hộp', async () => {
+    const remove = vi.spyOn(apiClient.me, 'removeAvatar').mockResolvedValue(USER);
+    const { value } = renderWithUser(<UserMenu />, { ...USER, avatarKey: 'k1' });
+    fireEvent.click(within(openMenu('Ảnh đại diện')).getByRole('button', { name: 'Gỡ ảnh' }));
+    expect(screen.getByText('Ảnh bị xóa hẳn. Tên của bạn sẽ hiện chữ cái đầu.')).toBeInTheDocument();
+    expect(remove).not.toHaveBeenCalled();
+    confirm('Gỡ ảnh');
+    await closed();
+    expect(value.setMe).toHaveBeenCalledWith(USER);
+  });
+
+  it.each(['Ảnh đại diện', 'Sửa họ tên'])('lỗi API: hiện trong hộp, giữ ảnh đã chọn; mở "%s" sau đó không còn lỗi cũ', async (next) => {
+    vi.spyOn(apiClient.me, 'setAvatar').mockRejectedValue(new ApiError('INTERNAL', 500, 'Lỗi máy chủ'));
+    const { value } = renderWithUser(<UserMenu />, USER);
+    const dialog = await pickAndSave();
+    confirm('Lưu');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Lỗi máy chủ');
+    expect(dialog.querySelector('.avatar img')).toHaveAttribute('src', 'blob:1');
+    expect(value.setMe).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
+    openMenu(next);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

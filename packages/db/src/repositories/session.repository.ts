@@ -21,7 +21,7 @@ export class SessionRepository {
     const [row] = await this.sql<({ session_id: string; session_expires_at: string } & UserRow)[]>`
       select s.id as session_id, s.expires_at as session_expires_at,
         u.id, u.email, u.full_name, u.role, u.team_id, u.status, u.failed_login_count, u.login_blocked_until,
-        u.created_at, u.updated_at, u.deleted_at, u.deleted_by
+        u.avatar_key, u.created_at, u.updated_at, u.deleted_at, u.deleted_by
       from user_session s
       join app_user u on u.id = s.user_id
       where s.token_hash = ${tokenHash} and s.expires_at > now() and u.deleted_at is null`;

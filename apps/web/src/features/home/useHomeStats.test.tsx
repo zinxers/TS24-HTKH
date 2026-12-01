@@ -6,7 +6,7 @@ import { overview, trend } from '../team/fixtures.test-utils';
 import { useHomeStats } from './useHomeStats';
 
 const TODAY = '2026-11-28' as IsoDate;
-const USER: CurrentUser = { id: 'u1', email: 'a@example.com', fullName: 'A', role: 'staff', teamId: 't1' };
+const USER: CurrentUser = { id: 'u1', email: 'a@example.com', fullName: 'A', role: 'staff', teamId: 't1', avatarKey: null };
 const MINE = { lines: [], tongSoLuong: 5, tongTien: 1000, byPhanLoai: {}, byDay: [], items: [] } as unknown as MyKpi;
 
 beforeEach(() => {

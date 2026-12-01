@@ -12,6 +12,8 @@ export interface TeamKpiRow {
   /** Vai trò hiện tại khi còn thuộc team; null với người đã rời team. */
   role: Role | null;
   active: boolean;
+  /** null: chưa có ảnh, đã rời team hoặc đã xóa. */
+  avatarKey: string | null;
   byKenh: KenhCounts;
   byPhanLoai: PhanLoaiCounts;
   total: number;
@@ -30,6 +32,7 @@ export interface TeamMemberKpi {
   team: Team;
   userId: string;
   fullName: string;
+  avatarKey: string | null;
   money: number;
   items: MyKpi['items'];
 }

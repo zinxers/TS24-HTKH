@@ -2,6 +2,7 @@
 
 import { KENH_GROUPS, type KenhCounts, type Period, type Team, type TeamKpi } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { Avatar } from '../../components/Avatar';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
@@ -91,11 +92,16 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
                 {rows.map((r) => (
                   <tr key={r.userId} className={r.active ? undefined : 'off'}>
                     <th scope="row" className="name">
-                      <button type="button" aria-expanded={picked === r.userId} onClick={() => setPicked(r.userId)}>
-                        {r.fullName}
-                      </button>
-                      {r.role === 'manager' && <span className="team-tag">Quản lý</span>}
-                      {!r.active && <span className="team-tag">Không hoạt động</span>}
+                      <div className="with-avatar">
+                        <Avatar userId={r.userId} fullName={r.fullName} avatarKey={r.avatarKey} size={28} />
+                        <div>
+                          <button type="button" aria-expanded={picked === r.userId} onClick={() => setPicked(r.userId)}>
+                            {r.fullName}
+                          </button>
+                          {r.role === 'manager' && <span className="team-tag">Quản lý</span>}
+                          {!r.active && <span className="team-tag">Không hoạt động</span>}
+                        </div>
+                      </div>
                     </th>
                     {KENH_GROUPS.map((g) => (
                       <td key={g.name} className="num">

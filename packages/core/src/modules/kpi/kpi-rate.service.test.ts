@@ -11,6 +11,7 @@ const user = (id: string, role: CurrentUser['role']): CurrentUser => ({
   fullName: id,
   role,
   teamId: role === 'head' ? null : 'team-a',
+  avatarKey: null,
 });
 const H = user('H', 'head');
 const M = user('M', 'manager');

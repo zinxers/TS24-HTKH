@@ -16,10 +16,14 @@ Host `db.<ref>.supabase.co` (kết nối trực tiếp) chỉ có IPv6, Vercel k
 
 ## 2. Biến môi trường trên Vercel
 
-Chỉ hai biến bắt buộc (`packages/core/src/config/env.ts`), kiểu **Sensitive**, cho Production và Preview:
+Bốn biến (`packages/core/src/config/env.ts`), kiểu **Sensitive**, cho Production và Preview:
 
 - `DATABASE_URL`: `postgresql://ts24_app.uakaccibucgboyhbzyzt:<mật khẩu ts24_app>@aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres`
 - `SESSION_SECRET`: tạo theo `dat-mat-khau.md` mục 1, giá trị riêng của staging.
+- `SUPABASE_URL`: `https://uakaccibucgboyhbzyzt.supabase.co`.
+- `SUPABASE_SERVICE_ROLE_KEY`: Supabase → Settings → API Keys, secret key (`sb_secret_...`) hoặc `service_role` cũ. Khóa này bỏ qua RLS: lộ thì đổi ngay.
+
+Thiếu hai biến đầu: app không chạy. Thiếu hai biến sau: chỉ ảnh đại diện lỗi (hiện chữ cái đầu, không đặt được ảnh).
 
 Không có biến nào mang tiền tố `NEXT_PUBLIC_`. Giá trị không ghi vào repo, log hay chat.
 
@@ -33,9 +37,10 @@ Không có biến nào mang tiền tố `NEXT_PUBLIC_`. Giá trị không ghi v�
 
 Vercel tự deploy mỗi lần push `main`, nhưng **không tự chạy migration**. Mỗi PR có file mới trong `supabase/migrations/`:
 
-1. Merge PR (migration phải tương thích ngược với code đang chạy: expand → contract).
-2. Chạy từng file mới theo thứ tự trên staging (Supabase SQL Editor, hoặc `supabase db push` sau khi `supabase link --project-ref uakaccibucgboyhbzyzt`).
-3. Không sửa migration đã chạy trên staging; cần đổi thì tạo file mới.
+1. Migration phải tương thích ngược với code đang chạy (expand → contract).
+2. Chạy từng file mới theo thứ tự trên staging (Supabase SQL Editor, hoặc `supabase db push` sau khi `supabase link --project-ref uakaccibucgboyhbzyzt`). Migration thêm cột hay bảng mà code mới đọc: chạy **trước** khi push nhánh, vì Preview của PR dùng chung DB staging (thiếu cột thì không đăng nhập được). Migration bỏ cột hay bảng: chạy **sau** khi merge.
+3. Merge PR.
+4. Không sửa migration đã chạy trên staging; cần đổi thì tạo file mới.
 
 Kiểm RLS sau mỗi migration (phải ra 0):
 
@@ -44,13 +49,17 @@ select count(*) from pg_tables t join pg_class c on c.relname = t.tablename
 where t.schemaname = 'public' and not c.relrowsecurity;
 ```
 
+### Bucket `avatars` (ảnh đại diện, Mốc 7b)
+
+Tạo một lần: Supabase → Storage → New bucket, tên `avatars`, **Public bucket tắt**, giới hạn 100 KB (102400 byte), MIME `image/jpeg`. Không thêm policy: chỉ server (secret key) đọc ghi. Local dùng `[storage.buckets.avatars]` trong `supabase/config.toml`.
+
 ## 4. Dữ liệu giả
 
 `supabase/seed.sql` viết cho local: nó đặt mật khẩu dev công khai cho mọi tài khoản và mật khẩu `ts24_app_dev` cho role `ts24_app`. **Không chạy nguyên file trên staging.** Khi dựng lại staging chỉ chạy phần tạo tài khoản `@example.com` và 40 dòng KPI giả; mật khẩu tài khoản đặt bằng `dat-mat-khau.md` mục 2 (trỏ `DATABASE_URL` staging).
 
 ## 5. Dựng lại từ đầu
 
-1. Tạo Supabase project mới (vùng `ap-southeast-1`), chạy toàn bộ `supabase/migrations/` theo thứ tự, kiểm RLS (mục 3).
+1. Tạo Supabase project mới (vùng `ap-southeast-1`), chạy toàn bộ `supabase/migrations/` theo thứ tự, kiểm RLS và tạo bucket `avatars` (mục 3).
 2. Đặt mật khẩu `ts24_app` (mục 2), nạp dữ liệu giả (mục 4).
-3. Vercel: project nối repo, Root Directory `apps/web`, hai biến môi trường (mục 2), deploy `main`.
+3. Vercel: project nối repo, Root Directory `apps/web`, bốn biến môi trường (mục 2), deploy `main`.
 4. Cập nhật bảng mục 1 nếu ref, host hay URL đổi.

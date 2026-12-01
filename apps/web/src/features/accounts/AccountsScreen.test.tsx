@@ -17,6 +17,7 @@ const account = (id: string, fullName: string, role: AccountView['role'], teamId
   teamId,
   teamName: teamId === A ? 'Team A' : teamId === B ? 'Team B' : null,
   status,
+  avatarKey: null,
   createdAt: '2026-11-18T00:00:00.000Z',
 });
 
@@ -24,7 +25,7 @@ const H = account('h', 'Trưởng Phòng', 'head', null);
 const M = account('m', 'Quản Lý', 'manager', A);
 const SA = account('sa', 'Nhân Viên A', 'staff', A);
 const SL = account('sl', 'Nhân Viên Khóa', 'staff', A, 'locked');
-const asUser = (a: AccountView): CurrentUser => ({ id: a.id, email: a.email, fullName: a.fullName, role: a.role, teamId: a.teamId });
+const asUser = (a: AccountView): CurrentUser => ({ id: a.id, email: a.email, fullName: a.fullName, role: a.role, teamId: a.teamId, avatarKey: a.avatarKey });
 
 function setup(me: AccountView, accounts: AccountView[]) {
   const list = vi.spyOn(apiClient.accounts, 'list').mockResolvedValue(accounts);
@@ -35,6 +36,8 @@ function setup(me: AccountView, accounts: AccountView[]) {
   const { value } = renderWithUser(<AccountsScreen />, asUser(me));
   return { list, value };
 }
+
+const avatarOf = (fullName: string) => screen.getByText(fullName).closest('td')!.querySelector('.avatar img');
 
 const confirmDialog = () => screen.getAllByRole('dialog').at(-1)!;
 
@@ -57,6 +60,17 @@ beforeEach(() => {
 });
 
 describe('AccountsScreen: quyền gợi ý', () => {
+  it('ảnh đại diện: người khác theo danh sách, chính mình theo phiên', async () => {
+    const list = vi.spyOn(apiClient.accounts, 'list').mockResolvedValue([{ ...H, avatarKey: 'cu' }, { ...SA, avatarKey: 'kA' }, M]);
+    vi.spyOn(apiClient.teams, 'list').mockResolvedValue([]);
+    renderWithUser(<AccountsScreen />, { ...asUser(H), avatarKey: 'moi' });
+    await screen.findByText('Nhân Viên A');
+    expect(list).toHaveBeenCalled();
+    expect(avatarOf('Trưởng Phòng')).toHaveAttribute('src', '/api/v1/users/h/avatar?v=moi');
+    expect(avatarOf('Nhân Viên A')).toHaveAttribute('src', '/api/v1/users/sa/avatar?v=kA');
+    expect(avatarOf('Quản Lý')).toBeNull();
+  });
+
   it('Nhân Viên (API 403) thấy thông báo không có quyền, không có bảng', async () => {
     vi.spyOn(apiClient.accounts, 'list').mockRejectedValue(new ApiError('FORBIDDEN', 403, MSG_FORBIDDEN));
     vi.spyOn(apiClient.teams, 'list').mockResolvedValue([]);

@@ -14,12 +14,14 @@ describe('MemberPanel', () => {
       team: TEAMS[0]!,
       userId: 'u1',
       fullName: 'Lê Thị An',
+      avatarKey: 'k1',
       money: 331500,
       items: [{ createdAt: '2026-11-15T16:30:00.000Z', ticket: 'TICKET/1', kenh: 'PI Hoàn Thành', phanLoai: 'Hỗ trợ sử dụng', noiDung: 'X', amount: 1 }],
     });
     render(<MemberPanel teamId="t1" userId="u1" range={RANGE} onClose={() => undefined} />);
     const panel = await screen.findByRole('region', { name: 'Chi tiết thành viên' });
     expect(await within(panel).findByRole('heading', { name: 'Lê Thị An · 1 ticket · 331.500 đ' })).toBeInTheDocument();
+    expect(panel.querySelector('.avatar img')).toHaveAttribute('src', '/api/v1/users/u1/avatar?v=k1');
     // 16:30Z = 23:30 ngày 15 giờ VN.
     expect(within(panel).getByText('15/11/2026 23:30')).toBeInTheDocument();
   });

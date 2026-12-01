@@ -1,3 +1,4 @@
 import 'server-only';
 
-export const PACKAGE_NAME = '@ts24-htkh/storage';
+export { StorageError, type FileStorage } from './file-storage';
+export { SupabaseFileStorage, type SupabaseStorageConfig } from './supabase-file-storage';

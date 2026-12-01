@@ -7,7 +7,7 @@ import { renderWithUser } from '../../test/render-with-user';
 import { MyKpiScreen } from './MyKpiScreen';
 
 
-const USER: CurrentUser = { id: 'u1', email: 'a@example.com', fullName: 'Nhân Viên A', role: 'staff', teamId: 't1' };
+const USER: CurrentUser = { id: 'u1', email: 'a@example.com', fullName: 'Nhân Viên A', role: 'staff', teamId: 't1', avatarKey: null };
 const TODAY = '2026-11-19';
 
 const kpi = (): MyKpi => ({

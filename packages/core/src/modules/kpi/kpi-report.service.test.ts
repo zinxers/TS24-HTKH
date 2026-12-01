@@ -5,8 +5,8 @@ import type { KpiRateStore, KpiReportStore, Repos, UnitOfWork } from '../../unit
 import { KpiReportService } from './kpi-report.service';
 
 const TEAM_A = '00000000-0000-4000-8000-00000000000a';
-const S: CurrentUser = { id: 'S', email: 's@example.com', fullName: 'Nhân Viên S', role: 'staff', teamId: TEAM_A };
-const H: CurrentUser = { id: 'H', email: 'h@example.com', fullName: 'Trưởng Phòng H', role: 'head', teamId: null };
+const S: CurrentUser = { id: 'S', email: 's@example.com', fullName: 'Nhân Viên S', role: 'staff', teamId: TEAM_A, avatarKey: null };
+const H: CurrentUser = { id: 'H', email: 'h@example.com', fullName: 'Trưởng Phòng H', role: 'head', teamId: null, avatarKey: null };
 const NOW = new Date('2026-11-19T16:30:00.000Z');
 const RANGE: KpiRange = { from: isoDate('2026-10-16'), to: isoDate('2026-11-15') };
 

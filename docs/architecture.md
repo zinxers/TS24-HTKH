@@ -16,7 +16,7 @@ flowchart TB
   API["API: /api/v1 (Route Handlers)<br/>apps/web/src/app/api/v1"]
   BE["Backend: Service · Policy<br/>packages/core"]
   DB[("Database: PostgreSQL (Supabase)<br/>packages/db + supabase/migrations")]
-  FS[("File storage: Supabase Storage (chưa dựng)<br/>packages/storage")]
+  FS[("File storage: Supabase Storage<br/>packages/storage")]
 
   WEB -- "HTTPS + cookie httpOnly" --> API
   DESK -- "HTTPS + cookie httpOnly (cùng tên miền)" --> API
@@ -31,7 +31,7 @@ flowchart TB
 | API | `apps/web/src/app/api/v1/**/route.ts` | Đọc request, `requireUser()`, kiểm input (zod), gọi service, trả JSON + mã lỗi | Viết SQL, chứa nghiệp vụ |
 | Backend | `packages/core` | Nghiệp vụ, phân quyền (Policy), nhật ký, tích hợp TS24 (chưa dựng) | Biết về HTTP, import `react`/`next` |
 | Database | `packages/db`, `supabase/migrations` | Kết nối, transaction, repository, soft delete; schema, constraint, trigger, RLS | Chứa luật nghiệp vụ trong repository |
-| File storage | `packages/storage` | Interface `FileStorage` + `SupabaseFileStorage` (chưa dựng, package mới có khung rỗng) | Bucket public |
+| File storage | `packages/storage` | Interface `FileStorage` + `SupabaseFileStorage` (gọi HTTP, bucket private `avatars`) | Bucket public |
 
 Package dùng chung:
 - `packages/shared`: logic thuần (kỳ, quý, tuần lịch), hằng số, schema zod. Không IO, không phụ thuộc package nào.
@@ -70,7 +70,7 @@ ts24-htkh/
 │  │  ├─ src/app/api/v1/           route handler mỏng → @ts24-htkh/core
 │  │  │  └─ _lib/                  handle() (lỗi → JSON), parseVi() (thông báo zod tiếng Việt), readJson(), requireUser(), cookie phiên
 │  │  ├─ src/proxy.ts              gợi ý điều hướng theo cookie có/không (lớp giao diện, không phải luật)
-│  │  ├─ src/components/           ConfirmDialog, FormDialog, PageHead (tiêu đề trang), Sparkline (SVG tay, không thư viện biểu đồ), Logo, ThemeMenu, shell/ (AppShell, Sidebar, Drawer, TopBar, PageSkeleton)
+│  │  ├─ src/components/           Avatar (ảnh đại diện, lùi về chữ cái đầu), ConfirmDialog, FormDialog, PageHead (tiêu đề trang), Sparkline (SVG tay, không thư viện biểu đồ), Logo, ThemeMenu, shell/ (AppShell, Sidebar, Drawer, TopBar, PageSkeleton)
 │  │  ├─ public/teams/              icon và ảnh team (webp), gán theo shortName ở features/team/team-art.ts
 │  │  ├─ src/features/<nghiệp vụ>/ màn hình + hook: accounts, auth, home, kpi, profile, reports, team
 │  │  ├─ src/lib/api-client.ts     nơi duy nhất giao diện gọi API
@@ -81,9 +81,9 @@ ts24-htkh/
 │     ├─ src-tauri/  (src/lib.rs, tauri.conf.json, tauri.store.conf.json, capabilities/remote.json, icons/)
 │     └─ packaging/msix/
 ├─ packages/
-│  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy), container.ts; integrations/ts24/ (chưa dựng)
-│  ├─ db/  xlsx-report/  shared/  config/
-│  └─ storage/  platform/         khung rỗng (chưa dựng)
+│  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, avatars, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy), container.ts; integrations/ts24/ (chưa dựng)
+│  ├─ db/  storage/  xlsx-report/  shared/  config/
+│  └─ platform/                   khung rỗng (chưa dựng)
 ├─ tools/
 │  ├─ sheets-migration/           ETL một lần Google Sheet → PostgreSQL (chỉ đọc Sheet) (chưa dựng)
 │  ├─ set-password/               CLI đặt mật khẩu khẩn cấp; đường chính là trang /accounts (runbooks/dat-mat-khau.md)
@@ -109,6 +109,8 @@ apps/web/src/features/accounts/        AccountsScreen.tsx · AccountDialogs.tsx 
 ```
 
 Hồ sơ cá nhân (Mốc 7a): `apps/web/src/features/profile/` (`UserMenu.tsx`, `ProfileDialog.tsx`, `LogoutButton.tsx`). `UserMenu` nằm trong thanh bên qua prop `userMenu` của `AppShell`; `(app)/layout.tsx` (lớp `app/`) truyền nó vào nên `components/` không import `features/`.
+
+Ảnh đại diện (Mốc 7b, `docs/superpowers/specs/2026-12-01-moc-7b-avatar-design.md`): `packages/core/src/modules/avatars/` (`avatar.service.ts`, `avatar.policy.ts`), `packages/storage/src/`, route `apps/web/src/app/api/v1/me/avatar/` (`PUT`, `DELETE`) và `apps/web/src/app/api/v1/users/[id]/avatar/` (`GET`), `features/profile/` (`AvatarDialog.tsx`, `resize-image.ts`). File ở bucket private `avatars`, đường dẫn `<userId>/<avatarKey>.jpg`; trình duyệt chỉ xem qua API có phiên, không có URL công khai hay ký sẵn. `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` đọc khi cần: thiếu thì chỉ route ảnh báo lỗi.
 
 Module `reports` (Mốc 6a, `docs/specs/bao-cao-wr-mr-qr.md`): `packages/core/src/modules/reports/` (`report.service.ts`, `report.policy.ts`, `report-cells.ts`, `reconcile.ts`, `reconcile-flags.ts`, `reconcile.service.ts`), `packages/xlsx-report/src/`, route `apps/web/src/app/api/v1/reports/[type]/` (`route.ts`, `notes`, `file`) và `apps/web/src/app/api/v1/reports/reconcile/` (`route.ts`, `file`), màn hình `apps/web/src/features/reports/` tại trang `/reports`.
 

@@ -59,8 +59,8 @@ export class TeamKpiService {
       this.deps.users.listActive({ teamId: team.id }),
       this.deps.kpiTeam.latestNames(team.id, range),
     ]);
-    const fullName =
-      current.find((u) => u.id === userId)?.full_name ?? names.find((n) => n.userId === userId)?.fullName;
+    const member = current.find((u) => u.id === userId);
+    const fullName = member?.full_name ?? names.find((n) => n.userId === userId)?.fullName;
     if (fullName === undefined) throw new NotFoundError(MSG_NO_MEMBER);
     const items = (await this.deps.kpiTeam.teamItems(team.id, userId, range)).map((i) => ({
       createdAt: i.created_at,
@@ -70,7 +70,8 @@ export class TeamKpiService {
       noiDung: i.noi_dung,
       amount: i.amount,
     }));
-    return { team, userId, fullName, money: items.reduce((n, i) => n + i.amount, 0), items };
+    const money = items.reduce((n, i) => n + i.amount, 0);
+    return { team, userId, fullName, avatarKey: member?.avatar_key ?? null, money, items };
   }
 
   async overview(actor: CurrentUser, range: KpiRange): Promise<DeptOverview> {
@@ -199,6 +200,7 @@ export class TeamKpiService {
         role: (u?.role as Role | undefined) ?? null,
         // `u` chỉ có khi người đó còn thuộc team; đã rời team hoặc bị khóa đều tính là không hoạt động.
         active: u?.status === 'active',
+        avatarKey: u?.avatar_key ?? null,
         byKenh: zeroKenh(),
         byPhanLoai: zeroPhanLoai(),
         total: 0,

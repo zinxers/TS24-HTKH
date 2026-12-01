@@ -50,3 +50,5 @@ graphify-out/
 
 # Cấu hình impeccable trên máy
 .impeccable/
+.superpowers/
+.claude/settings.json

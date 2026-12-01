@@ -6,7 +6,7 @@ import { LoginForm } from './LoginForm';
 const replace = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 
-const USER = { id: 'u1', email: 'a@b.vn', fullName: 'A', role: 'staff' as const, teamId: 't1' };
+const USER = { id: 'u1', email: 'a@b.vn', fullName: 'A', role: 'staff' as const, teamId: 't1', avatarKey: null };
 
 function fill() {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.vn' } });

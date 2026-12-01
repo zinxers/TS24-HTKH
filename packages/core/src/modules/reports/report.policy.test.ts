@@ -9,6 +9,7 @@ const user = (role: CurrentUser['role'], teamId: string | null): CurrentUser => 
   fullName: role,
   role,
   teamId,
+  avatarKey: null,
 });
 
 describe('ReportPolicy', () => {

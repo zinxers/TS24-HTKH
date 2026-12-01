@@ -19,6 +19,7 @@ export const actor = (id: string, role: CurrentUser['role'], teamId: string | nu
   fullName: `Tên ${id}`,
   role,
   teamId,
+  avatarKey: null,
 });
 export const H = actor('H', 'head', null);
 export const M = actor('M', 'manager', T1);

@@ -61,6 +61,9 @@ dialog.confirm .actions {
   color: var(--secondary);
   font-size: 13px;
 }
+.avatar-pick { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 20px 16px; }
+.avatar-pick .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.avatar-pick .remove { background: var(--danger-bg); color: var(--danger); }
 
 /* Vào 260ms: mờ → rõ, phóng 96% → 100%. Đóng 160ms (class .closing do animateOut gắn). */
 dialog[open] {

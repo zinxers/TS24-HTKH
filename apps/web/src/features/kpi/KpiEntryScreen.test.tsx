@@ -6,7 +6,7 @@ import { renderWithUser } from '../../test/render-with-user';
 import { KpiEntryScreen } from './KpiEntryScreen';
 
 
-const USER: CurrentUser = { id: 'u1', email: 'a@example.com', fullName: 'Nhân Viên A', role: 'staff', teamId: 't1' };
+const USER: CurrentUser = { id: 'u1', email: 'a@example.com', fullName: 'Nhân Viên A', role: 'staff', teamId: 't1', avatarKey: null };
 
 beforeEach(() => {
   vi.restoreAllMocks();

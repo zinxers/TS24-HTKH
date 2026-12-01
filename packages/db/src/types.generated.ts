@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "app_user": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"deleted_by": string | null,"email": string,"failed_login_count": number,"full_name": string,"id": string,"login_blocked_until": string | null,"password_hash": string | null,"role": string,"status": string,"team_id": string | null,"updated_at": string
+                    "avatar_key": string | null,"created_at": string,"deleted_at": string | null,"deleted_by": string | null,"email": string,"failed_login_count": number,"full_name": string,"id": string,"login_blocked_until": string | null,"password_hash": string | null,"role": string,"status": string,"team_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"email": string,"failed_login_count"?: number,"full_name": string,"id"?: string,"login_blocked_until"?: string | null,"password_hash"?: string | null,"role": string,"status"?: string,"team_id"?: string | null,"updated_at"?: string
+                    "avatar_key"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"email": string,"failed_login_count"?: number,"full_name": string,"id"?: string,"login_blocked_until"?: string | null,"password_hash"?: string | null,"role": string,"status"?: string,"team_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"email"?: string,"failed_login_count"?: number,"full_name"?: string,"id"?: string,"login_blocked_until"?: string | null,"password_hash"?: string | null,"role"?: string,"status"?: string,"team_id"?: string | null,"updated_at"?: string
+                    "avatar_key"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"email"?: string,"failed_login_count"?: number,"full_name"?: string,"id"?: string,"login_blocked_until"?: string | null,"password_hash"?: string | null,"role"?: string,"status"?: string,"team_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {

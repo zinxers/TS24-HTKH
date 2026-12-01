@@ -11,11 +11,13 @@ import {
   TeamRepository,
   UserRepository,
 } from '@ts24-htkh/db';
+import { SupabaseFileStorage } from '@ts24-htkh/storage';
 import path from 'node:path';
-import { getEnv } from './config/env';
+import { getEnv, getStorageEnv } from './config/env';
 import { AccountService } from './modules/accounts/account.service';
 import { AuthService } from './modules/auth/auth.service';
 import { Argon2PasswordHasher } from './modules/auth/password-hasher';
+import { AvatarService } from './modules/avatars/avatar.service';
 import { KpiRateService } from './modules/kpi/kpi-rate.service';
 import { KpiReportService } from './modules/kpi/kpi-report.service';
 import { TeamKpiService } from './modules/kpi/team-kpi.service';
@@ -27,6 +29,7 @@ import type { UnitOfWork } from './unit-of-work';
 export interface Container {
   authService: AuthService;
   accountService: AccountService;
+  avatarService: AvatarService;
   kpiReportService: KpiReportService;
   kpiRateService: KpiRateService;
   teamKpiService: TeamKpiService;
@@ -71,6 +74,11 @@ export function getContainer(): Container {
       sessionSecret: env.sessionSecret,
     }),
     accountService: new AccountService({ users, teams, hasher, uow }),
+    avatarService: new AvatarService({
+      users,
+      uow,
+      storage: new SupabaseFileStorage(() => ({ ...getStorageEnv(), bucket: 'avatars' })),
+    }),
     kpiReportService: new KpiReportService({ kpiReports: new KpiReportRepository(sql), kpiRates, uow }),
     kpiRateService: new KpiRateService({ kpiRates, uow }),
     teamKpiService: new TeamKpiService({ teams, users, kpiTeam }),

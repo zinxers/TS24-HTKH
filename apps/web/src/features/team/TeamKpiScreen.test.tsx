@@ -7,8 +7,8 @@ import { TEAMS, overview, row, teamKpi, trend } from './fixtures.test-utils';
 import { renderWithUser } from '../../test/render-with-user';
 import { TeamKpiScreen } from './TeamKpiScreen';
 
-const MANAGER: CurrentUser = { id: 'm2', email: 'quan.ly.2@example.com', fullName: 'Quản Lý Hai', role: 'manager', teamId: 't2' };
-const HEAD: CurrentUser = { id: 'h', email: 'truong.phong@example.com', fullName: 'Trưởng Phòng', role: 'head', teamId: null };
+const MANAGER: CurrentUser = { id: 'm2', email: 'quan.ly.2@example.com', fullName: 'Quản Lý Hai', role: 'manager', teamId: 't2', avatarKey: null };
+const HEAD: CurrentUser = { id: 'h', email: 'truong.phong@example.com', fullName: 'Trưởng Phòng', role: 'head', teamId: null, avatarKey: null };
 
 let team: ReturnType<typeof vi.spyOn>;
 let ov: ReturnType<typeof vi.spyOn>;

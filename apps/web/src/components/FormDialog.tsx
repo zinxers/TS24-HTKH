@@ -17,6 +17,7 @@ export function Field({ label, children }: { label: string; children: (id: strin
 export interface FormDialogProps {
   title: string;
   submitLabel: string;
+  submitDisabled?: boolean;
   hint?: string;
   error?: string | null;
   busy?: boolean;
@@ -26,7 +27,7 @@ export interface FormDialogProps {
 }
 
 /** Hộp thoại chứa form; gửi form chỉ chuyển sang bước xác nhận, không tự gọi API. Esc = Hủy. */
-export function FormDialog({ title, submitLabel, hint, error, busy, onSubmit, onCancel, children }: FormDialogProps) {
+export function FormDialog({ title, submitLabel, submitDisabled, hint, error, busy, onSubmit, onCancel, children }: FormDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -45,6 +46,7 @@ export function FormDialog({ title, submitLabel, hint, error, busy, onSubmit, on
       className="form-dialog"
       aria-labelledby={titleId}
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return; // hủy hộp chọn file cũng bắn cancel nổi bọt lên đây
         e.preventDefault();
         if (!busy) cancel();
       }}
@@ -67,7 +69,7 @@ export function FormDialog({ title, submitLabel, hint, error, busy, onSubmit, on
           <button type="button" className="btn btn-secondary" onClick={cancel} disabled={busy}>
             Hủy
           </button>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          <button type="submit" className="btn btn-primary" disabled={busy || submitDisabled}>
             {submitLabel}
           </button>
         </div>

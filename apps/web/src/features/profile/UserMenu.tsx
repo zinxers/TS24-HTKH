@@ -2,10 +2,12 @@
 
 import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Avatar } from '../../components/Avatar';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { usePopover } from '../../components/usePopover';
 import { apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
+import { AvatarDialog } from './AvatarDialog';
 import { LogoutButton } from './LogoutButton';
 import { ROLE_LABEL } from '../accounts/labels';
 import { useConfirmAction } from '../accounts/useConfirmAction';
@@ -13,19 +15,21 @@ import { ProfileDialog } from './ProfileDialog';
 
 const WIDTH = 260;
 
-function initials(fullName: string): string {
-  const words = fullName.trim().split(/\s+/);
-  return ((words[0]?.[0] ?? '') + (words.length > 1 ? (words.at(-1)?.[0] ?? '') : '')).toUpperCase();
-}
-
-/** Avatar + họ tên (thu gọn: chỉ avatar) trong chân thanh bên; mở menu Sửa họ tên / Đăng xuất. Người dùng lấy từ context. */
+/** Avatar + họ tên (thu gọn: chỉ avatar) trong chân thanh bên; mở menu Ảnh đại diện / Sửa họ tên / Đăng xuất. Người dùng lấy từ context. */
 export function UserMenu() {
   const { me: user, setMe, setNotice } = useCurrentUser();
   const { pos, container, triggerRef, menuRef, open, toggle, close, onKeyDown } = usePopover(WIDTH);
-  const [editing, setEditing] = useState(false);
+  const [dialog, setDialog] = useState<'avatar' | 'name' | null>(null);
   const metaId = useId();
   // Hết phiên khi sửa: tải lại trang để màn hình chạy luồng 401 của nó.
   const action = useConfirmAction(() => window.location.reload());
+
+  function openDialog(which: 'avatar' | 'name') {
+    close();
+    action.setError(null);
+    setDialog(which);
+  }
+  const closeDialog = () => setDialog(null);
 
   return (
     <>
@@ -38,9 +42,7 @@ export function UserMenu() {
         aria-expanded={open}
         onClick={toggle}
       >
-        <span className="avatar" aria-hidden="true">
-          {initials(user.fullName)}
-        </span>
+        <Avatar userId={user.id} fullName={user.fullName} avatarKey={user.avatarKey} size={36} />
         <span className="who-text">
           <span className="name">{user.fullName}</span>
           <span className="role">{ROLE_LABEL[user.role]}</span>
@@ -58,14 +60,10 @@ export function UserMenu() {
                 {ROLE_LABEL[user.role]} · {user.email}
               </div>
               <div role="menu" aria-label="Tài khoản" aria-describedby={metaId}>
-                <button
-                  role="menuitem"
-                  type="button"
-                  onClick={() => {
-                    close();
-                    setEditing(true);
-                  }}
-                >
+                <button role="menuitem" type="button" onClick={() => openDialog('avatar')}>
+                  Ảnh đại diện
+                </button>
+                <button role="menuitem" type="button" onClick={() => openDialog('name')}>
                   Sửa họ tên
                 </button>
                 <LogoutButton
@@ -85,12 +83,44 @@ export function UserMenu() {
           </div>,
           container,
         )}
-      {editing && (
+      {dialog === 'avatar' && (
+        <AvatarDialog
+          user={user}
+          error={action.error}
+          busy={action.busy}
+          onError={action.setError}
+          onCancel={closeDialog}
+          onSave={(blob) =>
+            action.ask({
+              title: 'Đổi ảnh đại diện',
+              message: 'Dùng ảnh này làm ảnh đại diện? Đồng nghiệp sẽ thấy ảnh.',
+              confirmLabel: 'Lưu',
+              run: async () => {
+                setMe(await apiClient.me.setAvatar(blob));
+                closeDialog();
+              },
+            })
+          }
+          onRemove={() =>
+            action.ask({
+              title: 'Gỡ ảnh đại diện?',
+              message: 'Ảnh bị xóa hẳn. Tên của bạn sẽ hiện chữ cái đầu.',
+              confirmLabel: 'Gỡ ảnh',
+              danger: true,
+              run: async () => {
+                setMe(await apiClient.me.removeAvatar());
+                closeDialog();
+              },
+            })
+          }
+        />
+      )}
+      {dialog === 'name' && (
         <ProfileDialog
           fullName={user.fullName}
           error={action.error}
           busy={action.busy}
-          onCancel={() => setEditing(false)}
+          onCancel={closeDialog}
           onSubmit={(fullName) =>
             action.ask({
               title: 'Sửa họ tên',
@@ -99,7 +129,7 @@ export function UserMenu() {
               run: async () => {
                 const updated = await apiClient.me.updateProfile(fullName);
                 setMe(updated);
-                setEditing(false);
+                closeDialog();
               },
             })
           }

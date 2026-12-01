@@ -32,6 +32,7 @@ export interface UpdateUserPatch {
   fullName?: string;
   role?: Role;
   teamId?: string | null;
+  avatarKey?: string | null;
 }
 
 /** Email đã có tài khoản còn hoạt động (23505 trên ux_app_user_email). */
@@ -53,7 +54,7 @@ export class UserRepository extends BaseRepository<UserRow> {
   private columns() {
     return this.sql`
       id, email, full_name, role, team_id, status, failed_login_count, login_blocked_until,
-      created_at, updated_at, deleted_at, deleted_by`;
+      avatar_key, created_at, updated_at, deleted_at, deleted_by`;
   }
 
   override async findById(id: string): Promise<UserRow | null> {
@@ -73,7 +74,7 @@ export class UserRepository extends BaseRepository<UserRow> {
     const byTeam = filter.teamId === undefined ? this.sql`` : this.sql`and u.team_id = ${filter.teamId}`;
     return this.sql<UserListRow[]>`
       select u.id, u.email, u.full_name, u.role, u.team_id, u.status, u.failed_login_count,
-        u.login_blocked_until, u.created_at, u.updated_at, u.deleted_at, u.deleted_by,
+        u.login_blocked_until, u.avatar_key, u.created_at, u.updated_at, u.deleted_at, u.deleted_by,
         t.name as team_name
       from app_user u left join team t on t.id = u.team_id
       where u.deleted_at is null ${byTeam}
@@ -99,6 +100,7 @@ export class UserRepository extends BaseRepository<UserRow> {
     if (patch.fullName !== undefined) set.full_name = patch.fullName;
     if (patch.role !== undefined) set.role = patch.role;
     if (patch.teamId !== undefined) set.team_id = patch.teamId;
+    if (patch.avatarKey !== undefined) set.avatar_key = patch.avatarKey;
     const [row] = await this.sql<UserRow[]>`
       update app_user set ${this.sql(set)} where id = ${id} and deleted_at is null
       returning ${this.columns()}`;

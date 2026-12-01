@@ -20,6 +20,7 @@ function row(id: string, role: Role, teamId: string | null, status = 'active'): 
     status,
     failed_login_count: 0,
     login_blocked_until: null,
+    avatar_key: null,
     created_at: '2026-11-18T00:00:00.000Z',
     updated_at: '2026-11-18T00:00:00.000Z',
     deleted_at: null,
@@ -33,6 +34,7 @@ const asActor = (r: UserRow): CurrentUser => ({
   fullName: r.full_name,
   role: r.role as Role,
   teamId: r.team_id,
+  avatarKey: r.avatar_key,
 });
 
 class Fake {

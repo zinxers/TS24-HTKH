@@ -4,6 +4,7 @@ export * from './date';
 export * from './period';
 export * from './schedule-weeks';
 export * from './auth';
+export * from './avatar';
 export * from './schemas/auth';
 export * from './schemas/accounts';
 export * from './kpi';
