@@ -23,6 +23,14 @@ beforeEach(() => {
 });
 
 describe('TeamTable', () => {
+  it('ảnh đại diện trước tên; tên truy cập của nút không đổi', async () => {
+    team.mockResolvedValue(teamKpi([row({ avatarKey: 'k1' }), row({ userId: 'u3', fullName: 'Hoàng Lan', active: false })]));
+    render(<TeamTable teamId="t1" range={RANGE} />);
+    const cell = (await screen.findByRole('button', { name: 'Lê Thị An' })).closest('th')!;
+    expect(cell.querySelector('.avatar img')).toHaveAttribute('src', '/api/v1/users/u1/avatar?v=k1');
+    expect(screen.getByRole('button', { name: 'Hoàng Lan' }).closest('th')!.querySelector('.avatar')).toHaveTextContent('HL');
+  });
+
   it('nhãn "Quản lý", "Không hoạt động", hàng Tổng, thẻ người có báo cáo', async () => {
     team.mockResolvedValue(
       teamKpi([

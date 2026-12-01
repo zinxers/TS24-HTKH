@@ -2,6 +2,7 @@
 
 import { toVnDate, type Period, type TeamMemberKpi } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { Avatar } from '../../components/Avatar';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtDate, fmtNumber } from '../../lib/format';
@@ -30,7 +31,10 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
   return (
     <section className="member" aria-label="Chi tiết thành viên">
       <div className="head-row">
-        <h3>{data ? `${data.fullName} · ${fmtNumber(data.items.length)} ticket · ${fmtNumber(data.money)} đ` : 'Đang tải…'}</h3>
+        <div className="with-avatar">
+          {data && <Avatar userId={data.userId} fullName={data.fullName} avatarKey={data.avatarKey} size={40} />}
+          <h3>{data ? `${data.fullName} · ${fmtNumber(data.items.length)} ticket · ${fmtNumber(data.money)} đ` : 'Đang tải…'}</h3>
+        </div>
         <button className="text-btn" type="button" onClick={onClose}>
           Đóng
         </button>

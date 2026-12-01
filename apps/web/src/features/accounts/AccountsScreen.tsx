@@ -2,6 +2,7 @@
 
 import type { AccountView, Team } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { Avatar } from '../../components/Avatar';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
 import { PageSkeleton } from '../../components/shell/PageSkeleton';
@@ -153,6 +154,7 @@ export function AccountsScreen() {
                   },
                 );
               }
+              const shown = a.id === me.id ? me : a;
               const team = a.teamName ? ` · ${a.teamName}` : '';
               return (
                 <tr
@@ -161,14 +163,19 @@ export function AccountsScreen() {
                   onAnimationEnd={() => setFlashId(null)}
                 >
                   <td className="cell-name">
-                    <span className="name">{a.id === me.id ? me.fullName : a.fullName}</span>
-                    {a.id === me.id && <span className="me"> (bạn)</span>}
-                    <span className="sub">
-                      {a.email}
-                      <br />
-                      {ROLE_LABEL[a.role]}
-                      {team}
-                    </span>
+                    <div className="with-avatar">
+                      <Avatar userId={a.id} fullName={shown.fullName} avatarKey={shown.avatarKey} size={28} />
+                      <div>
+                        <span className="name">{shown.fullName}</span>
+                        {a.id === me.id && <span className="me"> (bạn)</span>}
+                        <span className="sub">
+                          {a.email}
+                          <br />
+                          {ROLE_LABEL[a.role]}
+                          {team}
+                        </span>
+                      </div>
+                    </div>
                   </td>
                   <td>{a.email}</td>
                   <td>{ROLE_LABEL[a.role]}</td>

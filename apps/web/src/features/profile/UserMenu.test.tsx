@@ -21,6 +21,12 @@ beforeEach(() => vi.restoreAllMocks());
 afterEach(() => Object.defineProperty(window, 'location', { value: realLocation, configurable: true }));
 
 describe('UserMenu', () => {
+  it('có ảnh: nút tài khoản hiện ảnh của mình, tên truy cập không đổi', () => {
+    renderWithUser(<UserMenu />, { ...USER, avatarKey: 'k1' });
+    const btn = screen.getByRole('button', { name: 'Tài khoản Lê Văn Một A' });
+    expect(btn.querySelector('.avatar img')).toHaveAttribute('src', '/api/v1/users/u1/avatar?v=k1');
+  });
+
   it('đổi tên thành công: setMe với tên mới và nút hiện tên mới', async () => {
     const updated = { ...USER, fullName: 'Tên Mới' };
     vi.spyOn(apiClient.me, 'updateProfile').mockResolvedValue(updated);

@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Avatar } from '../../components/Avatar';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { usePopover } from '../../components/usePopover';
 import { apiClient } from '../../lib/api-client';
@@ -12,11 +13,6 @@ import { useConfirmAction } from '../accounts/useConfirmAction';
 import { ProfileDialog } from './ProfileDialog';
 
 const WIDTH = 260;
-
-function initials(fullName: string): string {
-  const words = fullName.trim().split(/\s+/);
-  return ((words[0]?.[0] ?? '') + (words.length > 1 ? (words.at(-1)?.[0] ?? '') : '')).toUpperCase();
-}
 
 /** Avatar + họ tên (thu gọn: chỉ avatar) trong chân thanh bên; mở menu Sửa họ tên / Đăng xuất. Người dùng lấy từ context. */
 export function UserMenu() {
@@ -38,9 +34,7 @@ export function UserMenu() {
         aria-expanded={open}
         onClick={toggle}
       >
-        <span className="avatar" aria-hidden="true">
-          {initials(user.fullName)}
-        </span>
+        <Avatar userId={user.id} fullName={user.fullName} avatarKey={user.avatarKey} size={36} />
         <span className="who-text">
           <span className="name">{user.fullName}</span>
           <span className="role">{ROLE_LABEL[user.role]}</span>

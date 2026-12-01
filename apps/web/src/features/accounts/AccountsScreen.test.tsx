@@ -37,6 +37,8 @@ function setup(me: AccountView, accounts: AccountView[]) {
   return { list, value };
 }
 
+const avatarOf = (fullName: string) => screen.getByText(fullName).closest('td')!.querySelector('.avatar img');
+
 const confirmDialog = () => screen.getAllByRole('dialog').at(-1)!;
 
 /** Mở menu ⋯ của một dòng, trả về tên các mục rồi đóng menu. */
@@ -58,6 +60,17 @@ beforeEach(() => {
 });
 
 describe('AccountsScreen: quyền gợi ý', () => {
+  it('ảnh đại diện: người khác theo danh sách, chính mình theo phiên', async () => {
+    const list = vi.spyOn(apiClient.accounts, 'list').mockResolvedValue([{ ...H, avatarKey: 'cu' }, { ...SA, avatarKey: 'kA' }, M]);
+    vi.spyOn(apiClient.teams, 'list').mockResolvedValue([]);
+    renderWithUser(<AccountsScreen />, { ...asUser(H), avatarKey: 'moi' });
+    await screen.findByText('Nhân Viên A');
+    expect(list).toHaveBeenCalled();
+    expect(avatarOf('Trưởng Phòng')).toHaveAttribute('src', '/api/v1/users/h/avatar?v=moi');
+    expect(avatarOf('Nhân Viên A')).toHaveAttribute('src', '/api/v1/users/sa/avatar?v=kA');
+    expect(avatarOf('Quản Lý')).toBeNull();
+  });
+
   it('Nhân Viên (API 403) thấy thông báo không có quyền, không có bảng', async () => {
     vi.spyOn(apiClient.accounts, 'list').mockRejectedValue(new ApiError('FORBIDDEN', 403, MSG_FORBIDDEN));
     vi.spyOn(apiClient.teams, 'list').mockResolvedValue([]);

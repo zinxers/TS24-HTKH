@@ -60,6 +60,9 @@ const postJson = (body: unknown) => sendJson('POST', body);
 const patchJson = (body: unknown) => sendJson('PATCH', body);
 const putJson = (body: unknown) => sendJson('PUT', body);
 
+/** Khóa mới mỗi lần đổi ảnh nên URL cũ trong cache không bị dùng lại. */
+export const avatarUrl = (userId: string, avatarKey: string) => `/api/v1/users/${userId}/avatar?v=${avatarKey}`;
+
 /** Nơi duy nhất giao diện gọi API. */
 export const apiClient = {
   auth: {
