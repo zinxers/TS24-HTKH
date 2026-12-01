@@ -30,8 +30,9 @@ export class AvatarService {
     if (bytes.length > AVATAR_MAX_BYTES) throw new ValidationError(MSG_SIZE);
     if (!isJpeg(bytes)) throw new ValidationError(MSG_NOT_JPEG);
     const key = (this.deps.newKey ?? randomUUID)();
-    await this.deps.storage.put(pathOf(actor.id, key), bytes, 'image/jpeg');
     try {
+      // Trong try: put quá hạn vẫn có thể đã ghi file.
+      await this.deps.storage.put(pathOf(actor.id, key), bytes, 'image/jpeg');
       return await this.change(actor, key);
     } catch (error) {
       if (!(await this.mayBeInUse(actor.id, key))) await this.tryRemove(pathOf(actor.id, key));
