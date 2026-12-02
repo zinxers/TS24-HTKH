@@ -66,4 +66,21 @@ describe('ScheduleService.file', () => {
     const jun = (await svc.get(H, '2027-06')).draft!;
     expect(d.prevLastSat[jun.people[0]!.userId]).toBe(jun.people[0]!.weeks.at(-1)!.sat);
   });
+  it('bản công bố lấy T7 tháng trước từ bản công bố tháng trước; bản nháp lấy từ nháp', async () => {
+    const f = new Fake();
+    const svc = f.service();
+    await svc.create(H, '2027-06');
+    const pub = (await svc.publish(H, '2027-06', 1)).published!;
+    const who = pub.people[0]!.userId;
+    const sat = pub.people[0]!.weeks.at(-1)!.sat;
+    const edited = structuredClone(pub);
+    edited.people[0]!.weeks.at(-1)!.sat = !sat;
+    await svc.saveDraft(H, '2027-06', edited, 2);
+    await svc.create(H, '2027-07');
+    await svc.publish(H, '2027-07', 1);
+    await svc.file(S, '2027-07', 'published');
+    expect(captured.at(-1)!.prevLastSat[who]).toBe(sat);
+    await svc.file(H, '2027-07', 'draft');
+    expect(captured.at(-1)!.prevLastSat[who]).toBe(!sat);
+  });
 });

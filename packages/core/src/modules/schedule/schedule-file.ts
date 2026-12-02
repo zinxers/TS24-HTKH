@@ -2,7 +2,7 @@ import type { TeamRow } from '@ts24-htkh/db';
 import { addDays, plannedPm, type SchedulePlan } from '@ts24-htkh/shared';
 import type { ScheduleWorkbookData } from '@ts24-htkh/xlsx-report';
 
-/** Dữ liệu file Excel: tên team ngắn như trang /team, T7 tuần cuối từ nháp tháng trước. */
+/** Dữ liệu file Excel: tên team ngắn như trang /team, T7 tuần cuối từ lịch tháng trước (`prev` do service chọn). */
 export function scheduleFileData(
   plan: SchedulePlan,
   prev: SchedulePlan | null,
