@@ -5,12 +5,18 @@ import { cellText, isPeak, peakLabel, scheduleDay } from './index';
 const d = isoDate;
 
 describe('isPeak', () => {
-  it.each(['2026-12-19', '2026-12-21', '2026-12-25', '2026-12-31', '2026-03-15', '2026-03-30'])('%s là cao điểm', (s) => {
-    expect(isPeak(d(s))).toBe(true);
-  });
-  it.each(['2026-12-18', '2026-12-22', '2026-12-24', '2026-03-14', '2026-04-15'])('%s không cao điểm', (s) => {
-    expect(isPeak(d(s))).toBe(false);
-  });
+  it.each(['2026-12-19', '2026-12-21', '2026-12-25', '2026-12-31', '2026-03-15', '2026-03-30'])(
+    '%s là cao điểm',
+    (s) => {
+      expect(isPeak(d(s))).toBe(true);
+    },
+  );
+  it.each(['2026-12-18', '2026-12-22', '2026-12-24', '2026-03-14', '2026-04-15'])(
+    '%s không cao điểm',
+    (s) => {
+      expect(isPeak(d(s))).toBe(false);
+    },
+  );
   it('quyết toán thuế được ưu tiên khi trùng', () => {
     expect(peakLabel(d('2026-03-20'))).toBe('Quyết toán thuế');
     expect(peakLabel(d('2026-12-20'))).toBe('Cao điểm thuế');

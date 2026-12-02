@@ -37,5 +37,12 @@ export const FIXTURE_TEAMS = TEAMS;
 
 export const T12: ScheduleMember[] = ROWS.map(([name, role, team], i) => {
   const t = team === null ? null : TEAMS[team]!;
-  return { userId: uid(i + 1), name, role, teamId: t?.id ?? null, teamName: t?.name ?? null, teamOrder: t?.order ?? 0 };
+  return {
+    userId: uid(i + 1),
+    name,
+    role,
+    teamId: t?.id ?? null,
+    teamName: t?.name ?? null,
+    teamOrder: t?.order ?? 0,
+  };
 });

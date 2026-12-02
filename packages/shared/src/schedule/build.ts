@@ -23,11 +23,15 @@ export interface ScheduleMember {
 }
 
 const DAYS: PmDay[] = [0, 1, 2, 3];
-const byName = (a: { name: string }, b: { name: string }): number => a.name.localeCompare(b.name, 'vi');
+const byName = (a: { name: string }, b: { name: string }): number =>
+  a.name.localeCompare(b.name, 'vi');
 const roleRank = (r: ScheduleRole): number => (r === 'head' ? 0 : r === 'manager' ? 1 : 2);
 
 /** Trưởng phòng; rồi từng team: Quản lý (theo tên), Nhân viên (giữ thứ tự tháng trước, người mới cuối theo tên). */
-function orderMembers(members: ScheduleMember[], prev: SchedulePlan | null): ScheduleMember[] {
+export function orderMembers(
+  members: ScheduleMember[],
+  prev: SchedulePlan | null,
+): ScheduleMember[] {
   const prevIdx = new Map(prev?.people.map((p, i) => [p.userId, i]));
   return [...members].sort((a, b) => {
     if ((a.role === 'head') !== (b.role === 'head')) return a.role === 'head' ? -1 : 1;
@@ -40,7 +44,8 @@ function orderMembers(members: ScheduleMember[], prev: SchedulePlan | null): Sch
   });
 }
 
-const satSeries = (first: boolean, n: number): boolean[] => Array.from({ length: n }, (_, w) => (w % 2 === 0 ? first : !first));
+const satSeries = (first: boolean, n: number): boolean[] =>
+  Array.from({ length: n }, (_, w) => (w % 2 === 0 ? first : !first));
 
 /** Người mới: làm T7 tuần 1 nếu phía đó trong team ít người hơn; hòa thì xét cả phòng; vẫn hòa thì nghỉ. */
 function newSat(known: { teamId: string | null; sat0: boolean }[], teamId: string | null): boolean {
@@ -88,7 +93,10 @@ export function plannedPm(plan: SchedulePlan, prev: SchedulePlan | null): (PmDay
   const teamIdx = teamIndexes(plan.people);
   const groupRank = new Map<string, number>();
   return plan.people.map((p) => {
-    const last = prevById.get(p.userId)?.weeks.filter((w) => w.sat && w.pm !== null).at(-1)?.pm;
+    const last = prevById
+      .get(p.userId)
+      ?.weeks.filter((w) => w.sat && w.pm !== null)
+      .at(-1)?.pm;
     let start: number;
     if (last != null) start = last + 1;
     else {
@@ -103,13 +111,25 @@ export function plannedPm(plan: SchedulePlan, prev: SchedulePlan | null): (PmDay
 }
 
 /** Chọn ngày OFF chiều thực tế: giữ ngày dự kiến nếu hợp lệ, không thì ngày hợp lệ ít người nhất. */
-function pickDay(friday: IsoDate, expected: PmDay, manager: boolean, off: number[], mgrOff: number[]): PmDay {
+function pickDay(
+  friday: IsoDate,
+  expected: PmDay,
+  manager: boolean,
+  off: number[],
+  mgrOff: number[],
+): PmDay {
   const ok = (d: PmDay, allowPeak: boolean): boolean =>
     (allowPeak || !isPeak(scheduleDay(friday, d))) && (!manager || mgrOff[d]! < 2);
   if (ok(expected, false)) return expected;
   const best = (cands: PmDay[]): PmDay | undefined =>
-    cands.sort((a, b) => off[a]! - off[b]! || ((a - expected + 4) % 4) - ((b - expected + 4) % 4))[0];
-  return best(DAYS.filter((d) => ok(d, false))) ?? best(DAYS.filter((d) => ok(d, true))) ?? best([...DAYS])!;
+    cands.sort(
+      (a, b) => off[a]! - off[b]! || ((a - expected + 4) % 4) - ((b - expected + 4) % 4),
+    )[0];
+  return (
+    best(DAYS.filter((d) => ok(d, false))) ??
+    best(DAYS.filter((d) => ok(d, true))) ??
+    best([...DAYS])!
+  );
 }
 
 function offCounts(people: SchedulePerson[], w: number): { off: number[]; mgrOff: number[] } {
@@ -124,7 +144,11 @@ function offCounts(people: SchedulePerson[], w: number): { off: number[]; mgrOff
   return { off, mgrOff };
 }
 
-export function buildSchedulePlan(month: YearMonth, members: ScheduleMember[], prev: SchedulePlan | null): SchedulePlan {
+export function buildSchedulePlan(
+  month: YearMonth,
+  members: ScheduleMember[],
+  prev: SchedulePlan | null,
+): SchedulePlan {
   const weeks = scheduleWeeks(month);
   const ordered = orderMembers(members, prev);
   const sats = firstSats(ordered, prev);

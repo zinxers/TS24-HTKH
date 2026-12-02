@@ -11,7 +11,9 @@ function eachWeekInvariants(p: SchedulePlan) {
   p.weeks.forEach((_, w) => {
     expect(p.people.filter((x) => isManager(x) && x.weeks[w]!.sat)).toHaveLength(2);
     for (const d of [0, 1, 2, 3] as PmDay[]) {
-      expect(p.people.filter((x) => isManager(x) && x.weeks[w]!.pm === d).length).toBeLessThanOrEqual(2);
+      expect(
+        p.people.filter((x) => isManager(x) && x.weeks[w]!.pm === d).length,
+      ).toBeLessThanOrEqual(2);
     }
   });
   for (const x of p.people) for (const wk of x.weeks) expect(wk.sat).toBe(wk.pm !== null);
@@ -45,14 +47,19 @@ describe('buildSchedulePlan tháng đầu (12/2026)', () => {
         c[pm]!++;
         groups.set(key, c);
       }
-      for (const c of groups.values()) expect(Math.max(...c) - Math.min(...c)).toBeLessThanOrEqual(1);
+      for (const c of groups.values())
+        expect(Math.max(...c) - Math.min(...c)).toBeLessThanOrEqual(1);
     }
   });
 
   it('thứ tự dòng: Trưởng phòng, rồi từng team: Quản lý, Nhân viên', () => {
     expect(dec.people[0]!.role).toBe('head');
     expect(dec.people[1]!.name).toBe('Quản Lý Team 1');
-    expect(dec.people.slice(2, 7).every((x) => x.role === 'staff' && x.teamName === 'Thuế, Kế toán & HTQL')).toBe(true);
+    expect(
+      dec.people
+        .slice(2, 7)
+        .every((x) => x.role === 'staff' && x.teamName === 'Thuế, Kế toán & HTQL'),
+    ).toBe(true);
     expect(dec.people[7]!.name).toBe('Quản Lý Team 2');
     expect(dec.people[14]!.name).toBe('Quản Lý Team 3');
   });
@@ -64,7 +71,13 @@ describe('buildSchedulePlan tháng đầu (12/2026)', () => {
 
 describe('buildSchedulePlan tháng sau (01/2027, 5 tuần)', () => {
   it('5 tuần và luật cơ bản', () => {
-    expect(jan.weeks).toEqual(['2027-01-01', '2027-01-08', '2027-01-15', '2027-01-22', '2027-01-29']);
+    expect(jan.weeks).toEqual([
+      '2027-01-01',
+      '2027-01-08',
+      '2027-01-15',
+      '2027-01-22',
+      '2027-01-29',
+    ]);
     eachWeekInvariants(jan);
   });
 
@@ -74,7 +87,9 @@ describe('buildSchedulePlan tháng sau (01/2027, 5 tuần)', () => {
 
   it('OFF chiều nối tiếp từ ngày thực tế tháng 12 (+1)', () => {
     for (const x of jan.people) {
-      const prev = byName(dec, x.name).weeks.filter((w) => w.sat).at(-1)!.pm!;
+      const prev = byName(dec, x.name)
+        .weeks.filter((w) => w.sat)
+        .at(-1)!.pm!;
       const w = x.weeks.findIndex((k) => k.sat);
       const want = ((prev + 1) % 4) as PmDay;
       if (!isPeak(scheduleDay(jan.weeks[w]!, want))) expect(x.weeks[w]!.pm).toBe(want);

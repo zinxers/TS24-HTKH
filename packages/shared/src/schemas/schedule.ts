@@ -9,7 +9,9 @@ const MSG = {
   fileVersion: 'Bản lịch không hợp lệ',
 };
 
-export const yearMonthSchema = z.string({ error: MSG.month }).regex(/^\d{4}-(0[1-9]|1[0-2])$/, MSG.month);
+export const yearMonthSchema = z
+  .string({ error: MSG.month })
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, MSG.month);
 
 const scheduleWeekSchema = z.object({
   sat: z.boolean(),
@@ -36,7 +38,8 @@ export const schedulePlanSchema = z
   )
   .superRefine((p, ctx) => {
     p.people.forEach((person, i) => {
-      if (person.weeks.length !== p.weeks.length) ctx.addIssue({ code: 'custom', message: MSG.weeks, path: ['people', i, 'weeks'] });
+      if (person.weeks.length !== p.weeks.length)
+        ctx.addIssue({ code: 'custom', message: MSG.weeks, path: ['people', i, 'weeks'] });
     });
   });
 

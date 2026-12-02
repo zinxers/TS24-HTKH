@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { scheduleDraftPutSchema, scheduleFileQuerySchema, schedulePlanSchema, yearMonthSchema } from './schedule';
+import {
+  scheduleDraftPutSchema,
+  scheduleFileQuerySchema,
+  schedulePlanSchema,
+  yearMonthSchema,
+} from './schedule';
 
 const person = (weeks: unknown[]) => ({
   userId: '00000000-0000-4000-8000-000000000001',
@@ -9,7 +14,11 @@ const person = (weeks: unknown[]) => ({
   teamName: null,
   weeks,
 });
-const plan = (people: unknown[]) => ({ month: '2026-12', weeks: ['2026-12-04', '2026-12-11'], people });
+const plan = (people: unknown[]) => ({
+  month: '2026-12',
+  weeks: ['2026-12-04', '2026-12-11'],
+  people,
+});
 const ok = { sat: true, pm: 0 };
 const off = { sat: false, pm: null };
 
@@ -18,7 +27,9 @@ describe('schedulePlanSchema', () => {
     expect(schedulePlanSchema.safeParse(plan([person([ok, off])])).success).toBe(true);
   });
   it('từ chối pm = 4', () => {
-    expect(schedulePlanSchema.safeParse(plan([person([{ sat: true, pm: 4 }, off])])).success).toBe(false);
+    expect(schedulePlanSchema.safeParse(plan([person([{ sat: true, pm: 4 }, off])])).success).toBe(
+      false,
+    );
   });
   it('từ chối người có số tuần khác kế hoạch', () => {
     expect(schedulePlanSchema.safeParse(plan([person([ok])])).success).toBe(false);
@@ -36,8 +47,12 @@ describe('yearMonthSchema', () => {
 
 describe('scheduleDraftPutSchema / scheduleFileQuerySchema', () => {
   it('version phải ≥ 1', () => {
-    expect(scheduleDraftPutSchema.safeParse({ plan: plan([person([ok, off])]), version: 0 }).success).toBe(false);
-    expect(scheduleDraftPutSchema.safeParse({ plan: plan([person([ok, off])]), version: 1 }).success).toBe(true);
+    expect(
+      scheduleDraftPutSchema.safeParse({ plan: plan([person([ok, off])]), version: 0 }).success,
+    ).toBe(false);
+    expect(
+      scheduleDraftPutSchema.safeParse({ plan: plan([person([ok, off])]), version: 1 }).success,
+    ).toBe(true);
   });
   it('file mặc định bản công bố', () => {
     expect(scheduleFileQuerySchema.parse({})).toEqual({ version: 'published' });
