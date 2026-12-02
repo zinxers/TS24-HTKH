@@ -23,6 +23,15 @@ describe('ScheduleService.get', () => {
     });
   });
 
+  it('Trưởng phòng xem tháng chưa có lịch: firstMonth cho biết chưa có tháng nào', async () => {
+    const f = new Fake();
+    expect((await f.service().get(H, '2027-06')).firstMonth).toBe(true);
+    const { svc } = await created();
+    expect((await svc.get(H, '2027-07')).firstMonth).toBe(false);
+    expect(await svc.get(S, '2027-07')).not.toHaveProperty('firstMonth');
+    expect(await svc.get(H, '2027-06')).not.toHaveProperty('firstMonth');
+  });
+
   it('Nhân viên không thấy nháp, Trưởng phòng thấy nháp và version', async () => {
     const { svc } = await created();
     const staff = await svc.get(S, '2027-06');

@@ -1,0 +1,218 @@
+'use client';
+
+import {
+  checkSchedulePlan,
+  scheduleMonthOf,
+  scheduleMonthShift,
+  toVnDate,
+  type SchedulePlan,
+  type ScheduleView,
+} from '@ts24-htkh/shared';
+import { useEffect, useMemo, useState } from 'react';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { PageHead } from '../../components/PageHead';
+import { ContentSkeleton } from '../../components/shell/PageSkeleton';
+import { ApiError, apiClient } from '../../lib/api-client';
+import { useCurrentUser } from '../../lib/current-user';
+import { errorMessage } from '../../lib/errors';
+import { useConfirmAction } from '../accounts/useConfirmAction';
+import { saveBlob } from '../reports/saveBlob';
+import { toggleCell } from './edit-cell';
+import { ScheduleLegend, ScheduleTable } from './ScheduleTable';
+import { ScheduleToolbar } from './ScheduleToolbar';
+import { ScheduleWarnings } from './ScheduleWarnings';
+
+/**
+ * Trang /schedule. Mọi vai trò xem bản công bố; Trưởng phòng thêm bản nháp, sửa ô, tạo, công bố.
+ * Ẩn/hiện chỉ là gợi ý; API kiểm quyền.
+ */
+export function ScheduleScreen() {
+  const { me, leave } = useCurrentUser();
+  const isHead = me.role === 'head';
+  const [month, setMonth] = useState(() => scheduleMonthOf(toVnDate(new Date())));
+  const [view, setView] = useState<ScheduleView | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Bản nháp đang sửa trên máy, chưa lưu; null = không có sửa.
+  const [edited, setEdited] = useState<SchedulePlan | null>(null);
+  const [showDraft, setShowDraft] = useState(true);
+  const [downloading, setDownloading] = useState(false);
+  const actions = useConfirmAction(() => void leave());
+  const monthLabel = `${month.slice(5)}/${month.slice(0, 4)}`;
+  const label = `tháng ${monthLabel}`;
+
+  useEffect(() => {
+    let stale = false;
+    setView(null);
+    setEdited(null);
+    setLoadError(null);
+    apiClient.schedule.get(month).then(
+      (v) => !stale && setView(v),
+      (e: unknown) => {
+        if (stale) return;
+        if (e instanceof ApiError && e.status === 401) void leave();
+        else setLoadError(errorMessage(e));
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  }, [me, month, leave]);
+
+  const dirty = edited !== null;
+  useEffect(() => {
+    if (!dirty) return;
+    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', onUnload);
+    return () => window.removeEventListener('beforeunload', onUnload);
+  }, [dirty]);
+
+  const draft = edited ?? view?.draft ?? null;
+  const drafting = isHead && showDraft && draft !== null;
+  const shown = drafting ? draft : (view?.published ?? null);
+  const warnings = useMemo(
+    () => (drafting && draft ? checkSchedulePlan(draft) : []),
+    [drafting, draft],
+  );
+  const version = view?.version ?? 0;
+  const lost = dirty ? ' Các ô sửa chưa lưu sẽ mất.' : '';
+
+  const apply = (v: ScheduleView) => {
+    setView(v);
+    setEdited(null);
+  };
+  const shift = (n: number) => {
+    const go = () => setMonth((m) => scheduleMonthShift(m, n));
+    if (!dirty) return go();
+    actions.ask({
+      title: 'Bỏ thay đổi',
+      message: `Bỏ các ô đã sửa ở ${label}?`,
+      confirmLabel: 'Bỏ thay đổi',
+      danger: true,
+      run: async () => go(),
+    });
+  };
+  const download = async () => {
+    setDownloading(true);
+    actions.setError(null);
+    try {
+      const { blob, fileName } = await apiClient.schedule.file(
+        month,
+        drafting ? 'draft' : 'published',
+      );
+      saveBlob(blob, fileName);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) void leave();
+      else actions.setError(errorMessage(e));
+    } finally {
+      setDownloading(false);
+    }
+  };
+  const edit = {
+    onSync: () =>
+      actions.ask({
+        title: 'Cập nhật nhân sự',
+        message: `Bỏ người đã khóa, thêm người mới vào bản nháp ${label}.${lost}`,
+        confirmLabel: 'Cập nhật',
+        run: async () => apply(await apiClient.schedule.syncPeople(month, version)),
+      }),
+    onRegenerate: () =>
+      actions.ask({
+        title: 'Tạo lại lịch',
+        message: `Tạo lại bản nháp ${label} theo thuật toán. Mọi chỉnh tay sẽ mất.`,
+        confirmLabel: 'Tạo lại',
+        danger: true,
+        run: async () => apply(await apiClient.schedule.regenerate(month, version)),
+      }),
+    onSave: () =>
+      actions.ask({
+        title: 'Lưu nháp',
+        message: `Lưu các ô đã sửa vào bản nháp ${label}.`,
+        confirmLabel: 'Lưu nháp',
+        run: async () => apply(await apiClient.schedule.saveDraft(month, edited!, version)),
+      }),
+    onPublish: () =>
+      actions.ask({
+        title: 'Công bố lịch',
+        message: `Công bố lịch ${label} cho mọi người.${dirty ? ' Các ô đã sửa sẽ được lưu trước.' : ''} Còn ${warnings.length} cảnh báo.`,
+        confirmLabel: 'Công bố',
+        run: async () => {
+          const v = edited
+            ? (await apiClient.schedule.saveDraft(month, edited, version)).version!
+            : version;
+          apply(await apiClient.schedule.publish(month, v));
+        },
+      }),
+  };
+  const create = () =>
+    actions.ask({
+      title: 'Tạo lịch',
+      message: `Tạo lịch ${label} từ danh sách nhân sự đang hoạt động.${
+        view?.firstMonth
+          ? ' Tháng đầu tiên: sau này không tạo được lịch các tháng trước tháng này.'
+          : ''
+      }`,
+      confirmLabel: 'Tạo lịch',
+      run: async () => apply(await apiClient.schedule.create(month)),
+    });
+
+  const busy = actions.busy || downloading;
+  return (
+    <>
+      <PageHead
+        group="Vận hành"
+        title="Lịch làm việc"
+        desc="Lịch trực thứ Bảy và OFF chiều theo tuần."
+      >
+        {shown && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={busy}
+            onClick={() => void download()}
+          >
+            Tải Excel
+          </button>
+        )}
+      </PageHead>
+      <ScheduleToolbar
+        label={`Tháng ${monthLabel}`}
+        onShift={shift}
+        status={isHead ? view?.status : undefined}
+        dirty={dirty}
+        showDraft={showDraft}
+        onShowDraft={isHead && view?.draft ? setShowDraft : undefined}
+        edit={drafting ? edit : undefined}
+        busy={busy}
+      />
+      {(loadError || actions.error) && (
+        <p role="alert" className="banner-error">
+          {loadError ?? actions.error}
+        </p>
+      )}
+      {!view && !loadError && <ContentSkeleton />}
+      {view && drafting && <ScheduleWarnings warnings={warnings} plan={draft!} />}
+      {view && shown && (
+        <>
+          <ScheduleTable
+            plan={shown}
+            label={label}
+            onToggle={drafting ? (u, w, d) => setEdited(toggleCell(draft!, u, w, d)) : undefined}
+          />
+          <ScheduleLegend />
+        </>
+      )}
+      {view && !shown && isHead && view.status === 'none' && (
+        <div className="sch-empty">
+          <p>Tháng {monthLabel} chưa có lịch.</p>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={create}>
+            Tạo lịch tháng {monthLabel}
+          </button>
+        </div>
+      )}
+      {view && !shown && !(isHead && view.status === 'none') && (
+        <p className="sch-empty">Tháng này chưa có lịch</p>
+      )}
+      <ConfirmDialog {...actions.dialogProps} />
+    </>
+  );
+}

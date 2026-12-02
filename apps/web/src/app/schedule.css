@@ -1,0 +1,52 @@
+/* Trang /schedule (mẫu duyệt 2026-12-02). Dùng lại .chip, .chips, .btn, .icon-btn, .text-btn. */
+.sch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
+.sch-mon { display: flex; align-items: center; gap: 4px; }
+.sch-mon-label { min-width: 116px; text-align: center; font-weight: 600; font-size: 16px; }
+.sch-chip { padding: 4px 10px; border-radius: 999px; font-size: 13px; background: var(--fill); color: var(--secondary); }
+.sch-chip.changed, .sch-chip.draft { background: var(--danger-bg); color: var(--danger); }
+.sch-chip.published { color: var(--success); }
+.sch-sp { flex: 1; }
+.sch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sch-warn { border: 1px solid var(--danger); background: var(--danger-bg); border-radius: 12px; padding: 10px 14px; margin: 0 0 16px; font-size: 14px; }
+.sch-warn p { margin: 0 0 4px; }
+.sch-warn b { color: var(--danger); }
+.sch-warn ul { margin: 0; padding-left: 18px; }
+.sch-warn .text-btn { display: inline; padding: 2px 0; text-align: left; color: var(--label); text-decoration: underline dotted; }
+.sch-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }
+.sch-table {
+  --sch-pm: light-dark(#fff4d6, #4a3a12); --sch-pm-t: light-dark(#7a4b00, #ffd88a);
+  --sch-off: light-dark(#e7ecf2, #24405f); --sch-off-t: light-dark(#5b6b7f, #c5d2e2);
+  --sch-peak: light-dark(#b45309, #fbbf24);
+  border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; min-width: var(--sch-min); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.sch-table th, .sch-table td { padding: 6px 6px; border-bottom: 0.5px solid var(--separator); border-right: 0.5px solid var(--separator); text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.sch-table thead th { color: var(--secondary); font-size: 12px; font-weight: 600; white-space: normal; background: var(--card); }
+.sch-table thead tr.grp th { color: var(--label); }
+.sch-table .nm { position: sticky; left: 0; z-index: 1; background: var(--card); text-align: left; box-shadow: 1px 0 0 var(--separator); }
+.sch-table tbody th.nm { font-weight: 400; }
+.sch-table tr.mgr th.nm { font-weight: 600; }
+.sch-table tr.team td { background: linear-gradient(var(--fill), var(--fill)), var(--card); font-weight: 600; text-align: left; overflow: visible; }
+.sch-table tr.team td span { position: sticky; left: 10px; }
+.sch-table td.p { background: var(--sch-pm); color: var(--sch-pm-t); font-weight: 600; }
+.sch-table td.o { background: var(--sch-off); color: var(--sch-off-t); font-weight: 600; }
+.sch-table td.bad { box-shadow: inset 0 0 0 2px var(--danger); }
+.sch-table td button { all: unset; display: block; width: 100%; cursor: pointer; border-radius: 4px; }
+.sch-table td button:hover, .sch-table td button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sch-table th:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sch-table .pk { display: block; color: var(--sch-peak); font-size: 11px; font-weight: 600; }
+.sch-table tfoot td, .sch-table tfoot th { font-weight: 600; color: var(--secondary); background: linear-gradient(var(--fill), var(--fill)), var(--card); }
+.sch-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 13px; color: var(--secondary); }
+.sch-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; border: 1px solid var(--separator); background: var(--card); }
+.sch-legend i.p { background: light-dark(#fff4d6, #4a3a12); }
+.sch-legend i.o { background: light-dark(#e7ecf2, #24405f); }
+.sch-empty { padding: 24px 0; color: var(--secondary); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.sch-empty p { margin: 0; }
+@media (max-width: 767px) {
+  .sch-bar { gap: 8px; }
+  .sch-sp { display: none; }
+  .sch-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .sch-table { min-width: var(--sch-min-narrow); }
+  .sch-table col.c-nm { width: 130px !important; }
+  .sch-table col.c-role { visibility: collapse; }
+  .sch-table .nm { white-space: normal; }
+}

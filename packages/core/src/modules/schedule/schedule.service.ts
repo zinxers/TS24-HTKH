@@ -57,7 +57,10 @@ export class ScheduleService {
 
   async get(actor: CurrentUser, month: YearMonth): Promise<ScheduleView> {
     SchedulePolicy.assert(actor, 'schedule.view');
-    return this.view(actor, month, await this.deps.schedules.find(month));
+    const row = await this.deps.schedules.find(month);
+    const view = this.view(actor, month, row);
+    if (row || !canSchedule(actor, 'schedule.edit')) return view;
+    return { ...view, firstMonth: (await this.deps.schedules.latestMonth()) === null };
   }
 
   async create(actor: CurrentUser, month: YearMonth): Promise<ScheduleView> {

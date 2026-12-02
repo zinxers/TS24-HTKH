@@ -14,6 +14,7 @@ const LINK_DESC: Record<string, string> = {
   '/kpi': 'Nhập ticket kỳ đang chạy',
   '/kpi/mine': 'Các kỳ đã gửi, kết quả',
   '/kpi/rates': 'Đơn giá theo loại việc',
+  '/schedule': 'Trực T7, OFF chiều theo tuần',
   '/team': 'So sánh team, chi tiết người',
   '/reports': 'WR/MR/QR, đối soát, xlsx',
   '/accounts': 'Thêm, khoá, phân team',

@@ -8,7 +8,7 @@ describe('nav', () => {
     expect(isActive('/', '/')).toBe(true);
   });
   it('navFor theo vai trò', () => {
-    expect(navFor('staff').map((i) => i.href)).toEqual(['/', '/kpi', '/kpi/mine', '/kpi/rates']);
-    expect(navFor('manager')).toHaveLength(7);
+    expect(navFor('staff').map((i) => i.href)).toEqual(['/', '/kpi', '/kpi/mine', '/kpi/rates', '/schedule']);
+    expect(navFor('manager')).toHaveLength(8);
   });
 });

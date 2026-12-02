@@ -48,6 +48,8 @@ export interface ScheduleView {
   published: SchedulePlan | null;
   draft?: SchedulePlan;
   version?: number;
+  /** Chỉ Trưởng phòng, tháng chưa có lịch: true khi chưa có tháng nào (tháng tạo đầu tiên). */
+  firstMonth?: boolean;
   publishedAt: string | null;
   publishedByName: string | null;
 }
