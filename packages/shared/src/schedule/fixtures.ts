@@ -1,4 +1,4 @@
-// 21 người như file mẫu "HTKH - Lịch làm việc tháng 12.2026.xlsx". Chỉ dùng trong test, không export ở index.ts.
+// 21 người theo cơ cấu file mẫu tháng 12.2026 (1 TP, 3 PP, 17 NV), tên giả. Chỉ dùng trong test, không export ở index.ts.
 import type { ScheduleMember } from './build';
 
 const uid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
