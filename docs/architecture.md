@@ -35,7 +35,7 @@ flowchart TB
 
 Package dùng chung:
 - `packages/shared`: logic thuần (kỳ, quý, tuần lịch), hằng số, schema zod. Không IO, không phụ thuộc package nào.
-- `packages/xlsx-report`: điền mẫu WR/MR/QR, đối soát bằng sửa XML ô; lịch (chưa dựng).
+- `packages/xlsx-report`: điền mẫu WR/MR/QR, đối soát, lịch làm việc bằng sửa XML ô.
 - `packages/platform`: interface `Platform` (lưu file, thông báo, mở link) + `WebPlatform`, `TauriPlatform` (chưa dựng, package mới có khung rỗng).
 - `packages/config`: tsconfig, eslint, prettier.
 
@@ -66,13 +66,13 @@ ts24-htkh/
 ├─ apps/
 │  ├─ web/                        @ts24-htkh/web — Next.js, deploy Vercel (Root Directory = apps/web)
 │  │  ├─ src/app/(pages)/          login; các trang còn lại nằm trong (app)/
-│  │  │  └─ (app)/                 nhóm route có khung app (AppShell): trang chủ, kpi (kpi, kpi/mine, kpi/rates), team, reports, accounts; schedule, ts24 (chưa dựng)
+│  │  │  └─ (app)/                 nhóm route có khung app (AppShell): trang chủ, kpi (kpi, kpi/mine, kpi/rates), schedule, team, reports, accounts; ts24 (chưa dựng)
 │  │  ├─ src/app/api/v1/           route handler mỏng → @ts24-htkh/core
 │  │  │  └─ _lib/                  handle() (lỗi → JSON), parseVi() (thông báo zod tiếng Việt), readJson(), requireUser(), cookie phiên
 │  │  ├─ src/proxy.ts              gợi ý điều hướng theo cookie có/không (lớp giao diện, không phải luật)
 │  │  ├─ src/components/           Avatar (ảnh đại diện, lùi về chữ cái đầu), ConfirmDialog, FormDialog, PageHead (tiêu đề trang), Sparkline (SVG tay, không thư viện biểu đồ), Logo, ThemeMenu, shell/ (AppShell, Sidebar, Drawer, TopBar, PageSkeleton)
 │  │  ├─ public/teams/              icon và ảnh team (webp), gán theo shortName ở features/team/team-art.ts
-│  │  ├─ src/features/<nghiệp vụ>/ màn hình + hook: accounts, auth, home, kpi, profile, reports, team
+│  │  ├─ src/features/<nghiệp vụ>/ màn hình + hook: accounts, auth, home, kpi, profile, reports, schedule, team
 │  │  ├─ src/lib/api-client.ts     nơi duy nhất giao diện gọi API
 │  │  ├─ src/lib/current-user.tsx  context người dùng hiện tại cho khung app
 │  │  └─ tests/e2e/               (chưa dựng)
@@ -81,15 +81,15 @@ ts24-htkh/
 │     ├─ src-tauri/  (src/lib.rs, tauri.conf.json, tauri.store.conf.json, capabilities/remote.json, icons/)
 │     └─ packaging/msix/
 ├─ packages/
-│  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, avatars, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy), container.ts; integrations/ts24/ (chưa dựng)
+│  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, avatars, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy; schedule: ScheduleService, SchedulePolicy), container.ts; integrations/ts24/ (chưa dựng)
 │  ├─ db/  storage/  xlsx-report/  shared/  config/
 │  └─ platform/                   khung rỗng (chưa dựng)
 ├─ tools/
 │  ├─ sheets-migration/           ETL một lần Google Sheet → PostgreSQL (chỉ đọc Sheet) (chưa dựng)
 │  ├─ set-password/               CLI đặt mật khẩu khẩn cấp; đường chính là trang /accounts (runbooks/dat-mat-khau.md)
 │  └─ backup-verify/              (chưa dựng)
-├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate, report_note; view kpi_report_priced), seed.sql, config.toml
-├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, doi-soat.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
+├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate, report_note, work_schedule; view kpi_report_priced), seed.sql, config.toml
+├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, doi-soat.xlsx, lich-lam-viec.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
 ├─ docs/                          architecture.md, adr/, specs/, superpowers/ (specs/, plans/ theo mốc), runbooks/, GLOSSARY.md
 ├─ .claude/rules/                 quy tắc cho Claude Code theo vùng code
 ├─ .github/workflows/             ci.yml; deploy.yml, release-desktop.yml, backup.yml (chưa dựng). Ruleset: .github/rulesets/
@@ -103,7 +103,7 @@ Bên trong một module nghiệp vụ (ví dụ `accounts`):
 ```
 packages/core/src/policies/            permissions.ts (ma trận quyền dùng chung, ADR-0009) · *.test.ts
 packages/core/src/modules/accounts/   account.service.ts · account.policy.ts · account.dto.ts · *.test.ts
-packages/db/src/repositories/          user.repository.ts · team.repository.ts · kpi-team.repository.ts · audit-log.repository.ts · *.db.test.ts
+packages/db/src/repositories/          user.repository.ts · team.repository.ts · kpi-team.repository.ts · work-schedule.repository.ts · audit-log.repository.ts · *.db.test.ts
 apps/web/src/app/api/v1/accounts/      route.ts · [id]/route.ts · [id]/status · [id]/password · transfer-head
 apps/web/src/features/accounts/        AccountsScreen.tsx · AccountDialogs.tsx · RowMenu.tsx · useConfirmAction.ts
 ```
@@ -113,6 +113,8 @@ Hồ sơ cá nhân (Mốc 7a): `apps/web/src/features/profile/` (`UserMenu.tsx`,
 Ảnh đại diện (Mốc 7b, `docs/superpowers/specs/2026-12-01-moc-7b-avatar-design.md`): `packages/core/src/modules/avatars/` (`avatar.service.ts`, `avatar.policy.ts`), `packages/storage/src/`, route `apps/web/src/app/api/v1/me/avatar/` (`PUT`, `DELETE`) và `apps/web/src/app/api/v1/users/[id]/avatar/` (`GET`), `features/profile/` (`AvatarDialog.tsx`, `resize-image.ts`). File ở bucket private `avatars`, đường dẫn `<userId>/<avatarKey>.jpg`; trình duyệt chỉ xem qua API có phiên, không có URL công khai hay ký sẵn. `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` đọc khi cần: thiếu thì chỉ route ảnh báo lỗi.
 
 Module `reports` (Mốc 6a, `docs/specs/bao-cao-wr-mr-qr.md`): `packages/core/src/modules/reports/` (`report.service.ts`, `report.policy.ts`, `report-cells.ts`, `reconcile.ts`, `reconcile-flags.ts`, `reconcile.service.ts`), `packages/xlsx-report/src/`, route `apps/web/src/app/api/v1/reports/[type]/` (`route.ts`, `notes`, `file`) và `apps/web/src/app/api/v1/reports/reconcile/` (`route.ts`, `file`), màn hình `apps/web/src/features/reports/` tại trang `/reports`.
+
+Module `schedule` (Mốc 10a, `docs/specs/lich-lam-viec.md`): logic thuần ở `packages/shared/src/schedule/` (`build.ts` tạo lịch, `sync.ts` cập nhật nhân sự, `check.ts` kiểm luật, `peak.ts`), `packages/core/src/modules/schedule/` (`schedule.service.ts`, `schedule.policy.ts`, `schedule-file.ts`), `packages/db/src/repositories/work-schedule.repository.ts` (bảng `work_schedule`, mỗi tháng một dòng, `draft`/`published` jsonb, khóa lạc quan `version`), `packages/xlsx-report/src/schedule-*.ts`, route `apps/web/src/app/api/v1/schedules/[month]/` (`route.ts`, `draft`, `regenerate`, `sync-people`, `publish`, `file`), màn hình `apps/web/src/features/schedule/` tại trang `/schedule`.
 
 Bố cục web dùng token trong `apps/web/src/app/globals.css`: `--page-max: 1440px` (khổ desktop tối đa) và `--gutter: clamp(16px, 3vw, 48px)` (lề hai bên), áp cho toàn app.
 
