@@ -8,6 +8,7 @@ import {
   type SchedulePlan,
   type ScheduleRole,
   type ScheduleStatus,
+  type ScheduleView,
   type YearMonth,
 } from '@ts24-htkh/shared';
 import { scheduleFileName, scheduleWorkbook } from '@ts24-htkh/xlsx-report';
@@ -29,16 +30,7 @@ export interface ScheduleServiceDeps {
   templates: TemplateStore;
 }
 
-/** `draft`, `version` chỉ có với Trưởng phòng. */
-export interface ScheduleView {
-  month: YearMonth;
-  status: ScheduleStatus;
-  published: SchedulePlan | null;
-  draft?: SchedulePlan;
-  version?: number;
-  publishedAt: string | null;
-  publishedByName: string | null;
-}
+export type { ScheduleView };
 
 const MSG = {
   exists: 'Tháng này đã có lịch',

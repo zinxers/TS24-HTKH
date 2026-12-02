@@ -40,3 +40,14 @@ export function cellText(w: ScheduleWeek, d: ScheduleDay): 'Làm việc' | 'OFF 
   if (d === 4) return w.sat ? 'Làm việc' : 'OFF';
   return w.pm === d ? 'OFF CHIỀU' : 'Làm việc';
 }
+
+/** Lịch một tháng trả cho client; `draft`, `version` chỉ có với Trưởng phòng. */
+export interface ScheduleView {
+  month: YearMonth;
+  status: ScheduleStatus;
+  published: SchedulePlan | null;
+  draft?: SchedulePlan;
+  version?: number;
+  publishedAt: string | null;
+  publishedByName: string | null;
+}

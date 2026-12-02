@@ -18,10 +18,13 @@ import type {
   ReportNoteSaveInput,
   ReportPreview,
   ReportType,
+  SchedulePlan,
+  ScheduleView,
   Team,
   TeamKpi,
   TeamMemberKpi,
   TransferHeadInput,
+  YearMonth,
 } from '@ts24-htkh/shared';
 
 /** Lỗi từ API: code và message lấy nguyên từ JSON `{ error: { code, message } }`. */
@@ -73,6 +76,9 @@ function decodeOrNull(s: string | undefined): string | null {
 }
 
 /** Nơi duy nhất giao diện gọi API. */
+const scheduleAction = async (month: YearMonth, action: string, version: number) =>
+  (await request<{ schedule: ScheduleView }>(`/schedules/${month}/${action}`, postJson({ version }))).schedule;
+
 export const apiClient = {
   auth: {
     login: async (input: LoginInput) =>
@@ -140,6 +146,25 @@ export const apiClient = {
       const cd = res.headers.get('content-disposition') ?? '';
       const star = decodeOrNull(/filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1]);
       const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || 'doi-soat.xlsx';
+      return { blob: await res.blob(), fileName };
+    },
+  },
+  schedule: {
+    get: async (month: YearMonth) => (await request<{ schedule: ScheduleView }>(`/schedules/${month}`)).schedule,
+    create: async (month: YearMonth) =>
+      (await request<{ schedule: ScheduleView }>(`/schedules/${month}`, postJson({}))).schedule,
+    saveDraft: async (month: YearMonth, plan: SchedulePlan, version: number) =>
+      (await request<{ schedule: ScheduleView }>(`/schedules/${month}/draft`, putJson({ plan, version }))).schedule,
+    regenerate: (month: YearMonth, version: number) => scheduleAction(month, 'regenerate', version),
+    syncPeople: (month: YearMonth, version: number) => scheduleAction(month, 'sync-people', version),
+    publish: (month: YearMonth, version: number) => scheduleAction(month, 'publish', version),
+    /** Tải .xlsx lịch; đọc `filename*` trước, rồi `filename`. */
+    file: async (month: YearMonth, which: 'published' | 'draft') => {
+      const res = await fetch(`/api/v1/schedules/${month}/file?version=${which}`, { credentials: 'same-origin' });
+      if (!res.ok) return throwApiError(res);
+      const cd = res.headers.get('content-disposition') ?? '';
+      const star = decodeOrNull(/filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1]);
+      const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || 'lich-lam-viec.xlsx';
       return { blob: await res.blob(), fileName };
     },
   },

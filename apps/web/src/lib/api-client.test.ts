@@ -117,3 +117,52 @@ describe('apiClient.reports.reconcileFile', () => {
     expect(error).toMatchObject({ status: 403 });
   });
 });
+
+describe('apiClient lịch làm việc', () => {
+  it('get, saveDraft, publish gọi đúng URL và body', async () => {
+    const fetch = mockFetch(200, { schedule: { month: '2026-12' } });
+    await expect(apiClient.schedule.get('2026-12')).resolves.toEqual({ month: '2026-12' });
+    expect(fetch).toHaveBeenLastCalledWith('/api/v1/schedules/2026-12', { credentials: 'same-origin' });
+    const plan = { month: '2026-12', weeks: [], people: [] } as never;
+    await apiClient.schedule.saveDraft('2026-12', plan, 2);
+    expect(fetch).toHaveBeenLastCalledWith('/api/v1/schedules/2026-12/draft', {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ plan, version: 2 }),
+    });
+    await apiClient.schedule.create('2026-12');
+    expect(fetch).toHaveBeenLastCalledWith('/api/v1/schedules/2026-12', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+    for (const [fn, path] of [
+      ['regenerate', 'regenerate'],
+      ['syncPeople', 'sync-people'],
+      ['publish', 'publish'],
+    ] as const) {
+      await apiClient.schedule[fn]('2026-12', 4);
+      expect(fetch).toHaveBeenLastCalledWith(`/api/v1/schedules/2026-12/${path}`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ version: 4 }),
+      });
+    }
+  });
+
+  it('file đọc filename*', async () => {
+    const fetch = vi.fn(
+      async () =>
+        new Response(new Uint8Array([1]), {
+          headers: { 'content-disposition': "attachment; filename=\"a.xlsx\"; filename*=UTF-8''L%E1%BB%8Bch.xlsx" },
+        }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const r = await apiClient.schedule.file('2026-12', 'draft');
+    expect(r.fileName).toBe('Lịch.xlsx');
+    expect(fetch).toHaveBeenCalledWith('/api/v1/schedules/2026-12/file?version=draft', { credentials: 'same-origin' });
+  });
+});
