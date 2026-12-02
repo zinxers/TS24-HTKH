@@ -9,6 +9,7 @@ import './accounts.css';
 import './kpi.css';
 import './team.css';
 import './reports.css';
+import './schedule.css';
 import './home.css';
 import './shell.css';
 import './login.css';

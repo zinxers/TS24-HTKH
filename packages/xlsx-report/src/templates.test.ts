@@ -32,3 +32,17 @@ describe.each(TYPES)('mẫu %s', (type) => {
     expect(Object.keys(layout.team).sort()).toEqual(team);
   });
 });
+
+describe('mẫu lich-lam-viec', () => {
+  const files = unzipSync(readFileSync(new URL('../../../templates/lich-lam-viec.xlsx', import.meta.url)));
+
+  it('có 2 sheet, không calcChain, không sharedStrings, sheet trống để code dựng', () => {
+    const wb = strFromU8(files['xl/workbook.xml']!);
+    expect(wb).toContain('<sheet name="Lịch T12.2026"');
+    expect(wb).toContain('<sheet name="Đối chiếu Team &amp; Xoay tua"');
+    expect(files['xl/calcChain.xml']).toBeUndefined();
+    expect(files['xl/sharedStrings.xml']).toBeUndefined();
+    expect(strFromU8(files['xl/_rels/workbook.xml.rels']!)).not.toMatch(/calcChain|sharedStrings/);
+    for (const n of [1, 2]) expect(strFromU8(files[`xl/worksheets/sheet${n}.xml`]!)).toContain('<sheetData/>');
+  });
+});

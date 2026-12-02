@@ -1,6 +1,6 @@
 import type { Role } from '@ts24-htkh/shared';
 
-export type NavIcon = 'home' | 'kpi' | 'mine' | 'rates' | 'team' | 'reports' | 'accounts';
+export type NavIcon = 'home' | 'kpi' | 'mine' | 'rates' | 'team' | 'reports' | 'accounts' | 'schedule';
 /** lead: chỉ Trưởng phòng/Quản lý (gợi ý giao diện; luật nằm ở backend). */
 export interface NavItem {
   href: string;
@@ -14,6 +14,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/kpi', label: 'Báo cáo KPI', icon: 'kpi' },
   { href: '/kpi/mine', label: 'KPI của tôi', icon: 'mine' },
   { href: '/kpi/rates', label: 'Đơn giá KPI', icon: 'rates' },
+  { href: '/schedule', label: 'Lịch làm việc', icon: 'schedule' },
   { href: '/team', label: 'KPI theo team', icon: 'team', lead: true },
   { href: '/reports', label: 'Báo cáo tổng hợp', icon: 'reports', lead: true },
   { href: '/accounts', label: 'Quản lý tài khoản', icon: 'accounts', lead: true },

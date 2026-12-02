@@ -1,0 +1,221 @@
+import type { WorkScheduleRow } from '@ts24-htkh/db';
+import {
+  buildSchedulePlan,
+  scheduleMonthShift,
+  syncSchedulePeople,
+  type CurrentUser,
+  type ScheduleMember,
+  type SchedulePlan,
+  type ScheduleRole,
+  type ScheduleStatus,
+  type ScheduleView,
+  type YearMonth,
+} from '@ts24-htkh/shared';
+import { scheduleFileName, scheduleWorkbook } from '@ts24-htkh/xlsx-report';
+import { isDeepStrictEqual } from 'node:util';
+import { ConflictError, NotFoundError, ValidationError } from '../../errors';
+import { canSchedule } from '../../policies/permissions';
+import type { TeamStore, UnitOfWork, UserStore, WorkScheduleStore } from '../../unit-of-work';
+import type { TemplateStore } from '../reports/template-store';
+import { scheduleFileData } from './schedule-file';
+import { SchedulePolicy } from './schedule.policy';
+
+export type ScheduleUserStore = Pick<UserStore, 'listActive'>;
+
+export interface ScheduleServiceDeps {
+  users: ScheduleUserStore;
+  teams: TeamStore;
+  schedules: WorkScheduleStore;
+  uow: UnitOfWork;
+  templates: TemplateStore;
+}
+
+export type { ScheduleView };
+
+const MSG = {
+  exists: 'Tháng này đã có lịch',
+  prevMissing: 'Phải tạo lịch tháng liền trước trước',
+  notFound: 'Tháng này chưa có lịch',
+  conflict: 'Lịch vừa được sửa ở nơi khác, tải lại trang',
+  mismatch: 'Danh sách người hoặc tuần không khớp bản nháp, tải lại trang',
+};
+
+function statusOf(row: WorkScheduleRow | null): ScheduleStatus {
+  if (!row) return 'none';
+  if (!row.published) return 'draft';
+  return isDeepStrictEqual(row.draft, row.published) ? 'published' : 'changed';
+}
+
+const sameIds = (a: SchedulePlan, b: SchedulePlan): boolean => {
+  const ids = (p: SchedulePlan) => p.people.map((x) => x.userId).sort();
+  return isDeepStrictEqual(ids(a), ids(b));
+};
+
+/** Lịch làm việc tháng (spec Mốc 10a): tạo, sửa nháp, tạo lại, cập nhật nhân sự, công bố. */
+export class ScheduleService {
+  constructor(private readonly deps: ScheduleServiceDeps) {}
+
+  async get(actor: CurrentUser, month: YearMonth): Promise<ScheduleView> {
+    SchedulePolicy.assert(actor, 'schedule.view');
+    const row = await this.deps.schedules.find(month);
+    const view = this.view(actor, month, row);
+    if (row || !canSchedule(actor, 'schedule.edit')) return view;
+    return { ...view, firstMonth: (await this.deps.schedules.latestMonth()) === null };
+  }
+
+  async create(actor: CurrentUser, month: YearMonth): Promise<ScheduleView> {
+    SchedulePolicy.assert(actor, 'schedule.edit');
+    const members = await this.members();
+    const row = await this.deps.uow.transaction(async ({ schedules, audit }) => {
+      if (await schedules.find(month)) throw new ConflictError(MSG.exists);
+      const prevMonth = scheduleMonthShift(month, -1);
+      const prev = await schedules.find(prevMonth);
+      if (!prev && (await schedules.latestMonth()) !== null)
+        throw new ValidationError(MSG.prevMissing);
+      const draft = buildSchedulePlan(month, members, prev?.draft ?? null);
+      const created = await schedules.insert(month, draft, actor.id).catch((e: unknown) => {
+        if ((e as { code?: string }).code === '23505') throw new ConflictError(MSG.exists);
+        throw e;
+      });
+      await audit.record({
+        actorId: actor.id,
+        action: 'schedule.create',
+        targetId: null,
+        detail: { month },
+      });
+      return created;
+    });
+    return this.view(actor, month, row);
+  }
+
+  async saveDraft(
+    actor: CurrentUser,
+    month: YearMonth,
+    plan: SchedulePlan,
+    version: number,
+  ): Promise<ScheduleView> {
+    SchedulePolicy.assert(actor, 'schedule.edit');
+    const row = await this.current(month, version);
+    if (
+      plan.month !== month ||
+      !isDeepStrictEqual(plan.weeks, row.draft.weeks) ||
+      !sameIds(plan, row.draft)
+    ) {
+      throw new ValidationError(MSG.mismatch);
+    }
+    // Chỉ nhận ô từ client; họ tên, vai trò, team giữ theo nháp đã lưu.
+    const weeks = new Map(plan.people.map((p) => [p.userId, p.weeks]));
+    const merged = { ...row.draft, people: row.draft.people.map((p) => ({ ...p, weeks: weeks.get(p.userId)! })) };
+    return this.save(actor, month, merged, version);
+  }
+
+  async regenerate(actor: CurrentUser, month: YearMonth, version: number): Promise<ScheduleView> {
+    SchedulePolicy.assert(actor, 'schedule.edit');
+    await this.current(month, version);
+    const prev = await this.deps.schedules.find(scheduleMonthShift(month, -1));
+    return this.save(
+      actor,
+      month,
+      buildSchedulePlan(month, await this.members(), prev?.draft ?? null),
+      version,
+    );
+  }
+
+  async syncPeople(actor: CurrentUser, month: YearMonth, version: number): Promise<ScheduleView> {
+    SchedulePolicy.assert(actor, 'schedule.edit');
+    const row = await this.current(month, version);
+    return this.save(actor, month, syncSchedulePeople(row.draft, await this.members()), version);
+  }
+
+  async publish(actor: CurrentUser, month: YearMonth, version: number): Promise<ScheduleView> {
+    SchedulePolicy.assert(actor, 'schedule.edit');
+    await this.current(month, version);
+    const row = await this.deps.uow.transaction(async ({ schedules, audit }) => {
+      const saved = await schedules.publish(month, actor.id, version);
+      if (!saved) throw new ConflictError(MSG.conflict);
+      await audit.record({
+        actorId: actor.id,
+        action: 'schedule.publish',
+        targetId: null,
+        detail: { month },
+      });
+      return saved;
+    });
+    return this.view(actor, month, row);
+  }
+
+  /** File Excel 2 sheet; bản nháp chỉ Trưởng phòng tải được. */
+  async file(
+    actor: CurrentUser,
+    month: YearMonth,
+    which: 'published' | 'draft',
+  ): Promise<{ fileName: string; bytes: Uint8Array }> {
+    SchedulePolicy.assert(actor, which === 'draft' ? 'schedule.view_draft' : 'schedule.view');
+    const row = await this.deps.schedules.find(month);
+    const plan = which === 'draft' ? row?.draft : row?.published;
+    if (!plan) throw new NotFoundError(MSG.notFound);
+    const [prev, teams, template] = await Promise.all([
+      this.deps.schedules.find(scheduleMonthShift(month, -1)),
+      this.deps.teams.list(),
+      this.deps.templates.load('lich-lam-viec'),
+    ]);
+    // Cột T7 tháng trước của bản công bố theo bản công bố tháng trước (chưa công bố thì theo nháp).
+    const shownPrev = which === 'draft' ? prev?.draft : (prev?.published ?? prev?.draft);
+    const data = scheduleFileData(plan, shownPrev ?? null, prev?.draft ?? null, teams);
+    const bytes = scheduleWorkbook(template, data);
+    return { fileName: scheduleFileName(month), bytes };
+  }
+
+  /** Dòng hiện tại; báo xung đột sớm khi version đã cũ. */
+  private async current(month: YearMonth, version: number): Promise<WorkScheduleRow> {
+    const row = await this.deps.schedules.find(month);
+    if (!row) throw new NotFoundError(MSG.notFound);
+    if (row.version !== version) throw new ConflictError(MSG.conflict);
+    return row;
+  }
+
+  private async save(
+    actor: CurrentUser,
+    month: YearMonth,
+    plan: SchedulePlan,
+    version: number,
+  ): Promise<ScheduleView> {
+    const row = await this.deps.schedules.saveDraft(month, plan, actor.id, version);
+    if (!row) throw new ConflictError(MSG.conflict);
+    return this.view(actor, month, row);
+  }
+
+  /** Người đang hoạt động; Trưởng phòng không thuộc team nào trong lịch. */
+  private async members(): Promise<ScheduleMember[]> {
+    const [users, teams] = await Promise.all([
+      this.deps.users.listActive({}),
+      this.deps.teams.list(),
+    ]);
+    const order = new Map(teams.map((t) => [t.id, t.sort_order]));
+    return users
+      .filter((u) => u.status === 'active')
+      .map((u) => {
+        const head = u.role === 'head';
+        return {
+          userId: u.id,
+          name: u.full_name,
+          role: u.role as ScheduleRole,
+          teamId: head ? null : u.team_id,
+          teamName: head ? null : u.team_name,
+          teamOrder: head || !u.team_id ? 0 : (order.get(u.team_id) ?? 0),
+        };
+      });
+  }
+
+  private view(actor: CurrentUser, month: YearMonth, row: WorkScheduleRow | null): ScheduleView {
+    const base: ScheduleView = {
+      month,
+      status: statusOf(row),
+      published: row?.published ?? null,
+      publishedAt: row?.publishedAt ?? null,
+      publishedByName: row?.publishedByName ?? null,
+    };
+    if (!row || !canSchedule(actor, 'schedule.view_draft')) return base;
+    return { ...base, draft: row.draft, version: row.version };
+  }
+}

@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { buildSchedulePlan, plannedPm } from './build';
+import { T12 } from './fixtures';
+import { isManager, isPeak, scheduleDay, type PmDay, type SchedulePlan } from './index';
+
+const dec = buildSchedulePlan('2026-12', T12, null);
+const jan = buildSchedulePlan('2027-01', T12, dec);
+const byName = (p: SchedulePlan, name: string) => p.people.find((x) => x.name === name)!;
+
+function eachWeekInvariants(p: SchedulePlan) {
+  p.weeks.forEach((_, w) => {
+    expect(p.people.filter((x) => isManager(x) && x.weeks[w]!.sat)).toHaveLength(2);
+    for (const d of [0, 1, 2, 3] as PmDay[]) {
+      expect(
+        p.people.filter((x) => isManager(x) && x.weeks[w]!.pm === d).length,
+      ).toBeLessThanOrEqual(2);
+    }
+  });
+  for (const x of p.people) for (const wk of x.weeks) expect(wk.sat).toBe(wk.pm !== null);
+}
+
+describe('buildSchedulePlan tháng đầu (12/2026)', () => {
+  it('đúng các tuần và luật cơ bản', () => {
+    expect(dec.month).toBe('2026-12');
+    expect(dec.weeks).toEqual(['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25']);
+    expect(dec.people).toHaveLength(21);
+    eachWeekInvariants(dec);
+  });
+
+  it('tuần 1 Trưởng phòng và Quản lý team 2 trực T7', () => {
+    const names = dec.people.filter((x) => isManager(x) && x.weeks[0]!.sat).map((x) => x.name);
+    expect(names.sort()).toEqual(['Trưởng Phòng Mẫu', 'Quản Lý Team 2'].sort());
+  });
+
+  it('không ai OFF chiều ngày cao điểm 25/12', () => {
+    for (const x of dec.people) expect(x.weeks[3]!.pm).not.toBe(3);
+  });
+
+  it('tuần 1–3: trong mỗi nhóm team × QL/NV, người OFF chiều chia đều 4 ngày', () => {
+    for (let w = 0; w < 3; w++) {
+      const groups = new Map<string, number[]>();
+      for (const x of dec.people) {
+        const pm = x.weeks[w]!.pm;
+        if (pm === null) continue;
+        const key = `${x.teamId}|${isManager(x)}`;
+        const c = groups.get(key) ?? [0, 0, 0, 0];
+        c[pm]!++;
+        groups.set(key, c);
+      }
+      for (const c of groups.values())
+        expect(Math.max(...c) - Math.min(...c)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('thứ tự dòng: Trưởng phòng, rồi từng team: Quản lý, Nhân viên', () => {
+    expect(dec.people[0]!.role).toBe('head');
+    expect(dec.people[1]!.name).toBe('Quản Lý Team 1');
+    expect(
+      dec.people
+        .slice(2, 7)
+        .every((x) => x.role === 'staff' && x.teamName === 'Thuế, Kế toán & HTQL'),
+    ).toBe(true);
+    expect(dec.people[7]!.name).toBe('Quản Lý Team 2');
+    expect(dec.people[14]!.name).toBe('Quản Lý Team 3');
+  });
+
+  it('không phụ thuộc thứ tự đầu vào', () => {
+    expect(buildSchedulePlan('2026-12', [...T12].reverse(), null)).toEqual(dec);
+  });
+});
+
+describe('buildSchedulePlan tháng sau (01/2027, 5 tuần)', () => {
+  it('5 tuần và luật cơ bản', () => {
+    expect(jan.weeks).toEqual([
+      '2027-01-01',
+      '2027-01-08',
+      '2027-01-15',
+      '2027-01-22',
+      '2027-01-29',
+    ]);
+    eachWeekInvariants(jan);
+  });
+
+  it('T7 nối tiếp xen kẽ từ tháng 12', () => {
+    for (const x of jan.people) expect(x.weeks[0]!.sat).toBe(!byName(dec, x.name).weeks[3]!.sat);
+  });
+
+  it('OFF chiều nối tiếp từ ngày thực tế tháng 12 (+1)', () => {
+    for (const x of jan.people) {
+      const prev = byName(dec, x.name)
+        .weeks.filter((w) => w.sat)
+        .at(-1)!.pm!;
+      const w = x.weeks.findIndex((k) => k.sat);
+      const want = ((prev + 1) % 4) as PmDay;
+      if (!isPeak(scheduleDay(jan.weeks[w]!, want))) expect(x.weeks[w]!.pm).toBe(want);
+    }
+  });
+
+  it('tuần 29/01 (T3–T6 đều cao điểm) vẫn xếp OFF chiều cho người làm T7', () => {
+    for (const x of jan.people) if (x.weeks[4]!.sat) expect(x.weeks[4]!.pm).not.toBeNull();
+  });
+
+  it('giữ thứ tự Nhân viên như tháng 12', () => {
+    expect(jan.people.map((x) => x.userId)).toEqual(dec.people.map((x) => x.userId));
+  });
+});
+
+describe('plannedPm', () => {
+  it('khác pm thực tế đúng ở ô bị đổi vì cao điểm', () => {
+    const planned = plannedPm(dec, null);
+    dec.people.forEach((x, i) => {
+      expect(planned[i]![0]).toBe(x.weeks[0]!.pm);
+      x.weeks.forEach((wk, w) => {
+        const p = planned[i]![w]!;
+        if (p !== null && isPeak(scheduleDay(dec.weeks[w]!, p))) expect(wk.pm).not.toBe(p);
+        else expect(wk.pm).toBe(p);
+      });
+    });
+    expect(planned.some((r) => r[3] === 3)).toBe(true);
+  });
+});

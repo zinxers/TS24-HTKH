@@ -18,11 +18,11 @@ describe('Sidebar', () => {
     for (const n of LEAD) expect(screen.queryByRole('link', { name: n })).toBeNull();
   });
 
-  it('head: đủ 7 link đúng href', () => {
+  it('head: đủ 8 link đúng href', () => {
     render(<Sidebar role="head" collapsed={false} />);
     const links = within(screen.getByRole('navigation', { name: 'Điều hướng chính' })).getAllByRole('link');
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
-      '/', '/kpi', '/kpi/mine', '/kpi/rates', '/team', '/reports', '/accounts',
+      '/', '/kpi', '/kpi/mine', '/kpi/rates', '/schedule', '/team', '/reports', '/accounts',
     ]);
   });
 

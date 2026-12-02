@@ -12,7 +12,9 @@ export type AuditAction =
   | 'avatar.set'
   | 'avatar.remove'
   | 'rate.set'
-  | 'report.note.save';
+  | 'report.note.save'
+  | 'schedule.create'
+  | 'schedule.publish';
 
 export interface AuditEntry {
   actorId: string;

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mốc 10a: mockup Lịch làm việc</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 -apple-system,'Segoe UI',system-ui,sans-serif}
+.th{padding:24px;background:var(--bg);color:var(--label)}
+.light{--bg:#f3f6fa;--label:#1a2433;--sec:#5b6b7f;--sep:rgba(11,58,111,.14);--card:#fff;--accent:#0b3a6f;--on-accent:#fff;--danger:#d70015;--dbg:#fff0f1;--work:#fff;--pm:#fff4d6;--pmt:#7a4b00;--off:#e7ecf2;--offt:#5b6b7f;--peak:#b45309}
+.dark{--bg:#0a1626;--label:#eaf0f7;--sec:#9aabc0;--sep:rgba(150,175,205,.22);--card:#132840;--accent:#3dd6c0;--on-accent:#0b2a4a;--danger:#ff6961;--dbg:#3a1d26;--work:#132840;--pm:#4a3a12;--pmt:#ffd88a;--off:#24405f;--offt:#c5d2e2;--peak:#fbbf24}
+h2{margin:0 0 4px}h3{font-size:13px;margin:24px 0 8px;color:var(--sec);font-weight:600}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px}
+.mon{display:flex;align-items:center;gap:6px}.mon button,.btn{height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--sep);background:var(--card);color:var(--label);font:inherit;cursor:pointer}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.chip{padding:3px 10px;border-radius:999px;font-size:12px;background:var(--dbg);color:var(--danger)}
+.seg{display:inline-flex;border:1px solid var(--sep);border-radius:8px;overflow:hidden}.seg span{padding:6px 12px}.seg .on{background:var(--accent);color:var(--on-accent)}
+.sp{flex:1}
+.warn{border:1px solid var(--danger);background:var(--dbg);border-radius:12px;padding:10px 14px;margin:0 0 12px}.warn b{color:var(--danger)}.warn li{cursor:pointer;text-decoration:underline dotted}
+.wrap{overflow-x:auto;border:1px solid var(--sep);border-radius:12px;background:var(--card)}
+table{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
+th,td{border-bottom:1px solid var(--sep);border-right:1px solid var(--sep);padding:5px 6px;text-align:center}
+th{background:var(--card);font-weight:600;color:var(--sec)}
+.nm{position:sticky;left:0;background:var(--card);text-align:left;z-index:1;min-width:170px}
+td.w{background:var(--work)}td.p{background:var(--pm);color:var(--pmt);font-weight:600}td.o{background:var(--off);color:var(--offt);font-weight:600}
+td.e{cursor:pointer}td.e:hover{outline:2px solid var(--accent);outline-offset:-2px}
+td.bad{box-shadow:inset 0 0 0 2px var(--danger)}
+.pk{color:var(--peak);font-size:11px;display:block}
+.mgr td.nm{font-weight:600}.tot td{font-weight:600;color:var(--sec)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12px;color:var(--sec)}.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-3px;margin-right:4px;border:1px solid var(--sep)}
+.phone{width:375px;border:1px solid var(--sep);border-radius:20px;padding:16px;background:var(--bg)}
+</style>
+<body><div id="r"></div><script>
+const TEAMS=['Thuế, KT & HTQL','BHXH & QLNS','HĐĐT, HQ & CĐS'];
+const P=[['Trưởng Phòng Mẫu','head',-1],['Quản Lý Team 1','manager',0],['Nhân Viên 1E','staff',0],['Nhân Viên 1A','staff',0],['Nhân Viên 1B','staff',0],['Nhân Viên 1C','staff',0],['Nhân Viên 1D','staff',0],['Quản Lý Team 2','manager',1],['Nhân Viên 2F','staff',1],['Nhân Viên 2C','staff',1],['Nhân Viên 2A','staff',1],['Nhân Viên 2E','staff',1],['Nhân Viên 2B','staff',1],['Nhân Viên 2D','staff',1],['Quản Lý Team 3','manager',2],['Nhân Viên 3E','staff',2],['Nhân Viên 3B','staff',2],['Nhân Viên 3C','staff',2],['Nhân Viên 3A','staff',2],['Nhân Viên 3D','staff',2],['Nhân Viên 3F','staff',2]];
+const FRI=[4,11,18,25],DN=['T3','T4','T5','T6','T7'];
+const date=(w,d)=>new Date(2026,11,FRI[w]-3+d);
+const dm=x=>String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0');
+const peak=x=>{const n=x.getDate(),m=x.getMonth()+1;return (n>=19&&n<=21)||n>=25||(m===3&&n>=15&&n<=30)};
+// Thuật toán mục 6 (rút gọn cho mockup)
+const MG=['Trưởng Phòng Mẫu','Quản Lý Team 1','Quản Lý Team 2','Quản Lý Team 3'];
+const plan=P.map(p=>{let s0;if(p[1]!=='staff')s0=MG.indexOf(p[0])%2===0;else{const j=P.filter(q=>q[1]==='staff'&&q[2]===p[2]).indexOf(p);s0=j%2===0}return{p,s0}});
+const rank=new Map();plan.forEach(o=>{const k=(o.p[1]==='staff'?'s':'m')+o.p[2]+o.s0;const r=rank.get(k)||0;rank.set(k,r+1);o.r=r});
+plan.forEach(o=>{let c=0;o.wk=FRI.map((_,w)=>{const sat=w%2===0?o.s0:!o.s0;if(!sat)return{sat,pm:null};return{sat,pm:(o.r+Math.max(o.p[2],0)+c++)%4}})});
+for(let w=0;w<4;w++){const cnt=[0,0,0,0],mc=[0,0,0,0];plan.forEach(o=>{const x=o.wk[w];if(x.pm===null)return;const isM=o.p[1]!=='staff';const ok=d=>!peak(date(w,d))&&(!isM||mc[d]<2);if(!ok(x.pm)){const c=[0,1,2,3].filter(ok).sort((a,b)=>cnt[a]-cnt[b]);if(c.length)x.pm=c[0]}cnt[x.pm]++;if(isM)mc[x.pm]++})}
+// sửa tay mẫu để thấy cảnh báo
+plan[2].wk[1]={sat:true,pm:null};
+const cell=(x,d)=>d===4?(x.sat?'w':'o'):(x.pm===d?'p':'w');const txt={w:'Làm việc',p:'OFF CHIỀU',o:'OFF'};
+function table(edit){let h='<tr><th class="nm" rowspan=2>Họ và tên</th><th rowspan=2>Chức vụ</th>';FRI.forEach((f,w)=>{const pk=[0,1,2,3,4].some(d=>peak(date(w,d)));h+=`<th colspan=5>TUẦN ${w+1} (${dm(date(w,-1))} - ${dm(date(w,4))})${pk?'<span class="pk">Cao điểm</span>':''}</th>`});h+='<th rowspan=2>Số T7<br>làm</th><th rowspan=2>Số buổi<br>OFF chiều</th></tr><tr>';FRI.forEach((_,w)=>DN.forEach((n,d)=>{const x=date(w,d);h+=`<th>${n}<br>${dm(x)}${peak(x)?'<span class="pk">cao điểm</span>':''}</th>`}));h+='</tr>';
+let team=null;plan.forEach(o=>{const t=o.p[2];if(t!==team&&t>=0){h+=`<tr><td class="nm" style="color:var(--sec);font-weight:600">${TEAMS[t]}</td><td colspan=23></td></tr>`;team=t}
+let r=`<tr class="${o.p[1]!=='staff'?'mgr':''}"><td class="nm">${o.p[0]}</td><td>${{head:'Quản lý (TP)',manager:'Quản lý (PP)',staff:'Nhân viên'}[o.p[1]]}</td>`;let ns=0,np=0;o.wk.forEach(x=>{const bad=(x.sat&&x.pm===null)||(!x.sat&&x.pm!==null);DN.forEach((_,d)=>{const c=cell(x,d);if(c==='p')np++;if(d===4&&c==='w')ns++;r+=`<td class="${c}${edit?' e':''}${bad?' bad':''}">${txt[c]}</td>`})});h+=r+`<td>${ns}</td><td>${np}</td></tr>`});
+let a='<tr class="tot"><td class="nm">Quân số làm việc</td><td></td>',b='<tr class="tot"><td class="nm">Số Quản lý có mặt</td><td></td>';FRI.forEach((_,w)=>DN.forEach((_,d)=>{a+=`<td>${plan.filter(o=>cell(o.wk[w],d)==='w').length}</td>`;b+=`<td>${plan.filter(o=>o.p[1]!=='staff'&&cell(o.wk[w],d)==='w').length}</td>`}));return `<div class="wrap"><table>${h}${a}<td></td><td></td></tr>${b}<td></td><td></td></tr></table></div>`}
+const legend='<div class="legend"><span><i style="background:var(--work)"></i>Làm việc (08–17h, T7 08–12h)</span><span><i style="background:var(--pm)"></i>OFF CHIỀU (nghỉ 13–17h)</span><span><i style="background:var(--off)"></i>OFF T7</span></div>';
+const sec=t=>`<section class="th ${t}"><h2>${t==='light'?'Sáng':'Tối'}</h2>
+<h3>Desktop · Trưởng phòng · bản nháp (đã sửa tay 1 ô để thấy cảnh báo)</h3>
+<div class="head"><b style="font-size:20px">Lịch làm việc</b><div class="mon"><button>‹</button><b>Tháng 12/2026</b><button>›</button></div><span class="chip">Có thay đổi chưa công bố</span><span class="seg"><span>Bản công bố</span><span class="on">Bản nháp</span></span><span class="sp"></span><button class="btn">Cập nhật nhân sự</button><button class="btn">Tạo lại</button><button class="btn">Lưu nháp</button><button class="btn pri">Công bố</button><button class="btn">Tải Excel</button></div>
+<div class="warn"><b>1 cảnh báo</b> (không chặn công bố)<ul style="margin:6px 0 0"><li>Nhân Viên 1E tuần 2: lệch 40h (làm T7 nhưng không OFF chiều)</li></ul></div>
+${table(true)}${legend}
+<h3>375px · Nhân viên · bản công bố</h3><div class="phone"><div class="head"><b style="font-size:18px">Lịch làm việc</b><span class="sp"></span><button class="btn">Tải Excel</button></div><div class="mon" style="margin-bottom:10px"><button>‹</button><b>Tháng 12/2026</b><button>›</button></div>${table(false)}</div>
+<h3>375px · Nhân viên · tháng chưa công bố</h3><div class="phone"><div class="mon" style="margin-bottom:10px"><button>‹</button><b>Tháng 01/2027</b><button>›</button></div><div class="wrap" style="padding:32px;text-align:center;color:var(--sec)">Tháng này chưa có lịch</div></div>
+<h3>Desktop · Trưởng phòng · tháng chưa có lịch</h3><div class="wrap" style="padding:32px;text-align:center"><p style="color:var(--sec);margin:0 0 12px">Tháng 01/2027 chưa có lịch.</p><button class="btn pri">Tạo lịch tháng 01/2027</button></div>
+</section>`;
+r.innerHTML=sec('light')+sec('dark');
+</script></body></html>

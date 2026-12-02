@@ -102,3 +102,10 @@ export type AvatarAction = 'avatar.set' | 'avatar.view';
 export function canAvatar(actor: CurrentUser, action: AvatarAction, targetId: string): boolean {
   return action === 'avatar.view' || actor.id === targetId;
 }
+
+export type ScheduleAction = 'schedule.view' | 'schedule.view_draft' | 'schedule.edit';
+
+/** Lịch làm việc: mọi tài khoản xem bản công bố; chỉ Trưởng phòng xem nháp và sửa. */
+export function canSchedule(actor: CurrentUser, action: ScheduleAction): boolean {
+  return action === 'schedule.view' || actor.role === 'head';
+}

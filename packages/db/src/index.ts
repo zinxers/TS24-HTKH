@@ -28,3 +28,4 @@ export { KpiRateRepository, type RateVersionRow } from './repositories/kpi-rate.
 export { KpiTeamRepository } from './repositories/kpi-team.repository';
 export { ReconcileRepository } from './repositories/reconcile.repository';
 export { ReportNoteRepository, type ReportNoteInput, type ReportNoteRow } from './repositories/report-note.repository';
+export { WorkScheduleRepository, type WorkScheduleRow } from './repositories/work-schedule.repository';

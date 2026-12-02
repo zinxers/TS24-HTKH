@@ -3,6 +3,8 @@ export const PACKAGE_NAME = '@ts24-htkh/shared';
 export * from './date';
 export * from './period';
 export * from './schedule-weeks';
+export * from './schedule';
+export * from './schemas/schedule';
 export * from './auth';
 export * from './avatar';
 export * from './schemas/auth';

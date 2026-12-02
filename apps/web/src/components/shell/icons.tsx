@@ -9,6 +9,7 @@ const PATHS: Record<NavIcon, ReactNode> = {
   team: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0m1-9.2a3 3 0 0 0 0-5.6M21 20a5 5 0 0 0-4-4.9" />,
   reports: <path d="M6 3h9l4 4v14H6V3Zm8 0v5h5M9 13h7M9 17h7" />,
   accounts: <path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Zm-3 9 2 2 4-4" />,
+  schedule: <path d="M4 6h16v14H4V6Zm0 4h16M8 3v5m8-5v5M8 14h2m4 0h2m-8 3h2" />,
 };
 
 /** Icon 20px, nét 1.75, currentColor; trang trí nên ẩn khỏi trình đọc màn hình. */

@@ -1,0 +1,127 @@
+// Store giả dùng chung cho test ScheduleService.
+import type { AuditEntry, TeamRow, UserListRow, WorkScheduleRow } from '@ts24-htkh/db';
+import type { CurrentUser, SchedulePlan } from '@ts24-htkh/shared';
+import type { Repos, TeamStore, UnitOfWork, WorkScheduleStore } from '../../unit-of-work';
+import { readFileSync } from 'node:fs';
+import type { TemplateStore } from '../reports/template-store';
+import { ScheduleService, type ScheduleUserStore } from './schedule.service';
+
+const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+export const T1 = uid(901);
+export const T2 = uid(902);
+
+export const actor = (
+  id: string,
+  role: CurrentUser['role'],
+  teamId: string | null,
+): CurrentUser => ({
+  id,
+  email: `${id}@example.com`,
+  fullName: `Tên ${id}`,
+  role,
+  teamId,
+  avatarKey: null,
+});
+export const H = actor(uid(1), 'head', null);
+export const M = actor(uid(2), 'manager', T1);
+export const S = actor(uid(4), 'staff', T1);
+
+const user = (n: number, name: string, role: string, teamId: string | null, status = 'active') =>
+  ({
+    id: uid(n),
+    full_name: name,
+    role,
+    team_id: teamId,
+    status,
+    team_name: teamId === T1 ? 'Team 1' : teamId ? 'Team 2' : null,
+  }) as UserListRow;
+
+export class Fake {
+  people: UserListRow[] = [
+    user(1, 'Trưởng Phòng', 'head', null),
+    user(2, 'Quản Lý Một', 'manager', T1),
+    user(3, 'Quản Lý Hai', 'manager', T2),
+    user(4, 'An', 'staff', T1),
+    user(5, 'Bình', 'staff', T1),
+    user(6, 'Chi', 'staff', T2),
+    user(7, 'Dũng', 'staff', T2),
+    user(8, 'Khóa', 'staff', T2, 'locked'),
+  ];
+  teamRows = [
+    { id: T2, name: 'Team 2', short_name: 'T2', sort_order: 2 } as TeamRow,
+    { id: T1, name: 'Team 1', short_name: 'T1', sort_order: 1 } as TeamRow,
+  ];
+  templates: TemplateStore = {
+    load: async () =>
+      new Uint8Array(
+        readFileSync(new URL('../../../../../templates/lich-lam-viec.xlsx', import.meta.url)),
+      ),
+  };
+  rows = new Map<string, WorkScheduleRow>();
+  audits: AuditEntry[] = [];
+
+  users: ScheduleUserStore = { listActive: async () => this.people };
+  teams: TeamStore = { list: async () => this.teamRows };
+  schedules: WorkScheduleStore = {
+    find: async (month) => structuredClone(this.rows.get(month) ?? null),
+    latestMonth: async () => [...this.rows.keys()].sort().at(-1) ?? null,
+    insert: async (month, draft) => {
+      if (this.rows.has(month)) throw Object.assign(new Error('duplicate'), { code: '23505' });
+      this.set(month, draft, 1);
+      return structuredClone(this.rows.get(month)!);
+    },
+    saveDraft: async (month, draft, _actorId, expected) => {
+      const r = this.rows.get(month);
+      if (!r || r.version !== expected) return null;
+      Object.assign(r, { draft: structuredClone(draft), version: r.version + 1 });
+      return structuredClone(r);
+    },
+    publish: async (month, _actorId, expected) => {
+      const r = this.rows.get(month);
+      if (!r || r.version !== expected) return null;
+      Object.assign(r, {
+        published: structuredClone(r.draft),
+        version: r.version + 1,
+        publishedAt: '2027-06-01T03:00:00.000Z',
+        publishedByName: 'Trưởng Phòng',
+      });
+      return structuredClone(r);
+    },
+  };
+
+  uow: UnitOfWork = {
+    transaction: (fn) =>
+      fn({
+        schedules: this.schedules,
+        audit: { record: async (e) => void this.audits.push(e) },
+      } as Repos),
+  };
+
+  set(month: string, draft: SchedulePlan, version: number) {
+    this.rows.set(month, {
+      month,
+      draft: structuredClone(draft),
+      published: null,
+      version,
+      updatedAt: '2027-06-01T03:00:00.000Z',
+      publishedAt: null,
+      publishedByName: null,
+    });
+  }
+
+  service() {
+    return new ScheduleService({
+      users: this.users,
+      teams: this.teams,
+      schedules: this.schedules,
+      uow: this.uow,
+      templates: this.templates,
+    });
+  }
+}
+
+export const err = async (p: Promise<unknown>) =>
+  p.then(
+    () => null,
+    (e: unknown) => e,
+  );
