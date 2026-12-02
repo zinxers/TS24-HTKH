@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors';
-import { Fake, H, M, S, err } from './schedule.service.fakes';
+import { Fake, H, M, S, T2, err } from './schedule.service.fakes';
 
 const CONFLICT = new ConflictError('Lịch vừa được sửa ở nơi khác, tải lại trang');
 
@@ -139,6 +139,22 @@ describe('ScheduleService ghi: quyền và khóa lạc quan', () => {
     };
     expect(await err(svc.saveDraft(H, '2027-06', weeks, 1))).toEqual(msg);
     expect(f.rows.get('2027-06')!.version).toBe(1);
+  });
+
+  it('PUT chỉ nhận ô từ client; họ tên, vai trò, team giữ theo nháp đã lưu', async () => {
+    const { f, svc, view } = await created();
+    const old = view.draft!.people.find((p) => p.role === 'staff')!;
+    const plan = {
+      ...view.draft!,
+      people: view.draft!.people.map((p) =>
+        p.userId === old.userId
+          ? { ...p, name: 'Tên Sửa', role: 'manager' as const, teamId: T2, teamName: 'Khác', weeks: [{ sat: false, pm: null }, ...p.weeks.slice(1)] }
+          : p,
+      ),
+    };
+    await svc.saveDraft(H, '2027-06', plan, 1);
+    const saved = f.rows.get('2027-06')!.draft.people.find((p) => p.userId === old.userId)!;
+    expect(saved).toEqual({ ...old, weeks: [{ sat: false, pm: null }, ...old.weeks.slice(1)] });
   });
 
   it('regenerate bỏ chỉnh tay; syncPeople thêm người mới', async () => {

@@ -103,7 +103,10 @@ export class ScheduleService {
     ) {
       throw new ValidationError(MSG.mismatch);
     }
-    return this.save(actor, month, plan, version);
+    // Chỉ nhận ô từ client; họ tên, vai trò, team giữ theo nháp đã lưu.
+    const weeks = new Map(plan.people.map((p) => [p.userId, p.weeks]));
+    const merged = { ...row.draft, people: row.draft.people.map((p) => ({ ...p, weeks: weeks.get(p.userId)! })) };
+    return this.save(actor, month, merged, version);
   }
 
   async regenerate(actor: CurrentUser, month: YearMonth, version: number): Promise<ScheduleView> {
