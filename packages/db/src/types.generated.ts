@@ -187,6 +187,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"work_schedule": {
+                  Row: {
+                    "created_at": string,"created_by": string,"draft": NonNullable<Json>,"month": string,"published": Json | null,"published_at": string | null,"published_by": string | null,"updated_at": string,"updated_by": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"draft": NonNullable<Json>,"month": string,"published"?: Json | null,"published_at"?: string | null,"published_by"?: string | null,"updated_at"?: string,"updated_by": string,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"draft"?: NonNullable<Json>,"month"?: string,"published"?: Json | null,"published_at"?: string | null,"published_by"?: string | null,"updated_at"?: string,"updated_by"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_schedule_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_schedule_published_by_fkey"
+      columns: ["published_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_schedule_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
