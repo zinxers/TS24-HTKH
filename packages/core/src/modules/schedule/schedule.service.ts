@@ -159,9 +159,10 @@ export class ScheduleService {
       this.deps.teams.list(),
       this.deps.templates.load('lich-lam-viec'),
     ]);
-    // Bản công bố không lộ nháp tháng trước: lấy bản công bố tháng trước nếu có.
-    const prevPlan = which === 'draft' ? prev?.draft : (prev?.published ?? prev?.draft);
-    const bytes = scheduleWorkbook(template, scheduleFileData(plan, prevPlan ?? null, teams));
+    // Cột T7 tháng trước của bản công bố theo bản công bố tháng trước (chưa công bố thì theo nháp).
+    const shownPrev = which === 'draft' ? prev?.draft : (prev?.published ?? prev?.draft);
+    const data = scheduleFileData(plan, shownPrev ?? null, prev?.draft ?? null, teams);
+    const bytes = scheduleWorkbook(template, data);
     return { fileName: scheduleFileName(month), bytes };
   }
 
