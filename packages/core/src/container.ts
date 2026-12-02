@@ -10,6 +10,7 @@ import {
   SessionRepository,
   TeamRepository,
   UserRepository,
+  WorkScheduleRepository,
 } from '@ts24-htkh/db';
 import { SupabaseFileStorage } from '@ts24-htkh/storage';
 import path from 'node:path';
@@ -23,6 +24,7 @@ import { KpiReportService } from './modules/kpi/kpi-report.service';
 import { TeamKpiService } from './modules/kpi/team-kpi.service';
 import { ReconcileService } from './modules/reports/reconcile.service';
 import { ReportService } from './modules/reports/report.service';
+import { ScheduleService } from './modules/schedule/schedule.service';
 import { FsTemplateStore } from './modules/reports/template-store';
 import type { UnitOfWork } from './unit-of-work';
 
@@ -35,6 +37,7 @@ export interface Container {
   teamKpiService: TeamKpiService;
   reportService: ReportService;
   reconcileService: ReconcileService;
+  scheduleService: ScheduleService;
 }
 
 let container: Container | undefined;
@@ -55,6 +58,7 @@ export function getContainer(): Container {
           kpiReports: new KpiReportRepository(tx),
           kpiRates: new KpiRateRepository(tx),
           reportNotes: new ReportNoteRepository(tx),
+          schedules: new WorkScheduleRepository(tx),
         }),
       ),
   };
@@ -90,6 +94,7 @@ export function getContainer(): Container {
       templates,
     }),
     reconcileService: new ReconcileService({ teams, kpiRates, reconcile: new ReconcileRepository(sql), templates }),
+    scheduleService: new ScheduleService({ users, teams, schedules: new WorkScheduleRepository(sql), uow }),
   };
   return container;
 }

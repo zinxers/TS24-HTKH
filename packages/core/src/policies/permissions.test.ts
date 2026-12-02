@@ -1,6 +1,6 @@
 import type { CurrentUser } from '@ts24-htkh/shared';
 import { describe, expect, it } from 'vitest';
-import { can, canAvatar, canKpi, canReconcile, canReport, canSee, canTeamKpi, type AccountAction, type ReportAction } from './permissions';
+import { can, canAvatar, canKpi, canReconcile, canReport, canSchedule, canSee, canTeamKpi, type AccountAction, type ReportAction } from './permissions';
 
 const A = 'team-a';
 const B = 'team-b';
@@ -190,5 +190,17 @@ describe('canAvatar', () => {
 
   it.each(Object.entries(actors))('%s xem được ảnh của mọi người', (_name, a) => {
     for (const t of Object.values(targets)) expect(canAvatar(a, 'avatar.view', t.id)).toBe(true);
+  });
+});
+
+describe('canSchedule', () => {
+  it('mọi vai trò xem bản công bố; chỉ Trưởng phòng xem nháp và sửa', () => {
+    for (const a of [H, M, S]) expect(canSchedule(a, 'schedule.view')).toBe(true);
+    expect(canSchedule(H, 'schedule.view_draft')).toBe(true);
+    expect(canSchedule(H, 'schedule.edit')).toBe(true);
+    for (const a of [M, S]) {
+      expect(canSchedule(a, 'schedule.view_draft')).toBe(false);
+      expect(canSchedule(a, 'schedule.edit')).toBe(false);
+    }
   });
 });

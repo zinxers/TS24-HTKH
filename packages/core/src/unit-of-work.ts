@@ -8,6 +8,7 @@ import type {
   SessionRepository,
   TeamRepository,
   UserRepository,
+  WorkScheduleRepository,
 } from '@ts24-htkh/db';
 
 type Methods<T, K extends keyof T> = { [P in K]: T[P] };
@@ -54,6 +55,11 @@ export type ReconcileStore = Methods<ReconcileRepository, 'lines' | 'users'>;
 
 export type ReportNoteStore = Methods<ReportNoteRepository, 'list' | 'findForUpdate' | 'upsert'>;
 
+export type WorkScheduleStore = Methods<
+  WorkScheduleRepository,
+  'find' | 'latestMonth' | 'insert' | 'saveDraft' | 'publish'
+>;
+
 export interface Repos {
   users: UserStore;
   sessions: SessionStore;
@@ -61,6 +67,7 @@ export interface Repos {
   kpiReports: KpiReportStore;
   kpiRates: KpiRateStore;
   reportNotes: ReportNoteStore;
+  schedules: WorkScheduleStore;
 }
 
 /** Chạy nhiều repository trong một transaction; fn ném lỗi thì rollback. */
