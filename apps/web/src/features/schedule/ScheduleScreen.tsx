@@ -8,7 +8,7 @@ import {
   type SchedulePlan,
   type ScheduleView,
 } from '@ts24-htkh/shared';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
@@ -59,12 +59,36 @@ export function ScheduleScreen() {
   }, [me, month, leave]);
 
   const dirty = edited !== null;
+  const leaving = useRef(false);
   useEffect(() => {
     if (!dirty) return;
     const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', onUnload);
-    return () => window.removeEventListener('beforeunload', onUnload);
-  }, [dirty]);
+    // Chuyển trang trong app (Link) không phát beforeunload: chặn link nội bộ, hỏi trước.
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.('a[href]');
+      if (!(a instanceof HTMLAnchorElement) || leaving.current) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
+      if (new URL(a.href, location.href).origin !== location.origin) return;
+      e.preventDefault();
+      e.stopPropagation();
+      actions.ask({
+        title: 'Bỏ thay đổi',
+        message: `Bỏ các ô đã sửa ở ${label} và rời trang?`,
+        confirmLabel: 'Bỏ thay đổi',
+        danger: true,
+        run: async () => {
+          leaving.current = true;
+          a.click();
+        },
+      });
+    };
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onUnload);
+      document.removeEventListener('click', onClick, true);
+    };
+  }, [dirty, actions, label]);
 
   const draft = edited ?? view?.draft ?? null;
   const drafting = isHead && showDraft && draft !== null;

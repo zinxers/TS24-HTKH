@@ -162,4 +162,19 @@ describe('ScheduleScreen', () => {
     window.dispatchEvent(dirty);
     expect(dirty.defaultPrevented).toBe(true);
   });
+  it('có sửa chưa lưu thì bấm link trong app hỏi trước khi rời trang', async () => {
+    renderWithUser(
+      <>
+        <a href="/kpi">Báo cáo KPI</a>
+        <ScheduleScreen />
+      </>,
+      HEAD,
+    );
+    await screen.findByRole('table');
+    const link = screen.getByRole('link', { name: 'Báo cáo KPI' });
+    expect(fireEvent.click(link)).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
+    expect(fireEvent.click(link)).toBe(false);
+    expect(dialog()).toHaveTextContent('Bỏ các ô đã sửa');
+  });
 });
