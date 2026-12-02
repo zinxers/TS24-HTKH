@@ -2,6 +2,8 @@
 import type { AuditEntry, TeamRow, UserListRow, WorkScheduleRow } from '@ts24-htkh/db';
 import type { CurrentUser, SchedulePlan } from '@ts24-htkh/shared';
 import type { Repos, TeamStore, UnitOfWork, WorkScheduleStore } from '../../unit-of-work';
+import { readFileSync } from 'node:fs';
+import type { TemplateStore } from '../reports/template-store';
 import { ScheduleService, type ScheduleUserStore } from './schedule.service';
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -46,9 +48,15 @@ export class Fake {
     user(8, 'Khóa', 'staff', T2, 'locked'),
   ];
   teamRows = [
-    { id: T2, name: 'Team 2', sort_order: 2 } as TeamRow,
-    { id: T1, name: 'Team 1', sort_order: 1 } as TeamRow,
+    { id: T2, name: 'Team 2', short_name: 'T2', sort_order: 2 } as TeamRow,
+    { id: T1, name: 'Team 1', short_name: 'T1', sort_order: 1 } as TeamRow,
   ];
+  templates: TemplateStore = {
+    load: async () =>
+      new Uint8Array(
+        readFileSync(new URL('../../../../../templates/lich-lam-viec.xlsx', import.meta.url)),
+      ),
+  };
   rows = new Map<string, WorkScheduleRow>();
   audits: AuditEntry[] = [];
 
@@ -107,6 +115,7 @@ export class Fake {
       teams: this.teams,
       schedules: this.schedules,
       uow: this.uow,
+      templates: this.templates,
     });
   }
 }

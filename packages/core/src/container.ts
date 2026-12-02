@@ -94,7 +94,13 @@ export function getContainer(): Container {
       templates,
     }),
     reconcileService: new ReconcileService({ teams, kpiRates, reconcile: new ReconcileRepository(sql), templates }),
-    scheduleService: new ScheduleService({ users, teams, schedules: new WorkScheduleRepository(sql), uow }),
+    scheduleService: new ScheduleService({
+      users,
+      teams,
+      schedules: new WorkScheduleRepository(sql),
+      uow,
+      templates,
+    }),
   };
   return container;
 }

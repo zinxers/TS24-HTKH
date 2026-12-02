@@ -10,10 +10,13 @@ import {
   type ScheduleStatus,
   type YearMonth,
 } from '@ts24-htkh/shared';
+import { scheduleFileName, scheduleWorkbook } from '@ts24-htkh/xlsx-report';
 import { isDeepStrictEqual } from 'node:util';
 import { ConflictError, NotFoundError, ValidationError } from '../../errors';
 import { canSchedule } from '../../policies/permissions';
 import type { TeamStore, UnitOfWork, UserStore, WorkScheduleStore } from '../../unit-of-work';
+import type { TemplateStore } from '../reports/template-store';
+import { scheduleFileData } from './schedule-file';
 import { SchedulePolicy } from './schedule.policy';
 
 export type ScheduleUserStore = Pick<UserStore, 'listActive'>;
@@ -23,6 +26,7 @@ export interface ScheduleServiceDeps {
   teams: TeamStore;
   schedules: WorkScheduleStore;
   uow: UnitOfWork;
+  templates: TemplateStore;
 }
 
 /** `draft`, `version` chỉ có với Trưởng phòng. */
@@ -140,6 +144,25 @@ export class ScheduleService {
       return saved;
     });
     return this.view(actor, month, row);
+  }
+
+  /** File Excel 2 sheet; bản nháp chỉ Trưởng phòng tải được. */
+  async file(
+    actor: CurrentUser,
+    month: YearMonth,
+    which: 'published' | 'draft',
+  ): Promise<{ fileName: string; bytes: Uint8Array }> {
+    SchedulePolicy.assert(actor, which === 'draft' ? 'schedule.view_draft' : 'schedule.view');
+    const row = await this.deps.schedules.find(month);
+    const plan = which === 'draft' ? row?.draft : row?.published;
+    if (!plan) throw new NotFoundError(MSG.notFound);
+    const [prev, teams, template] = await Promise.all([
+      this.deps.schedules.find(scheduleMonthShift(month, -1)),
+      this.deps.teams.list(),
+      this.deps.templates.load('lich-lam-viec'),
+    ]);
+    const bytes = scheduleWorkbook(template, scheduleFileData(plan, prev?.draft ?? null, teams));
+    return { fileName: scheduleFileName(month), bytes };
   }
 
   /** Dòng hiện tại; báo xung đột sớm khi version đã cũ. */
