@@ -25,6 +25,7 @@ import { KpiReportService } from './modules/kpi/kpi-report.service';
 import { TeamKpiService } from './modules/kpi/team-kpi.service';
 import { ReconcileService } from './modules/reports/reconcile.service';
 import { ReportService } from './modules/reports/report.service';
+import { HolidayService } from './modules/holidays/holiday.service';
 import { ScheduleService } from './modules/schedule/schedule.service';
 import { FsTemplateStore } from './modules/reports/template-store';
 import type { UnitOfWork } from './unit-of-work';
@@ -39,6 +40,7 @@ export interface Container {
   reportService: ReportService;
   reconcileService: ReconcileService;
   scheduleService: ScheduleService;
+  holidayService: HolidayService;
 }
 
 let container: Container | undefined;
@@ -69,6 +71,7 @@ export function getContainer(): Container {
   const kpiRates = new KpiRateRepository(sql);
   const teams = new TeamRepository(sql);
   const kpiTeam = new KpiTeamRepository(sql);
+  const holidays = new HolidayRepository(sql);
   // cwd của Next.js là apps/web; mẫu nằm ở templates/ gốc repo.
   const templates = new FsTemplateStore(path.resolve(process.cwd(), '..', '..', 'templates'));
   container = {
@@ -111,7 +114,9 @@ export function getContainer(): Container {
       schedules: new WorkScheduleRepository(sql),
       uow,
       templates,
+      holidays,
     }),
+    holidayService: new HolidayService({ holidays, uow }),
   };
   return container;
 }

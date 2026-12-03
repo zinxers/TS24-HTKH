@@ -109,3 +109,10 @@ export type ScheduleAction = 'schedule.view' | 'schedule.view_draft' | 'schedule
 export function canSchedule(actor: CurrentUser, action: ScheduleAction): boolean {
   return action === 'schedule.view' || actor.role === 'head';
 }
+
+export type HolidayAction = 'holiday.view' | 'holiday.edit';
+
+/** Ngày lễ: mọi tài khoản xem; chỉ Trưởng phòng thêm, bỏ. */
+export function canHoliday(actor: CurrentUser, action: HolidayAction): boolean {
+  return action === 'holiday.view' || actor.role === 'head';
+}

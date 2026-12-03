@@ -1,12 +1,14 @@
 import type { WorkScheduleRow } from '@ts24-htkh/db';
 import {
   buildSchedulePlan,
+  myWeekFriday,
+  myWeekLine,
+  scheduleMonthOf,
+  toVnDate,
   scheduleMonthShift,
   syncSchedulePeople,
   type CurrentUser,
-  type ScheduleMember,
   type SchedulePlan,
-  type ScheduleRole,
   type ScheduleStatus,
   type ScheduleView,
   type YearMonth,
@@ -15,9 +17,16 @@ import { scheduleFileName, scheduleWorkbook } from '@ts24-htkh/xlsx-report';
 import { isDeepStrictEqual } from 'node:util';
 import { ConflictError, NotFoundError, ValidationError } from '../../errors';
 import { canSchedule } from '../../policies/permissions';
-import type { TeamStore, UnitOfWork, UserStore, WorkScheduleStore } from '../../unit-of-work';
+import type {
+  HolidayStore,
+  TeamStore,
+  UnitOfWork,
+  UserStore,
+  WorkScheduleStore,
+} from '../../unit-of-work';
 import type { TemplateStore } from '../reports/template-store';
 import { scheduleFileData } from './schedule-file';
+import { monthHolidayDays, monthHolidays, scheduleMembers } from './schedule-inputs';
 import { SchedulePolicy } from './schedule.policy';
 
 export type ScheduleUserStore = Pick<UserStore, 'listActive'>;
@@ -28,6 +37,8 @@ export interface ScheduleServiceDeps {
   schedules: WorkScheduleStore;
   uow: UnitOfWork;
   templates: TemplateStore;
+  holidays: HolidayStore;
+  now?: () => Date;
 }
 
 export type { ScheduleView };
@@ -58,21 +69,21 @@ export class ScheduleService {
   async get(actor: CurrentUser, month: YearMonth): Promise<ScheduleView> {
     SchedulePolicy.assert(actor, 'schedule.view');
     const row = await this.deps.schedules.find(month);
-    const view = this.view(actor, month, row);
+    const view = await this.view(actor, month, row);
     if (row || !canSchedule(actor, 'schedule.edit')) return view;
     return { ...view, firstMonth: (await this.deps.schedules.latestMonth()) === null };
   }
 
   async create(actor: CurrentUser, month: YearMonth): Promise<ScheduleView> {
     SchedulePolicy.assert(actor, 'schedule.edit');
-    const members = await this.members();
+    const [members, holidays] = await Promise.all([scheduleMembers(this.deps.users, this.deps.teams), monthHolidayDays(this.deps.holidays, month)]);
     const row = await this.deps.uow.transaction(async ({ schedules, audit }) => {
       if (await schedules.find(month)) throw new ConflictError(MSG.exists);
       const prevMonth = scheduleMonthShift(month, -1);
       const prev = await schedules.find(prevMonth);
       if (!prev && (await schedules.latestMonth()) !== null)
         throw new ValidationError(MSG.prevMissing);
-      const draft = buildSchedulePlan(month, members, prev?.draft ?? null);
+      const draft = buildSchedulePlan(month, members, prev?.draft ?? null, holidays);
       const created = await schedules.insert(month, draft, actor.id).catch((e: unknown) => {
         if ((e as { code?: string }).code === '23505') throw new ConflictError(MSG.exists);
         throw e;
@@ -116,7 +127,12 @@ export class ScheduleService {
     return this.save(
       actor,
       month,
-      buildSchedulePlan(month, await this.members(), prev?.draft ?? null),
+      buildSchedulePlan(
+        month,
+        await scheduleMembers(this.deps.users, this.deps.teams),
+        prev?.draft ?? null,
+        await monthHolidayDays(this.deps.holidays, month),
+      ),
       version,
     );
   }
@@ -124,7 +140,12 @@ export class ScheduleService {
   async syncPeople(actor: CurrentUser, month: YearMonth, version: number): Promise<ScheduleView> {
     SchedulePolicy.assert(actor, 'schedule.edit');
     const row = await this.current(month, version);
-    return this.save(actor, month, syncSchedulePeople(row.draft, await this.members()), version);
+    return this.save(
+      actor,
+      month,
+      syncSchedulePeople(row.draft, await scheduleMembers(this.deps.users, this.deps.teams), await monthHolidayDays(this.deps.holidays, month)),
+      version,
+    );
   }
 
   async publish(actor: CurrentUser, month: YearMonth, version: number): Promise<ScheduleView> {
@@ -166,6 +187,16 @@ export class ScheduleService {
     return { fileName: scheduleFileName(month), bytes };
   }
 
+  /** Câu lịch tuần này của chính mình, theo bản công bố; null khi chưa có. */
+  async myWeek(actor: CurrentUser): Promise<string | null> {
+    SchedulePolicy.assert(actor, 'schedule.view');
+    const today = toVnDate((this.deps.now ?? (() => new Date()))());
+    const month = scheduleMonthOf(myWeekFriday(today));
+    const row = await this.deps.schedules.find(month);
+    if (!row?.published) return null;
+    return myWeekLine(row.published, actor.id, today, await monthHolidays(this.deps.holidays, month));
+  }
+
   /** Dòng hiện tại; báo xung đột sớm khi version đã cũ. */
   private async current(month: YearMonth, version: number): Promise<WorkScheduleRow> {
     const row = await this.deps.schedules.find(month);
@@ -185,35 +216,18 @@ export class ScheduleService {
     return this.view(actor, month, row);
   }
 
-  /** Người đang hoạt động; Trưởng phòng không thuộc team nào trong lịch. */
-  private async members(): Promise<ScheduleMember[]> {
-    const [users, teams] = await Promise.all([
-      this.deps.users.listActive({}),
-      this.deps.teams.list(),
-    ]);
-    const order = new Map(teams.map((t) => [t.id, t.sort_order]));
-    return users
-      .filter((u) => u.status === 'active')
-      .map((u) => {
-        const head = u.role === 'head';
-        return {
-          userId: u.id,
-          name: u.full_name,
-          role: u.role as ScheduleRole,
-          teamId: head ? null : u.team_id,
-          teamName: head ? null : u.team_name,
-          teamOrder: head || !u.team_id ? 0 : (order.get(u.team_id) ?? 0),
-        };
-      });
-  }
-
-  private view(actor: CurrentUser, month: YearMonth, row: WorkScheduleRow | null): ScheduleView {
+  private async view(
+    actor: CurrentUser,
+    month: YearMonth,
+    row: WorkScheduleRow | null,
+  ): Promise<ScheduleView> {
     const base: ScheduleView = {
       month,
       status: statusOf(row),
       published: row?.published ?? null,
       publishedAt: row?.publishedAt ?? null,
       publishedByName: row?.publishedByName ?? null,
+      holidays: await monthHolidays(this.deps.holidays, month),
     };
     if (!row || !canSchedule(actor, 'schedule.view_draft')) return base;
     return { ...base, draft: row.draft, version: row.version };

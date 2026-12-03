@@ -57,6 +57,7 @@ const VIEW = {
   published: null,
   publishedAt: null,
   publishedByName: null,
+  holidays: [],
 };
 
 beforeEach(() => {

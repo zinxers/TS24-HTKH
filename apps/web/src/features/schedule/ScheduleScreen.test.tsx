@@ -55,6 +55,7 @@ const view = (over: Partial<ScheduleView> = {}): ScheduleView => ({
   version: 3,
   publishedAt: null,
   publishedByName: null,
+  holidays: [],
   ...over,
 });
 const dialog = () => screen.getAllByRole('dialog').at(-1)!;

@@ -14,7 +14,9 @@ export type AuditAction =
   | 'rate.set'
   | 'report.note.save'
   | 'schedule.create'
-  | 'schedule.publish';
+  | 'schedule.publish'
+  | 'holiday.add'
+  | 'holiday.remove';
 
 export interface AuditEntry {
   actorId: string;

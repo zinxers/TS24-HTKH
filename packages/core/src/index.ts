@@ -14,4 +14,5 @@ export { TeamKpiService } from './modules/kpi/team-kpi.service';
 export { ReconcileService } from './modules/reports/reconcile.service';
 export { ReportService } from './modules/reports/report.service';
 export { ScheduleService, type ScheduleView } from './modules/schedule/schedule.service';
+export { HolidayService } from './modules/holidays/holiday.service';
 export { SESSION_COOKIE, type CurrentUser } from '@ts24-htkh/shared';
