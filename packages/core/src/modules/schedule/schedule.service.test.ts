@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors';
+import { recalcFromFirstWeek } from '@ts24-htkh/shared';
 import { Fake, H, M, S, T2, err } from './schedule.service.fakes';
 
 const CONFLICT = new ConflictError('Lịch vừa được sửa ở nơi khác, tải lại trang');
@@ -104,6 +105,7 @@ describe('ScheduleService ghi: quyền và khóa lạc quan', () => {
     expect(await err(svc.create(M, '2027-07'))).toEqual(forbidden);
     expect(await err(svc.saveDraft(M, '2027-06', view.draft!, 1))).toEqual(forbidden);
     expect(await err(svc.regenerate(M, '2027-06', 1))).toEqual(forbidden);
+    expect(await err(svc.recalculate(M, '2027-06', view.draft!, 1))).toEqual(forbidden);
     expect(await err(svc.syncPeople(M, '2027-06', 1))).toEqual(forbidden);
     expect(await err(svc.publish(M, '2027-06', 1))).toEqual(forbidden);
   });
@@ -116,6 +118,7 @@ describe('ScheduleService ghi: quyền và khóa lạc quan', () => {
     const before = structuredClone(f.rows.get('2027-06')!);
     expect(await err(svc.saveDraft(H, '2027-06', view.draft!, 1))).toEqual(CONFLICT);
     expect(await err(svc.regenerate(H, '2027-06', 1))).toEqual(CONFLICT);
+    expect(await err(svc.recalculate(H, '2027-06', view.draft!, 1))).toEqual(CONFLICT);
     expect(await err(svc.syncPeople(H, '2027-06', 1))).toEqual(CONFLICT);
     expect(await err(svc.publish(H, '2027-06', 1))).toEqual(CONFLICT);
     expect(f.rows.get('2027-06')).toEqual(before);
@@ -139,6 +142,8 @@ describe('ScheduleService ghi: quyền và khóa lạc quan', () => {
       people: view.draft!.people.map((p) => ({ ...p, weeks: p.weeks.slice(1) })),
     };
     expect(await err(svc.saveDraft(H, '2027-06', weeks, 1))).toEqual(msg);
+    expect(await err(svc.recalculate(H, '2027-06', missing, 1))).toEqual(msg);
+    expect(await err(svc.recalculate(H, '2027-06', weeks, 1))).toEqual(msg);
     expect(f.rows.get('2027-06')!.version).toBe(1);
   });
 
@@ -170,6 +175,21 @@ describe('ScheduleService ghi: quyền và khóa lạc quan', () => {
     expect(synced.version).toBe(4);
   });
 
+  it('recalculate giữ tuần 1 client gửi (chưa lưu), xếp lại các tuần sau, bỏ họ tên client sửa', async () => {
+    const { f, svc, view } = await created();
+    const edited = structuredClone(view.draft!);
+    const a = edited.people[2]!;
+    a.weeks[0] = a.weeks[0]!.sat ? { sat: false, pm: null } : { sat: true, pm: 0 };
+    edited.people[3]!.weeks[2] = { sat: !edited.people[3]!.weeks[2]!.sat, pm: null };
+    const want = recalcFromFirstWeek(structuredClone(edited), []);
+    edited.people[4]!.name = 'Tên Sửa';
+    const r = await svc.recalculate(H, '2027-06', edited, 1);
+    expect(r.draft).toEqual(want);
+    expect(r.version).toBe(2);
+    expect(f.rows.get('2027-06')!.draft.people.map((p) => p.name)).not.toContain('Tên Sửa');
+    expect(f.audits.filter((x) => x.action !== 'schedule.create')).toEqual([]);
+  });
+
   it('publish ghi audit schedule.publish', async () => {
     const { f, svc } = await created();
     await svc.publish(H, '2027-06', 1);
@@ -190,6 +210,15 @@ describe('ScheduleService với ngày lễ', () => {
     const view = await f.service().create(H, '2027-06');
     const w = view.draft!.weeks.indexOf('2027-06-11' as never);
     for (const p of view.draft!.people) expect(p.weeks[w]!.pm).toBeNull();
+  });
+
+  it('recalculate tránh ngày lễ của tháng', async () => {
+    const { f, svc, view } = await created();
+    const w = view.draft!.weeks.indexOf('2027-06-11' as never);
+    expect(view.draft!.people.some((p) => p.weeks[w]!.pm === 1)).toBe(true);
+    f.holidayRows = [{ day: '2027-06-09' as never, name: 'Lễ' }];
+    const r = await svc.recalculate(H, '2027-06', view.draft!, 1);
+    for (const p of r.draft!.people) expect(p.weeks[w]!.pm).not.toBe(1);
   });
 
   it('get trả holidays từ thứ Hai tuần đầu đến thứ Bảy tuần cuối', async () => {
