@@ -134,8 +134,11 @@ export class ScheduleService {
     SchedulePolicy.assert(actor, 'schedule.edit');
     const row = await this.current(month, version);
     const merged = mergeCells(row, month, plan);
-    const holidays = await monthHolidayDays(this.deps.holidays, month);
-    return this.save(actor, month, recalcFromFirstWeek(merged, holidays), version);
+    const [holidays, prev] = await Promise.all([
+      monthHolidayDays(this.deps.holidays, month),
+      this.deps.schedules.find(scheduleMonthShift(month, -1)),
+    ]);
+    return this.save(actor, month, recalcFromFirstWeek(merged, holidays, prev?.draft ?? null), version);
   }
 
   async regenerate(actor: CurrentUser, month: YearMonth, version: number): Promise<ScheduleView> {

@@ -212,6 +212,12 @@ describe('ScheduleService với ngày lễ', () => {
     for (const p of view.draft!.people) expect(p.weeks[w]!.pm).toBeNull();
   });
 
+  it('recalculate nháp tháng sau chưa sửa (tuần 1 chạm cao điểm): không đổi ô nào', async () => {
+    const { svc } = await created();
+    const jul = await svc.create(H, '2027-07');
+    expect((await svc.recalculate(H, '2027-07', jul.draft!, 1)).draft).toEqual(jul.draft);
+  });
+
   it('recalculate tránh ngày lễ của tháng', async () => {
     const { f, svc, view } = await created();
     const w = view.draft!.weeks.indexOf('2027-06-11' as never);

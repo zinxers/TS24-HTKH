@@ -208,3 +208,16 @@ describe('recalcFromFirstWeek', () => {
     expect(dec).toEqual(before);
   });
 });
+
+describe('recalcFromFirstWeek nối tháng trước (tuần 1 chạm cao điểm)', () => {
+  it('nháp 01/2027 chưa sửa: tính lại không đổi ô nào', () => {
+    expect(recalcFromFirstWeek(jan, [], dec)).toEqual(jan);
+  });
+
+  it('nháp 01/2027 chưa sửa: tuần 3 không dồn OFF chiều vào một ngày', () => {
+    const r = recalcFromFirstWeek(jan, [], dec);
+    const c = [0, 0, 0, 0];
+    for (const x of r.people) if (x.weeks[2]!.pm !== null) c[x.weeks[2]!.pm!]!++;
+    expect(Math.max(...c) - Math.min(...c)).toBeLessThanOrEqual(2);
+  });
+});

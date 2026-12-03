@@ -47,6 +47,11 @@ Thêm hàm `recalcFromFirstWeek(plan, holidays)`, trả về `SchedulePlan` mớ
 
 Nên dùng lại cách "nối tiếp tháng trước" đang có, coi tuần 1 là điểm nối. Không viết lại một thuật toán thứ hai.
 
+Bổ sung sau review (2026-12-03): service truyền thêm nháp tháng trước (nếu có).
+- Người không trực T7 tuần 1 nối OFF chiều từ tháng trước, giống Tạo lại.
+- Người trực T7 tuần 1 mà ngày OFF dự kiến bị chặn (cao điểm, lễ) thì xoay tiếp từ ngày dự kiến, không từ ngày bị đẩy tới. Nếu không, tháng có tuần 1 chạm cao điểm sẽ dồn gần cả phòng OFF cùng một chiều ở các tuần sau.
+- Hệ quả: nháp chưa sửa bấm Tính lại không đổi ô nào.
+
 ### Service (`ScheduleService.recalculate`)
 
 - Kiểm quyền bằng `SchedulePolicy.assert(actor, 'schedule.edit')`.

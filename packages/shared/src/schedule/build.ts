@@ -192,24 +192,44 @@ function assignPm(
   });
 }
 
-/** Giữ tuần 1, xếp lại tuần 2 trở đi theo luật, coi tuần 1 như tháng trước để nối tiếp. */
-export function recalcFromFirstWeek(plan: SchedulePlan, holidays: IsoDate[] = []): SchedulePlan {
+/** Giữ tuần 1, xếp lại tuần 2 trở đi theo luật, nối tiếp từ tuần 1 (và tháng trước nếu có).
+ * Ô OFF tuần 1 mà ngày dự kiến bị chặn (cao điểm, lễ) thì xoay tiếp từ ngày dự kiến,
+ * để các tuần sau không dồn về ngày bị đẩy tới. */
+export function recalcFromFirstWeek(
+  plan: SchedulePlan,
+  holidays: IsoDate[] = [],
+  prev: SchedulePlan | null = null,
+): SchedulePlan {
   const n = plan.weeks.length;
   if (n <= 1) return structuredClone(plan);
+  const hol = new Set(holidays);
+  const friday0 = plan.weeks[0]!;
+  const sats = plan.people.map((p) => satSeries(p.weeks[0]!.sat, n));
+  const planned = plannedPm(
+    { ...plan, people: plan.people.map((p, i) => ({ ...p, weeks: sats[i]!.map((sat) => ({ sat, pm: null })) })) },
+    prev,
+  );
+  const blocked = (d: PmDay): boolean =>
+    isPeak(scheduleDay(friday0, d)) || hol.has(scheduleDay(friday0, d));
+  const prevById = new Map(prev?.people.map((p) => [p.userId, p]));
   const head: SchedulePlan = {
     ...plan,
-    weeks: plan.weeks.slice(0, 1),
-    people: plan.people.map((p) => ({ ...p, weeks: [p.weeks[0]!] })),
+    people: plan.people.map((p, i) => {
+      const w1 = p.weeks[0]!;
+      const want = planned[i]![0];
+      const pm = w1.sat && w1.pm !== null && want != null && blocked(want) ? want : w1.pm;
+      return { ...p, weeks: [...(prevById.get(p.userId)?.weeks ?? []), { sat: w1.sat, pm }] };
+    }),
   };
   const tail: SchedulePlan = {
     ...plan,
     weeks: plan.weeks.slice(1),
-    people: plan.people.map((p) => ({
+    people: plan.people.map((p, i) => ({
       ...p,
-      weeks: satSeries(!p.weeks[0]!.sat, n - 1).map((sat) => ({ sat, pm: null })),
+      weeks: sats[i]!.slice(1).map((sat) => ({ sat, pm: null })),
     })),
   };
-  assignPm(tail.people, tail.weeks, plannedPm(tail, head), new Set(holidays));
+  assignPm(tail.people, tail.weeks, plannedPm(tail, head), hol);
   return {
     ...plan,
     weeks: [...plan.weeks],
