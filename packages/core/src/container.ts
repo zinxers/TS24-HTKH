@@ -11,6 +11,7 @@ import {
   TeamRepository,
   UserRepository,
   WorkScheduleRepository,
+  HolidayRepository,
 } from '@ts24-htkh/db';
 import { SupabaseFileStorage } from '@ts24-htkh/storage';
 import path from 'node:path';
@@ -59,6 +60,7 @@ export function getContainer(): Container {
           kpiRates: new KpiRateRepository(tx),
           reportNotes: new ReportNoteRepository(tx),
           schedules: new WorkScheduleRepository(tx),
+          holidays: new HolidayRepository(tx),
         }),
       ),
   };
@@ -83,7 +85,11 @@ export function getContainer(): Container {
       uow,
       storage: new SupabaseFileStorage(() => ({ ...getStorageEnv(), bucket: 'avatars' })),
     }),
-    kpiReportService: new KpiReportService({ kpiReports: new KpiReportRepository(sql), kpiRates, uow }),
+    kpiReportService: new KpiReportService({
+      kpiReports: new KpiReportRepository(sql),
+      kpiRates,
+      uow,
+    }),
     kpiRateService: new KpiRateService({ kpiRates, uow }),
     teamKpiService: new TeamKpiService({ teams, users, kpiTeam }),
     reportService: new ReportService({
@@ -93,7 +99,12 @@ export function getContainer(): Container {
       uow,
       templates,
     }),
-    reconcileService: new ReconcileService({ teams, kpiRates, reconcile: new ReconcileRepository(sql), templates }),
+    reconcileService: new ReconcileService({
+      teams,
+      kpiRates,
+      reconcile: new ReconcileRepository(sql),
+      templates,
+    }),
     scheduleService: new ScheduleService({
       users,
       teams,
