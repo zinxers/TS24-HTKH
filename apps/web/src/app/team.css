@@ -57,6 +57,23 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 .trend .b { width: 100%; max-width: 28px; background: var(--accent); border-radius: 4px 4px 0 0; }
 .trend .col.running .b { opacity: 0.45; }
 
+/* Mốc 10b: thẻ "Theo dõi báo cáo". Cột: Họ tên 180 · Đã gửi/Ngày làm 150 · Thiếu 80 · 8 ngày 150. */
+.fu-sum { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; color: var(--secondary); font-size: 14px; }
+.fu-card .miss { color: var(--danger); font-weight: 700; }
+.fu-table { min-width: 560px; }
+.fu-table .fu-ratio { width: 150px; }
+.fu-table th:nth-child(3), .fu-table td:nth-child(3) { width: 80px; text-align: right; }
+.fu-table td:last-child, .fu-table th:last-child { width: 150px; text-align: left; }
+.fu-table td.fu-ratio { text-align: right; }
+.fu-sub { display: none; color: var(--secondary); font-size: 13px; }
+.fu-dots, .fu-legend { display: inline-flex; gap: 3px; vertical-align: middle; }
+.fu-card i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
+.fu-card i.d1 { background: var(--success); }
+.fu-card i.d0 { background: var(--danger); }
+.fu-card i.dn { border: 1.5px dashed var(--secondary); }
+.fu-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 13px; color: var(--secondary); }
+.fu-legend i { vertical-align: -1px; }
+
 @media (max-width: 640px) {
   /* Lưới 2×2: icon trên, chữ dưới, ảnh góc trên phải. */
   .team-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -68,6 +85,9 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
   .team-cards .team-card-art img { width: 62%; height: 72px; -webkit-mask-image: linear-gradient(to right, transparent 10%, #000 80%); mask-image: linear-gradient(to right, transparent 10%, #000 80%); }
   .team-table th, .team-table td { padding-left: 8px; padding-right: 8px; }
   .team-table .name { min-width: 140px; }
+  .fu-table { min-width: 370px; }
+  .fu-table .fu-ratio { display: none; }
+  .fu-sub { display: block; }
   .team-table .name .team-tag { display: block; width: fit-content; margin: 2px 0 0; }
   .trend { gap: 3px; padding: 8px; }
 }

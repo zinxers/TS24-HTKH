@@ -81,14 +81,14 @@ ts24-htkh/
 │     ├─ src-tauri/  (src/lib.rs, tauri.conf.json, tauri.store.conf.json, capabilities/remote.json, icons/)
 │     └─ packaging/msix/
 ├─ packages/
-│  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, avatars, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy; schedule: ScheduleService, SchedulePolicy), container.ts; integrations/ts24/ (chưa dựng)
+│  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, avatars, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy; schedule: ScheduleService, SchedulePolicy; holidays: HolidayService, HolidayPolicy), container.ts; integrations/ts24/ (chưa dựng)
 │  ├─ db/  storage/  xlsx-report/  shared/  config/
 │  └─ platform/                   khung rỗng (chưa dựng)
 ├─ tools/
 │  ├─ sheets-migration/           ETL một lần Google Sheet → PostgreSQL (chỉ đọc Sheet) (chưa dựng)
 │  ├─ set-password/               CLI đặt mật khẩu khẩn cấp; đường chính là trang /accounts (runbooks/dat-mat-khau.md)
 │  └─ backup-verify/              (chưa dựng)
-├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate, report_note, work_schedule; view kpi_report_priced), seed.sql, config.toml
+├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate, report_note, work_schedule, holiday; view kpi_report_priced), seed.sql, config.toml
 ├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, doi-soat.xlsx, lich-lam-viec.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
 ├─ docs/                          architecture.md, adr/, specs/, superpowers/ (specs/, plans/ theo mốc), runbooks/, GLOSSARY.md
 ├─ .claude/rules/                 quy tắc cho Claude Code theo vùng code
@@ -103,7 +103,7 @@ Bên trong một module nghiệp vụ (ví dụ `accounts`):
 ```
 packages/core/src/policies/            permissions.ts (ma trận quyền dùng chung, ADR-0009) · *.test.ts
 packages/core/src/modules/accounts/   account.service.ts · account.policy.ts · account.dto.ts · *.test.ts
-packages/db/src/repositories/          user.repository.ts · team.repository.ts · kpi-team.repository.ts · work-schedule.repository.ts · audit-log.repository.ts · *.db.test.ts
+packages/db/src/repositories/          user.repository.ts · team.repository.ts · kpi-team.repository.ts · work-schedule.repository.ts · holiday.repository.ts · audit-log.repository.ts · *.db.test.ts
 apps/web/src/app/api/v1/accounts/      route.ts · [id]/route.ts · [id]/status · [id]/password · transfer-head
 apps/web/src/features/accounts/        AccountsScreen.tsx · AccountDialogs.tsx · RowMenu.tsx · useConfirmAction.ts
 ```
@@ -115,6 +115,8 @@ Hồ sơ cá nhân (Mốc 7a): `apps/web/src/features/profile/` (`UserMenu.tsx`,
 Module `reports` (Mốc 6a, `docs/specs/bao-cao-wr-mr-qr.md`): `packages/core/src/modules/reports/` (`report.service.ts`, `report.policy.ts`, `report-cells.ts`, `reconcile.ts`, `reconcile-flags.ts`, `reconcile.service.ts`), `packages/xlsx-report/src/`, route `apps/web/src/app/api/v1/reports/[type]/` (`route.ts`, `notes`, `file`) và `apps/web/src/app/api/v1/reports/reconcile/` (`route.ts`, `file`), màn hình `apps/web/src/features/reports/` tại trang `/reports`.
 
 Module `schedule` (Mốc 10a, `docs/specs/lich-lam-viec.md`): logic thuần ở `packages/shared/src/schedule/` (`build.ts` tạo lịch, `sync.ts` cập nhật nhân sự, `check.ts` kiểm luật, `peak.ts`), `packages/core/src/modules/schedule/` (`schedule.service.ts`, `schedule.policy.ts`, `schedule-file.ts`), `packages/db/src/repositories/work-schedule.repository.ts` (bảng `work_schedule`, mỗi tháng một dòng, `draft`/`published` jsonb, khóa lạc quan `version`), `packages/xlsx-report/src/schedule-*.ts`, route `apps/web/src/app/api/v1/schedules/[month]/` (`route.ts`, `draft`, `regenerate`, `sync-people`, `publish`, `file`), màn hình `apps/web/src/features/schedule/` tại trang `/schedule`.
+
+Ngày lễ và theo dõi báo cáo (Mốc 10b, `docs/superpowers/specs/2026-12-03-moc-10b-ngay-le-theo-doi-bao-cao-design.md`): bảng `holiday` (mỗi ngày một dòng, soft delete, chỉ Trưởng phòng ghi), `packages/db/src/repositories/holiday.repository.ts`, `packages/core/src/modules/holidays/` (`holiday.service.ts`, `holiday.policy.ts`), route `apps/web/src/app/api/v1/holidays/` (`GET`, `POST`, `DELETE`). Lịch đọc ngày lễ mỗi lần dựng, kiểm luật, hiển thị, xuất file (`schedule/schedule-inputs.ts`), không lưu vào `SchedulePlan`. Dòng "Tuần này": `packages/shared/src/schedule/my-week.ts`, `ScheduleService.myWeek`, route `apps/web/src/app/api/v1/schedules/my-week/`, `features/schedule/WeekLine.tsx` ở trang chủ và `/schedule`. Theo dõi báo cáo: `packages/shared/src/schedule/follow-up.ts`, `packages/core/src/modules/kpi/team-follow-up.ts` (`TeamKpiService.followUp`), route `apps/web/src/app/api/v1/teams/[id]/kpi/follow-up/`, `features/team/FollowUpCard.tsx` dưới bảng team.
 
 Bố cục web dùng token trong `apps/web/src/app/globals.css`: `--page-max: 1440px` (khổ desktop tối đa) và `--gutter: clamp(16px, 3vw, 48px)` (lề hai bên), áp cho toàn app.
 

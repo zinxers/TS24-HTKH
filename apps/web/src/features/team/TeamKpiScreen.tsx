@@ -9,6 +9,7 @@ import { errorMessage } from '../accounts/labels';
 import { useCurrentUser } from '../../lib/current-user';
 import { PeriodPicker, defaultPeriod } from '../kpi/PeriodPicker';
 import { DeptOverviewPanel } from './DeptOverviewPanel';
+import { FollowUpCard } from './FollowUpCard';
 import { TeamCard } from './TeamCard';
 import { TeamTable } from './TeamTable';
 
@@ -72,6 +73,7 @@ export function TeamKpiScreen() {
       {isHead && !tab && !error && <ContentSkeleton cards={3} />}
       {isHead && tab === DEPT && <DeptOverviewPanel range={range} />}
       {teamId && <TeamTable key={teamId} teamId={teamId} range={range} onTeam={isHead ? undefined : onOwnTeam} />}
+      {teamId && me.role !== 'staff' && <FollowUpCard key={`fu-${teamId}`} teamId={teamId} range={range} />}
     </>
   );
 
