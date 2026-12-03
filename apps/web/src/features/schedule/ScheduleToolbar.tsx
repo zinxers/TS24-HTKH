@@ -21,6 +21,9 @@ interface Props {
   edit?: {
     onSync: () => void;
     onRegenerate: () => void;
+    onRecalculate: () => void;
+    /** Ẩn khi tháng chỉ có 1 tuần. */
+    canRecalculate: boolean;
     onSave: () => void;
     onPublish: () => void;
   };
@@ -91,6 +94,16 @@ export function ScheduleToolbar(p: Props) {
           >
             Tạo lại
           </button>
+          {p.edit.canRecalculate && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={p.busy}
+              onClick={p.edit.onRecalculate}
+            >
+              Tính lại
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-secondary"

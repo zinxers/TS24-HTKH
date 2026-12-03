@@ -45,6 +45,7 @@ Mốc 10b thêm ngày lễ, dòng "Tuần này" và theo dõi báo cáo (mục c
 | Tạo tháng | `POST …/{month}` | Tháng đầu tiên tạo được bất kỳ; sau đó chỉ tạo tháng liền sau tháng đã có. Ghi `audit_log` `schedule.create` |
 | Lưu nháp | `PUT …/draft` `{ plan, version }` | Chỉ nhận ô (`weeks`) từ client; họ tên, vai trò, team giữ theo nháp đã lưu |
 | Tạo lại | `POST …/regenerate` `{ version }` | Bỏ mọi chỉnh tay |
+| Tính lại | `POST …/recalculate` `{ plan, version }` | Giữ tuần 1 (kể cả ô chưa lưu), xếp lại tuần 2 trở đi theo luật; ẩn khi tháng chỉ 1 tuần |
 | Cập nhật nhân sự | `POST …/sync-people` `{ version }` | Thêm người mới, bỏ người khóa/xóa, cập nhật họ tên, team; không đụng ô người cũ |
 | Công bố | `POST …/publish` `{ version }` | Chép nháp sang bản công bố. Ghi `audit_log` `schedule.publish` |
 | Tải Excel | `GET …/file?version=published\|draft` | Bản nháp chỉ Trưởng phòng |

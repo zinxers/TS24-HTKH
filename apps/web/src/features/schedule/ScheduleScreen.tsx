@@ -159,6 +159,15 @@ export function ScheduleScreen() {
         danger: true,
         run: async () => apply(await apiClient.schedule.regenerate(month, version)),
       }),
+    onRecalculate: () =>
+      actions.ask({
+        title: 'Tính lại từ tuần 1',
+        message: `Giữ nguyên tuần 1, xếp lại tuần 2–${draft!.weeks.length} ${label} theo luật tạo lịch. Chỉnh tay ở các tuần này sẽ mất.`,
+        confirmLabel: 'Tính lại',
+        danger: true,
+        run: async () => apply(await apiClient.schedule.recalculate(month, draft!, version)),
+      }),
+    canRecalculate: (draft?.weeks.length ?? 0) > 1,
     onSave: () =>
       actions.ask({
         title: 'Lưu nháp',
