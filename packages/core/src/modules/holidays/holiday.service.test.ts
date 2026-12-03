@@ -123,6 +123,18 @@ describe('HolidayService', () => {
     f.holidays.between = between;
   });
 
+  it('lỗi 23505 trong đợt nhiều ngày: thông báo nêu đúng ngày đã trùng', async () => {
+    const f = new Fake();
+    const between = f.holidays.between;
+    let first = true;
+    // Lần đọc trong transaction chưa thấy (ghi đồng thời); lần đọc lại sau lỗi thấy ngày đã có.
+    f.holidays.between = async (a, b) => (first ? ((first = false), []) : between(a, b));
+    f.rows = [{ day: d('2027-05-01'), name: 'A' }];
+    expect(
+      await err(f.service().add(H, { from: d('2027-04-30'), to: d('2027-05-02'), name: 'B' })),
+    ).toEqual(new ConflictError('Ngày 01/05/2027 đã là ngày nghỉ'));
+  });
+
   it('bỏ khoảng: ghi audit; khoảng trống → 404', async () => {
     const f = new Fake();
     f.rows = [

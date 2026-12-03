@@ -42,16 +42,18 @@ export class HolidayService {
     await this.deps.uow.transaction(async ({ holidays, audit }) => {
       const [dup] = await holidays.between(days[0]!, days.at(-1)!);
       if (dup) throw taken(dup.day);
-      await holidays.insertMany(days, input.name, actor.id).catch((e: unknown) => {
-        if ((e as { code?: string }).code === '23505') throw taken(days[0]!);
-        throw e;
-      });
+      await holidays.insertMany(days, input.name, actor.id);
       await audit.record({
         actorId: actor.id,
         action: 'holiday.add',
         targetId: null,
         detail: { label: label(days.map((day) => ({ day, name: input.name }))) },
       });
+    }).catch(async (e: unknown) => {
+      if ((e as { code?: string }).code !== '23505') throw e;
+      // Ghi đồng thời: transaction đã rollback, đọc lại để nêu đúng ngày bị trùng.
+      const [dup] = await this.deps.holidays.between(days[0]!, days.at(-1)!);
+      throw taken(dup?.day ?? days[0]!);
     });
     return this.deps.holidays.between(input.from, addDays(input.from, MAX_RANGE_DAYS - 1));
   }

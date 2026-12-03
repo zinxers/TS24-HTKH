@@ -1,10 +1,20 @@
-import type { FollowUp } from '@ts24-htkh/shared';
+import type { CurrentUser, FollowUp } from '@ts24-htkh/shared';
 import { isoDate } from '@ts24-htkh/shared';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiClient } from '../../lib/api-client';
+import { ApiError, apiClient } from '../../lib/api-client';
+import { renderWithUser } from '../../test/render-with-user';
 import { FollowUpCard } from './FollowUpCard';
 
+const USER: CurrentUser = {
+  id: 'm',
+  email: 'm@example.com',
+  fullName: 'Quản Lý',
+  role: 'manager',
+  teamId: 't1',
+  avatarKey: null,
+};
 const RANGE = { start: isoDate('2026-11-16'), end: isoDate('2026-12-15') };
 const data = (over: Partial<FollowUp> = {}): FollowUp => ({
   workdays: 19,
@@ -41,7 +51,7 @@ beforeEach(() => {
 
 describe('FollowUpCard', () => {
   it('tóm tắt số ngày làm việc và người chưa gửi hôm nay; gọi API theo kỳ', async () => {
-    render(<FollowUpCard teamId="t1" range={RANGE} />);
+    renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
     expect(await screen.findByText(/19 ngày làm việc/)).toBeTruthy();
     expect(screen.getByText(/Hôm nay còn/).textContent).toBe(
       'Hôm nay còn 2 người chưa gửi: Nhân Viên 1B, Nhân Viên 1A',
@@ -51,13 +61,13 @@ describe('FollowUpCard', () => {
 
   it('todayMissing null thì không có dòng hôm nay', async () => {
     spy.mockResolvedValue(data({ todayMissing: null }));
-    render(<FollowUpCard teamId="t1" range={RANGE} />);
+    renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
     await screen.findByText(/19 ngày làm việc/);
     expect(screen.queryByText(/Hôm nay/)).toBeNull();
   });
 
   it('hàng theo thứ tự API (thiếu nhiều lên đầu), 8 chấm có nhãn, số gộp dưới tên cho màn hẹp', async () => {
-    render(<FollowUpCard teamId="t1" range={RANGE} />);
+    renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
     const table = await screen.findByRole('table', { name: 'Theo dõi báo cáo' });
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows.map((r) => within(r).getByRole('rowheader').firstChild?.textContent)).toEqual([
@@ -69,5 +79,33 @@ describe('FollowUpCard', () => {
     expect(within(a).getAllByTitle('Chưa gửi')).toHaveLength(1);
     expect(within(a).getAllByTitle('Nghỉ theo lịch')).toHaveLength(1);
     expect(within(a).getByRole('rowheader').textContent).toContain('18/19');
+  });
+
+  it('đổi kỳ thì bỏ số liệu kỳ cũ trong lúc chờ', async () => {
+    function Harness() {
+      const [range, setRange] = useState(RANGE);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => setRange({ ...RANGE, start: isoDate('2026-12-01') })}
+          >
+            đổi
+          </button>
+          <FollowUpCard teamId="t1" range={range} />
+        </>
+      );
+    }
+    renderWithUser(<Harness />, USER);
+    await screen.findByText(/19 ngày làm việc/);
+    spy.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(screen.getByRole('button', { name: 'đổi' }));
+    expect(screen.queryByText(/19 ngày làm việc/)).toBeNull();
+  });
+
+  it('401 thì gọi leave', async () => {
+    spy.mockRejectedValue(new ApiError('AUTH', 401, 'Hết phiên'));
+    const r = renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
+    await waitFor(() => expect(r.value.leave).toHaveBeenCalled());
   });
 });

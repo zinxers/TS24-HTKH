@@ -20,8 +20,8 @@ import { HolidayDialog } from './HolidayDialog';
 const vn = (d: IsoDate) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
 /**
- * Khung "Ngày nghỉ lễ" của Trưởng phòng: các đợt nghỉ từ thứ Hai tuần đầu tháng đang xem trở đi
- * (400 ngày, giới hạn của API). Thêm, bỏ xong thì báo `onChanged` để trang tải lại lịch.
+ * Khung "Ngày nghỉ lễ" của Trưởng phòng: các đợt nghỉ còn ngày từ thứ Hai tuần đầu tháng đang xem trở đi
+ * (đọc 400 ngày, giới hạn của API). Thêm, bỏ xong thì báo `onChanged` để trang tải lại lịch.
  */
 export function HolidayPanel({ month, onChanged }: { month: YearMonth; onChanged: () => void }) {
   const { leave } = useCurrentUser();
@@ -30,7 +30,9 @@ export function HolidayPanel({ month, onChanged }: { month: YearMonth; onChanged
   const [adding, setAdding] = useState(false);
   const [reload, setReload] = useState(0);
   const action = useConfirmAction(() => void leave());
-  const from = addDays(scheduleWeeks(month)[0]!, -4);
+  const start = addDays(scheduleWeeks(month)[0]!, -4);
+  // Đọc lùi thêm 31 ngày (độ dài tối đa một đợt) để đợt vắt qua mốc hiện đủ và Bỏ được cả đợt.
+  const from = addDays(start, -31);
 
   useEffect(() => {
     let stale = false;
@@ -52,7 +54,7 @@ export function HolidayPanel({ month, onChanged }: { month: YearMonth; onChanged
     setReload((n) => n + 1);
     onChanged();
   };
-  const groups = list ? holidayGroups(list) : [];
+  const groups = list ? holidayGroups(list).filter((g) => g.to >= start) : [];
   const error = loadError ?? (adding ? null : action.error);
 
   return (

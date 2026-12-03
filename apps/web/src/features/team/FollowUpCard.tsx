@@ -2,7 +2,8 @@
 
 import type { FollowUp, Period } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
-import { apiClient } from '../../lib/api-client';
+import { ApiError, apiClient } from '../../lib/api-client';
+import { useCurrentUser } from '../../lib/current-user';
 import { errorMessage } from '../accounts/labels';
 
 const DOT = (v: boolean | null) =>
@@ -25,20 +26,26 @@ function Dots({ days }: { days: (boolean | null)[] }) {
 
 /** Thẻ "Theo dõi báo cáo" dưới bảng team: ai chưa gửi trong các ngày làm việc của kỳ đang chọn (spec Mốc 10b mục 8). */
 export function FollowUpCard({ teamId, range }: { teamId: string; range: Period }) {
+  const { leave } = useCurrentUser();
   const [data, setData] = useState<FollowUp | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let stale = false;
     setError(null);
+    setData(null);
     apiClient.kpi.followUp(teamId, { from: range.start, to: range.end }).then(
       (d) => !stale && setData(d),
-      (e: unknown) => !stale && (setData(null), setError(errorMessage(e))),
+      (e: unknown) => {
+        if (stale) return;
+        if (e instanceof ApiError && e.status === 401) void leave();
+        else setError(errorMessage(e));
+      },
     );
     return () => {
       stale = true;
     };
-  }, [teamId, range.start, range.end]);
+  }, [teamId, range.start, range.end, leave]);
 
   const today = data?.todayMissing;
   return (

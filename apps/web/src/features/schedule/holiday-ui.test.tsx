@@ -67,7 +67,7 @@ describe('HolidayPanel', () => {
     const onChanged = vi.fn();
     renderWithUser(<HolidayPanel month="2027-04" onChanged={onChanged} />, HEAD);
     await screen.findByText('02/09 → 03/09/2027 · Quốc khánh (2 ngày)');
-    expect(list).toHaveBeenCalledWith({ from: '2027-03-29', to: '2028-05-01' });
+    expect(list).toHaveBeenCalledWith({ from: '2027-02-26', to: '2028-03-31' });
     fireEvent.click(screen.getByRole('button', { name: /^Bỏ/ }));
     expect(
       within(dialog()).getByText(/02\/09 → 03\/09\/2027 · Quốc khánh \(2 ngày\)/),
@@ -77,6 +77,24 @@ describe('HolidayPanel', () => {
       expect(remove).toHaveBeenCalledWith({ from: '2027-09-02', to: '2027-09-03' }),
     );
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
+  });
+
+  it('đợt vắt qua thứ Hai tuần đầu tháng hiện đủ và Bỏ cả đợt; đợt đã qua hẳn không hiện', async () => {
+    vi.spyOn(apiClient.holidays, 'list').mockResolvedValue([
+      hol('2027-03-01', 'Cũ'),
+      hol('2027-03-27', 'Tết'),
+      hol('2027-03-28', 'Tết'),
+      hol('2027-03-29', 'Tết'),
+    ]);
+    const remove = vi.spyOn(apiClient.holidays, 'remove').mockResolvedValue({ ok: true });
+    renderWithUser(<HolidayPanel month="2027-04" onChanged={vi.fn()} />, HEAD);
+    await screen.findByText('27/03 → 29/03/2027 · Tết (3 ngày)');
+    expect(screen.queryByText(/Cũ/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Bỏ/ }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Bỏ ngày lễ' }));
+    await waitFor(() =>
+      expect(remove).toHaveBeenCalledWith({ from: '2027-03-27', to: '2027-03-29' }),
+    );
   });
 
   it('Thêm gửi {from,to,name}; lỗi 409 hiện đúng thông báo server', async () => {
