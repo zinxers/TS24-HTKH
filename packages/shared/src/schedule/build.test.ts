@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSchedulePlan, plannedPm } from './build';
+import { buildSchedulePlan, plannedPm, recalcFromFirstWeek } from './build';
 import { T12 } from './fixtures';
 import { cellText, isManager, isPeak, scheduleDay, type PmDay, type SchedulePlan } from './index';
 
@@ -147,4 +147,64 @@ describe('cellText có ngày lễ', () => {
   it('T7 lễ giữ Làm việc', () =>
     expect(cellText({ sat: true, pm: null }, 4, true)).toBe('Làm việc'));
   it('không lễ như cũ', () => expect(cellText({ sat: true, pm: 3 }, 3)).toBe('OFF CHIỀU'));
+});
+
+describe('recalcFromFirstWeek', () => {
+  const staffIdx = dec.people.findIndex((x) => x.role === 'staff');
+  const withWeek1 = (i: number, wk: { sat: boolean; pm: PmDay | null }): SchedulePlan => {
+    const p = structuredClone(dec);
+    p.people[i]!.weeks[0] = wk;
+    return p;
+  };
+
+  it('giữ nguyên tuần 1 và danh sách người', () => {
+    const s = dec.people[staffIdx]!.weeks[0]!.sat;
+    const edited = withWeek1(staffIdx, { sat: !s, pm: s ? null : 0 });
+    const r = recalcFromFirstWeek(edited);
+    expect(r.people.map((p) => p.weeks[0])).toEqual(edited.people.map((p) => p.weeks[0]));
+    expect(r.people.map((p) => p.userId)).toEqual(dec.people.map((p) => p.userId));
+  });
+
+  it('T7 đảo từ tuần 1', () => {
+    const s = dec.people[staffIdx]!.weeks[0]!.sat;
+    const r = recalcFromFirstWeek(withWeek1(staffIdx, { sat: !s, pm: s ? null : 0 }));
+    expect(r.people[staffIdx]!.weeks.map((w) => w.sat)).toEqual([!s, s, !s, s]);
+  });
+
+  it('OFF chiều xoay tiếp từ tuần 1', () => {
+    const r = recalcFromFirstWeek(withWeek1(staffIdx, { sat: true, pm: 2 }));
+    const x = r.people[staffIdx]!;
+    expect(x.weeks[1]).toEqual({ sat: false, pm: null });
+    expect(x.weeks[2]).toEqual({ sat: true, pm: 3 });
+  });
+
+  it('tuần 1 trực T7 mà pm null: không lỗi, tuần sau vẫn có OFF', () => {
+    const r = recalcFromFirstWeek(withWeek1(staffIdx, { sat: true, pm: null }));
+    const w3 = r.people[staffIdx]!.weeks[2]!;
+    expect(w3.sat).toBe(true);
+    expect(w3.pm).not.toBeNull();
+  });
+
+  it('tránh cao điểm và ngày lễ', () => {
+    expect(recalcFromFirstWeek(dec).people.filter((x) => x.weeks[3]!.pm === 3)).toHaveLength(0);
+    const h = recalcFromFirstWeek(dec, ['2026-12-16' as never]);
+    for (const x of h.people) expect(x.weeks[2]!.pm).not.toBe(1);
+  });
+
+  it('nháp chưa sửa vẫn đúng luật', () => eachWeekInvariants(recalcFromFirstWeek(dec)));
+
+  it('tháng chỉ 1 tuần trả nguyên plan', () => {
+    const one: SchedulePlan = {
+      ...dec,
+      weeks: dec.weeks.slice(0, 1),
+      people: dec.people.map((p) => ({ ...p, weeks: p.weeks.slice(0, 1) })),
+    };
+    expect(recalcFromFirstWeek(one)).toEqual(one);
+  });
+
+  it('không đổi plan đầu vào', () => {
+    const before = structuredClone(dec);
+    recalcFromFirstWeek(dec, ['2026-12-16' as never]);
+    expect(dec).toEqual(before);
+  });
 });
