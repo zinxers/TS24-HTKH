@@ -1,8 +1,13 @@
 // Cập nhật nhân sự cho bản nháp (spec Mốc 10a mục 6): thêm người mới, bỏ người đã khóa/xóa, giữ ô người cũ.
+import type { IsoDate } from '../date';
 import { orderMembers, placeNewPerson, type ScheduleMember } from './build';
 import type { SchedulePerson, SchedulePlan } from './plan';
 
-export function syncSchedulePeople(plan: SchedulePlan, members: ScheduleMember[]): SchedulePlan {
+export function syncSchedulePeople(
+  plan: SchedulePlan,
+  members: ScheduleMember[],
+  holidays: IsoDate[] = [],
+): SchedulePlan {
   const old = new Map(plan.people.map((p) => [p.userId, p]));
   const ordered = orderMembers(members, plan);
   const byId = new Map<string, SchedulePerson>();
@@ -30,7 +35,7 @@ export function syncSchedulePeople(plan: SchedulePlan, members: ScheduleMember[]
       role: m.role,
       teamId: m.teamId,
       teamName: m.teamName,
-      weeks: placeNewPerson(current, m),
+      weeks: placeNewPerson(current, m, holidays),
     });
   }
   return {

@@ -55,6 +55,7 @@ const view = (over: Partial<ScheduleView> = {}): ScheduleView => ({
   version: 3,
   publishedAt: null,
   publishedByName: null,
+  holidays: [],
   ...over,
 });
 const dialog = () => screen.getAllByRole('dialog').at(-1)!;
@@ -65,6 +66,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-02T03:00:00Z'));
   get = vi.spyOn(apiClient.schedule, 'get').mockResolvedValue(view());
+  vi.spyOn(apiClient.schedule, 'myWeek').mockResolvedValue(null);
+  vi.spyOn(apiClient.holidays, 'list').mockResolvedValue([]);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -176,5 +179,21 @@ describe('ScheduleScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
     expect(fireEvent.click(link)).toBe(false);
     expect(dialog()).toHaveTextContent('Bỏ các ô đã sửa');
+  });
+
+  it('Trưởng phòng: có khung Ngày nghỉ lễ; tuần có lễ không cảnh báo lệch 40h', async () => {
+    get.mockResolvedValue(view({ holidays: [{ day: isoDate('2026-12-03'), name: 'Lễ A' }] }));
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('table');
+    expect(screen.getByRole('heading', { name: 'Ngày nghỉ lễ' })).toBeTruthy();
+    expect(screen.queryByLabelText('Cảnh báo lịch')).toBeNull();
+    expect(screen.getByText('Lễ · Lễ A')).toBeTruthy();
+  });
+
+  it('Nhân viên: không có khung Ngày nghỉ lễ', async () => {
+    get.mockResolvedValue(view({ status: 'published', published: plan(), draft: undefined }));
+    renderWithUser(<ScheduleScreen />, STAFF);
+    await screen.findByRole('table');
+    expect(screen.queryByRole('heading', { name: 'Ngày nghỉ lễ' })).toBeNull();
   });
 });

@@ -20,6 +20,7 @@ beforeEach(() => {
   vi.spyOn(apiClient.teams, 'list').mockResolvedValue(TEAMS);
   team = vi.spyOn(apiClient.kpi, 'team').mockImplementation(async (id: string) => teamKpi([row({})], TEAMS.find((t) => t.id === id)));
   ov = vi.spyOn(apiClient.kpi, 'overview').mockResolvedValue(overview());
+  vi.spyOn(apiClient.kpi, 'followUp').mockResolvedValue({ workdays: 3, todayMissing: null, people: [] });
   vi.spyOn(apiClient.kpi, 'trend').mockImplementation(async (_t: string, unit: 'week' | 'month') => trend(unit, [1, 2]));
 });
 afterEach(() => vi.useRealTimers());
@@ -158,5 +159,13 @@ describe('TeamKpiScreen', () => {
     renderWithUser(<TeamKpiScreen />, { ...MANAGER, role: 'staff' });
     expect(await screen.findByRole('alert')).toHaveTextContent('Bạn không có quyền xem báo cáo team');
     expect(document.querySelector('.team-card')).toBeNull();
+    expect(apiClient.kpi.followUp).not.toHaveBeenCalled();
+  });
+
+  it('Quản lý: thẻ Theo dõi báo cáo dưới bảng team, theo kỳ đang chọn', async () => {
+    const p = runningMonthPeriod('2026-11-19' as never);
+    renderWithUser(<TeamKpiScreen />, MANAGER);
+    expect(await screen.findByRole('heading', { name: 'Theo dõi báo cáo' })).toBeInTheDocument();
+    expect(apiClient.kpi.followUp).toHaveBeenCalledWith('t2', { from: p.start, to: p.end });
   });
 });

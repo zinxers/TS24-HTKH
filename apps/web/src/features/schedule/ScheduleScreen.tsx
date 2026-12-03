@@ -18,9 +18,11 @@ import { errorMessage } from '../../lib/errors';
 import { useConfirmAction } from '../accounts/useConfirmAction';
 import { saveBlob } from '../reports/saveBlob';
 import { toggleCell } from './edit-cell';
+import { HolidayPanel } from './HolidayPanel';
 import { ScheduleLegend, ScheduleTable } from './ScheduleTable';
 import { ScheduleToolbar } from './ScheduleToolbar';
 import { ScheduleWarnings } from './ScheduleWarnings';
+import { WeekLine } from './WeekLine';
 
 /**
  * Trang /schedule. Mọi vai trò xem bản công bố; Trưởng phòng thêm bản nháp, sửa ô, tạo, công bố.
@@ -94,8 +96,8 @@ export function ScheduleScreen() {
   const drafting = isHead && showDraft && draft !== null;
   const shown = drafting ? draft : (view?.published ?? null);
   const warnings = useMemo(
-    () => (drafting && draft ? checkSchedulePlan(draft) : []),
-    [drafting, draft],
+    () => (drafting && draft ? checkSchedulePlan(draft, view?.holidays) : []),
+    [drafting, draft, view],
   );
   const version = view?.version ?? 0;
   const lost = dirty ? ' Các ô sửa chưa lưu sẽ mất.' : '';
@@ -104,6 +106,16 @@ export function ScheduleScreen() {
     setView(v);
     setEdited(null);
   };
+  // Đổi ngày lễ: tải lại lịch để ô và cảnh báo tính lại; giữ các ô đang sửa trên máy.
+  const reload = () =>
+    apiClient.schedule.get(month).then(
+      // Đã sang tháng khác trong lúc chờ thì bỏ kết quả.
+      (v) => setView((cur) => (cur?.month === v.month ? v : cur)),
+      (e: unknown) => {
+        if (e instanceof ApiError && e.status === 401) void leave();
+        else actions.setError(errorMessage(e));
+      },
+    );
   const shift = (n: number) => {
     const go = () => setMonth((m) => scheduleMonthShift(m, n));
     if (!dirty) return go();
@@ -198,6 +210,7 @@ export function ScheduleScreen() {
           </button>
         )}
       </PageHead>
+      <WeekLine />
       <ScheduleToolbar
         label={`Tháng ${monthLabel}`}
         onShift={shift}
@@ -214,28 +227,36 @@ export function ScheduleScreen() {
         </p>
       )}
       {!view && !loadError && <ContentSkeleton />}
-      {view && drafting && <ScheduleWarnings warnings={warnings} plan={draft!} />}
-      {view && shown && (
-        <>
-          <ScheduleTable
-            plan={shown}
-            label={label}
-            onToggle={drafting ? (u, w, d) => setEdited(toggleCell(draft!, u, w, d)) : undefined}
-          />
-          <ScheduleLegend />
-        </>
-      )}
-      {view && !shown && isHead && view.status === 'none' && (
-        <div className="sch-empty">
-          <p>Tháng {monthLabel} chưa có lịch.</p>
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={create}>
-            Tạo lịch tháng {monthLabel}
-          </button>
+      <div className="sch-layout">
+        <div className="sch-main">
+          {view && drafting && <ScheduleWarnings warnings={warnings} plan={draft!} />}
+          {view && shown && (
+            <>
+              <ScheduleTable
+                plan={shown}
+                label={label}
+                holidays={view.holidays}
+                onToggle={
+                  drafting ? (u, w, d) => setEdited(toggleCell(draft!, u, w, d)) : undefined
+                }
+              />
+              <ScheduleLegend />
+            </>
+          )}
+          {view && !shown && isHead && view.status === 'none' && (
+            <div className="sch-empty">
+              <p>Tháng {monthLabel} chưa có lịch.</p>
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={create}>
+                Tạo lịch tháng {monthLabel}
+              </button>
+            </div>
+          )}
+          {view && !shown && !(isHead && view.status === 'none') && (
+            <p className="sch-empty">Tháng này chưa có lịch</p>
+          )}
         </div>
-      )}
-      {view && !shown && !(isHead && view.status === 'none') && (
-        <p className="sch-empty">Tháng này chưa có lịch</p>
-      )}
+        {view && isHead && <HolidayPanel month={month} onChanged={() => void reload()} />}
+      </div>
       <ConfirmDialog {...actions.dialogProps} />
     </>
   );

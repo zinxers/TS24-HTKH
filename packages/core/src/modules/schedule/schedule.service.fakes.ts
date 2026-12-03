@@ -1,7 +1,13 @@
 // Store giả dùng chung cho test ScheduleService.
 import type { AuditEntry, TeamRow, UserListRow, WorkScheduleRow } from '@ts24-htkh/db';
-import type { CurrentUser, SchedulePlan } from '@ts24-htkh/shared';
-import type { Repos, TeamStore, UnitOfWork, WorkScheduleStore } from '../../unit-of-work';
+import type { CurrentUser, Holiday, SchedulePlan } from '@ts24-htkh/shared';
+import type {
+  HolidayStore,
+  Repos,
+  TeamStore,
+  UnitOfWork,
+  WorkScheduleStore,
+} from '../../unit-of-work';
 import { readFileSync } from 'node:fs';
 import type { TemplateStore } from '../reports/template-store';
 import { ScheduleService, type ScheduleUserStore } from './schedule.service';
@@ -58,6 +64,13 @@ export class Fake {
       ),
   };
   rows = new Map<string, WorkScheduleRow>();
+  holidayRows: Holiday[] = [];
+  now = new Date('2027-06-09T03:00:00Z');
+  holidays: HolidayStore = {
+    between: async (from, to) => this.holidayRows.filter((h) => h.day >= from && h.day <= to),
+    insertMany: async () => {},
+    softDeleteDays: async () => 0,
+  };
   audits: AuditEntry[] = [];
 
   users: ScheduleUserStore = { listActive: async () => this.people };
@@ -116,6 +129,8 @@ export class Fake {
       schedules: this.schedules,
       uow: this.uow,
       templates: this.templates,
+      holidays: this.holidays,
+      now: () => this.now,
     });
   }
 }

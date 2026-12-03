@@ -1,5 +1,6 @@
 import type {
   AuditLogRepository,
+  HolidayRepository,
   KpiRateRepository,
   KpiReportRepository,
   KpiTeamRepository,
@@ -36,7 +37,12 @@ export type AuditStore = Methods<AuditLogRepository, 'record'>;
 
 export type SessionStore = Methods<
   SessionRepository,
-  'create' | 'findActiveWithUser' | 'extend' | 'deleteByTokenHash' | 'deleteByUser' | 'deleteExpiredByUser'
+  | 'create'
+  | 'findActiveWithUser'
+  | 'extend'
+  | 'deleteByTokenHash'
+  | 'deleteByUser'
+  | 'deleteExpiredByUser'
 >;
 
 export type KpiReportStore = Methods<
@@ -44,11 +50,14 @@ export type KpiReportStore = Methods<
   'insertMany' | 'summaryByKenh' | 'countByPhanLoai' | 'countByDay' | 'listMine'
 >;
 
-export type KpiRateStore = Methods<KpiRateRepository, 'listVersions' | 'findVersion' | 'upsertVersion' | 'todayRates'>;
+export type KpiRateStore = Methods<
+  KpiRateRepository,
+  'listVersions' | 'findVersion' | 'upsertVersion' | 'todayRates'
+>;
 
 export type KpiTeamStore = Methods<
   KpiTeamRepository,
-  'teamCells' | 'latestNames' | 'daysByUser' | 'teamItems' | 'countByTeam' | 'trend'
+  'teamCells' | 'latestNames' | 'daysByUser' | 'reportDates' | 'teamItems' | 'countByTeam' | 'trend'
 >;
 
 export type ReconcileStore = Methods<ReconcileRepository, 'lines' | 'users'>;
@@ -60,6 +69,8 @@ export type WorkScheduleStore = Methods<
   'find' | 'latestMonth' | 'insert' | 'saveDraft' | 'publish'
 >;
 
+export type HolidayStore = Methods<HolidayRepository, 'between' | 'insertMany' | 'softDeleteDays'>;
+
 export interface Repos {
   users: UserStore;
   sessions: SessionStore;
@@ -68,6 +79,7 @@ export interface Repos {
   kpiRates: KpiRateStore;
   reportNotes: ReportNoteStore;
   schedules: WorkScheduleStore;
+  holidays: HolidayStore;
 }
 
 /** Chạy nhiều repository trong một transaction; fn ném lỗi thì rollback. */

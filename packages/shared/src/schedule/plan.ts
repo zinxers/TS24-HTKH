@@ -1,5 +1,6 @@
 // Kiểu dữ liệu lịch làm việc tháng (spec Mốc 10a mục 5). Không dùng `Date` ở đây (ESLint chặn).
 import { type IsoDate, addDays } from '../date';
+import type { Holiday } from '../holiday';
 import type { YearMonth } from '../schedule-weeks';
 
 /** Ngày OFF chiều: 0 = Thứ 3 … 3 = Thứ 6. */
@@ -36,7 +37,13 @@ export const isManager = (p: { role: ScheduleRole }): boolean => p.role !== 'sta
 
 export const scheduleDay = (friday: IsoDate, d: ScheduleDay): IsoDate => addDays(friday, d - 3);
 
-export function cellText(w: ScheduleWeek, d: ScheduleDay): 'Làm việc' | 'OFF CHIỀU' | 'OFF' {
+/** Chữ trong ô. `holiday`: ngày đó là lễ; chỉ T3–T6 ghi "Nghỉ lễ", T7 trùng lễ giữ như thường. */
+export function cellText(
+  w: ScheduleWeek,
+  d: ScheduleDay,
+  holiday = false,
+): 'Làm việc' | 'OFF CHIỀU' | 'OFF' | 'Nghỉ lễ' {
+  if (holiday && d < 4) return 'Nghỉ lễ';
   if (d === 4) return w.sat ? 'Làm việc' : 'OFF';
   return w.pm === d ? 'OFF CHIỀU' : 'Làm việc';
 }
@@ -52,4 +59,6 @@ export interface ScheduleView {
   firstMonth?: boolean;
   publishedAt: string | null;
   publishedByName: string | null;
+  /** Ngày lễ từ thứ Hai tuần đầu đến thứ Bảy tuần cuối của tháng (đọc bảng holiday mỗi lần xem). */
+  holidays: Holiday[];
 }

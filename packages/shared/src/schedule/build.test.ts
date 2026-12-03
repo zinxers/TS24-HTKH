@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildSchedulePlan, plannedPm } from './build';
 import { T12 } from './fixtures';
-import { isManager, isPeak, scheduleDay, type PmDay, type SchedulePlan } from './index';
+import { cellText, isManager, isPeak, scheduleDay, type PmDay, type SchedulePlan } from './index';
 
 const dec = buildSchedulePlan('2026-12', T12, null);
 const jan = buildSchedulePlan('2027-01', T12, dec);
@@ -118,4 +118,33 @@ describe('plannedPm', () => {
     });
     expect(planned.some((r) => r[3] === 3)).toBe(true);
   });
+});
+
+describe('buildSchedulePlan có ngày lễ', () => {
+  const plain = buildSchedulePlan('2027-04', T12, null);
+  const w30 = plain.weeks.indexOf('2027-04-30' as never);
+
+  it('lễ T6 30/04: không ai OFF chiều ngày đó', () => {
+    const p = buildSchedulePlan('2027-04', T12, null, ['2027-04-30' as never]);
+    for (const x of p.people) expect(x.weeks[w30]!.pm).not.toBe(3);
+  });
+
+  it('lễ T7 01/05: sat và pm y hệt khi không có lễ', () => {
+    const p = buildSchedulePlan('2027-04', T12, null, ['2027-05-01' as never]);
+    expect(p).toEqual(plain);
+  });
+
+  it('cả 4 ngày T3–T6 là lễ: mọi pm của tuần là null', () => {
+    const days = ['2027-04-27', '2027-04-28', '2027-04-29', '2027-04-30'] as never[];
+    const p = buildSchedulePlan('2027-04', T12, null, days);
+    for (const x of p.people) expect(x.weeks[w30]!.pm).toBeNull();
+    expect(p.people.some((x) => x.weeks[w30]!.sat)).toBe(true);
+  });
+});
+
+describe('cellText có ngày lễ', () => {
+  it('T6 lễ ghi Nghỉ lễ', () => expect(cellText({ sat: true, pm: 3 }, 3, true)).toBe('Nghỉ lễ'));
+  it('T7 lễ giữ Làm việc', () =>
+    expect(cellText({ sat: true, pm: null }, 4, true)).toBe('Làm việc'));
+  it('không lễ như cũ', () => expect(cellText({ sat: true, pm: 3 }, 3)).toBe('OFF CHIỀU'));
 });

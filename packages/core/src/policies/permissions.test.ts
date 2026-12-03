@@ -1,6 +1,6 @@
 import type { CurrentUser } from '@ts24-htkh/shared';
 import { describe, expect, it } from 'vitest';
-import { can, canAvatar, canKpi, canReconcile, canReport, canSchedule, canSee, canTeamKpi, type AccountAction, type ReportAction } from './permissions';
+import { can, canAvatar, canHoliday, canKpi, canReconcile, canReport, canSchedule, canSee, canTeamKpi, type AccountAction, type ReportAction } from './permissions';
 
 const A = 'team-a';
 const B = 'team-b';
@@ -202,5 +202,13 @@ describe('canSchedule', () => {
       expect(canSchedule(a, 'schedule.view_draft')).toBe(false);
       expect(canSchedule(a, 'schedule.edit')).toBe(false);
     }
+  });
+});
+
+describe('canHoliday', () => {
+  it('mọi vai trò xem; chỉ Trưởng phòng sửa', () => {
+    for (const a of [H, M, S]) expect(canHoliday(a, 'holiday.view')).toBe(true);
+    expect(canHoliday(H, 'holiday.edit')).toBe(true);
+    for (const a of [M, S]) expect(canHoliday(a, 'holiday.edit')).toBe(false);
   });
 });

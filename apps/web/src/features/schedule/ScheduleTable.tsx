@@ -6,6 +6,7 @@ import {
   isManager,
   isPeak,
   scheduleDay,
+  type Holiday,
   type IsoDate,
   type ScheduleDay,
   type SchedulePerson,
@@ -19,7 +20,7 @@ const ROLE: Record<SchedulePerson['role'], string> = {
   manager: 'Quản lý (PP)',
   staff: 'Nhân viên',
 };
-const CLS = { 'Làm việc': 'w', 'OFF CHIỀU': 'p', OFF: 'o' } as const;
+const CLS = { 'Làm việc': 'w', 'OFF CHIỀU': 'p', OFF: 'o', 'Nghỉ lễ': 'h' } as const;
 const W = { name: 190, role: 110, day: 84, tot: 84 };
 
 export const ddmm = (d: IsoDate): string => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -31,16 +32,23 @@ export const headId = (week: number, day: ScheduleDay) => `sch-h-${week}-${day}`
 interface Props {
   plan: SchedulePlan;
   label: string;
+  /** Ngày lễ trong các tuần của tháng (`ScheduleView.holidays`). */
+  holidays?: Holiday[];
   /** Có thì ô là nút bấm để sửa (Trưởng phòng, bản nháp). */
   onToggle?: (userId: string, week: number, day: ScheduleDay) => void;
 }
 
 /** Bảng lịch như sheet 1 file mẫu: Họ tên dính trái, dòng nhóm team, 2 dòng tổng. */
-export function ScheduleTable({ plan, label, onToggle }: Props) {
+export function ScheduleTable({ plan, label, holidays = [], onToggle }: Props) {
   const cols = plan.weeks.length * 5;
   const minWidth = W.name + W.role + cols * W.day + 2 * W.tot;
+  const hol = new Map(holidays.map((h) => [h.day, h.name]));
+  const isHol = (f: IsoDate, d: ScheduleDay) => hol.has(scheduleDay(f, d));
+  // Tuần có ngày lễ (thứ Hai → thứ Bảy) không xét lệch 40h, như checkSchedulePlan.
+  const holWeek = plan.weeks.map((f) => [0, 1, 2, 3, 4, 5].some((i) => hol.has(addDays(f, i - 4))));
   const working = (week: number, day: ScheduleDay, who: SchedulePerson[]) =>
-    who.filter((p) => cellText(p.weeks[week]!, day) === 'Làm việc').length;
+    who.filter((p) => cellText(p.weeks[week]!, day, isHol(plan.weeks[week]!, day)) === 'Làm việc')
+      .length;
   const totals = (name: string, who: SchedulePerson[]) => (
     <tr className="tot">
       <th scope="row" className="nm">
@@ -103,7 +111,13 @@ export function ScheduleTable({ plan, label, onToggle }: Props) {
               DAYS.map((d) => (
                 <th key={`${w}-${d}`} id={headId(w, d)} tabIndex={-1} scope="col">
                   T{d + 3} {ddmm(scheduleDay(f, d))}
-                  {isPeak(scheduleDay(f, d)) && <span className="pk">cao điểm</span>}
+                  {isHol(f, d) ? (
+                    <span className="hl" title={hol.get(scheduleDay(f, d))}>
+                      Lễ · {hol.get(scheduleDay(f, d))}
+                    </span>
+                  ) : (
+                    isPeak(scheduleDay(f, d)) && <span className="pk">cao điểm</span>
+                  )}
                 </th>
               )),
             )}
@@ -126,18 +140,22 @@ export function ScheduleTable({ plan, label, onToggle }: Props) {
                 <td className="role">{ROLE[p.role]}</td>
                 {plan.weeks.map((f, w) => {
                   const wk = p.weeks[w]!;
-                  const bad = wk.sat !== (wk.pm !== null);
+                  const bad = !holWeek[w] && wk.sat !== (wk.pm !== null);
                   return DAYS.map((d) => {
-                    const text = cellText(wk, d);
+                    const text = cellText(wk, d, isHol(f, d));
+                    const id = cellId(p.userId, w, d);
                     return (
                       <td
                         key={`${w}-${d}`}
+                        // Ô Nghỉ lễ không bấm được; giữ id để cảnh báo cuộn tới.
+                        id={onToggle && text === 'Nghỉ lễ' ? id : undefined}
+                        tabIndex={onToggle && text === 'Nghỉ lễ' ? -1 : undefined}
                         className={`${CLS[text]}${bad && d === 4 ? ' bad' : ''}`}
                       >
-                        {onToggle ? (
+                        {onToggle && text !== 'Nghỉ lễ' ? (
                           <button
                             type="button"
-                            id={cellId(p.userId, w, d)}
+                            id={id}
                             aria-label={`${p.name}, Thứ ${d + 3} ${ddmm(scheduleDay(f, d))}: ${text}`}
                             onClick={() => onToggle(p.userId, w, d)}
                           >
@@ -176,6 +194,9 @@ export function ScheduleLegend() {
       </span>
       <span>
         <i className="o" /> OFF T7
+      </span>
+      <span>
+        <i className="h" /> Nghỉ lễ
       </span>
     </p>
   );

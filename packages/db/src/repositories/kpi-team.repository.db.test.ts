@@ -105,6 +105,21 @@ describe('KpiTeamRepository', () => {
     });
   });
 
+  it('reportDates: ngày VN, mỗi ngày một lần, sắp tăng dần', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const { a, b, t1 } = await fixture(tx);
+      await put(tx, [
+        [row(a, 'tt-0000001', { teamId: t1 }), '2031-10-05T23:30:00Z'], // 06:30 VN 06/10
+        [row(a, 'tt-0000002', { teamId: t1 }), '2031-10-06T05:00:00Z'],
+        [row(a, 'tt-0000003', { teamId: null }), '2031-10-04T01:00:00Z'],
+        [row(b, 'tt-0000004', { teamId: t1 }), '2031-11-06T05:00:00Z'],
+      ]);
+      const repo = new KpiTeamRepository(tx);
+      expect(await repo.reportDates([a, b], R)).toEqual([{ userId: a, days: ['2031-10-04', '2031-10-06'] }]);
+      expect(await repo.reportDates([], R)).toEqual([]);
+    });
+  });
+
   it('teamItems: dòng của một người trong team, mới nhất trước', async () => {
     await inRollback(adminSql(), async (tx) => {
       const { a, b, t1, t2 } = await fixture(tx);

@@ -1,0 +1,96 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<title>Mốc 10b: mockup ngày lễ, theo dõi báo cáo, dòng Tuần này</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 -apple-system,'Segoe UI',system-ui,sans-serif}
+.th{padding:24px;background:var(--bg);color:var(--label)}
+.light{--bg:#f3f6fa;--label:#1a2433;--sec:#5b6b7f;--sep:rgba(11,58,111,.14);--card:#fff;--accent:#0b3a6f;--on-accent:#fff;--danger:#d70015;--dbg:#fff0f1;--work:#fff;--pm:#fff4d6;--pmt:#7a4b00;--off:#e7ecf2;--offt:#5b6b7f;--peak:#b45309;--hol:#e8f5ec;--holt:#16683a;--ok:#16683a}
+.dark{--bg:#0a1626;--label:#eaf0f7;--sec:#9aabc0;--sep:rgba(150,175,205,.22);--card:#132840;--accent:#3dd6c0;--on-accent:#0b2a4a;--danger:#ff6961;--dbg:#3a1d26;--work:#132840;--pm:#4a3a12;--pmt:#ffd88a;--off:#24405f;--offt:#c5d2e2;--peak:#fbbf24;--hol:#163d2a;--holt:#8be0ad;--ok:#8be0ad}
+h2{margin:0 0 4px}h3{font-size:13px;margin:28px 0 8px;color:var(--sec);font-weight:600}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px}
+.mon{display:flex;align-items:center;gap:6px}.mon button,.btn{height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--sep);background:var(--card);color:var(--label);font:inherit;cursor:pointer}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:transparent}.btn.sm{height:28px;padding:0 10px;font-size:12px}
+.sp{flex:1}
+.week{border-radius:12px;padding:10px 14px;margin:0 0 12px;background:var(--card);border:1px solid var(--sep);border-left:4px solid var(--accent)}.week b{color:var(--accent)}
+.warn{border:1px solid var(--danger);background:var(--dbg);border-radius:12px;padding:10px 14px;margin:0 0 12px}.warn b{color:var(--danger)}.warn ul{margin:6px 0 0;padding-left:18px}.warn li{cursor:pointer;text-decoration:underline dotted}
+.card{border:1px solid var(--sep);border-radius:12px;background:var(--card);padding:12px 14px;margin-bottom:12px}
+.card h4{margin:0 0 8px;font-size:14px}.row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--sep)}
+.muted{color:var(--sec);font-size:12px}
+.wrap{overflow-x:auto;border:1px solid var(--sep);border-radius:12px;background:var(--card)}
+table{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap;width:100%}
+th,td{border-bottom:1px solid var(--sep);border-right:1px solid var(--sep);padding:5px 8px;text-align:center}
+th{background:var(--card);font-weight:600;color:var(--sec)}
+.nm{position:sticky;left:0;background:var(--card);text-align:left;z-index:1;min-width:150px}
+td.w{background:var(--work)}td.p{background:var(--pm);color:var(--pmt);font-weight:600}td.o{background:var(--off);color:var(--offt);font-weight:600}
+td.h{background:var(--hol);color:var(--holt);font-weight:600}
+td.e{cursor:pointer}
+.hl{color:var(--holt);font-size:11px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12px;color:var(--sec)}.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-3px;margin-right:4px;border:1px solid var(--sep)}
+.phone{width:375px;border:1px solid var(--sep);border-radius:20px;padding:16px;background:var(--bg)}
+.dots{display:inline-flex;gap:3px}.dots i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.d1{background:var(--ok)}.d0{background:var(--danger)}.dn{background:transparent;border:1.5px dashed var(--sec)}
+.miss{color:var(--danger);font-weight:700}
+.dlg{width:380px;border:1px solid var(--sep);border-radius:14px;background:var(--card);padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.dlg label{display:block;font-size:12px;color:var(--sec);margin:10px 0 4px}.dlg input{width:100%;height:34px;border:1px solid var(--sep);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--label);font:inherit}
+.two{display:flex;gap:10px}.two>div{flex:1}
+.grid{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+</style></head><body><div id="r"></div>
+<script>
+// Dữ liệu giả. Tuần 26/04 – 01/05/2027: T6 30/04 và T7 01/05 là ngày lễ.
+const HD = ['T3 27/04', 'T4 28/04', 'T5 29/04', 'T6 30/04', 'T7 01/05'];
+const HOL = { 3: 'Giải phóng miền Nam', 4: 'Quốc tế Lao động' };
+// [tên, vai trò, ô T3..T7]: w làm, p OFF chiều, o OFF T7, h nghỉ lễ. T7 trùng lễ giữ lịch trực.
+const ROWS = [
+  ['Trưởng Phòng Mẫu', 'Quản lý (TP)', 'p w w h w'],
+  ['Quản Lý Team 1', 'Quản lý (PP)', 'w w w h o'],
+  ['Quản Lý Team 2', 'Quản lý (PP)', 'w p w h w'],
+  ['Nhân Viên 1A', 'Nhân viên', 'w w p h w'],
+  ['Nhân Viên 1B', 'Nhân viên', 'w w w h o'],
+  ['Nhân Viên 2A', 'Nhân viên', 'p w w h w'],
+];
+const TXT = { w: 'Làm việc', p: 'OFF CHIỀU', o: 'OFF', h: 'Nghỉ lễ' };
+const table = (edit) => `<div class="wrap"><table><tr><th class="nm">Họ tên</th><th>Chức vụ</th>${HD.map((d, i) =>
+  `<th>${d}${HOL[i] ? `<span class="hl">Lễ · ${HOL[i]}</span>` : ''}</th>`).join('')}</tr>${ROWS.map(([n, r, c]) =>
+  `<tr><td class="nm">${n}</td><td>${r}</td>${c.split(' ').map((k) =>
+  `<td class="${k}${edit && k !== 'h' ? ' e' : ''}">${TXT[k]}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const legend = `<div class="legend"><span><i style="background:var(--work)"></i>Làm việc</span><span><i style="background:var(--pm)"></i>OFF CHIỀU</span><span><i style="background:var(--off)"></i>OFF T7</span><span><i style="background:var(--hol)"></i>Nghỉ lễ</span></div>`;
+const weekLine = (t) => `<div class="week"><b>Tuần này:</b> ${t}</div>`;
+const holidays = `<div class="card"><div class="head" style="margin:0 0 6px"><h4 style="margin:0">Ngày nghỉ lễ</h4><span class="sp"></span><button class="btn sm pri">Thêm</button></div>
+  <div class="row"><span>30/04/2027 · Giải phóng miền Nam</span><span class="sp"></span><button class="btn sm">Bỏ</button></div>
+  <div class="row"><span>01/05/2027 · Quốc tế Lao động</span><span class="sp"></span><button class="btn sm">Bỏ</button></div>
+  <div class="row"><span>02/09 → 03/09/2027 · Quốc khánh (2 ngày)</span><span class="sp"></span><button class="btn sm">Bỏ</button></div></div>`;
+const warn = `<div class="warn"><b>2 cảnh báo</b> (không chặn công bố)<ul>
+  <li>T7 01/05 trùng lễ Quốc tế Lao động: 4 người được phân trực</li>
+  <li>… các cảnh báo khác của 10a giữ nguyên (tuần có lễ không báo lệch 40h)</li></ul></div>`;
+const FU = [
+  ['Nhân Viên 1B', 16, 19, '1 1 0 1 0 1 0 0'],
+  ['Nhân Viên 1A', 18, 19, '1 1 1 n 1 0 1 1'],
+  ['Quản Lý Team 1', 19, 19, '1 1 1 1 n 1 1 1'],
+  ['Nhân Viên 1C', 17, 17, '1 1 1 n 1 1 1 1'],
+];
+const dots = (s) => `<span class="dots">${s.split(' ').map((k) => `<i class="d${k}" title="${{ 1: 'Đã gửi', 0: 'Chưa gửi', n: 'Nghỉ theo lịch' }[k]}"></i>`).join('')}</span>`;
+const follow = (narrow) => `<div class="card"><h4>Theo dõi báo cáo</h4>
+  <div class="muted" style="margin-bottom:8px">19 ngày làm việc (trừ Chủ nhật, ngày lễ; T7 nghỉ theo lịch không tính) · Hôm nay còn <b class="miss">2</b> người chưa gửi: Nhân Viên 1B, Nhân Viên 1A</div>
+  <div class="wrap"><table><tr><th class="nm">Họ tên</th>${narrow ? '' : '<th>Đã gửi / Ngày làm</th>'}<th>Thiếu</th><th>8 ngày gần nhất</th></tr>
+  ${FU.map(([n, a, b, d]) => `<tr><td class="nm">${n}${narrow ? `<span class="muted" style="display:block">${a}/${b}</span>` : ''}</td>${narrow ? '' : `<td>${a}/${b}</td>`}<td class="${b - a ? 'miss' : ''}">${b - a}</td><td>${dots(d)}</td></tr>`).join('')}</table></div>
+  <div class="legend"><span><span class="dots"><i class="d1"></i></span> Đã gửi</span><span><span class="dots"><i class="d0"></i></span> Chưa gửi</span><span><span class="dots"><i class="dn"></i></span> Nghỉ theo lịch</span></div></div>`;
+const dialog = `<div class="dlg"><h4 style="margin:0 0 4px">Thêm ngày nghỉ lễ</h4><div class="muted">Mỗi đợt tối đa 31 ngày. Được nhập ngày đã qua.</div>
+  <div class="two"><div><label>Từ ngày</label><input value="02/09/2027"></div><div><label>Đến ngày (tùy chọn)</label><input value="03/09/2027"></div></div>
+  <label>Tên ngày nghỉ</label><input value="Quốc khánh">
+  <div class="head" style="margin:14px 0 0"><span class="sp"></span><button class="btn">Hủy</button><button class="btn pri">Thêm</button></div></div>`;
+const confirmDlg = `<div class="dlg"><h4 style="margin:0 0 6px">Bỏ ngày nghỉ lễ?</h4><div>Bỏ đợt "02/09 → 03/09/2027 · Quốc khánh (2 ngày)". Lịch và phần theo dõi báo cáo sẽ tính lại các ngày này là ngày làm việc.</div>
+  <div class="head" style="margin:14px 0 0"><span class="sp"></span><button class="btn">Hủy</button><button class="btn pri">Bỏ ngày lễ</button></div></div>`;
+const toolbar = `<div class="head"><h2>Lịch làm việc</h2><div class="mon"><button>‹</button><b>Tháng 04/2027</b><button>›</button></div><span class="sp"></span><button class="btn">Cập nhật nhân sự</button><button class="btn">Tạo lại</button><button class="btn">Lưu nháp</button><button class="btn pri">Công bố</button><button class="btn">Tải Excel</button></div>`;
+const sec = (t) => `<div class="th ${t}"><h2>${t === 'light' ? 'Sáng' : 'Tối'}</h2>
+<h3>1. Desktop · Trưởng phòng · /schedule bản nháp (chỉ vẽ tuần 26/04 – 01/05)</h3>
+${toolbar}${weekLine('nghỉ chiều T3 27/04, nghỉ lễ T6 30/04, làm sáng T7 01/05 (08:00 – 12:00, trùng lễ Quốc tế Lao động)')}
+<div class="grid"><div style="flex:3;min-width:560px">${warn}${table(true)}${legend}</div><div style="flex:1;min-width:280px">${holidays}</div></div>
+<h3>2. Hộp thêm và hộp bỏ ngày lễ (chỉ Trưởng phòng)</h3><div class="grid">${dialog}${confirmDlg}</div>
+<h3>3. Desktop · Trang chủ · mọi người (dòng Tuần này đặt đầu trang, trên các thẻ số liệu)</h3>
+<div style="max-width:720px">${weekLine('làm cả tuần, nghỉ T7 01/05 · nghỉ lễ T6 30/04')}<div class="muted">… các thẻ số liệu trang chủ giữ nguyên …</div></div>
+<h3>4. Desktop · /team · Quản lý hoặc Trưởng phòng · thẻ Theo dõi báo cáo dưới bảng team, theo kỳ đang chọn</h3>
+<div style="max-width:820px">${follow(false)}</div>
+<h3>5. 375px · Nhân viên · /schedule bản công bố, và 375px · Quản lý · /team</h3>
+<div class="grid"><div class="phone"><h2 style="font-size:18px">Lịch làm việc</h2>${weekLine('nghỉ chiều T5 29/04, nghỉ lễ T6 30/04, làm sáng T7 01/05 (trùng lễ)')}${table(false)}${legend}</div>
+<div class="phone">${follow(true)}</div></div></div>`;
+document.getElementById('r').innerHTML = sec('light') + sec('dark');
+</script></body></html>

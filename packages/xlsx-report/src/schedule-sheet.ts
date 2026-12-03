@@ -13,13 +13,14 @@ import { SheetBuilder, colName } from './sheet-builder';
 export { scheduleFileName, scheduleSheetName, type ScheduleWorkbookData } from './schedule-common';
 
 const FIRST = 5;
-const CELL_STYLE = { 'Làm việc': 7, 'OFF CHIỀU': 9, OFF: 8 } as const;
+const CELL_STYLE = { 'Làm việc': 7, 'OFF CHIỀU': 9, OFF: 8, 'Nghỉ lễ': 8 } as const;
 const ROLE = { head: 'Quản lý (TP)', manager: 'Quản lý (PP)', staff: 'Nhân viên' } as const;
 const LEGEND: [keyof typeof CELL_STYLE, string][] = [
   ['Làm việc', '*Làm việc theo giờ hành chính (08h00 - 17h00 T2–T6; 08h00 - 12h00 T7)'],
   ['OFF CHIỀU', '*Nghỉ buổi chiều (13h00 - 17h00) và đi làm sáng Thứ 7 (08h00 - 12h00)'],
   ['OFF', '*Nghỉ Thứ 7 (làm full từ Thứ 2 đến Thứ 6)'],
 ];
+const HOLIDAY_LEGEND: [keyof typeof CELL_STYLE, string] = ['Nghỉ lễ', '*Nghỉ lễ theo quy định'];
 const RULE =
   'Quy tắc: Quản lý và Nhân viên luân phiên OFF T7; người làm T7 OFF chiều 1 buổi để đủ 40h. ' +
   'Cao điểm thuế 19–21; iBHXH/iXHD 25–31; Quyết toán thuế 15/03–30/03; OFF chiều tránh ngày cao điểm.';
@@ -34,6 +35,8 @@ export function scheduleSheetXml(xml: string, d: ScheduleWorkbookData): string {
   const last = 6 + 5 * n;
   const lastCol = colName(last);
   const lastPerson = FIRST + plan.people.length - 1;
+  const hol = new Set(d.holidays.map((h) => h.day));
+  const isHol = (w: number, day: ScheduleDay) => hol.has(scheduleDay(plan.weeks[w]!, day));
   const fill = (r: number, from: number, to: number, s: number) => {
     for (let c = from; c <= to; c++) b.blank(`${colName(c)}${r}`, s);
   };
@@ -55,7 +58,7 @@ export function scheduleSheetXml(xml: string, d: ScheduleWorkbookData): string {
     b.merges.push(`${colName(i)}3:${colName(i)}4`);
   });
   plan.weeks.forEach((friday, w) => {
-    const peaks = peakWeekdays(friday);
+    const peaks = peakWeekdays(friday).filter((p) => !isHol(w, p));
     const tag = peaks.length
       ? `\n[Cao điểm ${peaks.map((p) => `T${p + 3} ${ddmm(scheduleDay(friday, p))}`).join(', ')}]`
       : '';
@@ -82,7 +85,7 @@ export function scheduleSheetXml(xml: string, d: ScheduleWorkbookData): string {
   plan.weeks.forEach((friday, w) => {
     for (const day of DAYS) {
       const date = scheduleDay(friday, day);
-      const label = peakLabel(date);
+      const label = isHol(w, day) ? null : peakLabel(date);
       b.text(
         `${dayCol(w, day)}4`,
         label ? 2 : 1,
@@ -105,7 +108,7 @@ export function scheduleSheetXml(xml: string, d: ScheduleWorkbookData): string {
     b.text(`D${r}`, mgr ? 6 : 13, p.name);
     p.weeks.forEach((wk, w) => {
       for (const day of DAYS) {
-        const t = cellText(wk, day);
+        const t = cellText(wk, day, isHol(w, day));
         b.text(`${dayCol(w, day)}${r}`, CELL_STYLE[t], t);
       }
     });
@@ -122,7 +125,8 @@ export function scheduleSheetXml(xml: string, d: ScheduleWorkbookData): string {
   });
 
   const count = (w: number, day: ScheduleDay, who: (i: number) => boolean) =>
-    plan.people.filter((p, i) => who(i) && cellText(p.weeks[w]!, day) === 'Làm việc').length;
+    plan.people.filter((p, i) => who(i) && cellText(p.weeks[w]!, day, isHol(w, day)) === 'Làm việc')
+      .length;
   const qs = lastPerson + 1;
   b.text(`A${qs}`, 41, 'Quân số làm việc / trực ca (người)');
   b.blank(`B${qs}`, 36);
@@ -201,13 +205,15 @@ export function scheduleSheetXml(xml: string, d: ScheduleWorkbookData): string {
   b.merges.push(`A${ql}:D${ql}`);
 
   const sign = [colName(last - 5), colName(last - 1)];
-  LEGEND.forEach(([t, desc], i) => {
+  const holCell = plan.weeks.some((_, w) => DAYS.some((day) => day < 4 && isHol(w, day)));
+  const legend = holCell ? [...LEGEND, HOLIDAY_LEGEND] : LEGEND;
+  legend.forEach(([t, desc], i) => {
     const r = ql + 2 + i;
     b.text(`B${r}`, CELL_STYLE[t], t);
     b.text(`C${r}`, 34, desc);
     fill(r, 3, 10, 30);
     b.merges.push(`C${r}:K${r}`);
-    if (i > 0) {
+    if (i === 1 || i === 2) {
       b.text(
         `${sign[0]}${r}`,
         i === 1 ? 31 : 29,
@@ -225,5 +231,7 @@ export function scheduleSheetXml(xml: string, d: ScheduleWorkbookData): string {
     `<col min="5" max="${4 + 5 * n}" width="10.42578125" style="25" customWidth="1"/>` +
     `<col min="${5 + 5 * n}" max="${6 + 5 * n}" width="11.42578125" style="25" customWidth="1"/>` +
     `<col min="${7 + 5 * n}" max="${7 + 5 * n}" width="12" style="25" customWidth="1"/></cols>`;
-  return b.apply(xml, `A1:${lastCol}${ql + 4}`).replace(/<cols>[\s\S]*?<\/cols>/, () => cols);
+  return b
+    .apply(xml, `A1:${lastCol}${ql + 1 + legend.length}`)
+    .replace(/<cols>[\s\S]*?<\/cols>/, () => cols);
 }

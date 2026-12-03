@@ -74,3 +74,70 @@ describe('checkSchedulePlan', () => {
     expect(kinds[0]).toBe('0:sat-managers');
   });
 });
+
+describe('checkSchedulePlan có ngày lễ', () => {
+  const person = (
+    i: number,
+    sat: boolean,
+    pm: SchedulePlan['people'][number]['weeks'][number]['pm'],
+  ) => ({
+    userId: `u${i}`,
+    name: `Nhân Viên ${i}A`,
+    role: 'staff' as const,
+    teamId: null,
+    teamName: null,
+    weeks: [{ sat, pm }],
+  });
+  const plan = (friday: string, people: SchedulePlan['people']): SchedulePlan => ({
+    month: friday.slice(0, 7) as never,
+    weeks: [friday as never],
+    people,
+  });
+
+  it('T7 trùng lễ có 4 người trực: một cảnh báo holiday, không có hours', () => {
+    const p = plan('2027-04-30', [
+      person(1, true, 0),
+      person(2, true, 1),
+      person(3, true, 2),
+      person(4, true, null),
+      person(5, false, null),
+    ]);
+    const ws = checkSchedulePlan(p, [{ day: '2027-05-01' as never, name: 'Quốc tế Lao động' }]);
+    expect(ws.filter((w) => w.kind === 'holiday')).toEqual([
+      {
+        kind: 'holiday',
+        week: 0,
+        day: 4,
+        message: 'T7 01/05 trùng lễ Quốc tế Lao động: 4 người được phân trực',
+      },
+    ]);
+    expect(ws.filter((w) => w.kind === 'hours')).toEqual([]);
+  });
+
+  it('nháp có pm vào ngày lễ T3 01/09: cảnh báo holiday, không có peak', () => {
+    const p = plan('2026-09-04', [{ ...person(1, true, 0), name: 'Nhân Viên 1A' }]);
+    const ws = checkSchedulePlan(p, [{ day: '2026-09-01' as never, name: 'Quốc khánh' }]);
+    expect(ws.filter((w) => w.kind === 'peak')).toEqual([]);
+    expect(ws).toContainEqual({
+      kind: 'holiday',
+      week: 0,
+      day: 0,
+      userId: 'u1',
+      message: 'Nhân Viên 1A OFF chiều T3 01/09 (ngày lễ)',
+    });
+  });
+
+  it('lễ thứ Hai vẫn bỏ cảnh báo hours', () => {
+    const p = plan('2027-04-30', [person(1, true, null)]);
+    expect(checkSchedulePlan(p).map((w) => w.kind)).toContain('hours');
+    expect(
+      checkSchedulePlan(p, [{ day: '2027-04-26' as never, name: 'Giỗ Tổ' }]).map((w) => w.kind),
+    ).not.toContain('hours');
+  });
+
+  it('thứ tự: holiday sau peak trong cùng tuần', () => {
+    const p = plan('2026-12-25', [person(1, true, 3), person(2, true, 0)]);
+    const ws = checkSchedulePlan(p, [{ day: '2026-12-22' as never, name: 'X' }]);
+    expect(ws.map((w) => w.kind).slice(-2)).toEqual(['peak', 'holiday']);
+  });
+});

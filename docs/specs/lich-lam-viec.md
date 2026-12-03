@@ -3,7 +3,7 @@
 Nguồn quy tắc: văn bản người dùng gửi ngày 2026-12-02 và file mẫu "Lịch làm việc tháng 12.2026" (2 sheet: lịch tháng, đối chiếu team và xoay tua). Không có trong hệ thống cũ HTKH-KPI.
 Thiết kế: `docs/superpowers/specs/2026-12-02-moc-10a-lich-lam-viec-design.md` (Mốc 10a), plan `docs/superpowers/plans/2026-12-02-moc-10a-lich-lam-viec.md`.
 Code: `@ts24-htkh/shared` (`schedule/`: `plan.ts`, `peak.ts`, `build.ts`, `sync.ts`, `check.ts`; `schemas/schedule.ts`), `packages/db/src/repositories/work-schedule.repository.ts`, migration `work_schedule`, `packages/core/src/modules/schedule/`, `@ts24-htkh/xlsx-report` (`schedule-*.ts`), mẫu `templates/lich-lam-viec.xlsx`, route `apps/web/src/app/api/v1/schedules/[month]/`, màn hình `apps/web/src/features/schedule/` tại `/schedule`.
-Ngoài Mốc 10a: ngày lễ, đổi ca giữa nhân viên, thông báo khi công bố.
+Mốc 10b thêm ngày lễ, dòng "Tuần này" và theo dõi báo cáo (mục cuối). Chưa làm: đổi ca giữa nhân viên, thông báo khi công bố.
 
 ## Luật nghiệp vụ
 
@@ -54,3 +54,12 @@ Khóa lạc quan bằng `version`: lệch thì 409 `Lịch vừa được sửa 
 ## File Excel
 
 Dựng từ `templates/lich-lam-viec.xlsx` (style, cột, biểu đồ của mẫu T12; dữ liệu dựng lại bằng code, 4 hoặc 5 tuần). Tên file `Lich-lam-viec-T{m}.{yyyy}.xlsx`, sheet 1 `Lịch T{m}.{yyyy}`, sheet 2 `Đối chiếu Team & Xoay tua`. Tên team dùng tên ngắn. Cột "T7 tháng trước" lấy từ bản công bố tháng trước khi tải bản công bố (chưa công bố thì lấy nháp), từ nháp tháng trước khi tải bản nháp. "Số người bị đổi ngày" so `pm` thực tế với `plannedPm` (gồm cả sửa tay). Công thức có giá trị cache; Excel tính lại khi mở.
+
+## Ngày lễ, dòng "Tuần này", theo dõi báo cáo (Mốc 10b)
+
+Thiết kế: `docs/superpowers/specs/2026-12-03-moc-10b-ngay-le-theo-doi-bao-cao-design.md`, plan `docs/superpowers/plans/2026-12-03-moc-10b-ngay-le-theo-doi-bao-cao.md`. Nguồn quy tắc: hệ thống cũ HTKH-KPI (`Pure.js`: `holidayLabel`, `workdaysBetween`, `reportFollowUp`, `scheduleMyWeek`) và quyết định của người dùng ngày 2026-12-03.
+
+- **Ngày lễ** lưu ở bảng `holiday`, mỗi ngày một dòng; giao diện gộp ngày liền nhau cùng tên thành đợt (`holidayGroups`, nhãn `holidayLabel`). Chỉ Trưởng phòng thêm, bỏ; mỗi đợt tối đa 31 ngày; trùng ngày đã là lễ thì chặn cả đợt (409). Thêm, bỏ ghi `audit_log` (`holiday.add`, `holiday.remove`).
+- **Lịch:** ngày lễ không lưu vào `SchedulePlan`, đọc lại mỗi lần dựng, kiểm, hiển thị, xuất file. Thuật toán không chọn OFF chiều vào ngày lễ; tuần T3–T6 đều là lễ thì `pm = null`. Ô ngày lễ T3–T6 ghi "Nghỉ lễ" (không bấm được); T7 trùng lễ giữ lịch trực, đầu cột ghi `Lễ · <tên>`. Tuần có ngày lễ (thứ Hai → thứ Bảy) không cảnh báo lệch 40h; cảnh báo `holiday`: T7 trùng lễ có người trực, OFF chiều rơi vào ngày lễ. File Excel ghi "Nghỉ lễ" và thêm dòng chú thích "*Nghỉ lễ theo quy định".
+- **Dòng "Tuần này"** (`myWeekLine`): tuần thứ Hai → thứ Bảy chứa hôm nay (Chủ nhật lấy tuần sau), chỉ theo bản công bố; hiện ở đầu trang chủ và `/schedule`.
+- **Theo dõi báo cáo** (`/team`, dưới bảng team, theo kỳ đang chọn): ngày làm việc = mọi ngày trong kỳ đến hôm nay, trừ Chủ nhật và ngày lễ; T7 mà người đó nghỉ theo bản công bố không tính (trừ khi có gửi). Tuần chưa có bản công bố thì T7 không tính cho ai. Người mới tính từ ngày tạo tài khoản; người chuyển team tính cả kỳ. Bảng: Đã gửi / Ngày làm, Thiếu, 8 ngày làm việc gần nhất.

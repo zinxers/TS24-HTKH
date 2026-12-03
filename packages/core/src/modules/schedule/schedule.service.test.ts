@@ -20,6 +20,7 @@ describe('ScheduleService.get', () => {
       published: null,
       publishedAt: null,
       publishedByName: null,
+      holidays: [],
     });
   });
 
@@ -178,5 +179,50 @@ describe('ScheduleService ghi: quyền và khóa lạc quan', () => {
       targetId: null,
       detail: { month: '2027-06' },
     });
+  });
+});
+
+describe('ScheduleService với ngày lễ', () => {
+  it('create khi có lễ T3–T6: không ai OFF chiều ngày lễ', async () => {
+    const f = new Fake();
+    const days = ['2027-06-08', '2027-06-09', '2027-06-10', '2027-06-11'] as never[];
+    f.holidayRows = days.map((day) => ({ day, name: 'Lễ' }));
+    const view = await f.service().create(H, '2027-06');
+    const w = view.draft!.weeks.indexOf('2027-06-11' as never);
+    for (const p of view.draft!.people) expect(p.weeks[w]!.pm).toBeNull();
+  });
+
+  it('get trả holidays từ thứ Hai tuần đầu đến thứ Bảy tuần cuối', async () => {
+    const f = new Fake();
+    f.holidayRows = [
+      { day: '2027-05-30' as never, name: 'ngoài' },
+      { day: '2027-05-31' as never, name: 'đầu' },
+      { day: '2027-06-26' as never, name: 'cuối' },
+      { day: '2027-06-27' as never, name: 'ngoài' },
+    ];
+    expect((await f.service().get(S, '2027-06')).holidays).toEqual([
+      { day: '2027-05-31', name: 'đầu' },
+      { day: '2027-06-26', name: 'cuối' },
+    ]);
+  });
+});
+
+describe('ScheduleService.myWeek', () => {
+  it('Chủ nhật 31/01/2027 đọc lịch tháng 2027-02', async () => {
+    const f = new Fake();
+    const svc = f.service();
+    await svc.create(H, '2027-01');
+    const feb = await svc.create(H, '2027-02');
+    await svc.publish(H, '2027-02', feb.version!);
+    f.now = new Date('2027-01-31T03:00:00Z');
+    const me = feb.draft!.people.find((p) => p.userId === S.id)!;
+    const line = await svc.myWeek(S);
+    expect(line).toContain(me.weeks[0]!.sat ? 'làm sáng T7 06/02' : 'nghỉ T7 06/02');
+  });
+
+  it('tháng chỉ có nháp → null', async () => {
+    const f = new Fake();
+    await f.service().create(H, '2027-06');
+    expect(await f.service().myWeek(S)).toBeNull();
   });
 });
