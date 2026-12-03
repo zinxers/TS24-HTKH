@@ -3,6 +3,7 @@ import {
   buildSchedulePlan,
   myWeekFriday,
   myWeekLine,
+  recalcFromFirstWeek,
   scheduleMonthOf,
   toVnDate,
   scheduleMonthShift,
@@ -62,6 +63,19 @@ const sameIds = (a: SchedulePlan, b: SchedulePlan): boolean => {
   return isDeepStrictEqual(ids(a), ids(b));
 };
 
+/** Kiểm plan khớp nháp đã lưu; chỉ nhận ô từ client, họ tên, vai trò, team giữ theo nháp. */
+function mergeCells(row: WorkScheduleRow, month: YearMonth, plan: SchedulePlan): SchedulePlan {
+  if (
+    plan.month !== month ||
+    !isDeepStrictEqual(plan.weeks, row.draft.weeks) ||
+    !sameIds(plan, row.draft)
+  ) {
+    throw new ValidationError(MSG.mismatch);
+  }
+  const weeks = new Map(plan.people.map((p) => [p.userId, p.weeks]));
+  return { ...row.draft, people: row.draft.people.map((p) => ({ ...p, weeks: weeks.get(p.userId)! })) };
+}
+
 /** Lịch làm việc tháng (spec Mốc 10a): tạo, sửa nháp, tạo lại, cập nhật nhân sự, công bố. */
 export class ScheduleService {
   constructor(private readonly deps: ScheduleServiceDeps) {}
@@ -107,17 +121,24 @@ export class ScheduleService {
   ): Promise<ScheduleView> {
     SchedulePolicy.assert(actor, 'schedule.edit');
     const row = await this.current(month, version);
-    if (
-      plan.month !== month ||
-      !isDeepStrictEqual(plan.weeks, row.draft.weeks) ||
-      !sameIds(plan, row.draft)
-    ) {
-      throw new ValidationError(MSG.mismatch);
-    }
-    // Chỉ nhận ô từ client; họ tên, vai trò, team giữ theo nháp đã lưu.
-    const weeks = new Map(plan.people.map((p) => [p.userId, p.weeks]));
-    const merged = { ...row.draft, people: row.draft.people.map((p) => ({ ...p, weeks: weeks.get(p.userId)! })) };
-    return this.save(actor, month, merged, version);
+    return this.save(actor, month, mergeCells(row, month, plan), version);
+  }
+
+  /** Giữ tuần 1 client gửi (kể cả chưa lưu), xếp lại tuần 2 trở đi theo luật. */
+  async recalculate(
+    actor: CurrentUser,
+    month: YearMonth,
+    plan: SchedulePlan,
+    version: number,
+  ): Promise<ScheduleView> {
+    SchedulePolicy.assert(actor, 'schedule.edit');
+    const row = await this.current(month, version);
+    const merged = mergeCells(row, month, plan);
+    const [holidays, prev] = await Promise.all([
+      monthHolidayDays(this.deps.holidays, month),
+      this.deps.schedules.find(scheduleMonthShift(month, -1)),
+    ]);
+    return this.save(actor, month, recalcFromFirstWeek(merged, holidays, prev?.draft ?? null), version);
   }
 
   async regenerate(actor: CurrentUser, month: YearMonth, version: number): Promise<ScheduleView> {

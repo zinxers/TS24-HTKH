@@ -171,6 +171,8 @@ export const apiClient = {
     saveDraft: async (month: YearMonth, plan: SchedulePlan, version: number) =>
       (await request<{ schedule: ScheduleView }>(`/schedules/${month}/draft`, putJson({ plan, version }))).schedule,
     regenerate: (month: YearMonth, version: number) => scheduleAction(month, 'regenerate', version),
+    recalculate: async (month: YearMonth, plan: SchedulePlan, version: number) =>
+      (await request<{ schedule: ScheduleView }>(`/schedules/${month}/recalculate`, postJson({ plan, version }))).schedule,
     syncPeople: (month: YearMonth, version: number) => scheduleAction(month, 'sync-people', version),
     publish: (month: YearMonth, version: number) => scheduleAction(month, 'publish', version),
     /** Tải .xlsx lịch; đọc `filename*` trước, rồi `filename`. */

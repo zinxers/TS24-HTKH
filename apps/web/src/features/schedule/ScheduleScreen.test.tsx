@@ -87,7 +87,7 @@ describe('ScheduleScreen', () => {
     renderWithUser(<ScheduleScreen />, STAFF);
     await screen.findByRole('table');
     expect(screen.queryByRole('button', { name: 'Bản nháp' })).not.toBeInTheDocument();
-    for (const name of ['Lưu nháp', 'Công bố', 'Tạo lại', 'Cập nhật nhân sự'])
+    for (const name of ['Lưu nháp', 'Công bố', 'Tạo lại', 'Tính lại', 'Cập nhật nhân sự'])
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tải Excel' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Nhân Viên Một, Thứ 3/ })).not.toBeInTheDocument();
@@ -123,6 +123,45 @@ describe('ScheduleScreen', () => {
     expect(dialog()).toHaveTextContent('Còn 1 cảnh báo');
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Công bố' }));
     await waitFor(() => expect(publish).toHaveBeenCalledWith('2026-12', 3));
+  });
+
+  it('Tính lại: hộp xác nhận, gửi nháp đang sửa (kể cả ô chưa lưu) và version, hiện nháp server trả', async () => {
+    const p4 = (): SchedulePlan => {
+      const p = plan();
+      p.weeks = ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25'].map((d) => isoDate(d));
+      for (const x of p.people) x.weeks = [0, 1, 2, 3].map(() => ({ ...x.weeks[0]! }));
+      return p;
+    };
+    get.mockResolvedValue(view({ draft: p4() }));
+    const back = p4();
+    back.people[2]!.weeks[1] = { sat: true, pm: 0 };
+    const recalc = vi
+      .spyOn(apiClient.schedule, 'recalculate')
+      .mockResolvedValue(view({ draft: back, version: 4 }));
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tính lại' }));
+    expect(within(dialog()).getByText('Tính lại từ tuần 1')).toBeInTheDocument();
+    expect(dialog()).toHaveTextContent(
+      'Giữ nguyên tuần 1, xếp lại tuần 2–4 tháng 12/2026 theo luật tạo lịch. Chỉnh tay ở các tuần này sẽ mất.',
+    );
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Tính lại' }));
+    await waitFor(() => expect(recalc).toHaveBeenCalledTimes(1));
+    const [month, sent, version] = recalc.mock.calls[0]!;
+    expect(month).toBe('2026-12');
+    expect(version).toBe(3);
+    expect(sent.people[2]!.weeks[0]).toEqual({ sat: true, pm: 0 });
+    expect(
+      await screen.findByRole('button', { name: 'Nhân Viên Một, Thứ 3 08/12: OFF CHIỀU' }),
+    ).toBeInTheDocument();
+  });
+
+  it('Tháng chỉ 1 tuần: không có nút Tính lại', async () => {
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('table');
+    expect(screen.getByRole('button', { name: 'Tạo lại' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tính lại' })).not.toBeInTheDocument();
   });
 
   it('Lưu nháp lỗi 409 → hiện thông báo tải lại', async () => {
