@@ -15,3 +15,5 @@ export * from './report';
 export * from './schemas/report';
 export * from './kpi-team';
 export * from './reconcile';
+export * from './holiday';
+export * from './schemas/holiday';
