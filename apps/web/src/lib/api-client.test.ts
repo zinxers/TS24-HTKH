@@ -166,3 +166,35 @@ describe('apiClient lịch làm việc', () => {
     expect(fetch).toHaveBeenCalledWith('/api/v1/schedules/2026-12/file?version=draft', { credentials: 'same-origin' });
   });
 });
+
+describe('apiClient ngày lễ, Tuần này, theo dõi báo cáo', () => {
+  const range = { from: isoDate('2027-01-01'), to: isoDate('2027-12-31') };
+  it('holidays list, add, remove', async () => {
+    const fetch = mockFetch(200, { holidays: [{ day: '2027-01-01', name: 'A' }], ok: true });
+    await expect(apiClient.holidays.list(range)).resolves.toEqual([{ day: '2027-01-01', name: 'A' }]);
+    expect(fetch).toHaveBeenLastCalledWith('/api/v1/holidays?from=2027-01-01&to=2027-12-31', {
+      credentials: 'same-origin',
+    });
+    await apiClient.holidays.add({ from: isoDate('2027-01-01'), name: 'A' });
+    expect(fetch).toHaveBeenLastCalledWith('/api/v1/holidays', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ from: '2027-01-01', name: 'A' }),
+    });
+    await apiClient.holidays.remove(range);
+    expect(fetch).toHaveBeenLastCalledWith('/api/v1/holidays?from=2027-01-01&to=2027-12-31', {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    });
+  });
+  it('schedule.myWeek và kpi.followUp', async () => {
+    const fetch = mockFetch(200, { line: 'x', followUp: { workdays: 1 } });
+    await expect(apiClient.schedule.myWeek()).resolves.toBe('x');
+    expect(fetch).toHaveBeenLastCalledWith('/api/v1/schedules/my-week', { credentials: 'same-origin' });
+    await expect(apiClient.kpi.followUp('t1', range)).resolves.toEqual({ workdays: 1 });
+    expect(fetch).toHaveBeenLastCalledWith('/api/v1/teams/t1/kpi/follow-up?from=2027-01-01&to=2027-12-31', {
+      credentials: 'same-origin',
+    });
+  });
+});

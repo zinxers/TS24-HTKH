@@ -5,6 +5,10 @@ import type {
   AccountView,
   CurrentUser,
   DeptOverview,
+  FollowUp,
+  Holiday,
+  HolidayAdd,
+  HolidayRange,
   IsoDate,
   KpiRange,
   KpiSubmitResult,
@@ -109,6 +113,9 @@ export const apiClient = {
       (await request<{ kpi: MyKpi }>(`/kpi-reports/mine?from=${range.from}&to=${range.to}`)).kpi,
     team: async (teamId: string, range: { from: IsoDate; to: IsoDate }) =>
       (await request<{ report: TeamKpi }>(`/teams/${teamId}/kpi?from=${range.from}&to=${range.to}`)).report,
+    followUp: async (teamId: string, range: { from: IsoDate; to: IsoDate }) =>
+      (await request<{ followUp: FollowUp }>(`/teams/${teamId}/kpi/follow-up?from=${range.from}&to=${range.to}`))
+        .followUp,
     member: async (teamId: string, userId: string, range: { from: IsoDate; to: IsoDate }) =>
       (
         await request<{ member: TeamMemberKpi }>(
@@ -149,7 +156,15 @@ export const apiClient = {
       return { blob: await res.blob(), fileName };
     },
   },
+  holidays: {
+    list: async (range: HolidayRange) =>
+      (await request<{ holidays: Holiday[] }>(`/holidays?from=${range.from}&to=${range.to}`)).holidays,
+    add: async (input: HolidayAdd) => (await request<{ holidays: Holiday[] }>('/holidays', postJson(input))).holidays,
+    remove: (range: HolidayRange) =>
+      request<{ ok: true }>(`/holidays?from=${range.from}&to=${range.to}`, { method: 'DELETE' }),
+  },
   schedule: {
+    myWeek: async () => (await request<{ line: string | null }>('/schedules/my-week')).line,
     get: async (month: YearMonth) => (await request<{ schedule: ScheduleView }>(`/schedules/${month}`)).schedule,
     create: async (month: YearMonth) =>
       (await request<{ schedule: ScheduleView }>(`/schedules/${month}`, postJson({}))).schedule,
