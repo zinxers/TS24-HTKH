@@ -8,6 +8,7 @@ import { navFor } from '../../../components/shell/nav';
 import { ROLE_LABEL } from '../../../features/accounts/labels';
 import { StatCardView } from '../../../features/home/StatCardView';
 import { useHomeStats } from '../../../features/home/useHomeStats';
+import { WeekLine } from '../../../features/schedule/WeekLine';
 import { useCurrentUser } from '../../../lib/current-user';
 
 const LINK_DESC: Record<string, string> = {
@@ -40,6 +41,8 @@ export default function Page() {
           <span className="dot">{`Tuần ${tsWeekNumber(week.start)}: ${dm(week.start)} – ${dm(week.end)}`}</span>
         </p>
       </section>
+
+      <WeekLine />
 
       <h2 className="home-sec" id="home-stats-h">
         Số liệu
