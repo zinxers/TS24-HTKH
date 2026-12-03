@@ -57,7 +57,7 @@ export type KpiRateStore = Methods<
 
 export type KpiTeamStore = Methods<
   KpiTeamRepository,
-  'teamCells' | 'latestNames' | 'daysByUser' | 'teamItems' | 'countByTeam' | 'trend'
+  'teamCells' | 'latestNames' | 'daysByUser' | 'reportDates' | 'teamItems' | 'countByTeam' | 'trend'
 >;
 
 export type ReconcileStore = Methods<ReconcileRepository, 'lines' | 'users'>;

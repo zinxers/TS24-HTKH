@@ -1,4 +1,4 @@
-import type { KpiRange } from '@ts24-htkh/shared';
+import type { IsoDate, KpiRange } from '@ts24-htkh/shared';
 import type { Sql } from '../client';
 import { createdAtInRange } from './kpi-range';
 import type { KpiItemRow } from './kpi-report.repository';
@@ -47,6 +47,17 @@ export class KpiTeamRepository {
       where user_id = any(${userIds}::uuid[]) and ${createdAtInRange(this.sql, range)}
       group by user_id`;
     return rows.map((r) => ({ userId: r.user_id, days: Number(r.days) }));
+  }
+
+  /** Các ngày (giờ VN) mỗi người có gửi báo cáo trong kỳ, ở mọi team. */
+  async reportDates(userIds: string[], range: KpiRange): Promise<{ userId: string; days: IsoDate[] }[]> {
+    if (userIds.length === 0) return [];
+    const rows = await this.sql<{ user_id: string; days: IsoDate[] }[]>`
+      select user_id, array_agg(distinct to_char(report_date, 'YYYY-MM-DD') order by to_char(report_date, 'YYYY-MM-DD')) as days
+      from kpi_report_priced
+      where user_id = any(${userIds}::uuid[]) and ${createdAtInRange(this.sql, range)}
+      group by user_id`;
+    return rows.map((r) => ({ userId: r.user_id, days: r.days }));
   }
 
   async teamItems(teamId: string, userId: string, range: KpiRange): Promise<KpiItemRow[]> {

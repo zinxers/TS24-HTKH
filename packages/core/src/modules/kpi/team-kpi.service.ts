@@ -7,6 +7,7 @@ import {
   trendPeriods,
   type CurrentUser,
   type DeptLine,
+  type FollowUp,
   type DeptOverview,
   type Kenh,
   type KenhCounts,
@@ -23,13 +24,22 @@ import {
 } from '@ts24-htkh/shared';
 import { NotFoundError, ValidationError } from '../../errors';
 import type { TeamKpiAction } from '../../policies/permissions';
-import type { KpiTeamStore, TeamStore, UserStore } from '../../unit-of-work';
+import type {
+  HolidayStore,
+  KpiTeamStore,
+  TeamStore,
+  UserStore,
+  WorkScheduleStore,
+} from '../../unit-of-work';
+import { teamFollowUp } from './team-follow-up';
 import { TeamKpiPolicy } from './team-kpi.policy';
 
 export interface TeamKpiServiceDeps {
   teams: TeamStore;
   users: UserStore;
   kpiTeam: KpiTeamStore;
+  holidays: HolidayStore;
+  schedules: Pick<WorkScheduleStore, 'find'>;
   now?: () => Date;
 }
 
@@ -50,6 +60,12 @@ export class TeamKpiService {
     const team = await this.findTeam(actor, 'team.kpi.view', teamId);
     const { rows, totals } = await this.table(team.id, range);
     return { team, rows, totals };
+  }
+
+  /** Theo dõi báo cáo: ai chưa gửi trong các ngày làm việc của kỳ (spec Mốc 10b mục 8). */
+  async followUp(actor: CurrentUser, teamId: string, range: KpiRange): Promise<FollowUp> {
+    const team = await this.findTeam(actor, 'team.kpi.view', teamId);
+    return teamFollowUp(this.deps, team.id, range, toVnDate(this.deps.now?.() ?? new Date()));
   }
 
   /** Ngoài tập người của bảng team kỳ đó (kể cả id không có) trả cùng một 404, không lộ tên. */

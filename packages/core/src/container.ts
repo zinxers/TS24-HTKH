@@ -72,6 +72,7 @@ export function getContainer(): Container {
   const teams = new TeamRepository(sql);
   const kpiTeam = new KpiTeamRepository(sql);
   const holidays = new HolidayRepository(sql);
+  const schedules = new WorkScheduleRepository(sql);
   // cwd của Next.js là apps/web; mẫu nằm ở templates/ gốc repo.
   const templates = new FsTemplateStore(path.resolve(process.cwd(), '..', '..', 'templates'));
   container = {
@@ -94,7 +95,7 @@ export function getContainer(): Container {
       uow,
     }),
     kpiRateService: new KpiRateService({ kpiRates, uow }),
-    teamKpiService: new TeamKpiService({ teams, users, kpiTeam }),
+    teamKpiService: new TeamKpiService({ teams, users, kpiTeam, holidays, schedules }),
     reportService: new ReportService({
       teams,
       kpiTeam,
@@ -111,7 +112,7 @@ export function getContainer(): Container {
     scheduleService: new ScheduleService({
       users,
       teams,
-      schedules: new WorkScheduleRepository(sql),
+      schedules,
       uow,
       templates,
       holidays,

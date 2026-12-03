@@ -87,6 +87,7 @@ class Fake {
   private inRange = (r: KpiRange) => this.lines.filter((l) => l.date >= r.from && l.date <= r.to);
 
   kpiTeam: KpiTeamStore = {
+    reportDates: async () => [],
     teamCells: async (teamId, range) => {
       const cells = new Map<string, { userId: string; kenh: string; phanLoai: string; count: number; money: number }>();
       for (const l of this.inRange(range).filter((x) => x.teamId === teamId)) {
@@ -148,7 +149,14 @@ let fake: Fake;
 let service: TeamKpiService;
 beforeEach(() => {
   fake = new Fake();
-  service = new TeamKpiService({ teams: fake.teams, users: fake.userStore, kpiTeam: fake.kpiTeam, now: () => NOW });
+  service = new TeamKpiService({
+    teams: fake.teams,
+    users: fake.userStore,
+    kpiTeam: fake.kpiTeam,
+    holidays: { between: async () => [], insertMany: async () => {}, softDeleteDays: async () => 0 },
+    schedules: { find: async () => null },
+    now: () => NOW,
+  });
 });
 
 const reject = async (p: Promise<unknown>) => p.then(() => undefined, (e: unknown) => e);
