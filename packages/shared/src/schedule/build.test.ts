@@ -144,6 +144,7 @@ describe('buildSchedulePlan có ngày lễ', () => {
 
 describe('cellText có ngày lễ', () => {
   it('T6 lễ ghi Nghỉ lễ', () => expect(cellText({ sat: true, pm: 3 }, 3, true)).toBe('Nghỉ lễ'));
-  it('T7 lễ giữ Làm việc', () => expect(cellText({ sat: true, pm: null }, 4, true)).toBe('Làm việc'));
+  it('T7 lễ giữ Làm việc', () =>
+    expect(cellText({ sat: true, pm: null }, 4, true)).toBe('Làm việc'));
   it('không lễ như cũ', () => expect(cellText({ sat: true, pm: 3 }, 3)).toBe('OFF CHIỀU'));
 });

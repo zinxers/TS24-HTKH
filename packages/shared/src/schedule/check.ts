@@ -57,7 +57,8 @@ export function checkSchedulePlan(plan: SchedulePlan, holidays: Holiday[] = []):
     }
     for (const p of plan.people) {
       const pm = at(p).pm;
-      if (pm === null || hol.has(scheduleDay(friday, pm)) || !isPeak(scheduleDay(friday, pm))) continue;
+      if (pm === null || hol.has(scheduleDay(friday, pm)) || !isPeak(scheduleDay(friday, pm)))
+        continue;
       out.push({
         kind: 'peak',
         week,

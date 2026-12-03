@@ -17,7 +17,9 @@ export const holidayAddSchema = z
     name: z
       .string()
       .transform((s) => s.trim().replace(/\s+/g, ' '))
-      .pipe(z.string().min(1, 'Vui lòng nhập tên ngày nghỉ').max(100, 'Tên ngày nghỉ tối đa 100 ký tự')),
+      .pipe(
+        z.string().min(1, 'Vui lòng nhập tên ngày nghỉ').max(100, 'Tên ngày nghỉ tối đa 100 ký tự'),
+      ),
   })
   .refine((v) => !v.to || v.from <= v.to, { message: MSG_ORDER, path: ['to'] })
   .refine((v) => !v.to || daysBetween(v.from, v.to) < MAX_HOLIDAY_DAYS, {

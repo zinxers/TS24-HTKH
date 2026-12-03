@@ -6,9 +6,9 @@ const d = (s: string) => s as IsoDate;
 
 describe('holidayLabel', () => {
   it('một ngày', () => {
-    expect(holidayLabel({ from: d('2027-01-01'), to: d('2027-01-01'), name: 'Tết Dương lịch', days: 1 })).toBe(
-      '01/01/2027 · Tết Dương lịch',
-    );
+    expect(
+      holidayLabel({ from: d('2027-01-01'), to: d('2027-01-01'), name: 'Tết Dương lịch', days: 1 }),
+    ).toBe('01/01/2027 · Tết Dương lịch');
   });
   const tet = { from: d('2027-02-16'), to: d('2027-02-22'), name: 'Tết Nguyên đán', days: 7 };
   it('nhiều ngày', () => {
@@ -18,9 +18,9 @@ describe('holidayLabel', () => {
     expect(holidayLabel(tet, true)).toBe('16/02 → 22/02/2027 · Tết Nguyên đán (7 ngày)');
   });
   it('khác năm không rút gọn', () => {
-    expect(holidayLabel({ from: d('2026-12-31'), to: d('2027-01-01'), name: 'X', days: 2 }, true)).toBe(
-      '31/12/2026 → 01/01/2027 · X (2 ngày)',
-    );
+    expect(
+      holidayLabel({ from: d('2026-12-31'), to: d('2027-01-01'), name: 'X', days: 2 }, true),
+    ).toBe('31/12/2026 → 01/01/2027 · X (2 ngày)');
   });
 });
 

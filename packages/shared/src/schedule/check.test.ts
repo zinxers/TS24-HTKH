@@ -76,7 +76,11 @@ describe('checkSchedulePlan', () => {
 });
 
 describe('checkSchedulePlan có ngày lễ', () => {
-  const person = (i: number, sat: boolean, pm: SchedulePlan['people'][number]['weeks'][number]['pm']) => ({
+  const person = (
+    i: number,
+    sat: boolean,
+    pm: SchedulePlan['people'][number]['weeks'][number]['pm'],
+  ) => ({
     userId: `u${i}`,
     name: `Nhân Viên ${i}A`,
     role: 'staff' as const,
@@ -100,7 +104,12 @@ describe('checkSchedulePlan có ngày lễ', () => {
     ]);
     const ws = checkSchedulePlan(p, [{ day: '2027-05-01' as never, name: 'Quốc tế Lao động' }]);
     expect(ws.filter((w) => w.kind === 'holiday')).toEqual([
-      { kind: 'holiday', week: 0, day: 4, message: 'T7 01/05 trùng lễ Quốc tế Lao động: 4 người được phân trực' },
+      {
+        kind: 'holiday',
+        week: 0,
+        day: 4,
+        message: 'T7 01/05 trùng lễ Quốc tế Lao động: 4 người được phân trực',
+      },
     ]);
     expect(ws.filter((w) => w.kind === 'hours')).toEqual([]);
   });
@@ -121,9 +130,9 @@ describe('checkSchedulePlan có ngày lễ', () => {
   it('lễ thứ Hai vẫn bỏ cảnh báo hours', () => {
     const p = plan('2027-04-30', [person(1, true, null)]);
     expect(checkSchedulePlan(p).map((w) => w.kind)).toContain('hours');
-    expect(checkSchedulePlan(p, [{ day: '2027-04-26' as never, name: 'Giỗ Tổ' }]).map((w) => w.kind)).not.toContain(
-      'hours',
-    );
+    expect(
+      checkSchedulePlan(p, [{ day: '2027-04-26' as never, name: 'Giỗ Tổ' }]).map((w) => w.kind),
+    ).not.toContain('hours');
   });
 
   it('thứ tự: holiday sau peak trong cùng tuần', () => {
