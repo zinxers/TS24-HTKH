@@ -19,7 +19,7 @@ const ROLE: Record<SchedulePerson['role'], string> = {
   manager: 'Quản lý (PP)',
   staff: 'Nhân viên',
 };
-const CLS = { 'Làm việc': 'w', 'OFF CHIỀU': 'p', OFF: 'o' } as const;
+const CLS = { 'Làm việc': 'w', 'OFF CHIỀU': 'p', OFF: 'o', 'Nghỉ lễ': 'h' } as const;
 const W = { name: 190, role: 110, day: 84, tot: 84 };
 
 export const ddmm = (d: IsoDate): string => `${d.slice(8, 10)}/${d.slice(5, 7)}`;

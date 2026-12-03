@@ -110,25 +110,29 @@ export function plannedPm(plan: SchedulePlan, prev: SchedulePlan | null): (PmDay
   });
 }
 
-/** Chọn ngày OFF chiều thực tế: giữ ngày dự kiến nếu hợp lệ, không thì ngày hợp lệ ít người nhất. */
+/** Chọn ngày OFF chiều thực tế: giữ ngày dự kiến nếu hợp lệ, không thì ngày hợp lệ ít người nhất.
+ * Không bao giờ chọn ngày lễ; không còn ngày nào thì trả `null`. */
 function pickDay(
   friday: IsoDate,
   expected: PmDay,
   manager: boolean,
   off: number[],
   mgrOff: number[],
-): PmDay {
+  holidays: ReadonlySet<IsoDate>,
+): PmDay | null {
+  const free = DAYS.filter((d) => !holidays.has(scheduleDay(friday, d)));
   const ok = (d: PmDay, allowPeak: boolean): boolean =>
     (allowPeak || !isPeak(scheduleDay(friday, d))) && (!manager || mgrOff[d]! < 2);
-  if (ok(expected, false)) return expected;
+  if (free.includes(expected) && ok(expected, false)) return expected;
   const best = (cands: PmDay[]): PmDay | undefined =>
     cands.sort(
       (a, b) => off[a]! - off[b]! || ((a - expected + 4) % 4) - ((b - expected + 4) % 4),
     )[0];
   return (
-    best(DAYS.filter((d) => ok(d, false))) ??
-    best(DAYS.filter((d) => ok(d, true))) ??
-    best([...DAYS])!
+    best(free.filter((d) => ok(d, false))) ??
+    best(free.filter((d) => ok(d, true))) ??
+    best([...free]) ??
+    null
   );
 }
 
@@ -148,7 +152,9 @@ export function buildSchedulePlan(
   month: YearMonth,
   members: ScheduleMember[],
   prev: SchedulePlan | null,
+  holidays: IsoDate[] = [],
 ): SchedulePlan {
+  const hol = new Set(holidays);
   const weeks = scheduleWeeks(month);
   const ordered = orderMembers(members, prev);
   const sats = firstSats(ordered, prev);
@@ -167,7 +173,8 @@ export function buildSchedulePlan(
     people.forEach((p, i) => {
       const e = expected[i]![w];
       if (e == null) return;
-      const d = pickDay(friday, e, isManager(p), off, mgrOff);
+      const d = pickDay(friday, e, isManager(p), off, mgrOff, hol);
+      if (d === null) return;
       p.weeks[w]!.pm = d;
       off[d]!++;
       if (isManager(p)) mgrOff[d]!++;
@@ -177,7 +184,12 @@ export function buildSchedulePlan(
 }
 
 /** Xếp lịch cho một người mới vào lịch đã có, không đụng ô người khác. */
-export function placeNewPerson(plan: SchedulePlan, member: ScheduleMember): ScheduleWeek[] {
+export function placeNewPerson(
+  plan: SchedulePlan,
+  member: ScheduleMember,
+  holidays: IsoDate[] = [],
+): ScheduleWeek[] {
+  const hol = new Set(holidays);
   const known = plan.people.map((p) => ({ teamId: p.teamId, sat0: p.weeks[0]?.sat ?? false }));
   const sats = satSeries(newSat(known, member.teamId), plan.weeks.length);
   const person: SchedulePerson = { ...member, weeks: sats.map((sat) => ({ sat, pm: null })) };
@@ -189,6 +201,6 @@ export function placeNewPerson(plan: SchedulePlan, member: ScheduleMember): Sche
     const e = expected[w];
     if (e == null) return { sat: false, pm: null };
     const { off, mgrOff } = offCounts(plan.people, w);
-    return { sat: true, pm: pickDay(friday, e, isManager(member), off, mgrOff) };
+    return { sat: true, pm: pickDay(friday, e, isManager(member), off, mgrOff, hol) };
   });
 }

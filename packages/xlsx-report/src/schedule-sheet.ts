@@ -13,7 +13,7 @@ import { SheetBuilder, colName } from './sheet-builder';
 export { scheduleFileName, scheduleSheetName, type ScheduleWorkbookData } from './schedule-common';
 
 const FIRST = 5;
-const CELL_STYLE = { 'Làm việc': 7, 'OFF CHIỀU': 9, OFF: 8 } as const;
+const CELL_STYLE = { 'Làm việc': 7, 'OFF CHIỀU': 9, OFF: 8, 'Nghỉ lễ': 8 } as const;
 const ROLE = { head: 'Quản lý (TP)', manager: 'Quản lý (PP)', staff: 'Nhân viên' } as const;
 const LEGEND: [keyof typeof CELL_STYLE, string][] = [
   ['Làm việc', '*Làm việc theo giờ hành chính (08h00 - 17h00 T2–T6; 08h00 - 12h00 T7)'],
