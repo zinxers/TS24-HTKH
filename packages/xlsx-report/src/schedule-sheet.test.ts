@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { scheduleFileName, scheduleSheetXml } from './schedule-sheet';
 import { scheduleWorkbook } from './schedule-workbook';
 import { workbookData } from './schedule-test-data';
+import { colName } from './sheet-builder';
 
 const template = readFileSync(new URL('../../../templates/lich-lam-viec.xlsx', import.meta.url));
 const tplSheet1 = strFromU8(unzipSync(template)['xl/worksheets/sheet1.xml']!);
@@ -96,5 +97,40 @@ describe('scheduleWorkbook', () => {
   it('tên file', () => {
     expect(scheduleFileName('2026-12')).toBe('Lich-lam-viec-T12.2026.xlsx');
     expect(scheduleFileName('2027-01')).toBe('Lich-lam-viec-T1.2027.xlsx');
+  });
+});
+
+describe('sheet lịch có ngày lễ (04/2027, lễ 30/04 và 01/05)', () => {
+  const hol = [
+    { day: '2027-04-30' as never, name: 'Giải phóng miền Nam' },
+    { day: '2027-05-01' as never, name: 'Quốc tế Lao động' },
+  ];
+  const apr = workbookData('2027-04', null, hol);
+  const xml = scheduleSheetXml(tplSheet1, apr);
+  const fri = colName(4 + 5 * 4 + 3);
+  const sat = colName(4 + 5 * 4 + 4);
+
+  it('ô T6 của mọi người ghi Nghỉ lễ, ô T7 giữ Làm việc hoặc OFF', () => {
+    apr.plan.people.forEach((p, i) => {
+      expect(cellOf(xml, `${fri}${5 + i}`)).toContain('>Nghỉ lễ</t>');
+      expect(cellOf(xml, `${sat}${5 + i}`)).toContain(
+        p.weeks[4]!.sat ? '>Làm việc</t>' : '>OFF</t>',
+      );
+    });
+  });
+
+  it('quân số T6 lễ là 0', () => {
+    expect(cellOf(xml, `${fri}26`)).toContain('<v>0</v>');
+  });
+
+  it('chú thích thêm dòng Nghỉ lễ', () => {
+    expect(cellOf(xml, 'B32')).toContain('>Nghỉ lễ</t>');
+    expect(cellOf(xml, 'C32')).toContain('>*Nghỉ lễ theo quy định</t>');
+    expect(xml).toContain(`<dimension ref="A1:${colName(6 + 25)}32"/>`);
+  });
+
+  it('không có lễ thì sheet y hệt trước', () => {
+    expect(scheduleSheetXml(tplSheet1, workbookData('2026-12', null, []))).toBe(decXml);
+    expect(decXml).not.toContain('Nghỉ lễ');
   });
 });

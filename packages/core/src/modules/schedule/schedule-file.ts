@@ -1,5 +1,5 @@
 import type { TeamRow } from '@ts24-htkh/db';
-import { addDays, plannedPm, type SchedulePlan } from '@ts24-htkh/shared';
+import { addDays, plannedPm, type Holiday, type SchedulePlan } from '@ts24-htkh/shared';
 import type { ScheduleWorkbookData } from '@ts24-htkh/xlsx-report';
 
 /**
@@ -11,6 +11,7 @@ export function scheduleFileData(
   prev: SchedulePlan | null,
   prevDraft: SchedulePlan | null,
   teams: TeamRow[],
+  holidays: Holiday[],
 ): ScheduleWorkbookData {
   const short = new Map(teams.map((t) => [t.id, t.short_name ?? t.name]));
   const shown: SchedulePlan = {
@@ -34,5 +35,6 @@ export function scheduleFileData(
       ? `T7 T${Number(sat.slice(5, 7))} (${sat.slice(8, 10)}/${sat.slice(5, 7)})`
       : null,
     planned: plannedPm(plan, prevDraft),
+    holidays,
   };
 }

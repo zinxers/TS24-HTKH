@@ -2,6 +2,7 @@ import {
   addDays,
   isPeak,
   scheduleDay,
+  type Holiday,
   type IsoDate,
   type PmDay,
   type ScheduleDay,
@@ -18,6 +19,8 @@ export interface ScheduleWorkbookData {
   prevLastSatLabel: string | null;
   /** Ngày OFF chiều dự kiến trước bước xử lý cao điểm, `[người][tuần]`. */
   planned: (PmDay | null)[][];
+  /** Ngày lễ trong khoảng các tuần của tháng; ô T3–T6 ghi "Nghỉ lễ". */
+  holidays: Holiday[];
 }
 
 export const DAYS: ScheduleDay[] = [0, 1, 2, 3, 4];

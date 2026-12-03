@@ -102,3 +102,14 @@ describe('ScheduleService.file', () => {
     expect(captured.at(-1)!.planned).toEqual(draftPlanned);
   });
 });
+
+describe('ScheduleService.file với ngày lễ', () => {
+  it('truyền ngày lễ của tháng vào file', async () => {
+    const f = new Fake();
+    f.holidayRows = [{ day: '2027-06-11' as never, name: 'Lễ' }];
+    await f.service().create(H, '2027-06');
+    captured.length = 0;
+    await f.service().file(H, '2027-06', 'draft');
+    expect(captured[0]!.holidays).toEqual([{ day: '2027-06-11', name: 'Lễ' }]);
+  });
+});

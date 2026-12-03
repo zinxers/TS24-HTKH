@@ -175,14 +175,15 @@ export class ScheduleService {
     const row = await this.deps.schedules.find(month);
     const plan = which === 'draft' ? row?.draft : row?.published;
     if (!plan) throw new NotFoundError(MSG.notFound);
-    const [prev, teams, template] = await Promise.all([
+    const [prev, teams, template, holidays] = await Promise.all([
       this.deps.schedules.find(scheduleMonthShift(month, -1)),
       this.deps.teams.list(),
       this.deps.templates.load('lich-lam-viec'),
+      monthHolidays(this.deps.holidays, month),
     ]);
     // Cột T7 tháng trước của bản công bố theo bản công bố tháng trước (chưa công bố thì theo nháp).
     const shownPrev = which === 'draft' ? prev?.draft : (prev?.published ?? prev?.draft);
-    const data = scheduleFileData(plan, shownPrev ?? null, prev?.draft ?? null, teams);
+    const data = scheduleFileData(plan, shownPrev ?? null, prev?.draft ?? null, teams, holidays);
     const bytes = scheduleWorkbook(template, data);
     return { fileName: scheduleFileName(month), bytes };
   }

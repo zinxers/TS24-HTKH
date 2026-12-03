@@ -3,6 +3,7 @@ import {
   addDays,
   buildSchedulePlan,
   plannedPm,
+  type Holiday,
   type ScheduleMember,
   type SchedulePlan,
 } from '@ts24-htkh/shared';
@@ -41,8 +42,17 @@ export const MEMBERS: ScheduleMember[] = [
   ]),
 ];
 
-export function workbookData(month: string, prev: SchedulePlan | null): ScheduleWorkbookData {
-  const plan = buildSchedulePlan(month, MEMBERS, prev);
+export function workbookData(
+  month: string,
+  prev: SchedulePlan | null,
+  holidays: Holiday[] = [],
+): ScheduleWorkbookData {
+  const plan = buildSchedulePlan(
+    month,
+    MEMBERS,
+    prev,
+    holidays.map((h) => h.day),
+  );
   const lastFri = prev?.weeks.at(-1);
   const last = lastFri ? addDays(lastFri, 1) : undefined;
   return {
@@ -54,5 +64,6 @@ export function workbookData(month: string, prev: SchedulePlan | null): Schedule
       ? `T7 T${Number(last.slice(5, 7))} (${last.slice(8, 10)}/${last.slice(5, 7)})`
       : null,
     planned: plannedPm(plan, prev),
+    holidays,
   };
 }
