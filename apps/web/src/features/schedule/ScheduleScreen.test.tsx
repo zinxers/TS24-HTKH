@@ -125,29 +125,37 @@ describe('ScheduleScreen', () => {
     await waitFor(() => expect(publish).toHaveBeenCalledWith('2026-12', 3));
   });
 
-  it('Tính lại: hộp xác nhận, gửi nháp đang sửa (kể cả ô chưa lưu) và version, hiện nháp server trả', async () => {
-    const p4 = (): SchedulePlan => {
-      const p = plan();
-      p.weeks = ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25'].map((d) => isoDate(d));
-      for (const x of p.people) x.weeks = [0, 1, 2, 3].map(() => ({ ...x.weeks[0]! }));
-      return p;
-    };
-    get.mockResolvedValue(view({ draft: p4() }));
+  const p4 = (): SchedulePlan => {
+    const p = plan();
+    p.weeks = ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25'].map((d) => isoDate(d));
+    for (const x of p.people) x.weeks = [0, 1, 2, 3].map(() => ({ ...x.weeks[0]! }));
+    return p;
+  };
+  const opt1 = () => within(dialog()).getByRole('radio', { name: /Từ tuần 1 tháng này/ });
+  const opt2 = () => within(dialog()).getByRole('radio', { name: /Từ 2 tuần cuối tháng trước/ });
+
+  it('Tính lại → Từ tuần 1: gửi nháp đang sửa (kể cả ô chưa lưu) và version, hiện nháp server trả', async () => {
+    get.mockResolvedValue(view({ draft: p4(), hasPrev: true }));
     const back = p4();
     back.people[2]!.weeks[1] = { sat: true, pm: 0 };
     const recalc = vi
       .spyOn(apiClient.schedule, 'recalculate')
-      .mockResolvedValue(view({ draft: back, version: 4 }));
+      .mockResolvedValue(view({ draft: back, version: 4, hasPrev: true }));
+    const regen = vi.spyOn(apiClient.schedule, 'regenerate');
     renderWithUser(<ScheduleScreen />, HEAD);
     await screen.findByRole('table');
+    expect(screen.queryByRole('button', { name: 'Tạo lại' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
     fireEvent.click(screen.getByRole('button', { name: 'Tính lại' }));
-    expect(within(dialog()).getByText('Tính lại từ tuần 1')).toBeInTheDocument();
-    expect(dialog()).toHaveTextContent(
-      'Giữ nguyên tuần 1, xếp lại tuần 2–4 tháng 12/2026 theo luật tạo lịch. Chỉnh tay ở các tuần này sẽ mất.',
-    );
+    expect(within(dialog()).getByText('Tính lại lịch 12/2026')).toBeInTheDocument();
+    expect(dialog()).toHaveTextContent('Giữ tuần 1, xếp lại tuần 2–4.');
+    expect(dialog()).toHaveTextContent('Xếp lại cả tháng, nối tiếp lịch 11/2026.');
+    expect(dialog()).toHaveTextContent('Chỉnh tay ở các tuần được tính lại sẽ mất.');
+    expect(opt1()).toBeChecked();
+    expect(opt2()).toBeEnabled();
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Tính lại' }));
     await waitFor(() => expect(recalc).toHaveBeenCalledTimes(1));
+    expect(regen).not.toHaveBeenCalled();
     const [month, sent, version] = recalc.mock.calls[0]!;
     expect(month).toBe('2026-12');
     expect(version).toBe(3);
@@ -157,10 +165,44 @@ describe('ScheduleScreen', () => {
     ).toBeInTheDocument();
   });
 
-  it('Tháng chỉ 1 tuần: không có nút Tính lại', async () => {
+  it('Tính lại → Từ 2 tuần cuối tháng trước → gọi regenerate', async () => {
+    get.mockResolvedValue(view({ draft: p4(), hasPrev: true }));
+    const recalc = vi.spyOn(apiClient.schedule, 'recalculate');
+    const regen = vi
+      .spyOn(apiClient.schedule, 'regenerate')
+      .mockResolvedValue(view({ draft: p4(), version: 4, hasPrev: true }));
     renderWithUser(<ScheduleScreen />, HEAD);
     await screen.findByRole('table');
-    expect(screen.getByRole('button', { name: 'Tạo lại' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tính lại' }));
+    fireEvent.click(opt2());
+    expect(opt2()).toBeChecked();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Tính lại' }));
+    await waitFor(() => expect(regen).toHaveBeenCalledWith('2026-12', 3));
+    expect(recalc).not.toHaveBeenCalled();
+  });
+
+  it('hasPrev false → lựa chọn 2 bị tắt, có dòng "Tháng … chưa có lịch"', async () => {
+    get.mockResolvedValue(view({ draft: p4(), hasPrev: false }));
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: 'Tính lại' }));
+    expect(opt2()).toBeDisabled();
+    expect(opt1()).toBeChecked();
+    expect(dialog()).toHaveTextContent('Tháng 11/2026 chưa có lịch');
+  });
+
+  it('Tháng 1 tuần: lựa chọn 1 tắt, chọn sẵn lựa chọn 2; không có tháng trước thì không có nút Tính lại', async () => {
+    get.mockResolvedValue(view({ hasPrev: true }));
+    const { unmount } = renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: 'Tính lại' }));
+    expect(opt1()).toBeDisabled();
+    expect(opt2()).toBeChecked();
+    unmount();
+    get.mockResolvedValue(view({ hasPrev: false }));
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('table');
+    expect(screen.queryByRole('button', { name: 'Tạo lại' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Tính lại' })).not.toBeInTheDocument();
   });
 

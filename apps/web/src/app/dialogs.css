@@ -250,3 +250,11 @@ dialog.closing::backdrop {
     animation: fade-out 100ms linear forwards !important;
   }
 }
+
+/* Lựa chọn trong hộp xác nhận (Tính lại lịch). */
+dialog.confirm .recalc-opts { display: grid; gap: 8px; margin: 12px 0; text-align: left; }
+dialog.confirm .recalc-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--fill); cursor: pointer; }
+dialog.confirm .recalc-opt[data-disabled] { opacity: 0.5; cursor: default; }
+dialog.confirm .recalc-opt input { margin: 3px 0 0; }
+dialog.confirm .recalc-opt b { display: block; font-size: 14px; }
+dialog.confirm .recalc-opt small { display: block; color: var(--secondary); font-size: 13px; }
