@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
+import * as save from '../reports/saveBlob';
 import { ScheduleScreen } from './ScheduleScreen';
 
 const user = (id: string, role: CurrentUser['role']): CurrentUser => ({
@@ -15,6 +16,7 @@ const user = (id: string, role: CurrentUser['role']): CurrentUser => ({
 });
 const HEAD = user('h', 'head');
 const STAFF = user('s', 'staff');
+const MANAGER = user('m', 'manager');
 
 /** Tuần 04/12/2026 (không cao điểm); Nhân Viên Một làm T7 nhưng chưa OFF chiều → 1 cảnh báo lệch 40h. */
 const plan = (): SchedulePlan => ({
@@ -276,5 +278,75 @@ describe('ScheduleScreen', () => {
     renderWithUser(<ScheduleScreen />, STAFF);
     await screen.findByRole('table');
     expect(screen.queryByRole('heading', { name: 'Ngày nghỉ lễ' })).toBeNull();
+  });
+
+  describe('Kế hoạch năm', () => {
+    const hol = (day: string) => ({ day: isoDate(day), name: 'Lễ' });
+    const open = async () => {
+      renderWithUser(<ScheduleScreen />, HEAD);
+      await screen.findByRole('table');
+      fireEvent.click(screen.getByRole('button', { name: 'Kế hoạch năm' }));
+      return within(dialog());
+    };
+
+    it('chỉ Trưởng phòng thấy nút', async () => {
+      get.mockResolvedValue(view({ status: 'published', published: plan(), draft: undefined }));
+      for (const who of [MANAGER, STAFF]) {
+        const { unmount } = renderWithUser(<ScheduleScreen />, who);
+        await screen.findByRole('table');
+        expect(screen.queryByRole('button', { name: 'Kế hoạch năm' })).toBeNull();
+        unmount();
+      }
+      renderWithUser(<ScheduleScreen />, HEAD);
+      await screen.findByRole('table');
+      expect(screen.getByRole('button', { name: 'Kế hoạch năm' })).toBeTruthy();
+    });
+
+    it('mặc định năm sau; chưa có ngày lễ thì cảnh báo', async () => {
+      const d = await open();
+      expect((d.getByLabelText('Năm') as HTMLSelectElement).value).toBe('2027');
+      expect(await d.findByText('Năm 2027 chưa có ngày lễ nào; bảng sẽ không có tuần nghỉ lễ.')).toBeTruthy();
+      expect(apiClient.holidays.list).toHaveBeenCalledWith({ from: '2026-12-28', to: '2028-01-01' });
+    });
+
+    it('đổi năm nhanh: bỏ phản hồi cũ của năm không còn chọn', async () => {
+      let late: (v: never[]) => void = () => {};
+      vi.mocked(apiClient.holidays.list).mockImplementation(async (r) =>
+        r.from === '2026-12-28'
+          ? new Promise((res) => (late = res))
+          : r.from === '2025-12-29'
+            ? [hol('2026-01-01'), hol('2026-09-02')]
+            : [],
+      );
+      const d = await open();
+      fireEvent.change(d.getByLabelText('Năm'), { target: { value: '2026' } });
+      expect(await d.findByText('Đã nhập 2 ngày lễ trong năm 2026.')).toBeTruthy();
+      late([]);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(d.queryByText(/Năm 2027 chưa có ngày lễ/)).toBeNull();
+      expect(d.getByText('Đã nhập 2 ngày lễ trong năm 2026.')).toBeTruthy();
+    });
+
+    it('Tải Excel: tải năm đang chọn rồi đóng', async () => {
+      const file = vi
+        .spyOn(apiClient.schedule, 'yearPlanFile')
+        .mockResolvedValue({ blob: new Blob(['x']), fileName: 'Ke-hoach-lich-lam-viec-2027.xlsx' });
+      const saved = vi.spyOn(save, 'saveBlob').mockImplementation(() => {});
+      const d = await open();
+      fireEvent.click(d.getByRole('button', { name: 'Tải Excel' }));
+      await waitFor(() => expect(screen.queryByRole('heading', { name: 'Kế hoạch năm' })).toBeNull());
+      expect(file).toHaveBeenCalledWith(2027);
+      expect(saved).toHaveBeenCalledWith(expect.any(Blob), 'Ke-hoach-lich-lam-viec-2027.xlsx');
+    });
+
+    it('lỗi 403: hiện lỗi, hộp thoại còn mở', async () => {
+      vi.spyOn(apiClient.schedule, 'yearPlanFile').mockRejectedValue(
+        new ApiError('FORBIDDEN', 403, 'Chỉ Trưởng phòng được sửa lịch'),
+      );
+      const d = await open();
+      fireEvent.click(d.getByRole('button', { name: 'Tải Excel' }));
+      expect(await d.findByRole('alert')).toHaveTextContent('Chỉ Trưởng phòng được sửa lịch');
+      expect(screen.getByRole('heading', { name: 'Kế hoạch năm' })).toBeTruthy();
+    });
   });
 });
