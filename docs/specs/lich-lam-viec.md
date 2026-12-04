@@ -40,7 +40,7 @@ Mốc 10b thêm ngày lễ, dòng "Tuần này" và theo dõi báo cáo (mục c
 - **OFF chiều** (`fillPm`, `pm-assign.ts`), từng tuần:
   - Tuần thường: người trực T7 nhận `pm = 3`.
   - Tuần đặc biệt: `D` = ngày T3–T5 không lễ, không cao điểm (rỗng thì bỏ điều kiện cao điểm; vẫn rỗng thì `pm = null`). Ngày muốn = `(lần OFF T3–T5 gần nhất + 1) mod 3`; chưa có thì `(hạng trong nhóm team × Quản lý/Nhân viên × phía T7 + chỉ số team) mod 3`. Hạn mức mỗi team mỗi ngày `⌊n/k⌋`, phần dư cho ngày được muốn nhiều hơn (hòa T3 → T5). Theo thứ tự dòng, mỗi người lấy ngày đầu tiên từ ngày muốn trở đi còn hạn mức và (Quản lý) còn dưới 2 Quản lý; không có thì bỏ điều kiện Quản lý.
-- **Cập nhật nhân sự** (`placeNewPerson`) vẫn dùng cách cũ: `plannedPm` xoay 4 ngày rồi `pickDay` né cao điểm, lễ.
+- **Cập nhật nhân sự** (`placeNewPerson` → `placePm`): người mới theo cùng luật, không đụng ô người khác. Tuần thường T6; tuần đặc biệt chọn ngày trong `D` ít người cùng team OFF nhất (hòa thì ngày xoay tới), giữ tối đa 2 Quản lý nếu được.
 - Tháng sau nối tiếp từ **nháp** tháng trước (kể cả chỉnh tay).
 
 ## Thao tác (chỉ Trưởng phòng ghi)

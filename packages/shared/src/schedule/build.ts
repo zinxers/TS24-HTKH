@@ -2,7 +2,7 @@
 import type { IsoDate } from '../date';
 import { scheduleWeeks, type YearMonth } from '../schedule-weeks';
 import { isPeak } from './peak';
-import { fillPm } from './pm-assign';
+import { fillPm, placePm } from './pm-assign';
 import {
   isManager,
   scheduleDay,
@@ -23,7 +23,6 @@ export interface ScheduleMember {
   teamOrder: number;
 }
 
-const DAYS: PmDay[] = [0, 1, 2, 3];
 const byName = (a: { name: string }, b: { name: string }): number =>
   a.name.localeCompare(b.name, 'vi');
 const roleRank = (r: ScheduleRole): number => (r === 'head' ? 0 : r === 'manager' ? 1 : 2);
@@ -123,44 +122,6 @@ export function plannedPm(plan: SchedulePlan, prev: SchedulePlan | null): (PmDay
   });
 }
 
-/** Chọn ngày OFF chiều thực tế: giữ ngày dự kiến nếu hợp lệ, không thì ngày hợp lệ ít người nhất.
- * Không bao giờ chọn ngày lễ; không còn ngày nào thì trả `null`. */
-function pickDay(
-  friday: IsoDate,
-  expected: PmDay,
-  manager: boolean,
-  off: number[],
-  mgrOff: number[],
-  holidays: ReadonlySet<IsoDate>,
-): PmDay | null {
-  const free = DAYS.filter((d) => !holidays.has(scheduleDay(friday, d)));
-  const ok = (d: PmDay, allowPeak: boolean): boolean =>
-    (allowPeak || !isPeak(scheduleDay(friday, d))) && (!manager || mgrOff[d]! < 2);
-  if (free.includes(expected) && ok(expected, false)) return expected;
-  const best = (cands: PmDay[]): PmDay | undefined =>
-    cands.sort(
-      (a, b) => off[a]! - off[b]! || ((a - expected + 4) % 4) - ((b - expected + 4) % 4),
-    )[0];
-  return (
-    best(free.filter((d) => ok(d, false))) ??
-    best(free.filter((d) => ok(d, true))) ??
-    best([...free]) ??
-    null
-  );
-}
-
-function offCounts(people: SchedulePerson[], w: number): { off: number[]; mgrOff: number[] } {
-  const off = [0, 0, 0, 0];
-  const mgrOff = [0, 0, 0, 0];
-  for (const p of people) {
-    const pm = p.weeks[w]?.pm;
-    if (pm == null) continue;
-    off[pm]!++;
-    if (isManager(p)) mgrOff[pm]!++;
-  }
-  return { off, mgrOff };
-}
-
 export function buildSchedulePlan(
   month: YearMonth,
   members: ScheduleMember[],
@@ -208,18 +169,9 @@ export function placeNewPerson(
   member: ScheduleMember,
   holidays: IsoDate[] = [],
 ): ScheduleWeek[] {
-  const hol = new Set(holidays);
   const known = plan.people.map((p) => ({ teamId: p.teamId, sat0: p.weeks[0]?.sat ?? false }));
   const sats = satSeries(newSat(known, member.teamId), plan.weeks.length);
   const person: SchedulePerson = { ...member, weeks: sats.map((sat) => ({ sat, pm: null })) };
-  const lastOfTeam = plan.people.findLastIndex((p) => p.teamId === member.teamId);
-  const at = lastOfTeam < 0 ? plan.people.length : lastOfTeam + 1;
-  const people = [...plan.people.slice(0, at), person, ...plan.people.slice(at)];
-  const expected = plannedPm({ ...plan, people }, null)[at]!;
-  return plan.weeks.map((friday, w) => {
-    const e = expected[w];
-    if (e == null) return { sat: false, pm: null };
-    const { off, mgrOff } = offCounts(plan.people, w);
-    return { sat: true, pm: pickDay(friday, e, isManager(member), off, mgrOff, hol) };
-  });
+  placePm(plan.people, plan.weeks, person, new Set(holidays));
+  return person.weeks;
 }

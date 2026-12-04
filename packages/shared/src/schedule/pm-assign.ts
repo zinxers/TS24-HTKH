@@ -100,3 +100,35 @@ export function fillPm(
     }
   }
 }
+
+/**
+ * OFF chiều của một người mới chèn vào lịch có sẵn (Cập nhật nhân sự), không đụng ô người khác.
+ * Tuần thường: T6. Tuần đặc biệt: ngày trong `D` ít người cùng team OFF nhất, hòa thì ngày xoay tới,
+ * giữ tối đa 2 Quản lý mỗi chiều nếu được.
+ */
+export function placePm(
+  others: SchedulePerson[],
+  weeks: IsoDate[],
+  person: SchedulePerson,
+  holidays: ReadonlySet<IsoDate>,
+): void {
+  const team = others.filter((p) => p.teamId === person.teamId);
+  const managers = others.filter(isManager);
+  let last: PmDay | null = null;
+  weeks.forEach((friday, w) => {
+    const cell = person.weeks[w]!;
+    const special = isSpecial(friday, holidays);
+    cell.pm = cell.sat && !special ? 3 : null;
+    const D = cell.sat && special ? allowedDays(friday, holidays) : [];
+    if (!D.length) return;
+    const count = (list: SchedulePerson[], d: PmDay): number =>
+      list.filter((p) => p.weeks[w]!.pm === d).length;
+    const start = last === null ? 0 : (last + 1) % 3;
+    const tries = [0, 1, 2].map((k) => ((start + k) % 3) as PmDay).filter((d) => D.includes(d));
+    const ok = tries.filter((d) => !isManager(person) || count(managers, d) < 2);
+    const pool = ok.length ? ok : tries;
+    const d = pool.reduce((a, b) => (count(team, b) < count(team, a) ? b : a));
+    cell.pm = d;
+    last = d;
+  });
+}

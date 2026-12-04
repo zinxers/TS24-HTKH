@@ -3,6 +3,7 @@ import type { IsoDate } from '../date';
 import type { YearMonth } from '../schedule-weeks';
 import { buildSchedulePlan, recalcFromFirstWeek } from './build';
 import { T12 } from './fixtures';
+import { syncSchedulePeople } from './sync';
 import { isManager, isPeak, scheduleDay, type PmDay, type SchedulePlan } from './index';
 
 const HOL = ['2027-01-01', '2027-02-09', '2027-02-10', '2027-04-30', '2027-09-02'] as IsoDate[];
@@ -132,6 +133,26 @@ describe('fillPm qua buildSchedulePlan', () => {
     const w = weekOf(p, '2027-04-30');
     for (const x of p.people) expect(x.weeks[w]!.pm).toBeNull();
     expect(p.people.some((x) => x.weeks[w]!.sat)).toBe(true);
+  });
+});
+
+describe('Cập nhật nhân sự theo luật mới', () => {
+  it('người mới: tuần thường OFF T6, tuần đặc biệt T3–T5 không lễ, không về T6', () => {
+    for (const p of chain) {
+      const last = T12.at(-1)!;
+      const without = buildSchedulePlan(p.month, T12.slice(0, -1), null, HOL);
+      const out = syncSchedulePeople(without, T12, HOL);
+      const x = out.people.find((y) => y.userId === last.userId)!;
+      out.weeks.forEach((friday, w) => {
+        const pm = x.weeks[w]!.pm;
+        const at = `${p.month} ${friday}`;
+        if (!x.weeks[w]!.sat) return expect(pm, at).toBeNull();
+        if (!isSpecial(friday, HOLSET)) return expect(pm, at).toBe(3);
+        const D = allowed(friday, HOLSET);
+        if (!D.length) return expect(pm, at).toBeNull();
+        expect(D, at).toContain(pm);
+      });
+    }
   });
 });
 
