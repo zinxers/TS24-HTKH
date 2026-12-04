@@ -252,6 +252,7 @@ export class ScheduleService {
       holidays: await monthHolidays(this.deps.holidays, month),
     };
     if (!row || !canSchedule(actor, 'schedule.view_draft')) return base;
-    return { ...base, draft: row.draft, version: row.version };
+    const hasPrev = (await this.deps.schedules.find(scheduleMonthShift(month, -1))) !== null;
+    return { ...base, draft: row.draft, version: row.version, hasPrev };
   }
 }

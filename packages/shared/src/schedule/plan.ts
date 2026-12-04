@@ -57,6 +57,8 @@ export interface ScheduleView {
   version?: number;
   /** Chỉ Trưởng phòng, tháng chưa có lịch: true khi chưa có tháng nào (tháng tạo đầu tiên). */
   firstMonth?: boolean;
+  /** Chỉ Trưởng phòng, tháng đã có lịch: true khi tháng liền trước đã có lịch (bật Tính lại từ tháng trước). */
+  hasPrev?: boolean;
   publishedAt: string | null;
   publishedByName: string | null;
   /** Ngày lễ từ thứ Hai tuần đầu đến thứ Bảy tuần cuối của tháng (đọc bảng holiday mỗi lần xem). */
