@@ -1,6 +1,6 @@
 # Kế hoạch lịch làm việc năm trình CEO
 
-Ngày: 2026-12-04 · Trạng thái: chờ duyệt · Mẫu gốc: `D:\Downloads\AI\TEMPLATES\TS24-HTKH\Lich\Ke_hoach_HTKH_2027_CEO_bo_tri_nhan_su.xlsx`
+Ngày: 2026-12-04 · Trạng thái: đã duyệt · Mẫu gốc: `D:\Downloads\AI\TEMPLATES\TS24-HTKH\Lich\Ke_hoach_HTKH_2027_CEO_bo_tri_nhan_su.xlsx`
 
 ## 1. Mục đích
 
