@@ -50,3 +50,10 @@ export const scheduleVersionSchema = z.object({ version });
 export const scheduleFileQuerySchema = z.object({
   version: z.enum(['published', 'draft'], { error: MSG.fileVersion }).default('published'),
 });
+
+/** Năm của kế hoạch năm, từ đường dẫn: `2026`–`2100`. */
+export const yearSchema = z
+  .string({ error: 'Năm không hợp lệ' })
+  .regex(/^\d{4}$/, 'Năm không hợp lệ')
+  .transform(Number)
+  .refine((y) => y >= 2026 && y <= 2100, 'Năm không hợp lệ');
