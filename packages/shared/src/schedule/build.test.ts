@@ -130,6 +130,11 @@ describe('buildSchedulePlan chuỗi tháng 12/2026 → 09/2027', () => {
         expect(Math.max(...c) - Math.min(...c), `${p.month} tuần ${w + 1}`).toBeLessThanOrEqual(2);
       });
   });
+
+  it('Tính lại nháp chưa sửa trong chuỗi: không đổi ô nào', () => {
+    for (let i = 1; i < chain.length; i++)
+      expect(recalcFromFirstWeek(chain[i]!, [], chain[i - 1]!), chain[i]!.month).toEqual(chain[i]);
+  });
 });
 
 describe('plannedPm', () => {

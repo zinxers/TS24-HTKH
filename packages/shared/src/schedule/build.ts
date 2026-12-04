@@ -88,7 +88,8 @@ function teamIndexes(people: { teamId: string | null }[]): Map<string | null, nu
 }
 
 /** Ngày OFF của tuần làm T7 cuối để xoay tiếp. Theo ngày thực tế (kể cả sửa tay), trừ tuần mà
- * ngày xoay tới trùng cao điểm: khi đó lấy ngày xoay tới, để ô bị đẩy không kéo cả nhóm về một ngày. */
+ * ngày xoay tới trùng cao điểm: khi đó lấy ngày xoay tới (kể cả ô đã sửa tay), để ô bị đẩy không kéo
+ * cả nhóm về một ngày. Chưa xét ngày lễ tháng trước (hàm không nhận danh sách lễ). */
 function lastRotation(weeks: ScheduleWeek[], fridays: IsoDate[]): PmDay | null {
   let e: PmDay | null = null;
   weeks.forEach((w, j) => {
