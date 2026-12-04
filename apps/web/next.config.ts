@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
     '/api/v1/reports/[type]/file': ['../../templates/*.xlsx'],
     '/api/v1/reports/reconcile/file': ['../../templates/doi-soat.xlsx'],
     '/api/v1/schedules/[month]/file': ['../../templates/lich-lam-viec.xlsx'],
+    '/api/v1/schedules/year-plan/[year]': ['../../templates/ke-hoach-nam.xlsx'],
   },
   transpilePackages: [
     '@ts24-htkh/shared',

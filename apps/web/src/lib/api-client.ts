@@ -184,6 +184,15 @@ export const apiClient = {
       const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || 'lich-lam-viec.xlsx';
       return { blob: await res.blob(), fileName };
     },
+    /** Tải .xlsx kế hoạch năm trình CEO (chỉ Trưởng phòng). */
+    yearPlanFile: async (year: number) => {
+      const res = await fetch(`/api/v1/schedules/year-plan/${year}`, { credentials: 'same-origin' });
+      if (!res.ok) return throwApiError(res);
+      const cd = res.headers.get('content-disposition') ?? '';
+      const star = decodeOrNull(/filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1]);
+      const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || 'ke-hoach-nam.xlsx';
+      return { blob: await res.blob(), fileName };
+    },
   },
   me: {
     updateProfile: async (fullName: string) =>
