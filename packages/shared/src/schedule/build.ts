@@ -87,16 +87,28 @@ function teamIndexes(people: { teamId: string | null }[]): Map<string | null, nu
   return out;
 }
 
+/** Ngày OFF của tuần làm T7 cuối để xoay tiếp. Theo ngày thực tế (kể cả sửa tay), trừ tuần mà
+ * ngày xoay tới trùng cao điểm: khi đó lấy ngày xoay tới (kể cả ô đã sửa tay), để ô bị đẩy không kéo
+ * cả nhóm về một ngày. Chưa xét ngày lễ tháng trước (hàm không nhận danh sách lễ). */
+function lastRotation(weeks: ScheduleWeek[], fridays: IsoDate[]): PmDay | null {
+  let e: PmDay | null = null;
+  weeks.forEach((w, j) => {
+    if (!w.sat) return;
+    const next = e === null ? null : (((e + 1) % 4) as PmDay);
+    if (next !== null && (w.pm === null || isPeak(scheduleDay(fridays[j]!, next)))) e = next;
+    else if (w.pm !== null) e = w.pm;
+  });
+  return e;
+}
+
 /** Ngày OFF chiều dự kiến trước bước xử lý cao điểm, `[người][tuần]`. */
 export function plannedPm(plan: SchedulePlan, prev: SchedulePlan | null): (PmDay | null)[][] {
   const prevById = new Map(prev?.people.map((p) => [p.userId, p]));
   const teamIdx = teamIndexes(plan.people);
   const groupRank = new Map<string, number>();
   return plan.people.map((p) => {
-    const last = prevById
-      .get(p.userId)
-      ?.weeks.filter((w) => w.sat && w.pm !== null)
-      .at(-1)?.pm;
+    const pw = prevById.get(p.userId)?.weeks;
+    const last = pw && lastRotation(pw, prev!.weeks);
     let start: number;
     if (last != null) start = last + 1;
     else {
@@ -212,13 +224,17 @@ export function recalcFromFirstWeek(
   const blocked = (d: PmDay): boolean =>
     isPeak(scheduleDay(friday0, d)) || hol.has(scheduleDay(friday0, d));
   const prevById = new Map(prev?.people.map((p) => [p.userId, p]));
+  const prevWeeks = prev?.weeks ?? [];
+  // Tuần tháng trước + tuần 1, thẳng hàng với `weeks` để plannedPm biết ngày của từng tuần.
   const head: SchedulePlan = {
     ...plan,
+    weeks: [...prevWeeks, friday0],
     people: plan.people.map((p, i) => {
       const w1 = p.weeks[0]!;
       const want = planned[i]![0];
       const pm = w1.sat && w1.pm !== null && want != null && blocked(want) ? want : w1.pm;
-      return { ...p, weeks: [...(prevById.get(p.userId)?.weeks ?? []), { sat: w1.sat, pm }] };
+      const before = prevById.get(p.userId)?.weeks ?? prevWeeks.map(() => ({ sat: false, pm: null }));
+      return { ...p, weeks: [...before, { sat: w1.sat, pm }] };
     }),
   };
   const tail: SchedulePlan = {

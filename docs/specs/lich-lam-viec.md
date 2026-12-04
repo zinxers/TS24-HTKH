@@ -33,7 +33,7 @@ Mốc 10b thêm ngày lễ, dòng "Tuần này" và theo dõi báo cáo (mục c
 
 - **Thứ tự dòng:** Trưởng phòng; rồi từng team theo `sort_order`: Quản lý, rồi Nhân viên. Trong team giữ thứ tự tháng trước; người mới xếp cuối theo họ tên (`localeCompare('vi')`). Tháng đầu: theo họ tên.
 - **Thứ Bảy:** có tháng trước thì tuần 1 = ngược tuần cuối tháng trước, rồi đảo mỗi tuần. Tháng đầu: Quản lý ở vị trí chẵn trong [TP, QL team 1, 2, 3] làm tuần 1; Nhân viên thứ j chẵn trong team làm tuần 1. Người mới: về phía đang ít người trong team, hòa thì xét cả phòng, vẫn hòa thì nghỉ.
-- **Ngày OFF chiều dự kiến** (`plannedPm`): có tháng trước thì ngày OFF của tuần làm T7 cuối +1 (mod 4), rồi +1 mỗi tuần làm T7. Không có: người hạng r trong nhóm (team × Quản lý/Nhân viên × phía T7) bắt đầu ở `(r + chỉ số team) mod 4`.
+- **Ngày OFF chiều dự kiến** (`plannedPm`): có tháng trước thì ngày OFF của tuần làm T7 cuối +1 (mod 4), rồi +1 mỗi tuần làm T7. Ngày OFF tuần cuối tính theo ngày thực tế (kể cả sửa tay), trừ tuần mà ngày xoay tới trùng cao điểm: khi đó lấy ngày xoay tới, để ô bị đẩy không kéo cả nhóm về một ngày ở tháng sau. Không có: người hạng r trong nhóm (team × Quản lý/Nhân viên × phía T7) bắt đầu ở `(r + chỉ số team) mod 4`.
 - **Cao điểm và giới hạn Quản lý** (từng tuần, theo thứ tự dòng): giữ ngày dự kiến nếu hợp lệ; không thì chọn ngày hợp lệ ít người OFF nhất, hòa lấy ngày gần nhất sau ngày dự kiến; không ngày nào hợp lệ thì bỏ điều kiện cao điểm.
 - Tháng sau nối tiếp từ **nháp** tháng trước (kể cả chỉnh tay).
 
