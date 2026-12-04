@@ -8,13 +8,20 @@ import {
   toVnDate,
   scheduleMonthShift,
   syncSchedulePeople,
+  yearPlanRange,
+  yearPlanRows,
   type CurrentUser,
   type SchedulePlan,
   type ScheduleStatus,
   type ScheduleView,
   type YearMonth,
 } from '@ts24-htkh/shared';
-import { scheduleFileName, scheduleWorkbook } from '@ts24-htkh/xlsx-report';
+import {
+  scheduleFileName,
+  scheduleWorkbook,
+  yearPlanFileName,
+  yearPlanWorkbook,
+} from '@ts24-htkh/xlsx-report';
 import { isDeepStrictEqual } from 'node:util';
 import { ConflictError, NotFoundError, ValidationError } from '../../errors';
 import { canSchedule } from '../../policies/permissions';
@@ -207,6 +214,17 @@ export class ScheduleService {
     const data = scheduleFileData(plan, shownPrev ?? null, teams, holidays);
     const bytes = scheduleWorkbook(template, data);
     return { fileName: scheduleFileName(month), bytes };
+  }
+
+  /** File "Đăng ký lịch làm việc năm" trình CEO; chỉ Trưởng phòng. Không lưu gì. */
+  async yearPlanFile(actor: CurrentUser, year: number): Promise<{ fileName: string; bytes: Uint8Array }> {
+    SchedulePolicy.assert(actor, 'schedule.edit');
+    const range = yearPlanRange(year);
+    const [template, holidays] = await Promise.all([
+      this.deps.templates.load('ke-hoach-nam'),
+      this.deps.holidays.between(range.from, range.to),
+    ]);
+    return { fileName: yearPlanFileName(year), bytes: yearPlanWorkbook(template, year, yearPlanRows(year, holidays)) };
   }
 
   /** Câu lịch tuần này của chính mình, theo bản công bố; null khi chưa có. */

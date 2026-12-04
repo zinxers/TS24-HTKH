@@ -58,10 +58,8 @@ export class Fake {
     { id: T1, name: 'Team 1', short_name: 'T1', sort_order: 1 } as TeamRow,
   ];
   templates: TemplateStore = {
-    load: async () =>
-      new Uint8Array(
-        readFileSync(new URL('../../../../../templates/lich-lam-viec.xlsx', import.meta.url)),
-      ),
+    load: async (name) =>
+      new Uint8Array(readFileSync(new URL(`../../../../../templates/${name}.xlsx`, import.meta.url))),
   };
   rows = new Map<string, WorkScheduleRow>();
   holidayRows: Holiday[] = [];
