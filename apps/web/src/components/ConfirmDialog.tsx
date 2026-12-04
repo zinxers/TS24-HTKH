@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { animateOut } from './animate-out';
 
 export interface ConfirmDialogProps {
@@ -12,6 +12,8 @@ export interface ConfirmDialogProps {
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Nội dung thêm giữa tiêu đề và lời nhắn (ví dụ lựa chọn). */
+  children?: ReactNode;
 }
 
 /** Hộp thoại xác nhận cho mọi thao tác thay đổi dữ liệu. Esc = Hủy; mở ra thì focus nút Hủy. Đóng có animation. */
@@ -36,6 +38,7 @@ function OpenDialog({
   onConfirm,
   onCancel,
   onExited,
+  children,
 }: ConfirmDialogProps & { onExited: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -71,6 +74,7 @@ function OpenDialog({
       }}
     >
       <h2 id={titleId}>{title}</h2>
+      {children}
       <p>{message}</p>
       <div className="actions">
         <button ref={cancelRef} type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy || !open}>

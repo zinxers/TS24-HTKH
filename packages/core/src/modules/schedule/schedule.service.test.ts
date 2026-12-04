@@ -34,6 +34,16 @@ describe('ScheduleService.get', () => {
     expect(await svc.get(H, '2027-06')).not.toHaveProperty('firstMonth');
   });
 
+  it('hasPrev: chỉ Trưởng phòng, đúng theo tháng trước', async () => {
+    const { svc } = await created();
+    expect((await svc.get(H, '2027-06')).hasPrev).toBe(false);
+    const jul = await svc.create(H, '2027-07');
+    expect(jul.hasPrev).toBe(true);
+    expect((await svc.get(H, '2027-07')).hasPrev).toBe(true);
+    expect((await svc.get(M, '2027-07')).hasPrev).toBeUndefined();
+    expect((await svc.get(S, '2027-07')).hasPrev).toBeUndefined();
+  });
+
   it('Nhân viên không thấy nháp, Trưởng phòng thấy nháp và version', async () => {
     const { svc } = await created();
     const staff = await svc.get(S, '2027-06');
@@ -220,9 +230,9 @@ describe('ScheduleService với ngày lễ', () => {
 
   it('recalculate tránh ngày lễ của tháng', async () => {
     const { f, svc, view } = await created();
-    const w = view.draft!.weeks.indexOf('2027-06-11' as never);
+    const w = view.draft!.weeks.indexOf('2027-06-25' as never);
     expect(view.draft!.people.some((p) => p.weeks[w]!.pm === 1)).toBe(true);
-    f.holidayRows = [{ day: '2027-06-09' as never, name: 'Lễ' }];
+    f.holidayRows = [{ day: '2027-06-23' as never, name: 'Lễ' }];
     const r = await svc.recalculate(H, '2027-06', view.draft!, 1);
     for (const p of r.draft!.people) expect(p.weeks[w]!.pm).not.toBe(1);
   });

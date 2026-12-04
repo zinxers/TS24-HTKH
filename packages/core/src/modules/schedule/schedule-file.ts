@@ -1,15 +1,14 @@
 import type { TeamRow } from '@ts24-htkh/db';
-import { addDays, plannedPm, type Holiday, type SchedulePlan } from '@ts24-htkh/shared';
+import { addDays, type Holiday, type SchedulePlan } from '@ts24-htkh/shared';
 import type { ScheduleWorkbookData } from '@ts24-htkh/xlsx-report';
 
 /**
  * Dữ liệu file Excel: tên team ngắn như trang /team. `prev`: lịch tháng trước để hiện cột T7 tháng trước
- * (service chọn bản); `prevDraft`: nháp tháng trước, nguồn thuật toán đã dùng để tính ngày dự kiến.
+ * (service chọn bản). Ngày dự kiến là T6 cho người trực T7 (luật OFF chiều mới): ô khác T6 tính là đổi ngày.
  */
 export function scheduleFileData(
   plan: SchedulePlan,
   prev: SchedulePlan | null,
-  prevDraft: SchedulePlan | null,
   teams: TeamRow[],
   holidays: Holiday[],
 ): ScheduleWorkbookData {
@@ -34,7 +33,7 @@ export function scheduleFileData(
     prevLastSatLabel: sat
       ? `T7 T${Number(sat.slice(5, 7))} (${sat.slice(8, 10)}/${sat.slice(5, 7)})`
       : null,
-    planned: plannedPm(plan, prevDraft),
+    planned: plan.people.map((p) => p.weeks.map((w) => (w.sat ? 3 : null))),
     holidays,
   };
 }

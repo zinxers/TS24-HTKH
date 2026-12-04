@@ -19,6 +19,7 @@ import { useConfirmAction } from '../accounts/useConfirmAction';
 import { saveBlob } from '../reports/saveBlob';
 import { toggleCell } from './edit-cell';
 import { HolidayPanel } from './HolidayPanel';
+import { RecalcOptions, type RecalcChoice } from './RecalcOptions';
 import { ScheduleLegend, ScheduleTable } from './ScheduleTable';
 import { ScheduleToolbar } from './ScheduleToolbar';
 import { ScheduleWarnings } from './ScheduleWarnings';
@@ -101,6 +102,9 @@ export function ScheduleScreen() {
   );
   const version = view?.version ?? 0;
   const lost = dirty ? ' Các ô sửa chưa lưu sẽ mất.' : '';
+  const weeks = draft?.weeks.length ?? 0;
+  const prev = scheduleMonthShift(month, -1);
+  const prevLabel = `${prev.slice(5)}/${prev.slice(0, 4)}`;
 
   const apply = (v: ScheduleView) => {
     setView(v);
@@ -151,23 +155,31 @@ export function ScheduleScreen() {
         confirmLabel: 'Cập nhật',
         run: async () => apply(await apiClient.schedule.syncPeople(month, version)),
       }),
-    onRegenerate: () =>
+    onRecalculate: () => {
+      let choice: RecalcChoice = weeks > 1 ? 'week1' : 'prev';
       actions.ask({
-        title: 'Tạo lại lịch',
-        message: `Tạo lại bản nháp ${label} theo thuật toán. Mọi chỉnh tay sẽ mất.`,
-        confirmLabel: 'Tạo lại',
-        danger: true,
-        run: async () => apply(await apiClient.schedule.regenerate(month, version)),
-      }),
-    onRecalculate: () =>
-      actions.ask({
-        title: 'Tính lại từ tuần 1',
-        message: `Giữ nguyên tuần 1, xếp lại tuần 2–${draft!.weeks.length} ${label} theo luật tạo lịch. Chỉnh tay ở các tuần này sẽ mất.`,
+        title: `Tính lại lịch ${monthLabel}`,
+        message: 'Chỉnh tay ở các tuần được tính lại sẽ mất.',
         confirmLabel: 'Tính lại',
         danger: true,
-        run: async () => apply(await apiClient.schedule.recalculate(month, draft!, version)),
-      }),
-    canRecalculate: (draft?.weeks.length ?? 0) > 1,
+        body: (
+          <RecalcOptions
+            weeks={weeks}
+            prevLabel={prevLabel}
+            hasPrev={!!view?.hasPrev}
+            initial={choice}
+            onChange={(c) => (choice = c)}
+          />
+        ),
+        run: async () =>
+          apply(
+            await (choice === 'week1'
+              ? apiClient.schedule.recalculate(month, draft!, version)
+              : apiClient.schedule.regenerate(month, version)),
+          ),
+      });
+    },
+    canRecalculate: weeks > 1 || !!view?.hasPrev,
     onSave: () =>
       actions.ask({
         title: 'Lưu nháp',

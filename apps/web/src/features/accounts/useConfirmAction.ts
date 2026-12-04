@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { ConfirmDialogProps } from '../../components/ConfirmDialog';
 import { ApiError } from '../../lib/api-client';
 import { errorMessage } from './labels';
@@ -10,6 +10,8 @@ export interface PendingAction {
   message: string;
   confirmLabel: string;
   danger?: boolean;
+  /** Nội dung thêm trong hộp thoại (ví dụ lựa chọn). */
+  body?: ReactNode;
   /** Gọi API và cập nhật màn hình; chỉ chạy khi người dùng bấm xác nhận. */
   run: () => Promise<void>;
 }
@@ -40,6 +42,7 @@ export function useConfirmAction(onAuthLost: () => void) {
     message: pending?.message ?? '',
     confirmLabel: pending?.confirmLabel ?? '',
     danger: pending?.danger,
+    children: pending?.body,
     busy,
     onConfirm: () => void confirm(),
     onCancel: () => setPending(null),

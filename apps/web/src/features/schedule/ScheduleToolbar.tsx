@@ -20,9 +20,8 @@ interface Props {
   /** Nút ghi của Trưởng phòng ở bản nháp. */
   edit?: {
     onSync: () => void;
-    onRegenerate: () => void;
     onRecalculate: () => void;
-    /** Ẩn khi tháng chỉ có 1 tuần. */
+    /** Ẩn khi tháng chỉ có 1 tuần và tháng trước chưa có lịch. */
     canRecalculate: boolean;
     onSave: () => void;
     onPublish: () => void;
@@ -85,14 +84,6 @@ export function ScheduleToolbar(p: Props) {
             onClick={p.edit.onSync}
           >
             Cập nhật nhân sự
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={p.busy}
-            onClick={p.edit.onRegenerate}
-          >
-            Tạo lại
           </button>
           {p.edit.canRecalculate && (
             <button

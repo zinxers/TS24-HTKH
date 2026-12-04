@@ -14,11 +14,15 @@ Mốc 10b thêm ngày lễ, dòng "Tuần này" và theo dõi báo cáo (mục c
 - ngày 19–21 mọi tháng: Cao điểm thuế (TaxOnline);
 - ngày 25–31 mọi tháng: Cao điểm iBHXH/iXHD.
 
-**Giờ công.** 40h/tuần: tuần làm sáng Thứ 7 thì OFF đúng một buổi chiều trong Thứ 3–6; tuần nghỉ Thứ 7 thì không OFF chiều.
+**Giờ công.** 40h/tuần: tuần làm sáng Thứ 7 thì OFF đúng một buổi chiều trong Thứ 3–6 (tuần thường là chiều T6, xem OFF chiều); tuần nghỉ Thứ 7 thì không OFF chiều.
 
 **Thứ Bảy.** Mỗi người xen kẽ tuần làm, tuần nghỉ, nối tiếp từ tháng trước. Quản lý (Trưởng phòng và Quản lý team) chia hai cặp luân phiên; mỗi sáng Thứ 7 đúng 2 Quản lý trực.
 
-**OFF chiều.** Xoay ngày T3 → T4 → T5 → T6 → T3 qua các tuần làm Thứ 7; trong mỗi team chia đều cho 4 ngày; mỗi buổi chiều tối đa 2 Quản lý nghỉ; trùng cao điểm thì đổi sang ngày khác trong tuần, không còn ngày nào thì xếp vào ngày ít người nhất và cảnh báo.
+**OFF chiều** (luật chốt 2026-12-04, [spec](../../docs/superpowers/specs/2026-12-04-off-chieu-chia-deu-design.md)):
+- **Tuần thường** (T6 không cao điểm, không lễ): ai trực Thứ 7 thì OFF chiều T6, giống HTKH-KPI.
+- **Tuần đặc biệt** (T6 là cao điểm hoặc ngày lễ): OFF chiều xoay tua T3 → T4 → T5 → T3, chia đều trong từng team, chỉ vào ngày T3–T5 không cao điểm, không lễ. T3–T5 đều cao điểm thì chia đều vào T3–T5 không lễ (cảnh báo `peak`); T3–T5 đều là lễ thì không OFF chiều.
+- Xoay nối tiếp: mỗi người lấy lần OFF T3–T5 gần nhất (tháng này, rồi nháp tháng trước) +1; ô T6 của tuần thường không làm lệch bộ đếm.
+- Mỗi buổi chiều tối đa 2 Quản lý nghỉ.
 
 **Chỉ cảnh báo, không chặn** (`checkSchedulePlan`, sắp theo tuần rồi theo loại):
 
@@ -33,19 +37,21 @@ Mốc 10b thêm ngày lễ, dòng "Tuần này" và theo dõi báo cáo (mục c
 
 - **Thứ tự dòng:** Trưởng phòng; rồi từng team theo `sort_order`: Quản lý, rồi Nhân viên. Trong team giữ thứ tự tháng trước; người mới xếp cuối theo họ tên (`localeCompare('vi')`). Tháng đầu: theo họ tên.
 - **Thứ Bảy:** có tháng trước thì tuần 1 = ngược tuần cuối tháng trước, rồi đảo mỗi tuần. Tháng đầu: Quản lý ở vị trí chẵn trong [TP, QL team 1, 2, 3] làm tuần 1; Nhân viên thứ j chẵn trong team làm tuần 1. Người mới: về phía đang ít người trong team, hòa thì xét cả phòng, vẫn hòa thì nghỉ.
-- **Ngày OFF chiều dự kiến** (`plannedPm`): có tháng trước thì ngày OFF của tuần làm T7 cuối +1 (mod 4), rồi +1 mỗi tuần làm T7. Ngày OFF tuần cuối tính theo ngày thực tế (kể cả sửa tay), trừ tuần mà ngày xoay tới trùng cao điểm: khi đó lấy ngày xoay tới, để ô bị đẩy không kéo cả nhóm về một ngày ở tháng sau. Không có: người hạng r trong nhóm (team × Quản lý/Nhân viên × phía T7) bắt đầu ở `(r + chỉ số team) mod 4`.
-- **Cao điểm và giới hạn Quản lý** (từng tuần, theo thứ tự dòng): giữ ngày dự kiến nếu hợp lệ; không thì chọn ngày hợp lệ ít người OFF nhất, hòa lấy ngày gần nhất sau ngày dự kiến; không ngày nào hợp lệ thì bỏ điều kiện cao điểm.
+- **OFF chiều** (`fillPm`, `pm-assign.ts`), từng tuần:
+  - Tuần thường: người trực T7 nhận `pm = 3`.
+  - Tuần đặc biệt: `D` = ngày T3–T5 không lễ, không cao điểm (rỗng thì bỏ điều kiện cao điểm; vẫn rỗng thì `pm = null`). Ngày muốn = `(lần OFF T3–T5 gần nhất + 1) mod 3`; chưa có thì `(hạng trong nhóm team × Quản lý/Nhân viên × phía T7 + chỉ số team) mod 3`. Hạn mức mỗi team mỗi ngày `⌊n/k⌋`, phần dư cho ngày được muốn nhiều hơn (hòa T3 → T5). Theo thứ tự dòng, mỗi người lấy ngày đầu tiên từ ngày muốn trở đi còn hạn mức và (Quản lý) còn dưới 2 Quản lý; không có thì bỏ điều kiện Quản lý.
+- **Cập nhật nhân sự** (`placeNewPerson` → `placePm`): người mới theo cùng luật, không đụng ô người khác. Tuần thường T6; tuần đặc biệt chọn ngày trong `D` ít người cùng team OFF nhất (hòa thì ngày xoay tới), giữ tối đa 2 Quản lý nếu được.
 - Tháng sau nối tiếp từ **nháp** tháng trước (kể cả chỉnh tay).
 
 ## Thao tác (chỉ Trưởng phòng ghi)
 
 | Thao tác | API | Ghi chú |
 |---|---|---|
-| Xem | `GET /api/v1/schedules/{YYYY-MM}` | Mọi vai trò xem bản công bố; chỉ Trưởng phòng nhận `draft`, `version`, `firstMonth` |
+| Xem | `GET /api/v1/schedules/{YYYY-MM}` | Mọi vai trò xem bản công bố; chỉ Trưởng phòng nhận `draft`, `version`, `firstMonth`, `hasPrev` |
 | Tạo tháng | `POST …/{month}` | Tháng đầu tiên tạo được bất kỳ; sau đó chỉ tạo tháng liền sau tháng đã có. Ghi `audit_log` `schedule.create` |
 | Lưu nháp | `PUT …/draft` `{ plan, version }` | Chỉ nhận ô (`weeks`) từ client; họ tên, vai trò, team giữ theo nháp đã lưu |
-| Tạo lại | `POST …/regenerate` `{ version }` | Bỏ mọi chỉnh tay |
-| Tính lại | `POST …/recalculate` `{ plan, version }` | Giữ tuần 1 (kể cả ô chưa lưu), xếp lại tuần 2 trở đi theo luật; ẩn khi tháng chỉ 1 tuần |
+| Tính lại → Từ tuần 1 tháng này | `POST …/recalculate` `{ plan, version }` | Giữ tuần 1 (kể cả ô chưa lưu), xếp lại tuần 2 trở đi theo luật; tắt khi tháng chỉ 1 tuần |
+| Tính lại → Từ 2 tuần cuối tháng trước | `POST …/regenerate` `{ version }` | Xếp lại cả tháng nối tiếp nháp tháng trước, bỏ mọi chỉnh tay; tắt khi tháng trước chưa có lịch (`hasPrev`) |
 | Cập nhật nhân sự | `POST …/sync-people` `{ version }` | Thêm người mới, bỏ người khóa/xóa, cập nhật họ tên, team; không đụng ô người cũ |
 | Công bố | `POST …/publish` `{ version }` | Chép nháp sang bản công bố. Ghi `audit_log` `schedule.publish` |
 | Tải Excel | `GET …/file?version=published\|draft` | Bản nháp chỉ Trưởng phòng |
@@ -54,7 +60,7 @@ Khóa lạc quan bằng `version`: lệch thì 409 `Lịch vừa được sửa 
 
 ## File Excel
 
-Dựng từ `templates/lich-lam-viec.xlsx` (style, cột, biểu đồ của mẫu T12; dữ liệu dựng lại bằng code, 4 hoặc 5 tuần). Tên file `Lich-lam-viec-T{m}.{yyyy}.xlsx`, sheet 1 `Lịch T{m}.{yyyy}`, sheet 2 `Đối chiếu Team & Xoay tua`. Tên team dùng tên ngắn. Cột "T7 tháng trước" lấy từ bản công bố tháng trước khi tải bản công bố (chưa công bố thì lấy nháp), từ nháp tháng trước khi tải bản nháp. "Số người bị đổi ngày" so `pm` thực tế với `plannedPm` (gồm cả sửa tay). Công thức có giá trị cache; Excel tính lại khi mở.
+Dựng từ `templates/lich-lam-viec.xlsx` (style, cột, biểu đồ của mẫu T12; dữ liệu dựng lại bằng code, 4 hoặc 5 tuần). Tên file `Lich-lam-viec-T{m}.{yyyy}.xlsx`, sheet 1 `Lịch T{m}.{yyyy}`, sheet 2 `Đối chiếu Team & Xoay tua`. Tên team dùng tên ngắn. Cột "T7 tháng trước" lấy từ bản công bố tháng trước khi tải bản công bố (chưa công bố thì lấy nháp), từ nháp tháng trước khi tải bản nháp. "Đổi ngày OFF chiều" đếm người trực T7 có `pm` khác T6 (tuần đặc biệt, gồm cả sửa tay). Công thức có giá trị cache; Excel tính lại khi mở.
 
 ## Ngày lễ, dòng "Tuần này", theo dõi báo cáo (Mốc 10b)
 

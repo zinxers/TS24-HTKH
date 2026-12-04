@@ -36,20 +36,9 @@ describe('buildSchedulePlan tháng đầu (12/2026)', () => {
     for (const x of dec.people) expect(x.weeks[3]!.pm).not.toBe(3);
   });
 
-  it('tuần 1–3: trong mỗi nhóm team × QL/NV, người OFF chiều chia đều 4 ngày', () => {
-    for (let w = 0; w < 3; w++) {
-      const groups = new Map<string, number[]>();
-      for (const x of dec.people) {
-        const pm = x.weeks[w]!.pm;
-        if (pm === null) continue;
-        const key = `${x.teamId}|${isManager(x)}`;
-        const c = groups.get(key) ?? [0, 0, 0, 0];
-        c[pm]!++;
-        groups.set(key, c);
-      }
-      for (const c of groups.values())
-        expect(Math.max(...c) - Math.min(...c)).toBeLessThanOrEqual(1);
-    }
+  it('tuần 1–3 (tuần thường): người trực T7 OFF chiều T6', () => {
+    for (let w = 0; w < 3; w++)
+      for (const x of dec.people) expect(x.weeks[w]!.pm).toBe(x.weeks[w]!.sat ? 3 : null);
   });
 
   it('thứ tự dòng: Trưởng phòng, rồi từng team: Quản lý, Nhân viên', () => {
@@ -85,20 +74,6 @@ describe('buildSchedulePlan tháng sau (01/2027, 5 tuần)', () => {
     for (const x of jan.people) expect(x.weeks[0]!.sat).toBe(!byName(dec, x.name).weeks[3]!.sat);
   });
 
-  it('OFF chiều nối tiếp tháng 12 (+1); ô tháng 12 bị đẩy vì cao điểm thì nối từ ngày dự kiến', () => {
-    const planned = plannedPm(dec, null);
-    for (const x of jan.people) {
-      const i = dec.people.findIndex((y) => y.name === x.name);
-      const lastW = dec.people[i]!.weeks.findLastIndex((w) => w.sat);
-      const pm = dec.people[i]!.weeks[lastW]!.pm!;
-      const want0 = planned[i]![lastW]!;
-      const prev = isPeak(scheduleDay(dec.weeks[lastW]!, want0)) ? want0 : pm;
-      const w = x.weeks.findIndex((k) => k.sat);
-      const want = ((prev + 1) % 4) as PmDay;
-      if (!isPeak(scheduleDay(jan.weeks[w]!, want))) expect(x.weeks[w]!.pm).toBe(want);
-    }
-  });
-
   it('tuần 29/01 (T3–T6 đều cao điểm) vẫn xếp OFF chiều cho người làm T7', () => {
     for (const x of jan.people) if (x.weeks[4]!.sat) expect(x.weeks[4]!.pm).not.toBeNull();
   });
@@ -113,21 +88,12 @@ describe('buildSchedulePlan chuỗi tháng 12/2026 → 09/2027', () => {
   const chain: SchedulePlan[] = [dec];
   for (const m of months) chain.push(buildSchedulePlan(m, T12, chain.at(-1)!));
 
-  it('07/2027 tuần 3 không dồn OFF chiều vào một ngày', () => {
-    const jul = chain[7]!;
-    expect(jul.month).toBe('2027-07');
-    const c = [0, 0, 0, 0];
-    for (const x of jul.people) if (x.weeks[2]!.pm !== null) c[x.weeks[2]!.pm!]!++;
-    expect(Math.max(...c) - Math.min(...c)).toBeLessThanOrEqual(2);
-  });
-
-  it('tuần không chạm cao điểm: OFF chiều chia đều (lệch tối đa 2)', () => {
+  it('tuần T6 không cao điểm: người trực T7 OFF chiều T6', () => {
     for (const p of chain)
       p.weeks.forEach((friday, w) => {
-        if (([0, 1, 2, 3] as PmDay[]).some((d) => isPeak(scheduleDay(friday, d)))) return;
-        const c = [0, 0, 0, 0];
-        for (const x of p.people) if (x.weeks[w]!.pm !== null) c[x.weeks[w]!.pm!]!++;
-        expect(Math.max(...c) - Math.min(...c), `${p.month} tuần ${w + 1}`).toBeLessThanOrEqual(2);
+        if (isPeak(scheduleDay(friday, 3))) return;
+        for (const x of p.people)
+          expect(x.weeks[w]!.pm, `${p.month} tuần ${w + 1}`).toBe(x.weeks[w]!.sat ? 3 : null);
       });
   });
 
@@ -137,18 +103,12 @@ describe('buildSchedulePlan chuỗi tháng 12/2026 → 09/2027', () => {
   });
 });
 
-describe('plannedPm', () => {
-  it('khác pm thực tế đúng ở ô bị đổi vì cao điểm', () => {
-    const planned = plannedPm(dec, null);
-    dec.people.forEach((x, i) => {
-      expect(planned[i]![0]).toBe(x.weeks[0]!.pm);
-      x.weeks.forEach((wk, w) => {
-        const p = planned[i]![w]!;
-        if (p !== null && isPeak(scheduleDay(dec.weeks[w]!, p))) expect(wk.pm).not.toBe(p);
-        else expect(wk.pm).toBe(p);
-      });
-    });
-    expect(planned.some((r) => r[3] === 3)).toBe(true);
+describe('plannedPm (dùng cho Cập nhật nhân sự)', () => {
+  it('xoay 4 ngày, +1 mỗi tuần trực T7', () => {
+    for (const r of plannedPm(dec, null)) {
+      const days = r.filter((d) => d !== null);
+      days.forEach((d, k) => k && expect(d).toBe((days[k - 1]! + 1) % 4));
+    }
   });
 });
 
@@ -241,15 +201,8 @@ describe('recalcFromFirstWeek', () => {
   });
 });
 
-describe('recalcFromFirstWeek nối tháng trước (tuần 1 chạm cao điểm)', () => {
+describe('recalcFromFirstWeek nối tháng trước', () => {
   it('nháp 01/2027 chưa sửa: tính lại không đổi ô nào', () => {
     expect(recalcFromFirstWeek(jan, [], dec)).toEqual(jan);
-  });
-
-  it('nháp 01/2027 chưa sửa: tuần 3 không dồn OFF chiều vào một ngày', () => {
-    const r = recalcFromFirstWeek(jan, [], dec);
-    const c = [0, 0, 0, 0];
-    for (const x of r.people) if (x.weeks[2]!.pm !== null) c[x.weeks[2]!.pm!]!++;
-    expect(Math.max(...c) - Math.min(...c)).toBeLessThanOrEqual(2);
   });
 });
