@@ -55,6 +55,15 @@ describe('ScheduleService.file', () => {
     expect(d.planned).toHaveLength(7);
   });
 
+  it('ngày dự kiến trong file là T6 cho người trực T7 (luật OFF chiều mới)', async () => {
+    const f = new Fake();
+    const svc = f.service();
+    await svc.create(H, '2027-06');
+    await svc.file(H, '2027-06', 'draft');
+    const d = captured.at(-1)!;
+    expect(d.planned).toEqual(d.plan.people.map((p) => p.weeks.map((w) => (w.sat ? 3 : null))));
+  });
+
   it('tháng sau có cột T7 tháng trước lấy từ nháp tháng trước', async () => {
     const f = new Fake();
     const svc = f.service();
@@ -83,7 +92,7 @@ describe('ScheduleService.file', () => {
     await svc.file(H, '2027-07', 'draft');
     expect(captured.at(-1)!.prevLastSat[who]).toBe(!sat);
   });
-  it('số người bị đổi ngày tính từ nháp tháng trước, giống nhau ở file công bố và file nháp', async () => {
+  it('ngày dự kiến giống nhau ở file công bố và file nháp', async () => {
     const f = new Fake();
     const svc = f.service();
     await svc.create(H, '2027-06');

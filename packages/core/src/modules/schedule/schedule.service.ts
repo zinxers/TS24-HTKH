@@ -204,7 +204,7 @@ export class ScheduleService {
     ]);
     // Cột T7 tháng trước của bản công bố theo bản công bố tháng trước (chưa công bố thì theo nháp).
     const shownPrev = which === 'draft' ? prev?.draft : (prev?.published ?? prev?.draft);
-    const data = scheduleFileData(plan, shownPrev ?? null, prev?.draft ?? null, teams, holidays);
+    const data = scheduleFileData(plan, shownPrev ?? null, teams, holidays);
     const bytes = scheduleWorkbook(template, data);
     return { fileName: scheduleFileName(month), bytes };
   }

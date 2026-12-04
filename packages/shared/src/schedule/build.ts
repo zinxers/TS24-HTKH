@@ -2,6 +2,7 @@
 import type { IsoDate } from '../date';
 import { scheduleWeeks, type YearMonth } from '../schedule-weeks';
 import { isPeak } from './peak';
+import { fillPm } from './pm-assign';
 import {
   isManager,
   scheduleDay,
@@ -179,34 +180,11 @@ export function buildSchedulePlan(
     weeks: satSeries(sats[i]!, weeks.length).map((sat) => ({ sat, pm: null })),
   }));
   const plan: SchedulePlan = { month, weeks, people };
-  assignPm(people, weeks, plannedPm(plan, prev), hol);
+  fillPm(people, weeks, 0, prev, hol);
   return plan;
 }
 
-/** Gán OFF chiều thực tế cho từng tuần, lần lượt theo thứ tự dòng (đếm cả người đã xếp trong tuần). */
-function assignPm(
-  people: SchedulePerson[],
-  weeks: IsoDate[],
-  expected: (PmDay | null)[][],
-  hol: ReadonlySet<IsoDate>,
-): void {
-  weeks.forEach((friday, w) => {
-    const { off, mgrOff } = offCounts([], w);
-    people.forEach((p, i) => {
-      const e = expected[i]![w];
-      if (e == null) return;
-      const d = pickDay(friday, e, isManager(p), off, mgrOff, hol);
-      if (d === null) return;
-      p.weeks[w]!.pm = d;
-      off[d]!++;
-      if (isManager(p)) mgrOff[d]!++;
-    });
-  });
-}
-
-/** Giữ tuần 1, xếp lại tuần 2 trở đi theo luật, nối tiếp từ tuần 1 (và tháng trước nếu có).
- * Ô OFF tuần 1 mà ngày dự kiến bị chặn (cao điểm, lễ) thì xoay tiếp từ ngày dự kiến,
- * để các tuần sau không dồn về ngày bị đẩy tới. */
+/** Giữ tuần 1, xếp lại tuần 2 trở đi theo luật, nối tiếp từ tuần 1 (và tháng trước nếu có). */
 export function recalcFromFirstWeek(
   plan: SchedulePlan,
   holidays: IsoDate[] = [],
@@ -214,46 +192,14 @@ export function recalcFromFirstWeek(
 ): SchedulePlan {
   const n = plan.weeks.length;
   if (n <= 1) return structuredClone(plan);
-  const hol = new Set(holidays);
-  const friday0 = plan.weeks[0]!;
-  const sats = plan.people.map((p) => satSeries(p.weeks[0]!.sat, n));
-  const planned = plannedPm(
-    { ...plan, people: plan.people.map((p, i) => ({ ...p, weeks: sats[i]!.map((sat) => ({ sat, pm: null })) })) },
-    prev,
-  );
-  const blocked = (d: PmDay): boolean =>
-    isPeak(scheduleDay(friday0, d)) || hol.has(scheduleDay(friday0, d));
-  const prevById = new Map(prev?.people.map((p) => [p.userId, p]));
-  const prevWeeks = prev?.weeks ?? [];
-  // Tuần tháng trước + tuần 1, thẳng hàng với `weeks` để plannedPm biết ngày của từng tuần.
-  const head: SchedulePlan = {
-    ...plan,
-    weeks: [...prevWeeks, friday0],
-    people: plan.people.map((p, i) => {
-      const w1 = p.weeks[0]!;
-      const want = planned[i]![0];
-      const pm = w1.sat && w1.pm !== null && want != null && blocked(want) ? want : w1.pm;
-      const before = prevById.get(p.userId)?.weeks ?? prevWeeks.map(() => ({ sat: false, pm: null }));
-      return { ...p, weeks: [...before, { sat: w1.sat, pm }] };
-    }),
-  };
-  const tail: SchedulePlan = {
-    ...plan,
-    weeks: plan.weeks.slice(1),
-    people: plan.people.map((p, i) => ({
-      ...p,
-      weeks: sats[i]!.slice(1).map((sat) => ({ sat, pm: null })),
-    })),
-  };
-  assignPm(tail.people, tail.weeks, plannedPm(tail, head), hol);
-  return {
-    ...plan,
-    weeks: [...plan.weeks],
-    people: plan.people.map((p, i) => ({
-      ...p,
-      weeks: [{ ...p.weeks[0]! }, ...tail.people[i]!.weeks],
-    })),
-  };
+  const people: SchedulePerson[] = plan.people.map((p) => ({
+    ...p,
+    weeks: satSeries(p.weeks[0]!.sat, n).map((sat, w) =>
+      w === 0 ? { ...p.weeks[0]! } : { sat, pm: null },
+    ),
+  }));
+  fillPm(people, plan.weeks, 1, prev, new Set(holidays));
+  return { ...plan, weeks: [...plan.weeks], people };
 }
 
 /** Xếp lịch cho một người mới vào lịch đã có, không đụng ô người khác. */
