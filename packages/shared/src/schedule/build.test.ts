@@ -85,11 +85,14 @@ describe('buildSchedulePlan tháng sau (01/2027, 5 tuần)', () => {
     for (const x of jan.people) expect(x.weeks[0]!.sat).toBe(!byName(dec, x.name).weeks[3]!.sat);
   });
 
-  it('OFF chiều nối tiếp từ ngày thực tế tháng 12 (+1)', () => {
+  it('OFF chiều nối tiếp tháng 12 (+1); ô tháng 12 bị đẩy vì cao điểm thì nối từ ngày dự kiến', () => {
+    const planned = plannedPm(dec, null);
     for (const x of jan.people) {
-      const prev = byName(dec, x.name)
-        .weeks.filter((w) => w.sat)
-        .at(-1)!.pm!;
+      const i = dec.people.findIndex((y) => y.name === x.name);
+      const lastW = dec.people[i]!.weeks.findLastIndex((w) => w.sat);
+      const pm = dec.people[i]!.weeks[lastW]!.pm!;
+      const want0 = planned[i]![lastW]!;
+      const prev = isPeak(scheduleDay(dec.weeks[lastW]!, want0)) ? want0 : pm;
       const w = x.weeks.findIndex((k) => k.sat);
       const want = ((prev + 1) % 4) as PmDay;
       if (!isPeak(scheduleDay(jan.weeks[w]!, want))) expect(x.weeks[w]!.pm).toBe(want);
@@ -102,6 +105,30 @@ describe('buildSchedulePlan tháng sau (01/2027, 5 tuần)', () => {
 
   it('giữ thứ tự Nhân viên như tháng 12', () => {
     expect(jan.people.map((x) => x.userId)).toEqual(dec.people.map((x) => x.userId));
+  });
+});
+
+describe('buildSchedulePlan chuỗi tháng 12/2026 → 09/2027', () => {
+  const months = ['2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06', '2027-07', '2027-08', '2027-09'] as const;
+  const chain: SchedulePlan[] = [dec];
+  for (const m of months) chain.push(buildSchedulePlan(m, T12, chain.at(-1)!));
+
+  it('07/2027 tuần 3 không dồn OFF chiều vào một ngày', () => {
+    const jul = chain[7]!;
+    expect(jul.month).toBe('2027-07');
+    const c = [0, 0, 0, 0];
+    for (const x of jul.people) if (x.weeks[2]!.pm !== null) c[x.weeks[2]!.pm!]!++;
+    expect(Math.max(...c) - Math.min(...c)).toBeLessThanOrEqual(2);
+  });
+
+  it('tuần không chạm cao điểm: OFF chiều chia đều (lệch tối đa 2)', () => {
+    for (const p of chain)
+      p.weeks.forEach((friday, w) => {
+        if (([0, 1, 2, 3] as PmDay[]).some((d) => isPeak(scheduleDay(friday, d)))) return;
+        const c = [0, 0, 0, 0];
+        for (const x of p.people) if (x.weeks[w]!.pm !== null) c[x.weeks[w]!.pm!]!++;
+        expect(Math.max(...c) - Math.min(...c), `${p.month} tuần ${w + 1}`).toBeLessThanOrEqual(2);
+      });
   });
 });
 
