@@ -13,6 +13,7 @@ const scheduleService = {
   syncPeople: vi.fn(),
   publish: vi.fn(),
   file: vi.fn(),
+  yearPlanFile: vi.fn(),
 };
 vi.mock('@ts24-htkh/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@ts24-htkh/core')>()),
@@ -26,6 +27,7 @@ const regenerate = await import('./schedules/[month]/regenerate/route');
 const syncPeople = await import('./schedules/[month]/sync-people/route');
 const publish = await import('./schedules/[month]/publish/route');
 const file = await import('./schedules/[month]/file/route');
+const yearPlan = await import('./schedules/year-plan/[year]/route');
 
 const HEAD = { id: 'h', email: 'h@example.com', fullName: 'H', role: 'head', teamId: null };
 const STAFF = { ...HEAD, id: 's', role: 'staff', teamId: 't1' };
@@ -154,5 +156,33 @@ describe('schedules routes', () => {
       "filename*=UTF-8''Lich-lam-viec-T12.2026.xlsx",
     );
     expect((await file.GET(req('GET', undefined, '?version=x'), ctx())).status).toBe(400);
+  });
+
+  it('GET year-plan: 401, 400, 403, header tải file', async () => {
+    const yctx = (year: string) => ({ params: Promise.resolve({ year }) });
+    authService.authenticate.mockRejectedValueOnce(new AuthError('Chưa đăng nhập'));
+    expect((await yearPlan.GET(req(), yctx('2027'))).status).toBe(401);
+    for (const y of ['20x7', '2025']) {
+      const res = await yearPlan.GET(req(), yctx(y));
+      expect(res.status).toBe(400);
+      expect((await res.json()).error.message).toBe('Năm không hợp lệ');
+    }
+    expect(scheduleService.yearPlanFile).not.toHaveBeenCalled();
+    scheduleService.yearPlanFile.mockRejectedValueOnce(
+      new ForbiddenError('Chỉ Trưởng phòng được sửa lịch'),
+    );
+    expect((await yearPlan.GET(req(), yctx('2027'))).status).toBe(403);
+    scheduleService.yearPlanFile.mockResolvedValue({
+      fileName: 'Ke-hoach-lich-lam-viec-2027.xlsx',
+      bytes: new Uint8Array([1]),
+    });
+    const res = await yearPlan.GET(req(), yctx('2027'));
+    expect(res.status).toBe(200);
+    expect(scheduleService.yearPlanFile).toHaveBeenLastCalledWith(HEAD, 2027);
+    expect(res.headers.get('content-type')).toBe(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    expect(res.headers.get('content-disposition')).toContain('Ke-hoach-lich-lam-viec-2027.xlsx');
+    expect(res.headers.get('cache-control')).toBe('no-store');
   });
 });

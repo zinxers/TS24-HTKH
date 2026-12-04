@@ -8,13 +8,13 @@ const MID: PmDay[] = [0, 1, 2];
 const isMid = (pm: PmDay | null | undefined): pm is PmDay => pm != null && pm !== 3;
 
 /** Tuần đặc biệt: T6 là cao điểm hoặc ngày lễ. */
-const isSpecial = (friday: IsoDate, hol: ReadonlySet<IsoDate>): boolean => {
+export const isSpecial = (friday: IsoDate, hol: ReadonlySet<IsoDate>): boolean => {
   const t6 = scheduleDay(friday, 3);
   return isPeak(t6) || hol.has(t6);
 };
 
 /** Ngày T3–T5 được xếp: không lễ, không cao điểm; hết thì chấp nhận cao điểm. */
-function allowedDays(friday: IsoDate, hol: ReadonlySet<IsoDate>): PmDay[] {
+export function allowedDays(friday: IsoDate, hol: ReadonlySet<IsoDate>): PmDay[] {
   const free = MID.filter((d) => !hol.has(scheduleDay(friday, d)));
   const calm = free.filter((d) => !isPeak(scheduleDay(friday, d)));
   return calm.length ? calm : free;

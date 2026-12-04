@@ -24,6 +24,7 @@ import { ScheduleLegend, ScheduleTable } from './ScheduleTable';
 import { ScheduleToolbar } from './ScheduleToolbar';
 import { ScheduleWarnings } from './ScheduleWarnings';
 import { WeekLine } from './WeekLine';
+import { YearPlanDialog } from './YearPlanDialog';
 
 /**
  * Trang /schedule. Mọi vai trò xem bản công bố; Trưởng phòng thêm bản nháp, sửa ô, tạo, công bố.
@@ -39,6 +40,9 @@ export function ScheduleScreen() {
   const [edited, setEdited] = useState<SchedulePlan | null>(null);
   const [showDraft, setShowDraft] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [yearPlanOpen, setYearPlanOpen] = useState(false);
+  // Ổn định qua các lần render để hộp thoại không tải lại số ngày lễ.
+  const authLost = useMemo(() => () => void leave(), [leave]);
   const actions = useConfirmAction(() => void leave());
   const monthLabel = `${month.slice(5)}/${month.slice(0, 4)}`;
   const label = `tháng ${monthLabel}`;
@@ -230,6 +234,16 @@ export function ScheduleScreen() {
             Tải Excel
           </button>
         )}
+        {isHead && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={busy}
+            onClick={() => setYearPlanOpen(true)}
+          >
+            Kế hoạch năm
+          </button>
+        )}
       </PageHead>
       <WeekLine />
       <ScheduleToolbar
@@ -279,6 +293,9 @@ export function ScheduleScreen() {
         {view && isHead && <HolidayPanel month={month} onChanged={() => void reload()} />}
       </div>
       <ConfirmDialog {...actions.dialogProps} />
+      {yearPlanOpen && (
+        <YearPlanDialog onClose={() => setYearPlanOpen(false)} onAuthLost={authLost} />
+      )}
     </>
   );
 }

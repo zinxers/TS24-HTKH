@@ -1,9 +1,11 @@
+import type { IsoDate, YearPlanRow } from '@ts24-htkh/shared';
 import type { ScheduleWorkbookData } from '@ts24-htkh/xlsx-report';
 import { describe, expect, it, vi } from 'vitest';
 import { ForbiddenError, NotFoundError } from '../../errors';
-import { Fake, H, S, err } from './schedule.service.fakes';
+import { Fake, H, M, S, err } from './schedule.service.fakes';
 
 const captured: ScheduleWorkbookData[] = [];
+const yearRows: YearPlanRow[][] = [];
 vi.mock('@ts24-htkh/xlsx-report', async (importOriginal) => {
   const mod = await importOriginal<typeof import('@ts24-htkh/xlsx-report')>();
   return {
@@ -11,6 +13,10 @@ vi.mock('@ts24-htkh/xlsx-report', async (importOriginal) => {
     scheduleWorkbook: (t: Uint8Array, d: ScheduleWorkbookData) => {
       captured.push(d);
       return mod.scheduleWorkbook(t, d);
+    },
+    yearPlanWorkbook: (t: Uint8Array, y: number, rows: YearPlanRow[]) => {
+      yearRows.push(rows);
+      return mod.yearPlanWorkbook(t, y, rows);
     },
   };
 });
@@ -120,5 +126,32 @@ describe('ScheduleService.file với ngày lễ', () => {
     captured.length = 0;
     await f.service().file(H, '2027-06', 'draft');
     expect(captured[0]!.holidays).toEqual([{ day: '2027-06-11', name: 'Lễ' }]);
+  });
+});
+
+describe('ScheduleService.yearPlanFile', () => {
+  it('Quản lý, Nhân viên → ForbiddenError', async () => {
+    const f = new Fake();
+    for (const who of [M, S])
+      expect(await err(f.service().yearPlanFile(who, 2027))).toEqual(
+        new ForbiddenError('Chỉ Trưởng phòng được sửa lịch'),
+      );
+  });
+
+  it('Trưởng phòng tải file 2027 không lễ: 17 dòng', async () => {
+    const r = await new Fake().service().yearPlanFile(H, 2027);
+    expect(r.fileName).toBe('Ke-hoach-lich-lam-viec-2027.xlsx');
+    expect(r.bytes.length).toBeGreaterThan(0);
+    expect(yearRows.at(-1)).toHaveLength(17);
+  });
+
+  it('chỉ tính ngày lễ trong yearPlanRange', async () => {
+    const f = new Fake();
+    f.holidayRows = [
+      { day: '2027-01-01' as IsoDate, name: 'Tết Dương lịch' },
+      { day: '2028-01-03' as IsoDate, name: 'Ngoài khoảng' },
+    ];
+    await f.service().yearPlanFile(H, 2027);
+    expect(yearRows.at(-1)).toHaveLength(18);
   });
 });

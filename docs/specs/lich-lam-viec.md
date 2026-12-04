@@ -70,3 +70,12 @@ Thiết kế: `docs/superpowers/specs/2026-12-03-moc-10b-ngay-le-theo-doi-bao-ca
 - **Lịch:** ngày lễ không lưu vào `SchedulePlan`, đọc lại mỗi lần dựng, kiểm, hiển thị, xuất file. Thuật toán không chọn OFF chiều vào ngày lễ; tuần T3–T6 đều là lễ thì `pm = null`. Ô ngày lễ T3–T6 ghi "Nghỉ lễ" (không bấm được); T7 trùng lễ giữ lịch trực, đầu cột ghi `Lễ · <tên>`. Tuần có ngày lễ (thứ Hai → thứ Bảy) không cảnh báo lệch 40h; cảnh báo `holiday`: T7 trùng lễ có người trực, OFF chiều rơi vào ngày lễ. File Excel ghi "Nghỉ lễ" và thêm dòng chú thích "*Nghỉ lễ theo quy định".
 - **Dòng "Tuần này"** (`myWeekLine`): tuần thứ Hai → thứ Bảy chứa hôm nay (Chủ nhật lấy tuần sau), chỉ theo bản công bố; hiện ở đầu trang chủ và `/schedule`.
 - **Theo dõi báo cáo** (`/team`, dưới bảng team, theo kỳ đang chọn): ngày làm việc = mọi ngày trong kỳ đến hôm nay, trừ Chủ nhật và ngày lễ; T7 mà người đó nghỉ theo bản công bố không tính (trừ khi có gửi). Tuần chưa có bản công bố thì T7 không tính cho ai. Người mới tính từ ngày tạo tài khoản; người chuyển team tính cả kỳ. Bảng: Đã gửi / Ngày làm, Thiếu, 8 ngày làm việc gần nhất.
+
+## Kế hoạch năm trình CEO
+
+Spec: `docs/superpowers/specs/2026-12-04-ke-hoach-nam-design.md`.
+
+- **Nút "Kế hoạch năm"** trên `/schedule`, chỉ Trưởng phòng thấy, có cả khi tháng chưa có lịch. Hộp thoại chọn năm nay hoặc năm sau (mặc định năm sau, theo giờ Việt Nam), hiện số ngày lễ đã nhập trong năm; chưa có ngày lễ thì cảnh báo nhưng vẫn cho tải. Chỉ tải file, không lưu gì, không qua `ConfirmDialog`, không ghi `audit_log`.
+- **Quyền:** `GET /api/v1/schedules/year-plan/{năm}` (năm 2026–2100) gọi `ScheduleService.yearPlanFile`, kiểm `schedule.edit` (403 `Chỉ Trưởng phòng được sửa lịch`).
+- **Dòng mục II** (`yearPlanRows`): mỗi tuần có T6 là cao điểm hoặc ngày lễ (`isSpecial`) một dòng; ngày nghỉ bù theo `allowedDays` của luật OFF chiều, nên khớp lịch tháng. Tháng không có tuần đặc biệt có một dòng "quy định chung". T6 vừa lễ vừa cao điểm tính là lễ. Ngày lễ đọc trong `yearPlanRange` (thứ Hai tuần đầu tháng 1 → thứ Bảy tuần cuối tháng 12).
+- **File:** dựng từ `templates/ke-hoach-nam.xlsx`, tên `Ke-hoach-lich-lam-viec-{năm}.xlsx`, sheet `Kế hoạch Lịch làm việc {năm}`. Câu chữ là bản đề xuất; Trưởng phòng sửa trong Excel trước khi trình.
