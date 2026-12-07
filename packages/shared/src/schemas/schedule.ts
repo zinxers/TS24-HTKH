@@ -20,10 +20,10 @@ const scheduleWeekSchema = z.object({
 
 const schedulePersonSchema = z.object({
   userId: z.uuid(),
-  name: z.string().min(1),
+  name: z.string().min(1).max(100),
   role: z.enum(['head', 'manager', 'staff']),
   teamId: z.uuid().nullable(),
-  teamName: z.string().nullable(),
+  teamName: z.string().max(100).nullable(),
   weeks: z.array(scheduleWeekSchema),
 });
 
@@ -32,7 +32,7 @@ export const schedulePlanSchema = z
     {
       month: yearMonthSchema,
       weeks: z.array(isoDateField).min(1).max(5),
-      people: z.array(schedulePersonSchema),
+      people: z.array(schedulePersonSchema).max(200),
     },
     { error: MSG.plan },
   )
