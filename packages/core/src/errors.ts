@@ -38,3 +38,21 @@ export class ConflictError extends AppError {
     super('CONFLICT', 409, message);
   }
 }
+
+export class Ts24AuthError extends AppError {
+  constructor(message = 'Phiên TS24 đã hết hạn, vui lòng đăng nhập lại') {
+    super('TS24_AUTH', 401, message);
+  }
+}
+
+export class Ts24LoginError extends AppError {
+  constructor(message: string) {
+    super('TS24_LOGIN', 400, message);
+  }
+}
+
+export class Ts24Error extends AppError {
+  constructor(message: string) {
+    super('TS24', 502, message);
+  }
+}
