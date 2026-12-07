@@ -17,3 +17,5 @@ export * from './kpi-team';
 export * from './reconcile';
 export * from './holiday';
 export * from './schemas/holiday';
+export * from './ts24/template';
+export * from './schemas/ts24';
