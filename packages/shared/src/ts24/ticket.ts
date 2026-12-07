@@ -11,7 +11,7 @@ export const TS24_IMAGE_MAX_B64 = 4_000_000;
 export type Ts24KenhRows = { kenh1: string; kenh2: string; phanLoai: string };
 type Kenh = 'C' | 'PI';
 
-const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
+const norm = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim();
 const NAME_ERROR = 'Tên ảnh phải có dạng MST-C|PI-Nội dung.jpg (jpg, jpeg, png)';
 
 export function parseTs24ImageName(
@@ -105,8 +105,8 @@ export const ts24CreateTicketSchema = z.object({
   title: z.string().min(1).max(200),
   noiDung: z.string().min(1).max(2000),
   logNote: z.string().max(8000),
-  ticketType: pickOrNull,
-  tag: pickOrNull,
+  ticketType: ts24Pick,
+  tag: ts24Pick,
   team: ts24Pick,
   teamHead: pickOrNull,
   user: pickOrNull,

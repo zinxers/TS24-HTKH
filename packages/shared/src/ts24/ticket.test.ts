@@ -53,6 +53,9 @@ describe('ts24KenhRows', () => {
     expect(k('Trường hợp khó iBHXH', '', 'C').kenh2).toBe('Trường hợp khó');
     expect(k('Trường hợp khó Ezbook (4600)', '', 'C').kenh2).toBe('Trường hợp khó');
     expect(k('Loại mới', '', 'C').kenh2).toBe('');
+    expect(k('Điện thoại HT (1000)'.normalize('NFD'), 'Hỗ trợ sử dụng'.normalize('NFD'), 'C')).toEqual(
+      k('Điện thoại HT (1000)', 'Hỗ trợ sử dụng', 'C'),
+    );
     expect(k('CSKH (5000)', 'Lỗi hệ thống', 'C').phanLoai).toBe('Lỗi hệ thống, lỗi tích hợp');
     expect(k('CSKH (5000)', 'Cấu hình phần mềm', 'C').phanLoai).toBe('Cấu hình phần mềm');
     expect(k('CSKH (5000)', 'Tag lạ', 'C').phanLoai).toBe('');
@@ -127,6 +130,8 @@ describe('schemas', () => {
     expect(ts24CreateTicketSchema.safeParse({ ...base, image: { ...img, base64: 'A'.repeat(TS24_IMAGE_MAX_B64 + 1) } }).success).toBe(false);
     expect(ts24CreateTicketSchema.safeParse({ ...base, image: { ...img, mimeType: 'image/gif' } }).success).toBe(false);
     expect(ts24CreateTicketSchema.safeParse({ ...base, team: null }).success).toBe(false);
+    expect(ts24CreateTicketSchema.safeParse({ ...base, ticketType: null }).success).toBe(false);
+    expect(ts24CreateTicketSchema.safeParse({ ...base, tag: null }).success).toBe(false);
     expect(ts24CreateTicketSchema.safeParse({ ...base, kenhCode: 'X' }).success).toBe(false);
     expect(ts24CreateTicketSchema.safeParse({ ...base, partnerId: 0 }).success).toBe(false);
   });
