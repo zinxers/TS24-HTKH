@@ -15,4 +15,6 @@ export { ReconcileService } from './modules/reports/reconcile.service';
 export { ReportService } from './modules/reports/report.service';
 export { ScheduleService, type ScheduleView } from './modules/schedule/schedule.service';
 export { HolidayService } from './modules/holidays/holiday.service';
+export { Ts24SessionService } from './modules/ts24/ts24-session.service';
+export { Ts24TemplateService } from './modules/ts24/ts24-template.service';
 export { SESSION_COOKIE, type CurrentUser } from '@ts24-htkh/shared';

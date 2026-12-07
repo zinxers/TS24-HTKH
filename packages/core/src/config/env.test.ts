@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getEnv, getStorageEnv } from './env';
+import { getEnv, getStorageEnv, getTs24Env } from './env';
 
 const secret = 'a'.repeat(32);
 
@@ -37,5 +37,28 @@ describe('getStorageEnv', () => {
     expect(() => getStorageEnv({})).toThrow('Thiếu biến môi trường SUPABASE_URL');
     expect(() => getStorageEnv({ SUPABASE_URL: 'x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' })).toThrow('SUPABASE_URL không phải URL');
     expect(() => getStorageEnv({ SUPABASE_URL: 'http://x' })).toThrow('Thiếu biến môi trường SUPABASE_SERVICE_ROLE_KEY');
+  });
+});
+
+describe('getTs24Env', () => {
+  const key = Buffer.alloc(32, 1).toString('base64');
+  const ok = { TS24_URL: 'https://ts24.example', TS24_DB: 'db', TS24_SESSION_KEY: key };
+
+  it('getEnv không cần biến TS24; getTs24Env trả đủ ba giá trị', () => {
+    expect(() => getEnv({ DATABASE_URL: 'postgres://x', SESSION_SECRET: secret })).not.toThrow();
+    const env = getTs24Env(ok);
+    expect(env.url).toBe('https://ts24.example');
+    expect(env.db).toBe('db');
+    expect(env.sessionKey.length).toBe(32);
+  });
+
+  it('thiếu hoặc sai biến thì báo rõ', () => {
+    expect(() => getTs24Env({})).toThrow('Thiếu biến môi trường TS24_URL');
+    expect(() => getTs24Env({ ...ok, TS24_URL: 'x' })).toThrow('TS24_URL không phải URL');
+    expect(() => getTs24Env({ ...ok, TS24_DB: '' })).toThrow('Thiếu biến môi trường TS24_DB');
+    expect(() => getTs24Env({ ...ok, TS24_SESSION_KEY: '' })).toThrow('Thiếu biến môi trường TS24_SESSION_KEY');
+    expect(() => getTs24Env({ ...ok, TS24_SESSION_KEY: Buffer.alloc(31).toString('base64') })).toThrow(
+      'TS24_SESSION_KEY phải là base64 của 32 byte',
+    );
   });
 });

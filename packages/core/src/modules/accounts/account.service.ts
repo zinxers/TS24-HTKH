@@ -101,7 +101,7 @@ export class AccountService {
 
   async setStatus(actor: CurrentUser, id: string, status: AccountStatus): Promise<AccountView> {
     const action = status === 'locked' ? 'account.lock' : 'account.unlock';
-    const row = await this.deps.uow.transaction(async ({ users, sessions, audit }) => {
+    const row = await this.deps.uow.transaction(async ({ users, sessions, audit, ts24Sessions }) => {
       const target = await this.lockVisible(users, actor, id);
       AccountPolicy.assert(actor, action, toTarget(target));
       const updated = await users.setStatus(id, status);
@@ -111,19 +111,23 @@ export class AccountService {
         targetId: id,
         detail: { status: { from: target.status, to: status } },
       });
-      if (status === 'locked') await sessions.deleteByUser(id);
+      if (status === 'locked') {
+        await sessions.deleteByUser(id);
+        await ts24Sessions.deleteByUser(id);
+      }
       return updated;
     });
     return toAccountView(row, await this.teamNameOrNull(row.team_id));
   }
 
   async delete(actor: CurrentUser, id: string): Promise<void> {
-    await this.deps.uow.transaction(async ({ users, sessions, audit }) => {
+    await this.deps.uow.transaction(async ({ users, sessions, audit, ts24Sessions }) => {
       const target = await this.lockVisible(users, actor, id);
       AccountPolicy.assert(actor, 'account.delete', toTarget(target));
       if (!(await users.softDelete(id, actor.id))) throw new NotFoundError(MSG_NOT_FOUND);
       await audit.record({ actorId: actor.id, action: 'account.delete', targetId: id, detail: {} });
       await sessions.deleteByUser(id);
+      await ts24Sessions.deleteByUser(id);
     });
   }
 

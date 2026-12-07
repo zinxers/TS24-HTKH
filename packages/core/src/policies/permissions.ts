@@ -116,3 +116,10 @@ export type HolidayAction = 'holiday.view' | 'holiday.edit';
 export function canHoliday(actor: CurrentUser, action: HolidayAction): boolean {
   return action === 'holiday.view' || actor.role === 'head';
 }
+
+export type Ts24Action = 'ts24.use';
+
+/** TS24: mọi tài khoản dùng bằng tài khoản Odoo của chính mình (requireUser đã chặn tài khoản khóa). */
+export function canTs24(actor: CurrentUser, action: Ts24Action): boolean {
+  return action === 'ts24.use' && Boolean(actor.id);
+}

@@ -1,0 +1,101 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import type { Sql } from '../client';
+import { adminSql, inRollback } from '../test/db';
+import { Ts24SessionRepository } from './ts24-session.repository';
+import { Ts24TemplateRepository } from './ts24-template.repository';
+
+afterAll(async () => {
+  await adminSql().end();
+});
+
+async function someUser(tx: Sql) {
+  const [u] = await tx<{ id: string }[]>`
+    select id from app_user where deleted_at is null order by created_at limit 1`;
+  return u!.id;
+}
+
+const row = (userId: string, sid: string) => ({
+  userId,
+  sessionIdEnc: sid,
+  odooUid: 7,
+  odooLogin: 'a@ts24.vn',
+  odooName: 'A',
+});
+
+describe('Ts24SessionRepository', () => {
+  it('upsert lần 2 ghi đè lần 1', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const repo = new Ts24SessionRepository(tx);
+      const me = await someUser(tx);
+      await repo.upsert(row(me, 'enc-1'));
+      await repo.upsert({ ...row(me, 'enc-2'), odooUid: 9 });
+      expect(await repo.get(me)).toMatchObject({ userId: me, sessionIdEnc: 'enc-2', odooUid: 9 });
+    });
+  });
+
+  it('get trả null khi chưa có', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      expect(await new Ts24SessionRepository(tx).get(await someUser(tx))).toBeNull();
+    });
+  });
+
+  it('deleteIfMatches: sid cũ không xóa phiên mới, sid đúng thì xóa', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const repo = new Ts24SessionRepository(tx);
+      const me = await someUser(tx);
+      await repo.upsert(row(me, 'enc-1'));
+      await repo.upsert(row(me, 'enc-2'));
+      await repo.deleteIfMatches(me, 'enc-1');
+      expect((await repo.get(me))?.sessionIdEnc).toBe('enc-2');
+      await repo.deleteIfMatches(me, 'enc-2');
+      expect(await repo.get(me)).toBeNull();
+    });
+  });
+
+  it('touch đổi checkedAt; deleteByUser xóa', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const repo = new Ts24SessionRepository(tx);
+      const me = await someUser(tx);
+      await repo.upsert(row(me, 'enc-1'));
+      await tx`update ts24_session set checked_at = now() - interval '1 hour' where user_id = ${me}`;
+      const before = (await repo.get(me))!.checkedAt;
+      await repo.touch(me);
+      expect((await repo.get(me))!.checkedAt > before).toBe(true);
+      await repo.deleteByUser(me);
+      expect(await repo.get(me)).toBeNull();
+    });
+  });
+
+  it('xóa cứng app_user thì mất cả phiên lẫn template', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const [t] = await tx<{ id: string }[]>`select id from team order by sort_order limit 1`;
+
+      // Trigger chặn xóa cứng; tắt trong transaction thử (rollback) để kiểm cascade.
+      await tx`alter table app_user disable trigger app_user_block_delete`;
+      const [u] = await tx<{ id: string }[]>`
+        insert into app_user (email, full_name, role, team_id)
+        values ('tmp-ts24@x.vn', 'Tmp', 'staff', ${t!.id}) returning id`;
+      const id = u!.id;
+      await new Ts24SessionRepository(tx).upsert(row(id, 'enc-1'));
+      await new Ts24TemplateRepository(tx).upsert(id, 'ticket', { a: 1 });
+      await tx`delete from app_user where id = ${id}`;
+      expect(await new Ts24SessionRepository(tx).get(id)).toBeNull();
+      expect(await new Ts24TemplateRepository(tx).list(id)).toEqual([]);
+    });
+  });
+});
+
+describe('Ts24TemplateRepository', () => {
+  it('upsert hai kind rồi list ra 2 dòng; upsert lại ghi đè', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const repo = new Ts24TemplateRepository(tx);
+      const me = await someUser(tx);
+      await repo.upsert(me, 'ticket', { v: 1 });
+      await repo.upsert(me, 'email', { v: 2 });
+      await repo.upsert(me, 'ticket', { v: 3 });
+      const list = await repo.list(me);
+      expect(list).toHaveLength(2);
+      expect(list.find((x) => x.kind === 'ticket')?.data).toEqual({ v: 3 });
+    });
+  });
+});

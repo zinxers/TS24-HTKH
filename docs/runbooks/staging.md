@@ -16,7 +16,7 @@ Host `db.<ref>.supabase.co` (kết nối trực tiếp) chỉ có IPv6, Vercel k
 
 ## 2. Biến môi trường trên Vercel
 
-Bốn biến (`packages/core/src/config/env.ts`), kiểu **Sensitive**, cho Production và Preview:
+Bốn biến lõi (`packages/core/src/config/env.ts`), kiểu **Sensitive**, cho Production và Preview:
 
 - `DATABASE_URL`: `postgresql://ts24_app.uakaccibucgboyhbzyzt:<mật khẩu ts24_app>@aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres`
 - `SESSION_SECRET`: tạo theo `dat-mat-khau.md` mục 1, giá trị riêng của staging.
@@ -24,6 +24,18 @@ Bốn biến (`packages/core/src/config/env.ts`), kiểu **Sensitive**, cho Prod
 - `SUPABASE_SERVICE_ROLE_KEY`: Supabase → Settings → API Keys, secret key (`sb_secret_...`) hoặc `service_role` cũ. Khóa này bỏ qua RLS: lộ thì đổi ngay.
 
 Thiếu hai biến đầu: app không chạy. Thiếu hai biến sau: chỉ ảnh đại diện lỗi (hiện chữ cái đầu, không đặt được ảnh).
+
+### Biến TS24 (Mốc 11a)
+
+Ba biến chỉ server, kiểu **Sensitive**, cho Production và Preview. Thiếu biến chỉ route `/api/v1/ts24/*` báo lỗi, phần còn lại của app chạy bình thường.
+
+- `TS24_URL`: `https://web.ts24.com.vn`
+- `TS24_DB`: `web.ts24.com.vn`
+- `TS24_SESSION_KEY`: base64 của đúng 32 byte, giá trị riêng cho staging, không dùng chung với `SESSION_SECRET`. Tạo bằng `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+
+**Đổi `TS24_SESSION_KEY`** (nghi lộ khóa hoặc định kỳ): đặt khóa mới trên Vercel, deploy lại, rồi chạy `delete from ts24_session;` trên DB. Phiên cũ không giải mã được bằng khóa mới, nên mọi người đăng nhập TS24 lại ở `/ts24/settings`. Xem ADR-0012.
+
+Migration `20261207054257_ts24.sql` đã chạy trên staging ngày 2026-12-07 để thử Preview của Mốc 11a.
 
 Không có biến nào mang tiền tố `NEXT_PUBLIC_`. Giá trị không ghi vào repo, log hay chat.
 

@@ -28,6 +28,13 @@ import type {
   TeamKpi,
   TeamMemberKpi,
   TransferHeadInput,
+  Ts24EmailTemplate,
+  Ts24Pick,
+  Ts24PickField,
+  Ts24Settings,
+  Ts24Status,
+  Ts24TemplateKind,
+  Ts24TicketTemplate,
   YearMonth,
 } from '@ts24-htkh/shared';
 
@@ -155,6 +162,18 @@ export const apiClient = {
       const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || 'doi-soat.xlsx';
       return { blob: await res.blob(), fileName };
     },
+  },
+  ts24: {
+    status: async () => (await request<{ status: Ts24Status }>('/ts24/session')).status,
+    login: async (password: string) =>
+      (await request<{ status: Ts24Status }>('/ts24/session', postJson({ password }))).status,
+    logout: () => request<{ ok: true }>('/ts24/session', { method: 'DELETE' }),
+    settings: async () => (await request<{ settings: Ts24Settings }>('/ts24/settings')).settings,
+    saveTemplate: async (kind: Ts24TemplateKind, data: Ts24TicketTemplate | Ts24EmailTemplate) =>
+      (await request<{ template: Ts24TicketTemplate | Ts24EmailTemplate }>(`/ts24/templates/${kind}`, putJson(data)))
+        .template,
+    search: async (field: Ts24PickField, q: string) =>
+      (await request<{ items: Ts24Pick[] }>(`/ts24/search?field=${field}&q=${encodeURIComponent(q)}`)).items,
   },
   holidays: {
     list: async (range: HolidayRange) =>
