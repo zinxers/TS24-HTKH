@@ -1,8 +1,9 @@
-import { act, fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import { ScheduleScreen } from './ScheduleScreen';
-import { get, HEAD, useScheduleMocks } from './schedule-screen.fixtures';
+import { dialog, get, HEAD, plan, useScheduleMocks, view } from './schedule-screen.fixtures';
 
 useScheduleMocks();
 
@@ -19,5 +20,29 @@ describe('ScheduleScreen đang sửa ô', () => {
     expect(get).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: CELL })).toHaveAttribute('aria-label', edited);
     expect(screen.getByRole('button', { name: 'Lưu nháp' })).toBeEnabled();
+  });
+  it('công bố lỗi sau khi đã lưu: bấm lại gửi version mới, không lưu lại', async () => {
+    const saveDraft = vi
+      .spyOn(apiClient.schedule, 'saveDraft')
+      .mockImplementation(async (_m, p) => view({ draft: p, version: 4 }));
+    const publish = vi
+      .spyOn(apiClient.schedule, 'publish')
+      .mockRejectedValueOnce(new Error('Mất mạng'))
+      .mockResolvedValue(view({ status: 'published', published: plan(), version: 5 }));
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: CELL }));
+    const publishOnce = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Công bố' }));
+      fireEvent.click(within(dialog()).getByRole('button', { name: 'Công bố' }));
+    };
+    await publishOnce();
+    await waitFor(() => expect(publish).toHaveBeenCalledTimes(1));
+    expect(publish).toHaveBeenLastCalledWith('2026-12', 4);
+    await screen.findByRole('alert');
+    await publishOnce();
+    await waitFor(() => expect(publish).toHaveBeenCalledTimes(2));
+    expect(publish).toHaveBeenLastCalledWith('2026-12', 4);
+    expect(saveDraft).toHaveBeenCalledTimes(1);
   });
 });
