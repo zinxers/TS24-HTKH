@@ -28,9 +28,23 @@ import type {
   TeamKpi,
   TeamMemberKpi,
   TransferHeadInput,
+  Ts24Auto,
+  Ts24EmailTemplate,
+  Ts24Pick,
+  Ts24PickField,
   Ts24Status,
+  Ts24TemplateKind,
+  Ts24TicketTemplate,
   YearMonth,
 } from '@ts24-htkh/shared';
+
+/** Khớp `Ts24Settings` của core (web không import core). */
+export interface Ts24Settings {
+  auto: Ts24Auto;
+  templates: { ticket: Ts24TicketTemplate | null; email: Ts24EmailTemplate | null };
+  ticketTypes: Ts24Pick[];
+  tags: Ts24Pick[];
+}
 
 /** Lỗi từ API: code và message lấy nguyên từ JSON `{ error: { code, message } }`. */
 export class ApiError extends Error {
@@ -162,6 +176,12 @@ export const apiClient = {
     login: async (password: string) =>
       (await request<{ status: Ts24Status }>('/ts24/session', postJson({ password }))).status,
     logout: () => request<{ ok: true }>('/ts24/session', { method: 'DELETE' }),
+    settings: async () => (await request<{ settings: Ts24Settings }>('/ts24/settings')).settings,
+    saveTemplate: async (kind: Ts24TemplateKind, data: Ts24TicketTemplate | Ts24EmailTemplate) =>
+      (await request<{ template: Ts24TicketTemplate | Ts24EmailTemplate }>(`/ts24/templates/${kind}`, putJson(data)))
+        .template,
+    search: async (field: Ts24PickField, q: string) =>
+      (await request<{ items: Ts24Pick[] }>(`/ts24/search?field=${field}&q=${encodeURIComponent(q)}`)).items,
   },
   holidays: {
     list: async (range: HolidayRange) =>
