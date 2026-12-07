@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Ts24Pick, Ts24PickField } from '@ts24-htkh/shared';
 import { apiClient } from '../../lib/api-client';
+import { errorMessage } from '../../lib/errors';
 import { isTs24Auth } from './ts24-errors';
 
 interface Props {
@@ -36,22 +37,34 @@ function PickSelect({ id, value, options, onChange }: Props & { options: Ts24Pic
 function PickSearch({ id, field, value, onChange, onAuthLost }: Props) {
   const [q, setQ] = useState<string | null>(null);
   const [items, setItems] = useState<Ts24Pick[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const seq = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   function type(text: string) {
     setQ(text);
+    setError(null);
+    clearTimeout(timer.current);
     const n = ++seq.current;
     if (text.trim() === '') return setItems([]);
-    apiClient.ts24
-      .search(field, text.trim())
-      .then((r) => n === seq.current && setItems(r))
-      .catch((e: unknown) => {
-        if (isTs24Auth(e)) onAuthLost();
-        else if (n === seq.current) setItems([]);
-      });
+    timer.current = setTimeout(() => {
+      apiClient.ts24
+        .search(field, text.trim())
+        .then((r) => n === seq.current && setItems(r))
+        .catch((e: unknown) => {
+          if (isTs24Auth(e)) onAuthLost();
+          else if (n === seq.current) {
+            setItems([]);
+            setError(errorMessage(e));
+          }
+        });
+    }, 300);
   }
   function close() {
     seq.current++;
+    clearTimeout(timer.current);
+    setError(null);
     setQ(null);
     setItems([]);
   }
@@ -66,6 +79,7 @@ function PickSearch({ id, field, value, onChange, onAuthLost }: Props) {
         onBlur={close}
         onKeyDown={(e) => e.key === 'Escape' && close()}
       />
+      {error && <p role="alert" className="banner-error">{error}</p>}
       {items.length > 0 && (
         <ul className="ts24-list" role="listbox" aria-label="Kết quả tìm">
           {items.map((it) => (

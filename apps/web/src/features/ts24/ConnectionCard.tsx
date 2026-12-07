@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import type { Ts24Status } from '@ts24-htkh/shared';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { apiClient } from '../../lib/api-client';
+import { ApiError, apiClient } from '../../lib/api-client';
 import { errorMessage } from '../../lib/errors';
 import { useCurrentUser } from '../../lib/current-user';
 import { useConfirmAction } from '../accounts/useConfirmAction';
@@ -33,6 +33,7 @@ export function ConnectionCard({ status, onStatus, onAuthLost }: Props) {
     try {
       await onStatus(await fn());
     } catch (e) {
+      if (e instanceof ApiError && e.status === 401) onAuthLost();
       setError(errorMessage(e));
     } finally {
       setPw('');

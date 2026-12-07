@@ -1,6 +1,6 @@
 import { TS24_LOG_NOTE_DEFAULT, type CurrentUser, type Ts24Settings, type Ts24Status, type Ts24TicketTemplate } from '@ts24-htkh/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import { Ts24SettingsScreen } from './Ts24SettingsScreen';
@@ -100,6 +100,37 @@ describe('Ts24SettingsScreen', () => {
     status.mockResolvedValue(OUT);
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Lưu' }));
     expect(await screen.findByLabelText('Mật khẩu TS24')).toBeInTheDocument();
+  });
+
+  it('Đăng nhập gặp 401: tải lại trạng thái (onAuthLost)', async () => {
+    const status = setup(OUT) && vi.mocked(apiClient.ts24.status);
+    vi.spyOn(apiClient.ts24, 'login').mockRejectedValue(new ApiError('AUTH', 401, 'Phiên đăng nhập hết hạn'));
+    fireEvent.change(await screen.findByLabelText('Mật khẩu TS24'), { target: { value: 'secret-pw' } });
+    const before = status.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+    await waitFor(() => expect(status.mock.calls.length).toBeGreaterThan(before));
+  });
+
+  describe('tìm có debounce', () => {
+    afterEach(() => vi.useRealTimers());
+    async function typeInTeam(texts: string[]) {
+      setup(IN);
+      const team = await screen.findByLabelText('Team *');
+      vi.useFakeTimers();
+      for (const t of texts) fireEvent.change(team, { target: { value: t } });
+      await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    }
+    it('gõ liên tiếp chỉ gọi search một lần', async () => {
+      const search = vi.spyOn(apiClient.ts24, 'search').mockResolvedValue([]);
+      await typeInTeam(['K', 'Kh', 'Kha']);
+      expect(search).toHaveBeenCalledTimes(1);
+      expect(search).toHaveBeenCalledWith('team', 'Kha');
+    });
+    it('lỗi TS24 hiện thông báo', async () => {
+      vi.spyOn(apiClient.ts24, 'search').mockRejectedValue(new ApiError('TS24', 502, 'Không kết nối được TS24, vui lòng thử lại'));
+      await typeInTeam(['Kh']);
+      expect(screen.getByRole('alert')).toHaveTextContent('Không kết nối được TS24, vui lòng thử lại');
+    });
   });
 
   it('không kết nối được TS24', async () => {
