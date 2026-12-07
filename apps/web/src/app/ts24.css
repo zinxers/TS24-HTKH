@@ -1,0 +1,19 @@
+/* Trang /ts24/settings: thẻ Kết nối và Template của tôi. Dùng lại .btn, .tabs, .chip, .banner-error, token màu. */
+.ts24-card { border: 1px solid var(--separator); border-radius: 16px; background: var(--card); padding: 16px; margin: 0 0 16px; }
+.ts24-card h2 { margin: 0 0 8px; font-size: 16px; }
+.ts24-card p { margin: 0 0 8px; }
+.ts24-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ts24-login { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.ts24-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+@media (max-width: 640px) { .ts24-grid { grid-template-columns: 1fr; } }
+.ts24-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; position: relative; }
+.ts24-row > label, .ts24-login label { font-size: 13px; color: var(--secondary); }
+.ts24-row .tag { margin-left: 6px; font-size: 12px; color: var(--accent); }
+.ts24-card input, .ts24-card select, .ts24-card textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--separator); background: var(--bg); color: var(--label); }
+.ts24-login input { width: 260px; max-width: 100%; }
+.ts24-card input:focus-visible, .ts24-card select:focus-visible, .ts24-card textarea:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-color: var(--accent); }
+.ts24-card textarea { min-height: 140px; resize: vertical; }
+.ts24-list { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; margin: 2px 0 0; padding: 4px; list-style: none; max-height: 220px; overflow: auto; background: var(--card); border: 1px solid var(--separator); border-radius: 8px; box-shadow: var(--shadow-lift); }
+.ts24-list button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.ts24-list button:hover, .ts24-list button:focus-visible { background: var(--fill); }
+.ts24-preview { color: var(--secondary); }

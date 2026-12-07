@@ -10,6 +10,7 @@ import './kpi.css';
 import './team.css';
 import './reports.css';
 import './schedule.css';
+import './ts24.css';
 import './home.css';
 import './shell.css';
 import './login.css';
