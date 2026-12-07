@@ -193,6 +193,46 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"ts24_session": {
+                  Row: {
+                    "checked_at": string,"created_at": string,"odoo_login": string,"odoo_name": string,"odoo_uid": number,"session_id_enc": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked_at"?: string,"created_at"?: string,"odoo_login": string,"odoo_name": string,"odoo_uid": number,"session_id_enc": string,"user_id": string
+                  }
+                  Update: {
+                    "checked_at"?: string,"created_at"?: string,"odoo_login"?: string,"odoo_name"?: string,"odoo_uid"?: number,"session_id_enc"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ts24_session_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ts24_template": {
+                  Row: {
+                    "data": NonNullable<Json>,"kind": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "data": NonNullable<Json>,"kind": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "data"?: NonNullable<Json>,"kind"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ts24_template_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_session": {
                   Row: {
                     "created_at": string,"expires_at": string,"id": string,"token_hash": string,"updated_at": string,"user_id": string
