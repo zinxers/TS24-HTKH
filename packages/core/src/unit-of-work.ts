@@ -66,7 +66,7 @@ export type ReportNoteStore = Methods<ReportNoteRepository, 'list' | 'findForUpd
 
 export type WorkScheduleStore = Methods<
   WorkScheduleRepository,
-  'find' | 'latestMonth' | 'insert' | 'saveDraft' | 'publish'
+  'find' | 'latestMonth' | 'lockCreate' | 'insert' | 'saveDraft' | 'publish'
 >;
 
 export type HolidayStore = Methods<HolidayRepository, 'between' | 'insertMany' | 'softDeleteDays'>;

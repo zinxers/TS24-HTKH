@@ -99,6 +99,7 @@ export class ScheduleService {
     SchedulePolicy.assert(actor, 'schedule.edit');
     const [members, holidays] = await Promise.all([scheduleMembers(this.deps.users, this.deps.teams), monthHolidayDays(this.deps.holidays, month)]);
     const row = await this.deps.uow.transaction(async ({ schedules, audit }) => {
+      await schedules.lockCreate();
       if (await schedules.find(month)) throw new ConflictError(MSG.exists);
       const prevMonth = scheduleMonthShift(month, -1);
       const prev = await schedules.find(prevMonth);
