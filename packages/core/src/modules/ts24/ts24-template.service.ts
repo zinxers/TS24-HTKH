@@ -6,10 +6,10 @@ import {
   ts24SubjectForTeam,
   ts24TicketTemplateSchema,
   type CurrentUser,
-  type Ts24Auto,
   type Ts24EmailTemplate,
   type Ts24Pick,
   type Ts24PickField,
+  type Ts24Settings,
   type Ts24TemplateKind,
   type Ts24TicketTemplate,
 } from '@ts24-htkh/shared';
@@ -25,13 +25,6 @@ export interface Ts24TemplateServiceDeps {
   templates: Ts24TemplateStore;
   users: UserStore;
   teams: TeamStore;
-}
-
-export interface Ts24Settings {
-  auto: Ts24Auto;
-  templates: { ticket: Ts24TicketTemplate | null; email: Ts24EmailTemplate | null };
-  ticketTypes: Ts24Pick[];
-  tags: Ts24Pick[];
 }
 
 type Rec = { id: number; name: string };

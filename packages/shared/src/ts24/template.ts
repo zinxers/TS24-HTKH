@@ -32,6 +32,12 @@ export type Ts24Auto = Partial<Record<Ts24PickField, Ts24Pick | null>> & {
   abbrev: string;
   emailTicketType: Ts24Pick | null;
 };
+export type Ts24Settings = {
+  auto: Ts24Auto;
+  templates: { ticket: Ts24TicketTemplate | null; email: Ts24EmailTemplate | null };
+  ticketTypes: Ts24Pick[];
+  tags: Ts24Pick[];
+};
 export type Ts24Status = {
   reachable: boolean;
   latencyMs: number | null;

@@ -28,23 +28,15 @@ import type {
   TeamKpi,
   TeamMemberKpi,
   TransferHeadInput,
-  Ts24Auto,
   Ts24EmailTemplate,
   Ts24Pick,
   Ts24PickField,
+  Ts24Settings,
   Ts24Status,
   Ts24TemplateKind,
   Ts24TicketTemplate,
   YearMonth,
 } from '@ts24-htkh/shared';
-
-/** Khớp `Ts24Settings` của core (web không import core). */
-export interface Ts24Settings {
-  auto: Ts24Auto;
-  templates: { ticket: Ts24TicketTemplate | null; email: Ts24EmailTemplate | null };
-  ticketTypes: Ts24Pick[];
-  tags: Ts24Pick[];
-}
 
 /** Lỗi từ API: code và message lấy nguyên từ JSON `{ error: { code, message } }`. */
 export class ApiError extends Error {
