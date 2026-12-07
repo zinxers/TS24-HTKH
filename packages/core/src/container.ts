@@ -10,6 +10,7 @@ import {
   SessionRepository,
   TeamRepository,
   Ts24SessionRepository,
+  Ts24TemplateRepository,
   UserRepository,
   WorkScheduleRepository,
   HolidayRepository,
@@ -30,6 +31,7 @@ import { ReportService } from './modules/reports/report.service';
 import { HolidayService } from './modules/holidays/holiday.service';
 import { ScheduleService } from './modules/schedule/schedule.service';
 import { Ts24SessionService } from './modules/ts24/ts24-session.service';
+import { Ts24TemplateService } from './modules/ts24/ts24-template.service';
 import { FsTemplateStore } from './modules/reports/template-store';
 import type { UnitOfWork } from './unit-of-work';
 
@@ -45,6 +47,7 @@ export interface Container {
   scheduleService: ScheduleService;
   holidayService: HolidayService;
   ts24SessionService: Ts24SessionService;
+  ts24TemplateService: Ts24TemplateService;
 }
 
 let container: Container | undefined;
@@ -89,6 +92,12 @@ export function getContainer(): Container {
     }
     return odoo;
   };
+  const ts24SessionService = new Ts24SessionService({
+    odoo: getOdoo,
+    sessions: new Ts24SessionRepository(sql),
+    uow,
+    sessionKey: () => getTs24Env().sessionKey,
+  });
   container = {
     authService: new AuthService({
       users,
@@ -132,11 +141,13 @@ export function getContainer(): Container {
       holidays,
     }),
     holidayService: new HolidayService({ holidays, uow }),
-    ts24SessionService: new Ts24SessionService({
+    ts24SessionService,
+    ts24TemplateService: new Ts24TemplateService({
+      session: ts24SessionService,
       odoo: getOdoo,
-      sessions: new Ts24SessionRepository(sql),
-      uow,
-      sessionKey: () => getTs24Env().sessionKey,
+      templates: new Ts24TemplateRepository(sql),
+      users,
+      teams,
     }),
   };
   return container;

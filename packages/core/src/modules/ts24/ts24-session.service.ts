@@ -90,13 +90,13 @@ export class Ts24SessionService {
   }
 
   /** Chạy fn với session_id; Odoo báo hết phiên thì xóa đúng phiên đã đọc (không xóa phiên đăng nhập lại). */
-  async withSession<T>(actor: CurrentUser, fn: (sid: string) => Promise<T>): Promise<T> {
+  async withSession<T>(actor: CurrentUser, fn: (sid: string, row: Ts24SessionRow) => Promise<T>): Promise<T> {
     Ts24Policy.assert(actor, 'ts24.use');
     const row = await this.deps.sessions.get(actor.id);
     const sid = row && (await this.open(actor, row));
     if (!row || !sid) throw new Ts24AuthError();
     try {
-      return await fn(sid);
+      return await fn(sid, row);
     } catch (e) {
       if (e instanceof Ts24AuthError) await this.deps.sessions.deleteIfMatches(actor.id, row.sessionIdEnc);
       throw e;

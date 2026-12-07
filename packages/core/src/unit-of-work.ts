@@ -9,6 +9,7 @@ import type {
   SessionRepository,
   TeamRepository,
   Ts24SessionRepository,
+  Ts24TemplateRepository,
   UserRepository,
   WorkScheduleRepository,
 } from '@ts24-htkh/db';
@@ -76,6 +77,8 @@ export type Ts24SessionStore = Methods<
   Ts24SessionRepository,
   'get' | 'upsert' | 'touch' | 'deleteByUser' | 'deleteIfMatches'
 >;
+
+export type Ts24TemplateStore = Methods<Ts24TemplateRepository, 'list' | 'upsert'>;
 
 export interface Repos {
   users: UserStore;
