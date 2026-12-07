@@ -88,18 +88,24 @@ describe('WorkScheduleRepository', () => {
 
   it('lockCreate: transaction sau chờ transaction trước xong', async () => {
     const order: string[] = [];
-    let locked!: () => void;
-    const firstLocked = new Promise<void>((r) => (locked = r));
-    const first = inRollback(adminSql(), async (tx) => {
-      await new WorkScheduleRepository(tx).lockCreate();
-      locked();
-      await new Promise((r) => setTimeout(r, 200));
-      order.push('first done');
-    });
-    await firstLocked;
+    // Mở sẵn connection của transaction sau, để nó xin khóa ngay khi transaction trước giữ khóa.
+    let secondReady!: () => void;
+    const ready = new Promise<void>((r) => (secondReady = r));
+    let firstLocked!: () => void;
+    const locked = new Promise<void>((r) => (firstLocked = r));
     const second = inRollback(adminSql(), async (tx) => {
+      await tx`select 1`;
+      secondReady();
+      await locked;
       await new WorkScheduleRepository(tx).lockCreate();
       order.push('second locked');
+    });
+    await ready;
+    const first = inRollback(adminSql(), async (tx) => {
+      await new WorkScheduleRepository(tx).lockCreate();
+      firstLocked();
+      await new Promise((r) => setTimeout(r, 200));
+      order.push('first done');
     });
     await Promise.all([first, second]);
     expect(order).toEqual(['first done', 'second locked']);
