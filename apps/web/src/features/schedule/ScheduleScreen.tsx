@@ -135,7 +135,17 @@ export function ScheduleScreen() {
       run: async () => go(),
     });
   };
-  const download = async () => {
+  const download = () => {
+    // Tải bản nháp đã lưu trên server; ô chưa lưu không có trong file nên hỏi trước.
+    if (!(dirty && drafting)) return void downloadNow();
+    actions.ask({
+      title: 'Tải Excel',
+      message: 'File tải về là bản nháp đã lưu, không có các ô chưa lưu.',
+      confirmLabel: 'Tải',
+      run: downloadNow,
+    });
+  };
+  const downloadNow = async () => {
     setDownloading(true);
     actions.setError(null);
     try {
