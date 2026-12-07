@@ -99,6 +99,7 @@ export class ScheduleService {
     SchedulePolicy.assert(actor, 'schedule.edit');
     const [members, holidays] = await Promise.all([scheduleMembers(this.deps.users, this.deps.teams), monthHolidayDays(this.deps.holidays, month)]);
     const row = await this.deps.uow.transaction(async ({ schedules, audit }) => {
+      await schedules.lockCreate();
       if (await schedules.find(month)) throw new ConflictError(MSG.exists);
       const prevMonth = scheduleMonthShift(month, -1);
       const prev = await schedules.find(prevMonth);
@@ -261,15 +262,17 @@ export class ScheduleService {
     month: YearMonth,
     row: WorkScheduleRow | null,
   ): Promise<ScheduleView> {
+    const seesDraft = canSchedule(actor, 'schedule.view_draft');
     const base: ScheduleView = {
       month,
-      status: statusOf(row),
+      // Không có quyền xem nháp: không cho biết có nháp (draft → none, changed → published).
+      status: seesDraft ? statusOf(row) : row?.published ? 'published' : 'none',
       published: row?.published ?? null,
       publishedAt: row?.publishedAt ?? null,
       publishedByName: row?.publishedByName ?? null,
       holidays: await monthHolidays(this.deps.holidays, month),
     };
-    if (!row || !canSchedule(actor, 'schedule.view_draft')) return base;
+    if (!row || !seesDraft) return base;
     const hasPrev = (await this.deps.schedules.find(scheduleMonthShift(month, -1))) !== null;
     return { ...base, draft: row.draft, version: row.version, hasPrev };
   }

@@ -47,7 +47,7 @@ describe('ScheduleService.get', () => {
   it('Nhân viên không thấy nháp, Trưởng phòng thấy nháp và version', async () => {
     const { svc } = await created();
     const staff = await svc.get(S, '2027-06');
-    expect(staff.status).toBe('draft');
+    expect(staff.status).toBe('none');
     expect(staff).not.toHaveProperty('draft');
     expect(staff).not.toHaveProperty('version');
     const head = await svc.get(H, '2027-06');

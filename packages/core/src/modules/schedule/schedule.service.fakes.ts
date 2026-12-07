@@ -75,6 +75,7 @@ export class Fake {
   teams: TeamStore = { list: async () => this.teamRows };
   schedules: WorkScheduleStore = {
     find: async (month) => structuredClone(this.rows.get(month) ?? null),
+    lockCreate: async () => {},
     latestMonth: async () => [...this.rows.keys()].sort().at(-1) ?? null,
     insert: async (month, draft) => {
       if (this.rows.has(month)) throw Object.assign(new Error('duplicate'), { code: '23505' });
@@ -100,10 +101,17 @@ export class Fake {
     },
   };
 
+  /** Tên các hàm `schedules.*` đã gọi trong transaction, theo thứ tự. */
+  txCalls: string[] = [];
+
   uow: UnitOfWork = {
     transaction: (fn) =>
       fn({
-        schedules: this.schedules,
+        schedules: Object.fromEntries(
+          Object.entries(
+            this.schedules as unknown as Record<string, (...a: unknown[]) => unknown>,
+          ).map(([k, g]) => [k, (...a: unknown[]) => (this.txCalls.push(k), g(...a))]),
+        ) as unknown as WorkScheduleStore,
         audit: { record: async (e) => void this.audits.push(e) },
       } as Repos),
   };

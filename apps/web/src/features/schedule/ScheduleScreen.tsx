@@ -63,7 +63,7 @@ export function ScheduleScreen() {
     return () => {
       stale = true;
     };
-  }, [me, month, leave]);
+  }, [me.id, month, leave]);
 
   const dirty = edited !== null;
   const leaving = useRef(false);
@@ -135,7 +135,17 @@ export function ScheduleScreen() {
       run: async () => go(),
     });
   };
-  const download = async () => {
+  const download = () => {
+    // Tải bản nháp đã lưu trên server; ô chưa lưu không có trong file nên hỏi trước.
+    if (!(dirty && drafting)) return void downloadNow();
+    actions.ask({
+      title: 'Tải Excel',
+      message: 'File tải về là bản nháp đã lưu, không có các ô chưa lưu.',
+      confirmLabel: 'Tải',
+      run: downloadNow,
+    });
+  };
+  const downloadNow = async () => {
     setDownloading(true);
     actions.setError(null);
     try {
@@ -197,9 +207,13 @@ export function ScheduleScreen() {
         message: `Công bố lịch ${label} cho mọi người.${dirty ? ' Các ô đã sửa sẽ được lưu trước.' : ''} Còn ${warnings.length} cảnh báo.`,
         confirmLabel: 'Công bố',
         run: async () => {
-          const v = edited
-            ? (await apiClient.schedule.saveDraft(month, edited, version)).version!
-            : version;
+          let v = version;
+          if (edited) {
+            // Áp bản vừa lưu ngay: công bố lỗi thì lần bấm sau gửi version mới, không lưu lại.
+            const saved = await apiClient.schedule.saveDraft(month, edited, version);
+            apply(saved);
+            v = saved.version!;
+          }
           apply(await apiClient.schedule.publish(month, v));
         },
       }),

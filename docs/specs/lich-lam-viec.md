@@ -35,7 +35,7 @@ Mốc 10b thêm ngày lễ, dòng "Tuần này" và theo dõi báo cáo (mục c
 
 ## Thuật toán tạo lịch (`buildSchedulePlan`)
 
-- **Thứ tự dòng:** Trưởng phòng; rồi từng team theo `sort_order`: Quản lý, rồi Nhân viên. Trong team giữ thứ tự tháng trước; người mới xếp cuối theo họ tên (`localeCompare('vi')`). Tháng đầu: theo họ tên.
+- **Thứ tự dòng:** Trưởng phòng; rồi từng team theo `sort_order`: Quản lý, rồi Nhân viên. Trong team (cả Quản lý và Nhân viên) giữ thứ tự tháng trước; người mới xếp cuối theo họ tên (`localeCompare('vi')`). Tháng đầu: theo họ tên.
 - **Thứ Bảy:** có tháng trước thì tuần 1 = ngược tuần cuối tháng trước, rồi đảo mỗi tuần. Tháng đầu: Quản lý ở vị trí chẵn trong [TP, QL team 1, 2, 3] làm tuần 1; Nhân viên thứ j chẵn trong team làm tuần 1. Người mới: về phía đang ít người trong team, hòa thì xét cả phòng, vẫn hòa thì nghỉ.
 - **OFF chiều** (`fillPm`, `pm-assign.ts`), từng tuần:
   - Tuần thường: người trực T7 nhận `pm = 3`.
@@ -47,16 +47,16 @@ Mốc 10b thêm ngày lễ, dòng "Tuần này" và theo dõi báo cáo (mục c
 
 | Thao tác | API | Ghi chú |
 |---|---|---|
-| Xem | `GET /api/v1/schedules/{YYYY-MM}` | Mọi vai trò xem bản công bố; chỉ Trưởng phòng nhận `draft`, `version`, `firstMonth`, `hasPrev` |
-| Tạo tháng | `POST …/{month}` | Tháng đầu tiên tạo được bất kỳ; sau đó chỉ tạo tháng liền sau tháng đã có. Ghi `audit_log` `schedule.create` |
+| Xem | `GET /api/v1/schedules/{YYYY-MM}` | Mọi vai trò xem bản công bố; chỉ Trưởng phòng nhận `draft`, `version`, `firstMonth`, `hasPrev`. Nhân viên, Quản lý chỉ nhận `status` `published` hoặc `none` (không biết có nháp) |
+| Tạo tháng | `POST …/{month}` | Tháng đầu tiên tạo được bất kỳ; sau đó chỉ tạo tháng liền sau tháng đã có. Các lần tạo chạy lần lượt (`pg_advisory_xact_lock`), không tạo hai tháng không liền nhau. Ghi `audit_log` `schedule.create` |
 | Lưu nháp | `PUT …/draft` `{ plan, version }` | Chỉ nhận ô (`weeks`) từ client; họ tên, vai trò, team giữ theo nháp đã lưu |
 | Tính lại → Từ tuần 1 tháng này | `POST …/recalculate` `{ plan, version }` | Giữ tuần 1 (kể cả ô chưa lưu), xếp lại tuần 2 trở đi theo luật; tắt khi tháng chỉ 1 tuần |
 | Tính lại → Từ 2 tuần cuối tháng trước | `POST …/regenerate` `{ version }` | Xếp lại cả tháng nối tiếp nháp tháng trước, bỏ mọi chỉnh tay; tắt khi tháng trước chưa có lịch (`hasPrev`) |
 | Cập nhật nhân sự | `POST …/sync-people` `{ version }` | Thêm người mới, bỏ người khóa/xóa, cập nhật họ tên, team; không đụng ô người cũ |
 | Công bố | `POST …/publish` `{ version }` | Chép nháp sang bản công bố. Ghi `audit_log` `schedule.publish` |
-| Tải Excel | `GET …/file?version=published\|draft` | Bản nháp chỉ Trưởng phòng |
+| Tải Excel | `GET …/file?version=published\|draft` | Bản nháp chỉ Trưởng phòng. File theo bản đã lưu: đang xem nháp mà còn ô chưa lưu thì hỏi trước (`Tải Excel` → `Tải`) |
 
-Khóa lạc quan bằng `version`: lệch thì 409 `Lịch vừa được sửa ở nơi khác, tải lại trang`. Trạng thái: `none`, `draft` (chưa công bố), `published`, `changed` (nháp khác bản công bố).
+Khóa lạc quan bằng `version`: lệch thì 409 `Lịch vừa được sửa ở nơi khác, tải lại trang`. Trạng thái: `none`, `draft` (chưa công bố), `published`, `changed` (nháp khác bản công bố); hai trạng thái nháp chỉ Trưởng phòng thấy. Công bố khi còn ô chưa lưu: lưu nháp trước, màn hình nhận ngay bản vừa lưu nên công bố lỗi thì bấm lại được, không báo 409 giả.
 
 ## File Excel
 

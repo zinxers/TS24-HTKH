@@ -34,6 +34,23 @@ describe('schedulePlanSchema', () => {
   it('từ chối người có số tuần khác kế hoạch', () => {
     expect(schedulePlanSchema.safeParse(plan([person([ok])])).success).toBe(false);
   });
+  it('nhận 200 người, tên 100 ký tự', () => {
+    const p = { ...person([ok, off]), name: 'a'.repeat(100) };
+    expect(schedulePlanSchema.safeParse(plan(Array(200).fill(p))).success).toBe(true);
+  });
+  it('từ chối 201 người', () => {
+    expect(schedulePlanSchema.safeParse(plan(Array(201).fill(person([ok, off])))).success).toBe(
+      false,
+    );
+  });
+  it('từ chối tên 101 ký tự', () => {
+    const p = { ...person([ok, off]), name: 'a'.repeat(101) };
+    expect(schedulePlanSchema.safeParse(plan([p])).success).toBe(false);
+  });
+  it('từ chối tên team 101 ký tự', () => {
+    const p = { ...person([ok, off]), teamName: 'a'.repeat(101) };
+    expect(schedulePlanSchema.safeParse(plan([p])).success).toBe(false);
+  });
 });
 
 describe('yearMonthSchema', () => {

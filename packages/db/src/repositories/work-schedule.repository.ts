@@ -44,6 +44,11 @@ export class WorkScheduleRepository {
     return rows[0] ? toRow(rows[0]) : null;
   }
 
+  /** Khóa tạo lịch tháng: các lần tạo chạy lần lượt. Chỉ có tác dụng trong transaction (nhả khi transaction kết thúc). */
+  async lockCreate(): Promise<void> {
+    await this.sql`select pg_advisory_xact_lock(hashtext('work_schedule.create'))`;
+  }
+
   async latestMonth(): Promise<YearMonth | null> {
     const [r] = await this.sql<
       { month: string | null }[]

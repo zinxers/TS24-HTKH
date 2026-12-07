@@ -85,4 +85,23 @@ describe('WorkScheduleRepository', () => {
       });
     });
   });
+
+  it('lockCreate: transaction sau chờ transaction trước xong', async () => {
+    const order: string[] = [];
+    let locked!: () => void;
+    const firstLocked = new Promise<void>((r) => (locked = r));
+    const first = inRollback(adminSql(), async (tx) => {
+      await new WorkScheduleRepository(tx).lockCreate();
+      locked();
+      await new Promise((r) => setTimeout(r, 200));
+      order.push('first done');
+    });
+    await firstLocked;
+    const second = inRollback(adminSql(), async (tx) => {
+      await new WorkScheduleRepository(tx).lockCreate();
+      order.push('second locked');
+    });
+    await Promise.all([first, second]);
+    expect(order).toEqual(['first done', 'second locked']);
+  });
 });
