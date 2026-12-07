@@ -8,6 +8,7 @@ import type {
   ReportNoteRepository,
   SessionRepository,
   TeamRepository,
+  Ts24SessionRepository,
   UserRepository,
   WorkScheduleRepository,
 } from '@ts24-htkh/db';
@@ -71,6 +72,11 @@ export type WorkScheduleStore = Methods<
 
 export type HolidayStore = Methods<HolidayRepository, 'between' | 'insertMany' | 'softDeleteDays'>;
 
+export type Ts24SessionStore = Methods<
+  Ts24SessionRepository,
+  'get' | 'upsert' | 'touch' | 'deleteByUser' | 'deleteIfMatches'
+>;
+
 export interface Repos {
   users: UserStore;
   sessions: SessionStore;
@@ -80,6 +86,7 @@ export interface Repos {
   reportNotes: ReportNoteStore;
   schedules: WorkScheduleStore;
   holidays: HolidayStore;
+  ts24Sessions: Ts24SessionStore;
 }
 
 /** Chạy nhiều repository trong một transaction; fn ném lỗi thì rollback. */

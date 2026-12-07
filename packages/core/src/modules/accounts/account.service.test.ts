@@ -2,7 +2,7 @@ import { EmailTakenError, type AuditEntry, type TeamRow, type UserRow } from '@t
 import type { CurrentUser, Role } from '@ts24-htkh/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors';
-import type { AuditStore, Repos, SessionStore, TeamStore, UnitOfWork, UserStore } from '../../unit-of-work';
+import type { AuditStore, Repos, SessionStore, TeamStore, Ts24SessionStore, UnitOfWork, UserStore } from '../../unit-of-work';
 import type { PasswordHasher } from '../auth/password-hasher';
 import { AccountService } from './account.service';
 
@@ -41,6 +41,7 @@ class Fake {
   users = new Map<string, UserRow>();
   audits: AuditEntry[] = [];
   deletedSessions: string[] = [];
+  deletedTs24: string[] = [];
   calls: string[] = [];
   hashes: [string, string][] = [];
   createError: Error | undefined;
@@ -116,6 +117,12 @@ class Fake {
     },
   } as unknown as SessionStore;
 
+  ts24Store = {
+    deleteByUser: async (id: string) => {
+      this.deletedTs24.push(id);
+    },
+  } as unknown as Ts24SessionStore;
+
   auditStore: AuditStore = {
     record: async (entry) => {
       this.audits.push(entry);
@@ -132,7 +139,12 @@ class Fake {
 
   uow: UnitOfWork = {
     transaction: (fn) =>
-      fn({ users: this.userStore, sessions: this.sessionStore, audit: this.auditStore } as Repos),
+      fn({
+        users: this.userStore,
+        sessions: this.sessionStore,
+        audit: this.auditStore,
+        ts24Sessions: this.ts24Store,
+      } as Repos),
   };
 
   hasher: PasswordHasher = {
@@ -263,18 +275,20 @@ describe('ghi audit_log và xóa phiên', () => {
     await expect(service.update(actor('H'), 'H', { role: 'manager' })).rejects.toBeInstanceOf(ForbiddenError);
   });
 
-  it('lock: audit account.lock, xóa phiên; unlock: account.unlock, không xóa phiên', async () => {
+  it('lock: audit account.lock, xóa phiên và phiên TS24; unlock: account.unlock, không xóa phiên', async () => {
     await expect(service.setStatus(actor('M'), 'SA', 'locked')).resolves.toMatchObject({ status: 'locked' });
     await service.setStatus(actor('M'), 'SL', 'active');
     expect(fake.audits.map((a) => a.action)).toEqual(['account.lock', 'account.unlock']);
     expect(fake.deletedSessions).toEqual(['SA']);
+    expect(fake.deletedTs24).toEqual(['SA']);
   });
 
-  it('delete: xóa mềm, audit account.delete, xóa phiên', async () => {
+  it('delete: xóa mềm, audit account.delete, xóa phiên và phiên TS24', async () => {
     await service.delete(actor('H'), 'M2');
     expect(fake.users.get('M2')!.deleted_by).toBe('H');
     expect(fake.audits.map((a) => a.action)).toEqual(['account.delete']);
     expect(fake.deletedSessions).toEqual(['M2']);
+    expect(fake.deletedTs24).toEqual(['M2']);
   });
 
   it('setPassword: băm, audit detail {}, xóa phiên, không lộ mật khẩu', async () => {

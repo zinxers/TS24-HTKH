@@ -9,13 +9,15 @@ import {
   ReportNoteRepository,
   SessionRepository,
   TeamRepository,
+  Ts24SessionRepository,
   UserRepository,
   WorkScheduleRepository,
   HolidayRepository,
 } from '@ts24-htkh/db';
 import { SupabaseFileStorage } from '@ts24-htkh/storage';
 import path from 'node:path';
-import { getEnv, getStorageEnv } from './config/env';
+import { getEnv, getStorageEnv, getTs24Env } from './config/env';
+import { OdooClient } from './integrations/ts24/odoo-client';
 import { AccountService } from './modules/accounts/account.service';
 import { AuthService } from './modules/auth/auth.service';
 import { Argon2PasswordHasher } from './modules/auth/password-hasher';
@@ -27,6 +29,7 @@ import { ReconcileService } from './modules/reports/reconcile.service';
 import { ReportService } from './modules/reports/report.service';
 import { HolidayService } from './modules/holidays/holiday.service';
 import { ScheduleService } from './modules/schedule/schedule.service';
+import { Ts24SessionService } from './modules/ts24/ts24-session.service';
 import { FsTemplateStore } from './modules/reports/template-store';
 import type { UnitOfWork } from './unit-of-work';
 
@@ -41,6 +44,7 @@ export interface Container {
   reconcileService: ReconcileService;
   scheduleService: ScheduleService;
   holidayService: HolidayService;
+  ts24SessionService: Ts24SessionService;
 }
 
 let container: Container | undefined;
@@ -63,6 +67,7 @@ export function getContainer(): Container {
           reportNotes: new ReportNoteRepository(tx),
           schedules: new WorkScheduleRepository(tx),
           holidays: new HolidayRepository(tx),
+          ts24Sessions: new Ts24SessionRepository(tx),
         }),
       ),
   };
@@ -75,6 +80,15 @@ export function getContainer(): Container {
   const schedules = new WorkScheduleRepository(sql);
   // cwd của Next.js là apps/web; mẫu nằm ở templates/ gốc repo.
   const templates = new FsTemplateStore(path.resolve(process.cwd(), '..', '..', 'templates'));
+  // TS24 đọc env ở lần đầu dùng: thiếu biến chỉ làm hỏng route TS24.
+  let odoo: OdooClient | undefined;
+  const getOdoo = () => {
+    if (!odoo) {
+      const { url, db } = getTs24Env();
+      odoo = new OdooClient({ baseUrl: url, db });
+    }
+    return odoo;
+  };
   container = {
     authService: new AuthService({
       users,
@@ -118,6 +132,12 @@ export function getContainer(): Container {
       holidays,
     }),
     holidayService: new HolidayService({ holidays, uow }),
+    ts24SessionService: new Ts24SessionService({
+      odoo: getOdoo,
+      sessions: new Ts24SessionRepository(sql),
+      uow,
+      sessionKey: () => getTs24Env().sessionKey,
+    }),
   };
   return container;
 }
