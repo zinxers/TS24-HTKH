@@ -107,11 +107,17 @@ export class Fake {
   uow: UnitOfWork = {
     transaction: (fn) =>
       fn({
-        schedules: Object.fromEntries(
-          Object.entries(
-            this.schedules as unknown as Record<string, (...a: unknown[]) => unknown>,
-          ).map(([k, g]) => [k, (...a: unknown[]) => (this.txCalls.push(k), g(...a))]),
-        ) as unknown as WorkScheduleStore,
+        // Proxy ghi tên hàm và gọi với this = store gốc, đúng cả với method kiểu class.
+        schedules: new Proxy(this.schedules, {
+          get: (target, key, receiver) => {
+            const v: unknown = Reflect.get(target, key, receiver);
+            if (typeof v !== 'function') return v;
+            return (...a: unknown[]) => {
+              this.txCalls.push(String(key));
+              return (v as (...x: unknown[]) => unknown).apply(target, a);
+            };
+          },
+        }),
         audit: { record: async (e) => void this.audits.push(e) },
       } as Repos),
   };
