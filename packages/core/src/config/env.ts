@@ -22,3 +22,17 @@ export function getStorageEnv(source: NodeJS.ProcessEnv = process.env): { url: s
   if (!serviceRoleKey) throw new Error('Thiếu biến môi trường SUPABASE_SERVICE_ROLE_KEY');
   return { url, serviceRoleKey };
 }
+
+/** Đọc riêng khi dùng TS24, không nằm trong getEnv(): thiếu biến chỉ làm hỏng route TS24. */
+export function getTs24Env(source: NodeJS.ProcessEnv = process.env): { url: string; db: string; sessionKey: Buffer } {
+  const url = source.TS24_URL;
+  if (!url) throw new Error('Thiếu biến môi trường TS24_URL');
+  if (!URL.canParse(url)) throw new Error('TS24_URL không phải URL');
+  const db = source.TS24_DB;
+  if (!db) throw new Error('Thiếu biến môi trường TS24_DB');
+  const rawKey = source.TS24_SESSION_KEY;
+  if (!rawKey) throw new Error('Thiếu biến môi trường TS24_SESSION_KEY');
+  const sessionKey = Buffer.from(rawKey, 'base64');
+  if (sessionKey.length !== 32) throw new Error('TS24_SESSION_KEY phải là base64 của 32 byte');
+  return { url, db, sessionKey };
+}
