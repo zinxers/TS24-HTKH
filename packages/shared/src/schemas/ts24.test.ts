@@ -67,5 +67,6 @@ describe('ts24LoginSchema / ts24SearchSchema', () => {
     expect(ts24SearchSchema.safeParse({ field: 'team', q: 'a' }).success).toBe(true);
     expect(ts24SearchSchema.safeParse({ field: 'abbrev', q: 'a' }).success).toBe(false);
     expect(ts24SearchSchema.safeParse({ field: 'team', q: '' }).success).toBe(false);
+    expect(ts24SearchSchema.safeParse({ field: 'team', q: '   ' }).success).toBe(false);
   });
 });

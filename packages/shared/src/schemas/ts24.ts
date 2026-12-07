@@ -55,5 +55,5 @@ export const ts24TicketTemplateSchema = z
 
 export const ts24SearchSchema = z.object({
   field: z.enum(TS24_PICK_FIELDS as [Ts24PickField, ...Ts24PickField[]]),
-  q: z.string().min(1).max(100),
+  q: z.string().trim().min(1).max(100),
 });
