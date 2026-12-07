@@ -20,7 +20,7 @@ export class OdooClient {
   private readonly timeoutMs: number;
 
   constructor(private readonly opts: OdooClientOptions) {
-    this.fetchFn = opts.fetch ?? fetch;
+    this.fetchFn = opts.fetch ?? ((u, i) => fetch(u, i));
     this.timeoutMs = opts.timeoutMs ?? 30000;
   }
 

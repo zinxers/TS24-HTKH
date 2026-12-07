@@ -122,14 +122,24 @@ describe('login', () => {
       message: 'Tài khoản TS24 phải trùng email đăng nhập web',
     });
     expect(fake.rows.size).toBe(0);
+    expect(fake.calls).toContain(`destroy:${SID}`);
+  });
+
+  it('username khác email, destroy lỗi vẫn ném lỗi gốc', async () => {
+    fake.odooUsername = 'nguoi-khac@example.com';
+    fake.destroyError = new Ts24Error('Không kết nối được TS24, vui lòng thử lại');
+    await expect(service.login(actor, PW)).rejects.toMatchObject({ code: 'TS24_LOGIN' });
   });
 
   it('tài khoản vừa bị khóa → AuthError, không lưu', async () => {
     fake.userStatus = 'locked';
     await expect(service.login(actor, PW)).rejects.toBeInstanceOf(AuthError);
+    expect(fake.calls).toContain(`destroy:${SID}`);
+    fake.calls.length = 0;
     fake.userStatus = null;
     await expect(service.login(actor, PW)).rejects.toBeInstanceOf(AuthError);
     expect(fake.rows.size).toBe(0);
+    expect(fake.calls).toContain(`destroy:${SID}`);
   });
 });
 

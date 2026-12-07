@@ -58,18 +58,24 @@ export class Ts24SessionService {
     const t0 = this.now();
     const auth = await this.deps.odoo().authenticate(actor.email, password);
     const latencyMs = this.now() - t0;
-    if (auth.username.toLowerCase() !== actor.email.toLowerCase()) throw new Ts24LoginError(MSG_EMAIL);
-    await this.deps.uow.transaction(async ({ users, ts24Sessions }) => {
-      const me = await users.findByIdForUpdate(actor.id);
-      if (!me || me.status !== 'active') throw new AuthError(MSG_EXPIRED);
-      await ts24Sessions.upsert({
-        userId: actor.id,
-        sessionIdEnc: sealSessionId(key, auth.sessionId),
-        odooUid: auth.uid,
-        odooLogin: auth.username,
-        odooName: auth.name,
+    try {
+      if (auth.username.toLowerCase() !== actor.email.toLowerCase()) throw new Ts24LoginError(MSG_EMAIL);
+      await this.deps.uow.transaction(async ({ users, ts24Sessions }) => {
+        const me = await users.findByIdForUpdate(actor.id);
+        if (!me || me.status !== 'active') throw new AuthError(MSG_EXPIRED);
+        await ts24Sessions.upsert({
+          userId: actor.id,
+          sessionIdEnc: sealSessionId(key, auth.sessionId),
+          odooUid: auth.uid,
+          odooLogin: auth.username,
+          odooName: auth.name,
+        });
       });
-    });
+    } catch (e) {
+      // Phiên Odoo mới không được lưu thì hủy, không để mồ côi (best-effort).
+      await this.deps.odoo().destroy(auth.sessionId).catch(() => undefined);
+      throw e;
+    }
     const checkedAt = new Date(this.now()).toISOString();
     return { reachable: true, latencyMs, loggedIn: true, odooLogin: auth.username, odooName: auth.name, checkedAt };
   }
