@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSchedulePlan, plannedPm, recalcFromFirstWeek } from './build';
+import { buildSchedulePlan, orderMembers, plannedPm, recalcFromFirstWeek } from './build';
 import { T12 } from './fixtures';
 import { cellText, isManager, isPeak, scheduleDay, type PmDay, type SchedulePlan } from './index';
 
@@ -204,5 +204,35 @@ describe('recalcFromFirstWeek', () => {
 describe('recalcFromFirstWeek nối tháng trước', () => {
   it('nháp 01/2027 chưa sửa: tính lại không đổi ô nào', () => {
     expect(recalcFromFirstWeek(jan, [], dec)).toEqual(jan);
+  });
+});
+
+describe('orderMembers Quản lý', () => {
+  const m = (id: string, name: string) => ({
+    userId: `00000000-0000-4000-8000-00000000000${id}`,
+    name,
+    role: 'manager' as const,
+    teamId: 't1',
+    teamName: 'T1',
+    teamOrder: 1,
+  });
+  const prevOf = (...ms: ReturnType<typeof m>[]): SchedulePlan => ({
+    month: '2026-12',
+    weeks: [],
+    people: ms.map((x) => ({ ...x, weeks: [] })),
+  });
+  const names = (xs: { name: string }[]) => xs.map((x) => x.name);
+  const a = m('1', 'A');
+  const b = m('2', 'B');
+  const c = m('3', 'C');
+
+  it('không có tháng trước: theo tên', () => {
+    expect(names(orderMembers([b, a], null))).toEqual(['A', 'B']);
+  });
+  it('giữ thứ tự tháng trước', () => {
+    expect(names(orderMembers([a, b], prevOf(b, a)))).toEqual(['B', 'A']);
+  });
+  it('Quản lý mới đứng sau Quản lý cũ', () => {
+    expect(names(orderMembers([a, c, b], prevOf(c)))).toEqual(['C', 'A', 'B']);
   });
 });

@@ -27,7 +27,7 @@ const byName = (a: { name: string }, b: { name: string }): number =>
   a.name.localeCompare(b.name, 'vi');
 const roleRank = (r: ScheduleRole): number => (r === 'head' ? 0 : r === 'manager' ? 1 : 2);
 
-/** Trưởng phòng; rồi từng team: Quản lý (theo tên), Nhân viên (giữ thứ tự tháng trước, người mới cuối theo tên). */
+/** Trưởng phòng; rồi từng team: Quản lý, Nhân viên: giữ thứ tự tháng trước, người mới cuối theo tên. */
 export function orderMembers(
   members: ScheduleMember[],
   prev: SchedulePlan | null,
@@ -39,7 +39,7 @@ export function orderMembers(
     if (a.role !== b.role) return roleRank(a.role) - roleRank(b.role);
     const ia = prevIdx.get(a.userId) ?? Infinity;
     const ib = prevIdx.get(b.userId) ?? Infinity;
-    if (a.role === 'staff' && ia !== ib) return ia - ib;
+    if (ia !== ib) return ia - ib;
     return byName(a, b) || a.userId.localeCompare(b.userId);
   });
 }
