@@ -4,7 +4,9 @@ import { TS24_AUTO_FIELDS, TS24_PICK_FIELDS, type Ts24AutoField, type Ts24PickFi
 const MSG_REQUIRED = 'Vui lòng chọn Ticket Type, Tags và Team';
 
 export const ts24LoginSchema = z.object({
-  password: z.string().min(1, 'Vui lòng nhập mật khẩu TS24').max(200, 'Mật khẩu TS24 tối đa 200 ký tự'),
+  password: z
+    .string('Vui lòng nhập mật khẩu TS24')
+    .min(1, 'Vui lòng nhập mật khẩu TS24').max(200, 'Mật khẩu TS24 tối đa 200 ký tự'),
 });
 
 const pick = z.object({

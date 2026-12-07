@@ -28,6 +28,7 @@ import type {
   TeamKpi,
   TeamMemberKpi,
   TransferHeadInput,
+  Ts24Status,
   YearMonth,
 } from '@ts24-htkh/shared';
 
@@ -155,6 +156,12 @@ export const apiClient = {
       const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || 'doi-soat.xlsx';
       return { blob: await res.blob(), fileName };
     },
+  },
+  ts24: {
+    status: async () => (await request<{ status: Ts24Status }>('/ts24/session')).status,
+    login: async (password: string) =>
+      (await request<{ status: Ts24Status }>('/ts24/session', postJson({ password }))).status,
+    logout: () => request<{ ok: true }>('/ts24/session', { method: 'DELETE' }),
   },
   holidays: {
     list: async (range: HolidayRange) =>
