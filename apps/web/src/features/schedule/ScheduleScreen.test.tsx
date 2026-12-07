@@ -1,77 +1,13 @@
-import { isoDate, type CurrentUser, type SchedulePlan, type ScheduleView } from '@ts24-htkh/shared';
+import { isoDate, type SchedulePlan } from '@ts24-htkh/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import * as save from '../reports/saveBlob';
 import { ScheduleScreen } from './ScheduleScreen';
+import { dialog, get, HEAD, MANAGER, plan, STAFF, useScheduleMocks, view } from './schedule-screen.fixtures';
 
-const user = (id: string, role: CurrentUser['role']): CurrentUser => ({
-  id,
-  email: `${id}@example.com`,
-  fullName: id,
-  role,
-  teamId: null,
-  avatarKey: null,
-});
-const HEAD = user('h', 'head');
-const STAFF = user('s', 'staff');
-const MANAGER = user('m', 'manager');
-
-/** Tuần 04/12/2026 (không cao điểm); Nhân Viên Một làm T7 nhưng chưa OFF chiều → 1 cảnh báo lệch 40h. */
-const plan = (): SchedulePlan => ({
-  month: '2026-12',
-  weeks: [isoDate('2026-12-04')],
-  people: [
-    {
-      userId: 'h',
-      name: 'Trưởng Phòng',
-      role: 'head',
-      teamId: null,
-      teamName: null,
-      weeks: [{ sat: true, pm: 0 }],
-    },
-    {
-      userId: 'm',
-      name: 'Quản Lý',
-      role: 'manager',
-      teamId: 't',
-      teamName: 'Thuế',
-      weeks: [{ sat: true, pm: 1 }],
-    },
-    {
-      userId: 'v',
-      name: 'Nhân Viên Một',
-      role: 'staff',
-      teamId: 't',
-      teamName: 'Thuế',
-      weeks: [{ sat: true, pm: null }],
-    },
-  ],
-});
-const view = (over: Partial<ScheduleView> = {}): ScheduleView => ({
-  month: '2026-12',
-  status: 'draft',
-  published: null,
-  draft: plan(),
-  version: 3,
-  publishedAt: null,
-  publishedByName: null,
-  holidays: [],
-  ...over,
-});
-const dialog = () => screen.getAllByRole('dialog').at(-1)!;
-let get: MockInstance<typeof apiClient.schedule.get>;
-
-beforeEach(() => {
-  vi.restoreAllMocks();
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date('2026-12-02T03:00:00Z'));
-  get = vi.spyOn(apiClient.schedule, 'get').mockResolvedValue(view());
-  vi.spyOn(apiClient.schedule, 'myWeek').mockResolvedValue(null);
-  vi.spyOn(apiClient.holidays, 'list').mockResolvedValue([]);
-});
-afterEach(() => vi.useRealTimers());
+useScheduleMocks();
 
 describe('ScheduleScreen', () => {
   it('mặc định tháng chứa hôm nay; ‹ › đổi tháng', async () => {

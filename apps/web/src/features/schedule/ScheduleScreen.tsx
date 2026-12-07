@@ -63,7 +63,7 @@ export function ScheduleScreen() {
     return () => {
       stale = true;
     };
-  }, [me, month, leave]);
+  }, [me.id, month, leave]);
 
   const dirty = edited !== null;
   const leaving = useRef(false);
