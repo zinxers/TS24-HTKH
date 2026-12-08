@@ -11,7 +11,7 @@ export function Sparkline({ values, label }: { values: number[]; label: string }
   return (
     <svg className="spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       <polygon className="area" points={`0,${H} ${line} ${W},${H}`} />
-      <polyline className="line" points={line} />
+      <polyline className="line" points={line} pathLength={1} />
       <circle className="end" cx={ex} cy={ey} r={3} />
     </svg>
   );

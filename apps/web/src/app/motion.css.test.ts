@@ -15,4 +15,14 @@ describe('motion.css', () => {
     expect(m).toMatch(/@keyframes rise\b/);
     expect(m).toMatch(/\.view-enter > \*/);
   });
+
+  it('danh sách, biểu đồ, dòng báo có hiệu ứng; không áp cho bảng nhập', () => {
+    const m = css('motion.css');
+    for (const sel of ['.stat-row', '.team-cards', '.home-stats', '.team-table', '.sum-table', '.rate-table', '.rep-table', '.rc-table', '.accounts-table', '.sent-table'])
+      expect(m).toContain(sel);
+    expect(m).not.toMatch(/entry-table|sch-table|ts24/);
+    expect(m).toMatch(/@keyframes draw\b/);
+    expect(m).toMatch(/@keyframes grow-x\b/);
+    expect(m).toMatch(/\.banner-error\s*\{[^}]*banner-in/);
+  });
 });

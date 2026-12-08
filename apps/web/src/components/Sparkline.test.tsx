@@ -9,6 +9,11 @@ describe('Sparkline', () => {
     expect(svg.querySelector('polyline')!.getAttribute('points')).toBe('0.0,38.0 60.0,21.0 120.0,4.0');
   });
 
+  it('nét có pathLength=1 để vẽ dần', () => {
+    render(<Sparkline values={[1, 2]} label="x" />);
+    expect(screen.getByRole('img', { name: 'x' }).querySelector('polyline')!.getAttribute('pathLength')).toBe('1');
+  });
+
   it('toàn 0, một điểm hoặc rỗng: không NaN', () => {
     const { container } = render(
       <>

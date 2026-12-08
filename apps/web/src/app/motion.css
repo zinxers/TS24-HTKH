@@ -31,6 +31,70 @@
   animation-delay: calc(var(--t-stagger) * 3);
 }
 
+/* Danh sách hiện khi có dữ liệu: thẻ, dòng bảng chỉ đọc nổi lên lần lượt. Dòng có key ổn định nên tải lại không chạy lại.
+   Không áp cho bảng đang nhập (entry, lịch) và bảng TS24: thêm dòng không được trễ. */
+:is(.stat-row, .team-cards) > *,
+.home-stats > :not(.sk),
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr {
+  animation: rise var(--t-rise) var(--ease-reveal) backwards;
+}
+:is(.stat-row, .team-cards) > :nth-child(2),
+.home-stats > :not(.sk):nth-child(2),
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(2) {
+  animation-delay: var(--t-stagger);
+}
+:is(.stat-row, .team-cards) > :nth-child(3),
+.home-stats > :not(.sk):nth-child(3),
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(3) {
+  animation-delay: calc(var(--t-stagger) * 2);
+}
+:is(.stat-row, .team-cards) > :nth-child(4),
+.home-stats > :not(.sk):nth-child(4),
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(4) {
+  animation-delay: calc(var(--t-stagger) * 3);
+}
+:is(.stat-row, .team-cards) > :nth-child(n + 5),
+.home-stats > :not(.sk):nth-child(n + 5),
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(n + 5) {
+  animation-delay: calc(var(--t-stagger) * 4);
+}
+
+/* Biểu đồ: sparkline vẽ nét (pathLength=1) rồi tô vùng; thanh tỉ lệ mọc từ trái. */
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.spark .line {
+  stroke-dasharray: 1;
+  animation: draw var(--t-chart) var(--ease-out) 150ms backwards;
+}
+.spark .area,
+.spark .end {
+  animation: fade-in 400ms ease backwards;
+  animation-delay: calc(150ms + var(--t-chart) - 200ms);
+}
+.home-meter > span {
+  transform-origin: left center;
+  animation: grow-x var(--t-chart) var(--ease-out) 150ms backwards;
+}
+
+/* Dòng báo lỗi trượt vào khi gắn. */
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.banner-error {
+  animation: banner-in var(--t-base) var(--ease-out) backwards;
+}
+
 .btn,
 .chip,
 .text-btn,
