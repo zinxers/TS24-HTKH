@@ -49,17 +49,17 @@ describe('ts24 ticket routes', () => {
   it('lookup: 201 MST → 400 tiếng Việt; hợp lệ trả { items }', async () => {
     const res = await lookup.POST(req({ msts: Array.from({ length: 201 }, (_, i) => String(i + 1)) }));
     expect(res.status).toBe(400);
-    expect((await res.json()).error.message).not.toBe('Dữ liệu không hợp lệ');
+    expect((await res.json()).error.message).toBe('Tối đa 200 MST mỗi lần');
     ts24TicketService.lookup.mockResolvedValue({ items: [] });
     expect(await (await lookup.POST(req({ msts: ['1'] }))).json()).toEqual({ items: [] });
     expect(ts24TicketService.lookup).toHaveBeenCalledWith(USER, ['1']);
   });
 
   it('tickets: base64 sai hoặc quá lớn → 400 tiếng Việt', async () => {
-    for (const b of ['@@@', 'A'.repeat(TS24_IMAGE_MAX_B64 + 1)]) {
+    for (const [b, msg] of [['@@@', 'Ảnh không hợp lệ'], ['A'.repeat(TS24_IMAGE_MAX_B64 + 1), 'Ảnh quá lớn']] as const) {
       const res = await tickets.POST(req(ticket(b)));
       expect(res.status).toBe(400);
-      expect(['VALIDATION']).toContain((await res.json()).error.code);
+      expect((await res.json()).error.message).toBe(msg);
     }
     expect(ts24TicketService.create).not.toHaveBeenCalled();
   });
@@ -79,6 +79,8 @@ describe('ts24 ticket routes', () => {
 
   it('close: ids rỗng → 400; hợp lệ trả { closed, names }', async () => {
     expect((await close.POST(req({ ids: [] }))).status).toBe(400);
+    const big = await close.POST(req({ ids: Array(51).fill(1) }));
+    expect((await big.json()).error.message).toBe('Tối đa 50 ticket mỗi lần');
     ts24TicketService.close.mockResolvedValue({ closed: [1], names: { 1: 'T/1' } });
     expect(await (await close.POST(req({ ids: [1] }))).json()).toEqual({ closed: [1], names: { 1: 'T/1' } });
   });

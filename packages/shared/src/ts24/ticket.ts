@@ -89,22 +89,28 @@ export function ts24PickPartner<T>(candidates: T[]): T | null {
 }
 
 export const ts24LookupSchema = z.object({
-  msts: z.array(z.string().trim().min(1).max(50)).min(1).max(TS24_LOOKUP_MAX),
+  msts: z
+    .array(z.string().trim().min(1, 'MST không được để trống').max(50, 'MST quá dài'))
+    .min(1, 'Cần ít nhất một MST')
+    .max(TS24_LOOKUP_MAX, `Tối đa ${TS24_LOOKUP_MAX} MST mỗi lần`),
 });
 
 export const ts24CloseSchema = z.object({
-  ids: z.array(z.number().int().positive()).min(1).max(TS24_CLOSE_BATCH),
+  ids: z
+    .array(z.number().int('Ticket không hợp lệ').positive('Ticket không hợp lệ'))
+    .min(1, 'Cần ít nhất một ticket')
+    .max(TS24_CLOSE_BATCH, `Tối đa ${TS24_CLOSE_BATCH} ticket mỗi lần`),
 });
 
 const pickOrNull = ts24Pick.nullable();
 
 export const ts24CreateTicketSchema = z.object({
-  partnerId: z.number().int().positive(),
-  mst: z.string().min(1).max(50),
-  kenhCode: z.enum(['C', 'PI']),
-  title: z.string().min(1).max(200),
-  noiDung: z.string().min(1).max(2000),
-  logNote: z.string().max(8000),
+  partnerId: z.number().int('Khách không hợp lệ').positive('Khách không hợp lệ'),
+  mst: z.string().min(1, 'Thiếu MST').max(50, 'MST quá dài'),
+  kenhCode: z.enum(['C', 'PI'], 'Kênh không hợp lệ'),
+  title: z.string().min(1, 'Thiếu tiêu đề').max(200, 'Tiêu đề tối đa 200 ký tự'),
+  noiDung: z.string().min(1, 'Thiếu nội dung').max(2000, 'Nội dung tối đa 2000 ký tự'),
+  logNote: z.string().max(8000, 'Log note tối đa 8000 ký tự'),
   ticketType: ts24Pick,
   tag: ts24Pick,
   team: ts24Pick,
@@ -115,9 +121,12 @@ export const ts24CreateTicketSchema = z.object({
   subCategory: pickOrNull,
   image: z
     .object({
-      name: z.string().min(1).max(200),
-      mimeType: z.enum(['image/jpeg', 'image/png']),
-      base64: z.string().max(TS24_IMAGE_MAX_B64).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+      name: z.string().min(1, 'Ảnh không hợp lệ').max(200, 'Tên ảnh quá dài'),
+      mimeType: z.enum(['image/jpeg', 'image/png'], 'Chỉ nhận ảnh jpg hoặc png'),
+      base64: z
+        .string()
+        .max(TS24_IMAGE_MAX_B64, 'Ảnh quá lớn')
+        .regex(/^[A-Za-z0-9+/]+={0,2}$/, 'Ảnh không hợp lệ'),
     })
     .nullable(),
 });
