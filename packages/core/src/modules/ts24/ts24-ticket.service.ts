@@ -1,4 +1,5 @@
 import {
+  TS24_PARALLEL,
   ts24MstQuery,
   ts24NoteHtml,
   ts24PickPartner,
@@ -44,12 +45,15 @@ export class Ts24TicketService {
         odoo.callKw<OdooPartner[]>(sid, 'res.partner', 'search_read', [[cond]], { fields: FIELDS, limit });
       const queries = uniq.map(ts24MstQuery);
       const byVat = await find(['vat', 'in', queries], 20 * queries.length);
-      const found = await Promise.all(
-        queries.map((q) => {
+      const found: OdooPartner[][] = [];
+      // Tìm theo tên theo nhóm TS24_PARALLEL, tránh bắn tới 200 lệnh Odoo cùng lúc.
+      for (let i = 0; i < queries.length; i += TS24_PARALLEL) {
+        const group = queries.slice(i, i + TS24_PARALLEL).map((q) => {
           const hit = byVat.filter((p) => p.vat === q);
           return hit.length ? hit : find(['name', 'ilike', q], 20);
-        }),
-      );
+        });
+        found.push(...(await Promise.all(group)));
+      }
       const items = uniq.map((mst, i): Ts24LookupItem => {
         const p = ts24PickPartner(found[i] ?? []);
         if (!p) return { mst, partner: null, error: `Không tìm thấy khách hàng có MST ${mst}` };

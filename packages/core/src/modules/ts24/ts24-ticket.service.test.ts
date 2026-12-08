@@ -1,5 +1,5 @@
 import type { Ts24SessionRow } from '@ts24-htkh/db';
-import type { CurrentUser, Ts24CreateTicketInput } from '@ts24-htkh/shared';
+import { TS24_PARALLEL, type CurrentUser, type Ts24CreateTicketInput } from '@ts24-htkh/shared';
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { ForbiddenError, Ts24AuthError, Ts24UnknownError, ValidationError } from '../../errors';
@@ -34,7 +34,7 @@ function setup(routes: Record<string, Handler>, opts: { failInsert?: boolean } =
     log.push(key);
     const h = routes[key];
     if (!h) throw new Error(`lệnh lạ ${key}`);
-    const r = h(args, kwargs);
+    const r = await h(args, kwargs);
     return r instanceof Response ? r : json({ result: r });
   }) as unknown as typeof globalThis.fetch;
   const odoo = new OdooClient({ baseUrl: BASE, db: 'db1', fetch });
@@ -105,6 +105,26 @@ describe('Ts24TicketService.lookup', () => {
       { mst: '0300000001', partner: { id: 2, name: 'B', vat: '0300000001', email: '' }, error: '' },
       { mst: '999', partner: null, error: 'Không tìm thấy khách hàng có MST 999' },
     ]);
+  });
+
+  it('name ilike fallback runs at most TS24_PARALLEL at once, results in input order', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const t = setup({
+      'res.partner/search_read': async (args) => {
+        const [field, , q] = (args[0] as unknown[][])[0] as string[];
+        if (field === 'vat') return [];
+        inFlight++;
+        peak = Math.max(peak, inFlight);
+        await new Promise((r) => setTimeout(r, 5));
+        inFlight--;
+        return [{ id: Number(q), name: `K${q}`, vat: q, email: false }];
+      },
+    });
+    const msts = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const r = await t.svc.lookup(actor, msts);
+    expect(peak).toBeLessThanOrEqual(TS24_PARALLEL);
+    expect(r.items.map((i) => i.partner?.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
   it('picks the 2nd of several matches', async () => {
