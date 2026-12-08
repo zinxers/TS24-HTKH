@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { ts24Pick } from '../schemas/ts24';
 
-export const TS24_PARALLEL = 4; // tạm, chốt lại sau khi đo độ trễ
+export const TS24_PARALLEL = 4; // đo 2026-12-08, xem docs/specs/ts24.md mục Hiệu năng
 export const TS24_CLOSE_BATCH = 50;
 export const TS24_LOOKUP_MAX = 200;
 export const TS24_IMAGE_MAX_SIDE = 1600;
