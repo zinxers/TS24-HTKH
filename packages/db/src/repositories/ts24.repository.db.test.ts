@@ -3,6 +3,7 @@ import type { Sql } from '../client';
 import { adminSql, inRollback } from '../test/db';
 import { Ts24SessionRepository } from './ts24-session.repository';
 import { Ts24TemplateRepository } from './ts24-template.repository';
+import { Ts24TicketRepository } from './ts24-ticket.repository';
 
 afterAll(async () => {
   await adminSql().end();
@@ -96,6 +97,60 @@ describe('Ts24TemplateRepository', () => {
       const list = await repo.list(me);
       expect(list).toHaveLength(2);
       expect(list.find((x) => x.kind === 'ticket')?.data).toEqual({ v: 3 });
+    });
+  });
+});
+
+describe('Ts24TicketRepository', () => {
+  const t = (userId: string, odooId: number) => ({
+    userId,
+    odooId,
+    mst: '0101234567',
+    kenh: 'C' as const,
+    title: 'Tiêu đề',
+    kind: 'image' as const,
+  });
+
+  it('ownedOpen chỉ trả id của chính người đó; markClosed loại id khỏi ownedOpen', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const repo = new Ts24TicketRepository(tx);
+      const me = await someUser(tx);
+      const [other] = await tx<{ id: string }[]>`
+        select id from app_user where deleted_at is null and id <> ${me} limit 1`;
+      await repo.insert(t(me, 1001));
+      await repo.insert(t(me, 1002));
+      expect((await repo.ownedOpen(me, [1001, 1002, 9999])).sort()).toEqual([1001, 1002]);
+      expect(await repo.ownedOpen(other!.id, [1001])).toEqual([]);
+      await repo.markClosed(me, [1001]);
+      expect(await repo.ownedOpen(me, [1001, 1002])).toEqual([1002]);
+      const [r] = await tx<{ status: string; closed_at: Date | null }[]>`
+        select status, closed_at from ts24_ticket where odoo_id = 1001`;
+      expect(r!.status).toBe('closed');
+      expect(r!.closed_at).not.toBeNull();
+    });
+  });
+
+  it('markClosed không đóng ticket của người khác', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const repo = new Ts24TicketRepository(tx);
+      const me = await someUser(tx);
+      const [other] = await tx<{ id: string }[]>`
+        select id from app_user where deleted_at is null and id <> ${me} limit 1`;
+      await repo.insert(t(me, 1003));
+      await repo.markClosed(other!.id, [1003]);
+      expect(await repo.ownedOpen(me, [1003])).toEqual([1003]);
+    });
+  });
+
+  it('setName lưu tên; insert trùng odoo_id lỗi', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const repo = new Ts24TicketRepository(tx);
+      const me = await someUser(tx);
+      await repo.insert(t(me, 1004));
+      await repo.setName(me, 1004, 'TICKET/0001');
+      const [r] = await tx<{ name: string }[]>`select name from ts24_ticket where odoo_id = 1004`;
+      expect(r!.name).toBe('TICKET/0001');
+      await expect(repo.insert(t(me, 1004))).rejects.toThrow();
     });
   });
 });

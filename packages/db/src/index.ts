@@ -32,3 +32,4 @@ export { WorkScheduleRepository, type WorkScheduleRow } from './repositories/wor
 export { HolidayRepository } from './repositories/holiday.repository';
 export { Ts24SessionRepository, type Ts24SessionRow } from './repositories/ts24-session.repository';
 export { Ts24TemplateRepository, type Ts24TemplateKind } from './repositories/ts24-template.repository';
+export { Ts24TicketRepository, type Ts24TicketInsert } from './repositories/ts24-ticket.repository';

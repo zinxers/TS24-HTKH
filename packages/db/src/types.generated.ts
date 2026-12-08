@@ -233,6 +233,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ts24_ticket": {
+                  Row: {
+                    "closed_at": string | null,"created_at": string,"id": number,"kenh": string,"kind": string,"mst": string,"name": string,"odoo_id": number,"status": string,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"created_at"?: string,"id"?: never,"kenh": string,"kind"?: string,"mst": string,"name"?: string,"odoo_id": number,"status"?: string,"title": string,"user_id": string
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"created_at"?: string,"id"?: never,"kenh"?: string,"kind"?: string,"mst"?: string,"name"?: string,"odoo_id"?: number,"status"?: string,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ts24_ticket_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_session": {
                   Row: {
                     "created_at": string,"expires_at": string,"id": string,"token_hash": string,"updated_at": string,"user_id": string
