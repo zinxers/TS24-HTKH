@@ -19,7 +19,7 @@ const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 
 type Handler = (args: unknown[], kwargs: Record<string, unknown>) => unknown;
 
 /** `open` = ticket của actor đang ở trạng thái created; id khác (của người khác, đã đóng) không có trong đó. */
-function setup(routes: Record<string, Handler>, open: number[]) {
+function setup(routes: Record<string, Handler>, open: number[], failMark = false) {
   const calls: { key: string; args: unknown[]; kwargs: Record<string, unknown> }[] = [];
   const fetch = (async (url: string, init: RequestInit) => {
     const key = url.replace(`${BASE}/web/dataset/call_kw/`, '');
@@ -46,7 +46,10 @@ function setup(routes: Record<string, Handler>, open: number[]) {
   const names: [number, string][] = [];
   const tickets = {
     ownedOpen: async (_u: string, ids: number[]) => ids.filter((i) => open.includes(i)),
-    markClosed: async (_u: string, ids: number[]) => void closed.push(...ids),
+    markClosed: async (_u: string, ids: number[]) => {
+      if (failMark) throw new Error('update ts24_ticket failed');
+      closed.push(...ids);
+    },
     setName: async (_u: string, id: number, name: string) => void names.push([id, name]),
   } as unknown as Ts24TicketStore;
   const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets });
@@ -97,5 +100,10 @@ describe('Ts24TicketService.close', () => {
     const t = setup(ok({ 'helpdesk.ticket/read': () => json({ error: { code: 200, message: 'boom', data: {} } }) }), [1]);
     await expect(t.svc.close(actor, [1])).resolves.toEqual({ closed: [1], names: {} });
     expect(t.closed).toEqual([1]);
+  });
+
+  it('close: markClosed DB failure after Odoo write still reports closed', async () => {
+    const t = setup(ok(), [1, 2], true);
+    await expect(t.svc.close(actor, [1, 2])).resolves.toEqual({ closed: [1, 2], names: { 1: 'TICKET/1', 2: 'TICKET/2' } });
   });
 });

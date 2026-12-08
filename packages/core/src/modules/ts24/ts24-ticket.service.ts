@@ -134,7 +134,8 @@ export class Ts24TicketService {
     return this.deps.session.withSession(actor, async (sid, row) => {
       const odoo = this.deps.odoo();
       await odoo.callKw(sid, 'helpdesk.ticket', 'write', [owned, { close_by: row.odooUid, stage_id: 1 }]);
-      await this.deps.tickets.markClosed(actor.id, owned);
+      // Odoo đã đóng: lỗi ghi DB không được làm giao diện báo 0 ticket đóng; lần đóng sau gửi lại write idempotent.
+      await this.deps.tickets.markClosed(actor.id, owned).catch(() => undefined);
       const names: Record<number, string> = {};
       try {
         const recs = await odoo.callKw<{ id: number; name: string }[]>(sid, 'helpdesk.ticket', 'read', [owned], { fields: ['name'] });
