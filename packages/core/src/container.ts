@@ -11,6 +11,7 @@ import {
   TeamRepository,
   Ts24SessionRepository,
   Ts24TemplateRepository,
+  Ts24TicketRepository,
   UserRepository,
   WorkScheduleRepository,
   HolidayRepository,
@@ -32,6 +33,7 @@ import { HolidayService } from './modules/holidays/holiday.service';
 import { ScheduleService } from './modules/schedule/schedule.service';
 import { Ts24SessionService } from './modules/ts24/ts24-session.service';
 import { Ts24TemplateService } from './modules/ts24/ts24-template.service';
+import { Ts24TicketService } from './modules/ts24/ts24-ticket.service';
 import { FsTemplateStore } from './modules/reports/template-store';
 import type { UnitOfWork } from './unit-of-work';
 
@@ -48,6 +50,7 @@ export interface Container {
   holidayService: HolidayService;
   ts24SessionService: Ts24SessionService;
   ts24TemplateService: Ts24TemplateService;
+  ts24TicketService: Ts24TicketService;
 }
 
 let container: Container | undefined;
@@ -148,6 +151,11 @@ export function getContainer(): Container {
       templates: new Ts24TemplateRepository(sql),
       users,
       teams,
+    }),
+    ts24TicketService: new Ts24TicketService({
+      session: ts24SessionService,
+      odoo: getOdoo,
+      tickets: new Ts24TicketRepository(sql),
     }),
   };
   return container;

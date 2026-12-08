@@ -56,3 +56,13 @@ export class Ts24Error extends AppError {
     super('TS24', 502, message);
   }
 }
+
+/** Lỗi mạng/timeout: request có thể đã tới Odoo. Cùng mã TS24 để route cũ không đổi. */
+export class Ts24ConnError extends Ts24Error {}
+
+/** Lỗi kết nối đúng lúc tạo ticket: không biết ticket đã có chưa, không bao giờ gửi lại. */
+export class Ts24UnknownError extends AppError {
+  constructor(message = 'Không rõ ticket đã được tạo hay chưa — kiểm tra trên TS24 trước khi tạo lại') {
+    super('TS24_UNKNOWN', 502, message);
+  }
+}

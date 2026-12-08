@@ -1,4 +1,4 @@
-import { Ts24AuthError, Ts24Error, Ts24LoginError } from '../../errors';
+import { Ts24AuthError, Ts24ConnError, Ts24Error, Ts24LoginError } from '../../errors';
 
 export interface OdooClientOptions {
   baseUrl: string;
@@ -85,14 +85,14 @@ export class OdooClient {
       });
     } catch {
       // Không đưa lỗi gốc vào message: có thể chứa URL/sid
-      throw new Ts24Error(CONN_MSG);
+      throw new Ts24ConnError(CONN_MSG);
     }
     let body: { result?: T; error?: RpcError };
     try {
       body = (await res.json()) as typeof body;
     } catch {
       if (sessionId && res.status === 404) throw new Ts24AuthError();
-      throw new Ts24Error(CONN_MSG);
+      throw new Ts24ConnError(CONN_MSG);
     }
     if (body.error) throw this.mapError(body.error, isLogin);
     return { result: body.result, res };
