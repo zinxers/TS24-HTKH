@@ -36,6 +36,7 @@ Ba biến chỉ server, kiểu **Sensitive**, cho Production và Preview. Thiế
 **Đổi `TS24_SESSION_KEY`** (nghi lộ khóa hoặc định kỳ): đặt khóa mới trên Vercel, deploy lại, rồi chạy `delete from ts24_session;` trên DB. Phiên cũ không giải mã được bằng khóa mới, nên mọi người đăng nhập TS24 lại ở `/ts24/settings`. Xem ADR-0012.
 
 Migration `20261207054257_ts24.sql` đã chạy trên staging ngày 2026-12-07 để thử Preview của Mốc 11a.
+Migration `20261207080931_ts24_ticket.sql` đã chạy trên staging ngày 2026-12-08 trước khi push nhánh Mốc 11b.
 
 Không có biến nào mang tiền tố `NEXT_PUBLIC_`. Giá trị không ghi vào repo, log hay chat.
 
