@@ -27,6 +27,7 @@ function Child() {
     <div>
       <p>Tên: {me.fullName}</p>
       <button type="button" onClick={() => setNotice('Lỗi X')}>báo lỗi</button>
+      <button type="button" onClick={() => setNotice(null)}>xóa lỗi</button>
       <button type="button" onClick={() => setMe({ ...me, fullName: 'Tên Mới' })}>đổi tên</button>
     </div>
   );
@@ -114,6 +115,15 @@ describe('AppShell', () => {
     shell();
     fireEvent.click(await screen.findByRole('button', { name: 'báo lỗi' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Lỗi X');
+  });
+
+  it('thông báo chung có data-notice; xóa thì gỡ khỏi DOM sau khi trượt ra', async () => {
+    vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
+    shell();
+    fireEvent.click(await screen.findByRole('button', { name: 'báo lỗi' }));
+    expect(screen.getByRole('alert')).toHaveAttribute('data-notice');
+    fireEvent.click(screen.getByRole('button', { name: 'xóa lỗi' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
   it('con gọi setMe: thấy tên mới', async () => {

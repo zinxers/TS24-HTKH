@@ -1,7 +1,7 @@
 'use client';
 
 import { toVnDate, type CurrentUser } from '@ts24-htkh/shared';
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiClient } from '../../lib/api-client';
@@ -13,6 +13,9 @@ import { PageSkeleton } from './PageSkeleton';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { useMediaQuery } from './useMediaQuery';
+
+// --t-exit 150ms, --ease-in của bản cũ.
+const NOTICE_EXIT = { opacity: 0, y: -6, transition: { duration: 0.15, ease: [0.4, 0, 1, 1] } } as const;
 
 interface AppShellProps {
   initialCollapsed: boolean;
@@ -120,11 +123,14 @@ export function AppShell({ initialCollapsed, userMenu, children }: AppShellProps
             />
             {/* Chỉ phần này có transform; TopBar, thanh bên ở ngoài để menu position:fixed đo đúng. */}
             <div key={pathname} className="content wide view-enter">
-              {notice && (
-                <p role="alert" className="banner-error">
-                  {notice}
-                </p>
-              )}
+              {/* Vào: CSS .banner-error (motion.css). Ra: motion, vì CSS không chạy được khi phần tử bị gỡ. */}
+              <AnimatePresence initial={false}>
+                {notice && (
+                  <motion.p key="notice" data-notice role="alert" className="banner-error" exit={NOTICE_EXIT}>
+                    {notice}
+                  </motion.p>
+                )}
+              </AnimatePresence>
               {body}
             </div>
           </main>
