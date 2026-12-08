@@ -1,0 +1,245 @@
+import type { CurrentUser, Ts24Settings, Ts24TicketTemplate } from '@ts24-htkh/shared';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../../lib/api-client';
+import { renderWithUser } from '../../../test/render-with-user';
+import { Ts24ImagesScreen } from './Ts24ImagesScreen';
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('./prepare-image', () => ({
+  prepareImage: vi.fn(async (f: File) => ({ name: f.name, mimeType: 'image/jpeg', base64: 'AAAA' })),
+}));
+
+const ME: CurrentUser = { id: 'u1', email: 'minh@ts24.vn', fullName: 'Nguyễn Minh', role: 'staff', teamId: null, avatarKey: null };
+const P = (id: number, name: string) => ({ id, name });
+const TICKET: Ts24TicketTemplate = {
+  ticketType: P(1, 'Điện thoại HT (1000)'), tag: P(2, 'Hỗ trợ sử dụng'), team: P(3, 'Hỗ trợ kỹ thuật'),
+  teamHead: null, user: null, subject: null, category: null, subCategory: null,
+  manual: [], kenhCode: 'C', abbrev: 'NM', nhom: 'HT1', logNote: '{hoTen} {noiDung}',
+};
+const settings = (ticket: Ts24TicketTemplate | null): Ts24Settings => ({
+  auto: { abbrev: 'NM', emailTicketType: null, tag: TICKET.tag, team: TICKET.team },
+  templates: { ticket, email: null },
+  ticketTypes: [],
+  tags: [],
+});
+const DRAFT_KEY = 'ts24-htkh:kpi-draft:u1';
+const img = (name: string, size?: number) => {
+  const f = new File(['x'], name, { type: 'image/jpeg', lastModified: Date.UTC(2026, 11, 8, 2, 0) });
+  if (size) Object.defineProperty(f, 'size', { value: size });
+  return f;
+};
+const mstOf = (i: number) => String(100000000 + i).padStart(10, '0');
+const dialog = () => screen.getAllByRole('dialog', { hidden: true }).at(-1)!;
+
+function setup(ticket: Ts24TicketTemplate | null = TICKET, extra?: React.ReactNode) {
+  vi.spyOn(apiClient.ts24, 'settings').mockResolvedValue(settings(ticket));
+  const lookup = vi.spyOn(apiClient.ts24, 'lookup').mockImplementation(async (msts) =>
+    msts.map((mst) => ({ mst, partner: { id: Number(mst), name: `Cty ${mst}`, vat: mst, email: '' }, error: '' })),
+  );
+  renderWithUser(
+    <>
+      {extra}
+      <Ts24ImagesScreen />
+    </>,
+    ME,
+  );
+  return { lookup };
+}
+async function drop(files: File[]) {
+  const input = await screen.findByLabelText('Chọn ảnh');
+  await waitFor(() => expect(input).toBeEnabled());
+  fireEvent.change(input, { target: { files } });
+}
+async function create(n: number) {
+  const btn = await screen.findByRole('button', { name: `Tạo ${n} ticket` });
+  await waitFor(() => expect(btn).toBeEnabled());
+  fireEvent.click(btn);
+  fireEvent.click(within(dialog()).getByRole('button', { name: 'Tạo ticket' }));
+}
+
+describe('Ts24ImagesScreen', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    push.mockReset();
+    localStorage.clear();
+  });
+
+  it('preview marks bad names and >5 MB files ✗ and counts valid', async () => {
+    setup();
+    await drop([img('0101234567-C-In HĐ.jpg'), img('anh-sai.jpg'), img('0309876543-PI-Lỗi.png', 6 * 1024 * 1024)]);
+    expect(await screen.findByText('3 ảnh · 1 hợp lệ · 2 lỗi')).toBeInTheDocument();
+    expect(screen.getByText(/^✗ Tên ảnh phải có dạng/)).toBeInTheDocument();
+    expect(screen.getByText('✗ Ảnh lớn hơn 5 MB')).toBeInTheDocument();
+    expect(screen.getByText('Cty 0101234567')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tạo 1 ticket' })).toBeEnabled();
+  });
+
+  it('one lookup call for the batch', async () => {
+    const { lookup } = setup();
+    await drop([img('0101234567-C-A.jpg'), img('0101234567-PI-B.jpg'), img('0309876543-C-C.jpg')]);
+    await screen.findByText('3 ảnh · 3 hợp lệ · 0 lỗi');
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(lookup).toHaveBeenCalledWith(['0101234567', '0309876543']);
+  });
+
+  it('khách không tìm thấy thì ✗ theo lỗi từ server', async () => {
+    setup();
+    vi.mocked(apiClient.ts24.lookup).mockResolvedValue([
+      { mst: '0101234567', partner: null, error: 'Không tìm thấy khách hàng có MST 0101234567' },
+    ]);
+    await drop([img('0101234567-C-A.jpg')]);
+    expect(await screen.findByText('✗ Không tìm thấy khách hàng có MST 0101234567')).toBeInTheDocument();
+  });
+
+  it('create asks ConfirmDialog with the exact text', async () => {
+    setup();
+    const createTicket = vi.spyOn(apiClient.ts24, 'createTicket');
+    await drop([img('0101234567-C-A.jpg'), img('0309876543-C-B.jpg')]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo 2 ticket' }));
+    expect(within(dialog()).getByText('Tạo 2 ticket, Odoo gửi email cho khách, không thu hồi được.')).toBeInTheDocument();
+    expect(createTicket).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Hủy' }));
+    expect(createTicket).not.toHaveBeenCalled();
+  });
+
+  it('gửi đúng dữ liệu theo Template và ảnh đã thu nhỏ', async () => {
+    setup();
+    const createTicket = vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 7, name: 'HT/7', warning: '' });
+    vi.spyOn(apiClient.ts24, 'closeTickets').mockResolvedValue({ closed: [7], names: {} });
+    fireEvent.change(await screen.findByLabelText('Ngày'), { target: { value: '2026-12-05' } });
+    await drop([img('0101234567-C-In HĐ.jpg')]);
+    await create(1);
+    await screen.findByText('✓ HT/7 · đã đóng');
+    expect(createTicket).toHaveBeenCalledWith(
+      expect.objectContaining({
+        partnerId: 101234567,
+        mst: '0101234567',
+        kenhCode: 'C',
+        title: '[HT-C]-NM-0101234567-20261205',
+        noiDung: 'In HĐ',
+        logNote: 'Nguyễn Minh In HĐ',
+        ticketType: TICKET.ticketType,
+        tag: TICKET.tag,
+        team: TICKET.team,
+        image: { name: '0101234567-C-In HĐ.jpg', mimeType: 'image/jpeg', base64: 'AAAA' },
+      }),
+    );
+  });
+
+  it('locked while running', async () => {
+    setup();
+    vi.spyOn(apiClient.ts24, 'createTicket').mockReturnValue(new Promise(() => {}));
+    await drop([img('0101234567-C-A.jpg')]);
+    await create(1);
+    expect(await screen.findByText(/Đang tạo ticket – giữ tab này mở/)).toBeInTheDocument();
+    expect(screen.getByText(/0\/1/)).toBeInTheDocument();
+    expect(screen.getByText(/4 chạy cùng lúc/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Chọn ảnh')).toBeDisabled();
+    expect(screen.getByLabelText('Ngày')).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Tạo \d+ ticket$/ })).toBeDisabled();
+    expect(await screen.findByText('⟳ đang gửi')).toBeInTheDocument();
+  });
+
+  it('end of batch closes ok rows in groups of 50, adds 2 draft rows per ticket and shows the summary', async () => {
+    setup();
+    let id = 0;
+    vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation(async () => {
+      id += 1;
+      return { odooId: id, name: id === 1 ? '' : `HT/${id}`, warning: '' };
+    });
+    const close = vi
+      .spyOn(apiClient.ts24, 'closeTickets')
+      .mockImplementation(async (ids) => ({ closed: ids, names: (ids.includes(1) ? { 1: 'HT/1' } : {}) as Record<number, string> }));
+    await drop(Array.from({ length: 51 }, (_, i) => img(`${mstOf(i)}-C-Việc ${i}.jpg`)));
+    await create(51);
+    expect(
+      await screen.findByText('Đã tạo 51 (đã đóng 51), thêm 102 dòng nháp vào Báo cáo; lỗi 0', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(close).toHaveBeenCalledTimes(2);
+    expect(close.mock.calls.map((c) => c[0].length)).toEqual([50, 1]);
+    expect(screen.getByText('✓ HT/1 · đã đóng')).toBeInTheDocument();
+    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY)!) as { ticket: string; kenh: string }[];
+    expect(draft).toHaveLength(102);
+    expect(draft.slice(0, 2)).toMatchObject([
+      { ticket: 'HT/1', kenh: 'Chat Nhận thông tin' },
+      { ticket: 'HT/1', kenh: 'Chat Hoàn Thành' },
+    ]);
+    expect(screen.queryByText(/Đang tạo ticket – giữ tab này mở/)).toBeNull();
+  });
+
+  it('close failure keeps ✓ without đã đóng', async () => {
+    setup();
+    vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 9, name: 'HT/9', warning: '' });
+    vi.spyOn(apiClient.ts24, 'closeTickets').mockRejectedValue(new TypeError('fetch failed'));
+    await drop([img('0101234567-C-A.jpg')]);
+    await create(1);
+    expect(await screen.findByText('Đã tạo 1 (đã đóng 0), thêm 2 dòng nháp vào Báo cáo; lỗi 0')).toBeInTheDocument();
+    expect(screen.getByText('✓ HT/9')).toBeInTheDocument();
+    expect(screen.queryByText(/đã đóng$/)).toBeNull();
+    expect(JSON.parse(localStorage.getItem(DRAFT_KEY)!)).toHaveLength(2);
+  });
+
+  it('ảnh lỗi và không rõ đếm vào lỗi Y, không bao giờ gửi lại', async () => {
+    setup();
+    const createTicket = vi
+      .spyOn(apiClient.ts24, 'createTicket')
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValue({ odooId: 2, name: 'HT/2', warning: '' });
+    vi.spyOn(apiClient.ts24, 'closeTickets').mockResolvedValue({ closed: [2], names: {} });
+    await drop([img('0101234567-C-A.jpg'), img('0309876543-C-B.jpg'), img('sai.jpg')]);
+    await create(2);
+    expect(await screen.findByText('Đã tạo 1 (đã đóng 1), thêm 2 dòng nháp vào Báo cáo; lỗi 2')).toBeInTheDocument();
+    expect(screen.getByText('? Không rõ đã tạo chưa – kiểm tra trên TS24')).toBeInTheDocument();
+    expect(createTicket).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: 'Tạo 0 ticket' })).toBeDisabled();
+  });
+
+  it('missing template blocks create with a link to settings', async () => {
+    setup(null);
+    await drop([img('0101234567-C-A.jpg')]);
+    expect(await screen.findByText(/Template ticket chưa đủ Ticket Type, Tags, Team/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cấu hình TS24' })).toHaveAttribute('href', '/ts24/settings');
+    expect(await screen.findByRole('button', { name: 'Tạo 1 ticket' })).toBeDisabled();
+  });
+
+  it('leave guard asks before in-app navigation while running', async () => {
+    setup(TICKET, <a href="/kpi">Báo cáo KPI</a>);
+    vi.spyOn(apiClient.ts24, 'createTicket').mockReturnValue(new Promise(() => {}));
+    await drop([img('0101234567-C-A.jpg')]);
+    await create(1);
+    await screen.findByText('⟳ đang gửi');
+    act(() => {
+      fireEvent.click(screen.getByRole('link', { name: 'Báo cáo KPI' }));
+    });
+    expect(
+      within(dialog()).getByText(
+        'Đang tạo 0/1 ticket. Rời trang sẽ dừng các ảnh chưa gửi; ticket đang gửi dở có thể đã được tạo. Vẫn rời?',
+      ),
+    ).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Rời trang' }));
+    expect(push).toHaveBeenCalledWith('/kpi');
+  });
+
+  it('phiên TS24 hết hạn giữa lô mở hộp đăng nhập, đăng nhập xong chạy tiếp', async () => {
+    setup();
+    const { ApiError } = await import('../../../lib/api-client');
+    const createTicket = vi
+      .spyOn(apiClient.ts24, 'createTicket')
+      .mockRejectedValueOnce(new ApiError('TS24_AUTH', 401, 'Phiên TS24 đã hết hạn'))
+      .mockResolvedValue({ odooId: 3, name: 'HT/3', warning: '' });
+    vi.spyOn(apiClient.ts24, 'closeTickets').mockResolvedValue({ closed: [3], names: {} });
+    const login = vi.spyOn(apiClient.ts24, 'login').mockResolvedValue({
+      reachable: true, latencyMs: 1, loggedIn: true, odooLogin: 'minh@ts24.vn', odooName: 'Minh', checkedAt: null,
+    });
+    await drop([img('0101234567-C-A.jpg')]);
+    await create(1);
+    fireEvent.change(await screen.findByLabelText('Mật khẩu TS24'), { target: { value: 'pw' } });
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Đăng nhập' }));
+    expect(await screen.findByText('Đã tạo 1 (đã đóng 1), thêm 2 dòng nháp vào Báo cáo; lỗi 0')).toBeInTheDocument();
+    expect(login).toHaveBeenCalledWith('pw');
+    expect(createTicket).toHaveBeenCalledTimes(2);
+  });
+});

@@ -1,0 +1,156 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { TS24_PARALLEL, toVnDate, ts24EffectiveTemplate, type Ts24Settings } from '@ts24-htkh/shared';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { PageHead } from '../../../components/PageHead';
+import { PageSkeleton } from '../../../components/shell/PageSkeleton';
+import { ApiError, apiClient } from '../../../lib/api-client';
+import { useCurrentUser } from '../../../lib/current-user';
+import { errorMessage } from '../../../lib/errors';
+import { useKpiDraft } from '../../kpi/useKpiDraft';
+import { Ts24LoginDialog } from '../Ts24LoginDialog';
+import { isTs24Auth } from '../ts24-errors';
+import { BatchTable } from './BatchTable';
+import { ImageDropZone } from './ImageDropZone';
+import { useLeaveGuard } from './useLeaveGuard';
+import { useTicketBatch, type ReadyTemplate } from './useTicketBatch';
+
+export function Ts24ImagesScreen() {
+  const { me, leave } = useCurrentUser();
+  const { addRows } = useKpiDraft(me.id);
+  const [settings, setSettings] = useState<Ts24Settings | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [date, setDate] = useState<string>(() => toVnDate(new Date()));
+  const [ask, setAsk] = useState<'create' | 'stop' | null>(null);
+  const [login, setLogin] = useState(false);
+  const loginDone = useRef<((ok: boolean) => void) | null>(null);
+
+  // Hộp đăng nhập TS24 dạng promise: lô chờ tới khi đăng nhập xong (true) hoặc Hủy (false).
+  const askLogin = useCallback(
+    () =>
+      new Promise<boolean>((resolve) => {
+        loginDone.current = resolve;
+        setLogin(true);
+      }),
+    [],
+  );
+  const batch = useTicketBatch({ addRows, onAuth: askLogin });
+  const running = batch.phase === 'run';
+  const guard = useLeaveGuard(running);
+
+  const load = useCallback(async () => {
+    try {
+      setSettings(await apiClient.ts24.settings());
+    } catch (e) {
+      if (isTs24Auth(e) && (await askLogin())) return load();
+      if (e instanceof ApiError && e.status === 401 && !isTs24Auth(e)) return void leave();
+      setLoadError(errorMessage(e));
+    }
+  }, [askLogin, leave]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const tpl = settings && ts24EffectiveTemplate('ticket', settings.templates.ticket, settings.auto);
+  const ready = tpl?.ticketType && tpl.tag && tpl.team ? (tpl as ReadyTemplate) : null;
+  const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.replace(/-/g, '') : '';
+  const today = toVnDate(new Date()).replace(/-/g, '');
+  const valid = batch.rows.filter((r) => r.state === 'wait').length;
+  const bad = batch.rows.filter((r) => r.state === 'err').length;
+  const { done, total } = batch.progress;
+
+  if (!settings && !loadError && !login) return <PageSkeleton />;
+  return (
+    <>
+      <PageHead group="TS24" title="Tạo từ ảnh" desc="Tạo ticket TS24 từ ảnh chụp, mỗi ảnh một ticket" />
+      {loadError && <p role="alert" className="banner-error">{loadError}</p>}
+      {settings && !ready && (
+        <p role="alert" className="banner-error">
+          Template ticket chưa đủ Ticket Type, Tags, Team. Chọn đủ ở <Link href="/ts24/settings">Cấu hình TS24</Link>.
+        </p>
+      )}
+      {running && (
+        <div className="ts24-running" role="status">
+          <span>
+            ⚠ <b>Đang tạo ticket – giữ tab này mở</b> · {done}/{total} · {TS24_PARALLEL} chạy cùng lúc
+          </span>
+          <button type="button" className="btn btn-secondary" onClick={() => setAsk('stop')}>Dừng</button>
+          <progress max={total} value={done} aria-label="Tiến độ" />
+        </div>
+      )}
+      {batch.summary && <p role="status" className="ts24-summary">{batch.summary}</p>}
+      {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
+
+      <section className="ts24-card">
+        <div className="ts24-images-head">
+          <div className="ts24-row">
+            <label htmlFor="ts24-date">Ngày</label>
+            <input id="ts24-date" type="date" value={date} disabled={running} onChange={(e) => setDate(e.target.value)} />
+          </div>
+          {dateKey > today && <p className="ts24-warn">Ngày áp dụng ở tương lai — kiểm tra lại</p>}
+        </div>
+        <ImageDropZone disabled={running || batch.phase === 'lookup'} onFiles={(f) => void batch.addFiles(f)} />
+        {batch.phase === 'lookup' && <p className="muted">Đang tra khách…</p>}
+        {batch.rows.length > 0 && (
+          <p className="muted">
+            {batch.rows.length} ảnh · {valid} hợp lệ · {bad} lỗi
+          </p>
+        )}
+        <div className="ts24-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={running || batch.phase === 'lookup' || valid === 0 || !ready || !dateKey}
+            onClick={() => setAsk('create')}
+          >
+            Tạo {valid} ticket
+          </button>
+        </div>
+      </section>
+      {batch.rows.length > 0 && <BatchTable rows={batch.rows} />}
+
+      <ConfirmDialog
+        open={ask === 'create'}
+        title="Tạo ticket TS24?"
+        message={`Tạo ${valid} ticket, Odoo gửi email cho khách, không thu hồi được.`}
+        confirmLabel="Tạo ticket"
+        onCancel={() => setAsk(null)}
+        onConfirm={() => {
+          setAsk(null);
+          if (ready) void batch.start({ template: ready, dateKey, fullName: me.fullName });
+        }}
+      />
+      <ConfirmDialog
+        open={ask === 'stop'}
+        title="Dừng tạo ticket?"
+        message="Không gửi ảnh mới; ảnh đang gửi chạy nốt."
+        confirmLabel="Dừng"
+        danger
+        onCancel={() => setAsk(null)}
+        onConfirm={() => {
+          setAsk(null);
+          batch.stop();
+        }}
+      />
+      <ConfirmDialog
+        open={guard.href !== null}
+        title="Rời trang?"
+        message={`Đang tạo ${done}/${total} ticket. Rời trang sẽ dừng các ảnh chưa gửi; ticket đang gửi dở có thể đã được tạo. Vẫn rời?`}
+        confirmLabel="Rời trang"
+        danger
+        onCancel={guard.stay}
+        onConfirm={guard.leave}
+      />
+      <Ts24LoginDialog
+        open={login}
+        onDone={(ok) => {
+          setLogin(false);
+          loginDone.current?.(ok);
+          loginDone.current = null;
+        }}
+      />
+    </>
+  );
+}
