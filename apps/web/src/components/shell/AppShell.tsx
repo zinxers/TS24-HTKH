@@ -1,7 +1,7 @@
 'use client';
 
 import { toVnDate, type CurrentUser } from '@ts24-htkh/shared';
-import { MotionConfig, motion, useReducedMotion } from 'motion/react';
+import { MotionConfig } from 'motion/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiClient } from '../../lib/api-client';
@@ -14,8 +14,6 @@ import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { useMediaQuery } from './useMediaQuery';
 
-const ENTER = { duration: 0.35, ease: [0.22, 1, 0.36, 1] } as const;
-
 interface AppShellProps {
   initialCollapsed: boolean;
   userMenu: ReactNode; // dùng useCurrentUser(): chỉ render khi đã có `me`
@@ -26,7 +24,6 @@ interface AppShellProps {
 export function AppShell({ initialCollapsed, userMenu, children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const reduced = useReducedMotion();
   const narrow = useMediaQuery('(max-width: 767px)');
   const [me, setMe] = useState<CurrentUser | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -122,14 +119,14 @@ export function AppShell({ initialCollapsed, userMenu, children }: AppShellProps
               menuOpen={drawerOpen}
             />
             {/* Chỉ phần này có transform; TopBar, thanh bên ở ngoài để menu position:fixed đo đúng. */}
-            <motion.div key={pathname} className="content wide" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={reduced ? { duration: 0.15 } : ENTER}>
+            <div key={pathname} className="content wide view-enter">
               {notice && (
                 <p role="alert" className="banner-error">
                   {notice}
                 </p>
               )}
               {body}
-            </motion.div>
+            </div>
           </main>
         </div>
       </CurrentUserContext.Provider>

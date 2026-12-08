@@ -2,6 +2,33 @@
    Nhấn vẫn đổi tức thì (controls.css). Giảm chuyển động: tắt hết. */
 :root {
   --ease-reveal: cubic-bezier(0.28, 0.11, 0.32, 1);
+  /* Nhịp chung (spec 2026-12-08): app dùng hằng ngày, tổng trễ lần lượt ≤ 200ms */
+  --t-rise: 450ms;
+  --rise-y: 20px;
+  --t-stagger: 50ms;
+  --t-chart: 600ms;
+  --t-base: 220ms;
+  --t-exit: 150ms;
+}
+
+/* Vào trang: các khối của trang (con trực tiếp của .content) nổi lên lần lượt. AppShell gắn lại .content theo đường dẫn. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise-y));
+  }
+}
+.view-enter > * {
+  animation: rise var(--t-rise) var(--ease-reveal) backwards;
+}
+.view-enter > :nth-child(2) {
+  animation-delay: var(--t-stagger);
+}
+.view-enter > :nth-child(3) {
+  animation-delay: calc(var(--t-stagger) * 2);
+}
+.view-enter > :nth-child(n + 4) {
+  animation-delay: calc(var(--t-stagger) * 3);
 }
 
 .btn,

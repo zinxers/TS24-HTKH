@@ -64,6 +64,22 @@ describe('AppShell', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('nội dung có class view-enter và gắn lại khi đổi đường dẫn', async () => {
+    vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
+    const { rerender } = shell();
+    const first = (await screen.findByText(/^Tên:/)).closest('.content');
+    expect(first).toHaveClass('view-enter');
+    path.current = '/kpi';
+    rerender(
+      <AppShell initialCollapsed={false} userMenu={<span>menu</span>}>
+        <Child />
+      </AppShell>,
+    );
+    const second = (await screen.findByText(/^Tên:/)).closest('.content');
+    expect(second).toHaveClass('view-enter');
+    expect(second).not.toBe(first);
+  });
+
   it('401 và logout ok: logout một lần rồi về /login', async () => {
     vi.spyOn(apiClient.auth, 'me').mockRejectedValue(new ApiError('AUTH', 401, 'Hết phiên'));
     const logout = vi.spyOn(apiClient.auth, 'logout').mockResolvedValue(undefined);
