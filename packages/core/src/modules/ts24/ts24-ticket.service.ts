@@ -124,4 +124,28 @@ export class Ts24TicketService {
       return { odooId, name, warning: warnings.join('; ') };
     });
   }
+
+  /** Đóng một lô ticket của chính actor bằng một lệnh write (bản cũ Ts24.js:536). */
+  async close(actor: CurrentUser, ids: number[]): Promise<{ closed: number[]; names: Record<number, string> }> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    const owned = await this.deps.tickets.ownedOpen(actor.id, ids);
+    if (owned.length === 0) return { closed: [], names: {} };
+    // Lỗi write (kể cả hết phiên) ném như thường: chưa đổi gì nên để withSession xóa phiên hết hạn là đúng.
+    return this.deps.session.withSession(actor, async (sid, row) => {
+      const odoo = this.deps.odoo();
+      await odoo.callKw(sid, 'helpdesk.ticket', 'write', [owned, { close_by: row.odooUid, stage_id: 1 }]);
+      await this.deps.tickets.markClosed(actor.id, owned);
+      const names: Record<number, string> = {};
+      try {
+        const recs = await odoo.callKw<{ id: number; name: string }[]>(sid, 'helpdesk.ticket', 'read', [owned], { fields: ['name'] });
+        for (const r of recs) {
+          names[r.id] = r.name;
+          await this.deps.tickets.setName(actor.id, r.id, r.name);
+        }
+      } catch {
+        // Ticket đã đóng: lỗi đọc/lưu tên không đổi kết quả.
+      }
+      return { closed: owned, names };
+    });
+  }
 }
