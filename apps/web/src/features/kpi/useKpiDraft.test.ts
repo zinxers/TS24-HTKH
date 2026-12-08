@@ -17,6 +17,33 @@ describe('useKpiDraft', () => {
     expect(result.current.rows[0]!.rowId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
   });
 
+  it('addRows nối dòng có nội dung với rowId mới', () => {
+    const { result } = renderHook(() => useKpiDraft('u1'));
+    act(() => result.current.addRow());
+    act(() =>
+      result.current.addRows([
+        { ticket: 'HT/1', kenh: 'Chat Nhận thông tin', phanLoai: 'Hỗ trợ sử dụng', noiDung: 'In HĐ' },
+        { ticket: 'HT/1', kenh: 'Chat Hoàn Thành', phanLoai: 'Hỗ trợ sử dụng', noiDung: 'In HĐ' },
+      ]),
+    );
+    const rows = result.current.rows;
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toMatchObject({ ticket: 'HT/1', kenh: 'Chat Nhận thông tin', errors: {} });
+    expect(rows[2]!.kenh).toBe('Chat Hoàn Thành');
+    expect(new Set(rows.map((r) => r.rowId)).size).toBe(3);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toHaveLength(3);
+  });
+
+  it('addRows lưu ngay vào máy, kể cả sau khi unmount', () => {
+    const first = renderHook(() => useKpiDraft('u1'));
+    const { addRows } = first.result.current;
+    first.unmount();
+    addRows([{ ticket: 'HT/5', kenh: 'Chat Hoàn Thành', phanLoai: '', noiDung: 'x' }]);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject([{ ticket: 'HT/5', kenh: 'Chat Hoàn Thành' }]);
+    const { result } = renderHook(() => useKpiDraft('u1'));
+    expect(result.current.rows).toMatchObject([{ ticket: 'HT/5', noiDung: 'x' }]);
+  });
+
   it('mount lại giữ nháp theo từng người dùng', () => {
     const first = renderHook(() => useKpiDraft('u1'));
     act(() => first.result.current.addRow());

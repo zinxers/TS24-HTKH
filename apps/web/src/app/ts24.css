@@ -17,3 +17,41 @@
 .ts24-list button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
 .ts24-list button:hover, .ts24-list button:focus-visible { background: var(--fill); }
 .ts24-preview { color: var(--secondary); }
+
+/* Trang /ts24/images: tạo ticket từ ảnh. */
+.ts24-images-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
+.ts24-images-head .ts24-row { width: 180px; }
+.ts24-warn { margin: 0 0 8px; color: var(--danger); font-size: 14px; }
+.ts24-drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 16px; margin-bottom: 8px; border: 1.5px dashed var(--separator); border-radius: 12px; text-align: center; cursor: pointer; }
+.ts24-drop span { color: var(--secondary); font-size: 13px; }
+.ts24-drop.over { border-color: var(--accent); background: var(--fill); }
+.ts24-drop[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+.ts24-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ts24-drop:focus-within { box-shadow: 0 0 0 3px var(--ring); }
+.ts24-running { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: var(--danger-bg); color: var(--label); }
+.ts24-running span { flex: 1 1 240px; }
+.ts24-running progress { flex-basis: 100%; width: 100%; height: 8px; accent-color: var(--success); }
+.ts24-summary { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: var(--fill); }
+.ts24-batch-wrap { overflow-x: auto; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }
+.ts24-batch { width: 100%; min-width: 1052px; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
+.ts24-batch col.c-no { width: 48px; }
+.ts24-batch col.c-name { width: 280px; }
+.ts24-batch col.c-mst { width: 140px; }
+.ts24-batch col.c-kenh { width: 64px; }
+.ts24-batch col.c-khach { width: 220px; }
+.ts24-batch col.c-st { width: 300px; }
+.ts24-batch th { padding: 10px 12px; color: var(--secondary); font-size: 13px; font-weight: 600; text-align: left; }
+.ts24-batch td { padding: 8px 12px; border-top: 0.5px solid var(--separator); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts24-batch td.c-st { white-space: normal; }
+.ts24-batch td .warn { display: block; color: var(--secondary); font-size: 12px; }
+.ts24-batch tr.st-ok td.c-st { color: var(--success); }
+.ts24-batch tr.st-err td.c-st, .ts24-batch tr.st-unknown td.c-st { color: var(--danger); }
+@media (max-width: 640px) {
+  .ts24-batch-wrap { overflow: visible; border: 0; background: none; }
+  .ts24-batch, .ts24-batch tbody { display: block; min-width: 0; }
+  .ts24-batch colgroup, .ts24-batch thead, .ts24-batch td.c-no, .ts24-batch td.c-kenh, .ts24-batch td.c-khach { display: none; }
+  .ts24-batch tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--separator); border-radius: 12px; background: var(--card); }
+  .ts24-batch td { padding: 0; border: 0; }
+  .ts24-batch td.c-mst { color: var(--secondary); }
+  .ts24-batch td.c-st { grid-column: 1 / -1; }
+}

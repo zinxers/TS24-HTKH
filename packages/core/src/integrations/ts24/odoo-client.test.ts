@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Ts24AuthError, Ts24Error, Ts24LoginError } from '../../errors';
+import { Ts24AuthError, Ts24ConnError, Ts24Error, Ts24LoginError } from '../../errors';
 import { OdooClient } from './odoo-client';
 
 const BASE = 'https://ts24.test';
@@ -93,16 +93,23 @@ describe('callKw', () => {
     expect(err.message).toBe('TS24 báo lỗi: Thiếu trường');
   });
 
-  it('lỗi mạng → Ts24Error kết nối', async () => {
+  it('network error and timeout give Ts24ConnError: lỗi mạng', async () => {
     const { client } = make(async () => {
       throw new TypeError('fetch failed abc123');
     });
     const err = await caught(client.callKw('abc123', 'm', 'x', []));
+    expect(err).toBeInstanceOf(Ts24ConnError);
     expect(err).toBeInstanceOf(Ts24Error);
+    expect(err).toMatchObject({ code: 'TS24', status: 502 });
     expect(err.message).toBe('Không kết nối được TS24, vui lòng thử lại');
   });
 
-  it('timeout → Ts24Error kết nối, nhanh', async () => {
+  it('network error and timeout give Ts24ConnError: thân không phải JSON (502 proxy)', async () => {
+    const { client } = make(async () => new Response('<html>Bad Gateway</html>', { status: 502 }));
+    await expect(client.callKw('abc123', 'm', 'x', [])).rejects.toBeInstanceOf(Ts24ConnError);
+  });
+
+  it('network error and timeout give Ts24ConnError: timeout, nhanh', async () => {
     const { client } = make(
       (_u, init) =>
         new Promise((_res, rej) => {
@@ -112,7 +119,7 @@ describe('callKw', () => {
     );
     const t = Date.now();
     const err = await caught(client.callKw('abc123', 'm', 'x', []));
-    expect(err).toBeInstanceOf(Ts24Error);
+    expect(err).toBeInstanceOf(Ts24ConnError);
     expect(err.message).toBe('Không kết nối được TS24, vui lòng thử lại');
     expect(Date.now() - t).toBeLessThan(1000);
   });

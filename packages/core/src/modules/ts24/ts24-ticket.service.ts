@@ -1,0 +1,156 @@
+import {
+  TS24_PARALLEL,
+  ts24MstQuery,
+  ts24NoteHtml,
+  ts24PickPartner,
+  type CurrentUser,
+  type Ts24CreateTicketInput,
+  type Ts24Pick,
+} from '@ts24-htkh/shared';
+import { AppError, Ts24ConnError, Ts24UnknownError, ValidationError } from '../../errors';
+import type { OdooClient } from '../../integrations/ts24/odoo-client';
+import type { Ts24TicketStore } from '../../unit-of-work';
+import type { Ts24SessionService } from './ts24-session.service';
+import { Ts24Policy } from './ts24.policy';
+
+export interface Ts24TicketServiceDeps {
+  session: Ts24SessionService;
+  odoo: () => OdooClient;
+  tickets: Ts24TicketStore;
+}
+
+type OdooPartner = { id: number; name: string; vat: string | false; email: string | false };
+export type Ts24LookupItem = {
+  mst: string;
+  partner: { id: number; name: string; vat: string; email: string } | null;
+  error: string;
+};
+
+const FIELDS = ['name', 'vat', 'email'];
+const WARN = 'Đã tạo ticket nhưng lỗi khi đính ảnh / ghi log note: ';
+const m2o = (p: Ts24Pick | null) => p?.id ?? false;
+// Lỗi DB có thể chứa SQL: chỉ đưa thông báo AppError (tiếng Việt) ra ngoài.
+const msgOf = (e: unknown) => (e instanceof AppError ? e.message : 'lỗi hệ thống');
+
+/** Tra khách theo MST và tạo ticket TS24 (Odoo) từ ảnh. Không bao giờ gửi lại helpdesk.ticket.create. */
+export class Ts24TicketService {
+  constructor(private readonly deps: Ts24TicketServiceDeps) {}
+
+  async lookup(actor: CurrentUser, msts: string[]): Promise<{ items: Ts24LookupItem[] }> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    const uniq = [...new Set(msts)];
+    return this.deps.session.withSession(actor, async (sid) => {
+      const odoo = this.deps.odoo();
+      const find = (cond: unknown[], limit: number) =>
+        odoo.callKw<OdooPartner[]>(sid, 'res.partner', 'search_read', [[cond]], { fields: FIELDS, limit });
+      const queries = uniq.map(ts24MstQuery);
+      const byVat = await find(['vat', 'in', queries], 20 * queries.length);
+      const found: OdooPartner[][] = [];
+      // Tìm theo tên theo nhóm TS24_PARALLEL, tránh bắn tới 200 lệnh Odoo cùng lúc.
+      for (let i = 0; i < queries.length; i += TS24_PARALLEL) {
+        const group = queries.slice(i, i + TS24_PARALLEL).map((q) => {
+          const hit = byVat.filter((p) => p.vat === q);
+          return hit.length ? hit : find(['name', 'ilike', q], 20);
+        });
+        found.push(...(await Promise.all(group)));
+      }
+      const items = uniq.map((mst, i): Ts24LookupItem => {
+        const p = ts24PickPartner(found[i] ?? []);
+        if (!p) return { mst, partner: null, error: `Không tìm thấy khách hàng có MST ${mst}` };
+        return { mst, partner: { id: p.id, name: p.name, vat: p.vat || '', email: p.email || '' }, error: '' };
+      });
+      return { items };
+    });
+  }
+
+  async create(actor: CurrentUser, input: Ts24CreateTicketInput): Promise<{ odooId: number; name: string; warning: string }> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    // withSession gọi fn đúng một lần, không thử lại; fn không ném lỗi nào sau create nên phiên không bị xóa.
+    return this.deps.session.withSession(actor, async (sid) => {
+      const odoo = this.deps.odoo();
+      const call = <T>(model: string, method: string, args: unknown[], kwargs?: Record<string, unknown>) =>
+        odoo.callKw<T>(sid, model, method, args, kwargs);
+
+      const [partner] = await call<{ id: number; email: string | false }[]>(
+        'res.partner', 'search_read', [[['id', '=', input.partnerId]]], { fields: ['email'], limit: 1 },
+      );
+      if (!partner) throw new ValidationError('Không tìm thấy khách hàng đã chọn trên TS24');
+
+      let odooId: number;
+      try {
+        odooId = await call<number>('helpdesk.ticket', 'create', [{
+          email_subject: input.title, ticket_type: input.ticketType.id, team_id: input.team.id,
+          team_head: m2o(input.teamHead), user_id: m2o(input.user), subject_id: m2o(input.subject),
+          category_id: m2o(input.category), sub_category_id: m2o(input.subCategory),
+          tag_ids: [[6, 0, [input.tag.id]]], partner_id: partner.id, email: partner.email || false,
+          description: input.noiDung, state: 'staff_replied',
+        }]);
+      } catch (e) {
+        // Không có phản hồi: Odoo có thể đã tạo, gửi lại là thêm một ticket và email cho khách.
+        if (e instanceof Ts24ConnError) throw new Ts24UnknownError();
+        throw e;
+      }
+
+      // Ticket đã có trên Odoo: từ đây mọi lỗi (kể cả hết phiên) chỉ là warning.
+      const warnings: string[] = [];
+      try {
+        await this.deps.tickets.insert({
+          userId: actor.id, odooId, mst: input.mst, kenh: input.kenhCode, title: input.title, kind: 'image',
+        });
+      } catch {
+        warnings.push(`Đã tạo ticket (id ${odooId}) nhưng lỗi khi lưu vào hệ thống`);
+      }
+
+      const readName = async () => {
+        const [rec] = await call<{ name: string }[]>('helpdesk.ticket', 'read', [[odooId]], { fields: ['name'] });
+        const name = rec?.name ?? '';
+        await this.deps.tickets.setName(actor.id, odooId, name).catch(() => {
+          warnings.push(`Đã tạo ticket ${name} nhưng lỗi khi lưu tên vào hệ thống`);
+        });
+        return name;
+      };
+      const note = async () => {
+        if (!input.image && !input.logNote) return;
+        const { image } = input;
+        const attIds = image
+          ? [await call<number>('ir.attachment', 'create', [{
+              name: image.name, datas: image.base64, mimetype: image.mimeType, res_model: 'helpdesk.ticket', res_id: odooId,
+            }])]
+          : [];
+        await call('mail.message', 'create', [{
+          model: 'helpdesk.ticket', res_id: odooId, body: ts24NoteHtml(input.logNote), message_type: 'comment',
+          subtype_id: 2, attachment_ids: [[6, 0, attIds]],
+        }]);
+      };
+      const [nameRes, noteRes] = await Promise.allSettled([readName(), note()]);
+      for (const r of [nameRes, noteRes]) if (r.status === 'rejected') warnings.push(WARN + msgOf(r.reason));
+      const name = nameRes.status === 'fulfilled' ? nameRes.value : '';
+      return { odooId, name, warning: warnings.join('; ') };
+    });
+  }
+
+  /** Đóng một lô ticket của chính actor bằng một lệnh write (bản cũ Ts24.js:536). */
+  async close(actor: CurrentUser, ids: number[]): Promise<{ closed: number[]; names: Record<number, string> }> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    const owned = await this.deps.tickets.ownedOpen(actor.id, ids);
+    if (owned.length === 0) return { closed: [], names: {} };
+    // Lỗi write (kể cả hết phiên) ném như thường: chưa đổi gì nên để withSession xóa phiên hết hạn là đúng.
+    return this.deps.session.withSession(actor, async (sid, row) => {
+      const odoo = this.deps.odoo();
+      await odoo.callKw(sid, 'helpdesk.ticket', 'write', [owned, { close_by: row.odooUid, stage_id: 1 }]);
+      // Odoo đã đóng: lỗi ghi DB không được làm giao diện báo 0 ticket đóng; lần đóng sau gửi lại write idempotent.
+      await this.deps.tickets.markClosed(actor.id, owned).catch(() => undefined);
+      const names: Record<number, string> = {};
+      try {
+        const recs = await odoo.callKw<{ id: number; name: string }[]>(sid, 'helpdesk.ticket', 'read', [owned], { fields: ['name'] });
+        for (const r of recs) {
+          names[r.id] = r.name;
+          await this.deps.tickets.setName(actor.id, r.id, r.name);
+        }
+      } catch {
+        // Ticket đã đóng: lỗi đọc/lưu tên không đổi kết quả.
+      }
+      return { closed: owned, names };
+    });
+  }
+}

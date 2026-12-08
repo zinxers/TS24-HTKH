@@ -57,3 +57,5 @@ export const ts24SearchSchema = z.object({
   field: z.enum(TS24_PICK_FIELDS as [Ts24PickField, ...Ts24PickField[]]),
   q: z.string().trim().min(1).max(100),
 });
+
+export { pick as ts24Pick };

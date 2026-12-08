@@ -28,6 +28,7 @@ import type {
   TeamKpi,
   TeamMemberKpi,
   TransferHeadInput,
+  Ts24CreateTicketInput,
   Ts24EmailTemplate,
   Ts24Pick,
   Ts24PickField,
@@ -174,6 +175,16 @@ export const apiClient = {
         .template,
     search: async (field: Ts24PickField, q: string) =>
       (await request<{ items: Ts24Pick[] }>(`/ts24/search?field=${field}&q=${encodeURIComponent(q)}`)).items,
+    lookup: async (msts: string[]) =>
+      (
+        await request<{
+          items: { mst: string; partner: { id: number; name: string; vat: string; email: string } | null; error: string }[];
+        }>('/ts24/partners/lookup', postJson({ msts }))
+      ).items,
+    createTicket: (input: Ts24CreateTicketInput) =>
+      request<{ odooId: number; name: string; warning: string }>('/ts24/tickets', postJson(input)),
+    closeTickets: (ids: number[]) =>
+      request<{ closed: number[]; names: Record<number, string> }>('/ts24/tickets/close', postJson({ ids })),
   },
   holidays: {
     list: async (range: HolidayRange) =>

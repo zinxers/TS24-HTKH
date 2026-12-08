@@ -66,7 +66,7 @@ ts24-htkh/
 ├─ apps/
 │  ├─ web/                        @ts24-htkh/web — Next.js, deploy Vercel (Root Directory = apps/web)
 │  │  ├─ src/app/(pages)/          login; các trang còn lại nằm trong (app)/
-│  │  │  └─ (app)/                 nhóm route có khung app (AppShell): trang chủ, kpi (kpi, kpi/mine, kpi/rates), schedule, team, reports, accounts, ts24 (ts24/settings)
+│  │  │  └─ (app)/                 nhóm route có khung app (AppShell): trang chủ, kpi (kpi, kpi/mine, kpi/rates), schedule, team, reports, accounts, ts24 (ts24/settings, ts24/images)
 │  │  ├─ src/app/api/v1/           route handler mỏng → @ts24-htkh/core
 │  │  │  └─ _lib/                  handle() (lỗi → JSON), parseVi() (thông báo zod tiếng Việt), readJson(), requireUser(), cookie phiên
 │  │  ├─ src/proxy.ts              gợi ý điều hướng theo cookie có/không (lớp giao diện, không phải luật)
@@ -81,14 +81,14 @@ ts24-htkh/
 │     ├─ src-tauri/  (src/lib.rs, tauri.conf.json, tauri.store.conf.json, capabilities/remote.json, icons/)
 │     └─ packaging/msix/
 ├─ packages/
-│  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, avatars, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy; schedule: ScheduleService, SchedulePolicy; holidays: HolidayService, HolidayPolicy; ts24: Ts24SessionService, Ts24TemplateService, Ts24Policy), container.ts; integrations/ts24/ (OdooClient, session-crypto)
+│  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, avatars, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy; schedule: ScheduleService, SchedulePolicy; holidays: HolidayService, HolidayPolicy; ts24: Ts24SessionService, Ts24TemplateService, Ts24TicketService, Ts24Policy), container.ts; integrations/ts24/ (OdooClient, session-crypto)
 │  ├─ db/  storage/  xlsx-report/  shared/  config/
 │  └─ platform/                   khung rỗng (chưa dựng)
 ├─ tools/
 │  ├─ sheets-migration/           ETL một lần Google Sheet → PostgreSQL (chỉ đọc Sheet) (chưa dựng)
 │  ├─ set-password/               CLI đặt mật khẩu khẩn cấp; đường chính là trang /accounts (runbooks/dat-mat-khau.md)
 │  └─ backup-verify/              (chưa dựng)
-├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate, report_note, work_schedule, holiday, ts24_session, ts24_template; view kpi_report_priced), seed.sql, config.toml
+├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate, report_note, work_schedule, holiday, ts24_session, ts24_template, ts24_ticket; view kpi_report_priced), seed.sql, config.toml
 ├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, doi-soat.xlsx, lich-lam-viec.xlsx, ke-hoach-nam.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
 ├─ docs/                          architecture.md, adr/, specs/, superpowers/ (specs/, plans/ theo mốc), runbooks/, GLOSSARY.md
 ├─ .claude/rules/                 quy tắc cho Claude Code theo vùng code
@@ -120,7 +120,9 @@ Kế hoạch năm trình CEO (`docs/superpowers/specs/2026-12-04-ke-hoach-nam-de
 
 Ngày lễ và theo dõi báo cáo (Mốc 10b, `docs/superpowers/specs/2026-12-03-moc-10b-ngay-le-theo-doi-bao-cao-design.md`): bảng `holiday` (mỗi ngày một dòng, soft delete, chỉ Trưởng phòng ghi), `packages/db/src/repositories/holiday.repository.ts`, `packages/core/src/modules/holidays/` (`holiday.service.ts`, `holiday.policy.ts`), route `apps/web/src/app/api/v1/holidays/` (`GET`, `POST`, `DELETE`). Lịch đọc ngày lễ mỗi lần dựng, kiểm luật, hiển thị, xuất file (`schedule/schedule-inputs.ts`), không lưu vào `SchedulePlan`. Dòng "Tuần này": `packages/shared/src/schedule/my-week.ts`, `ScheduleService.myWeek`, route `apps/web/src/app/api/v1/schedules/my-week/`, `features/schedule/WeekLine.tsx` ở trang chủ và `/schedule`. Theo dõi báo cáo: `packages/shared/src/schedule/follow-up.ts`, `packages/core/src/modules/kpi/team-follow-up.ts` (`TeamKpiService.followUp`), route `apps/web/src/app/api/v1/teams/[id]/kpi/follow-up/`, `features/team/FollowUpCard.tsx` dưới bảng team.
 
-Kết nối TS24 (Mốc 11a, `docs/specs/ts24.md`, ADR-0012): `packages/core/src/integrations/ts24/` (`odoo-client.ts` gọi JSON-RPC của Odoo với `AbortSignal.timeout`, `session-crypto.ts` mã hóa AES-256-GCM), `packages/core/src/modules/ts24/` (`ts24-session.service.ts`, `ts24-template.service.ts`, `ts24.policy.ts`), logic thuần `packages/shared/src/ts24/template.ts`, `packages/db/src/repositories/ts24-session.repository.ts` và `ts24-template.repository.ts` (bảng `ts24_session` lưu `session_id` mã hóa, `ts24_template` mỗi người một Template cho mỗi loại `ticket`/`email`), route `apps/web/src/app/api/v1/ts24/` (`session`, `settings`, `templates/[kind]`, `search`), màn hình `apps/web/src/features/ts24/` tại trang `/ts24/settings`. `TS24_URL`, `TS24_DB`, `TS24_SESSION_KEY` đọc khi cần: thiếu thì chỉ route TS24 báo lỗi. Tạo ticket từ ảnh thuộc Mốc 11b (chưa dựng).
+Kết nối TS24 (Mốc 11a, `docs/specs/ts24.md`, ADR-0012): `packages/core/src/integrations/ts24/` (`odoo-client.ts` gọi JSON-RPC của Odoo với `AbortSignal.timeout`, `session-crypto.ts` mã hóa AES-256-GCM), `packages/core/src/modules/ts24/` (`ts24-session.service.ts`, `ts24-template.service.ts`, `ts24.policy.ts`), logic thuần `packages/shared/src/ts24/template.ts`, `packages/db/src/repositories/ts24-session.repository.ts` và `ts24-template.repository.ts` (bảng `ts24_session` lưu `session_id` mã hóa, `ts24_template` mỗi người một Template cho mỗi loại `ticket`/`email`), route `apps/web/src/app/api/v1/ts24/` (`session`, `settings`, `templates/[kind]`, `search`), màn hình `apps/web/src/features/ts24/` tại trang `/ts24/settings`. `TS24_URL`, `TS24_DB`, `TS24_SESSION_KEY` đọc khi cần: thiếu thì chỉ route TS24 báo lỗi.
+
+Tạo ticket từ ảnh (Mốc 11b, `docs/specs/ts24.md` mục "API (mốc 11b)"): `packages/core/src/modules/ts24/ts24-ticket.service.ts` (`Ts24TicketService`: lookup, create, close), `packages/db/src/repositories/ts24-ticket.repository.ts` (bảng `ts24_ticket`, ghi ngay sau create), logic thuần `packages/shared/src/ts24/ticket.ts`, route `apps/web/src/app/api/v1/ts24/partners/lookup`, `tickets`, `tickets/close`, màn hình `apps/web/src/features/ts24/images/` (`Ts24ImagesScreen`, `useTicketBatch`, `ticket-batch`, `prepare-image`, `useLeaveGuard`) tại trang `/ts24/images`, và `apps/web/src/features/ts24/Ts24LoginDialog.tsx` (đăng nhập TS24 khi lô gặp `TS24_AUTH`).
 
 Bố cục web dùng token trong `apps/web/src/app/globals.css`: `--page-max: 1440px` (khổ desktop tối đa) và `--gutter: clamp(16px, 3vw, 48px)` (lề hai bên), áp cho toàn app.
 
