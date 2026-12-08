@@ -78,10 +78,13 @@ Mọi animation dùng `backwards` để `:hover` transform không bị đè.
 ### 4.3 Lần lượt cho danh sách (`.stagger`)
 
 - `.stagger > *`: `rise`; con 2, 3, 4, từ 5 trễ 50/100/150/200ms (bằng `:nth-child`, không cần biến theo dòng).
-- Gắn vào vùng hiện ra khi có dữ liệu: lưới thẻ số liệu trang chủ, lưới thẻ team, `tbody` các bảng chính
-  (team, tài khoản, KPI của tôi, báo cáo, tỉ lệ). Gắn trên phần tử chỉ render khi đã có dữ liệu, để hiệu ứng chạy đúng lúc
-  dữ liệu về chứ không chạy trên khung chờ.
-- Thay chữ "Đang tải…" ở `TeamTable`, `DeptOverviewPanel` bằng `ContentSkeleton` cho đồng bộ.
+- Gắn bằng bộ chọn CSS trong `motion.css`, không sửa TSX: `.stat-row`, `.team-cards`, `.home-stats` (trừ ô khung chờ
+  `.sk`) và `tbody` của các bảng chỉ đọc `.team-table`, `.sum-table`, `.rate-table`, `.rep-table`, `.rc-table`,
+  `.accounts-table`, `.sent-table`. Các phần này chỉ render khi đã có dữ liệu nên hiệu ứng chạy đúng lúc dữ liệu về.
+  Dòng có `key` ổn định nên tải lại (đổi kỳ) không chạy lại; chỉ dòng mới thêm mới nổi lên.
+- Không áp cho bảng đang nhập (`.entry-table`, bảng lịch `.sch-table`) và bảng TS24: thêm dòng không được trễ.
+- Chữ "Đang tải…" ở `TeamTable`, `DeptOverviewPanel` giữ nguyên: đó là báo tải lại khi đã có dữ liệu, lần đầu đã
+  dùng `ContentSkeleton`.
 
 ### 4.4 Biểu đồ
 
@@ -120,8 +123,8 @@ quy tắc gom ở `motion.css`:
 ## 5. Kiểm tra
 
 - Test (vitest, jsdom): `AppShell` gắn `view-enter` và đổi `key` theo đường dẫn; nút trong `ConfirmDialog`/`FormDialog`
-  có `aria-busy` và chữ "Đang …" khi bận; `Sparkline` có `pathLength`; `TeamTable` khi tải hiện khung chờ
-  (`role="status"`). CSS không test bằng jsdom; kiểm bằng mắt.
+  có `aria-busy` và chữ "Đang …" khi bận; `Sparkline` có `pathLength`; test đọc `motion.css`/`shell.css` giữ các quy tắc giảm chuyển
+  (không còn `animation: none !important` toàn cục). CSS không test bằng jsdom; kiểm bằng mắt.
 - `pnpm turbo lint typecheck test`, `pnpm depcruise` sạch.
 - Chụp web desktop và 375px ở trang chủ, KPI theo team, Lịch làm việc, Tài khoản; quay hoặc chụp nút đang chạy; bật
   giả lập giảm chuyển động (DevTools) và chụp lại. Người dùng duyệt.
@@ -138,6 +141,5 @@ quy tắc gom ở `motion.css`:
 
 ## 7. Để người làm tự quyết
 
-- Danh sách chính xác các `tbody`/lưới gắn `.stagger`, miễn đúng mục 4.3.
 - Gom kiểu nút bận vào một component nhỏ hay viết thẳng trong từng nút; chọn cách ít sửa nhất mà nhất quán.
 - Tên keyframes, miễn không trùng keyframes đang có (`fade-in`, `slide-up`, `pop-in`… ở `dialogs.css`).
