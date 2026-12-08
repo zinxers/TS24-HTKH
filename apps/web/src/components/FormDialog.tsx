@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { animateOut } from './animate-out';
+import { BusyLabel } from './BusyLabel';
 
 /** Một ô trong form: label nối với control qua id. */
 export function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
@@ -21,13 +22,15 @@ export interface FormDialogProps {
   hint?: string;
   error?: string | null;
   busy?: boolean;
+  /** Chữ trên nút gửi khi bận. */
+  busyLabel?: string;
   onSubmit: (data: FormData) => void;
   onCancel: () => void;
   children: ReactNode;
 }
 
 /** Hộp thoại chứa form; gửi form chỉ chuyển sang bước xác nhận, không tự gọi API. Esc = Hủy. */
-export function FormDialog({ title, submitLabel, submitDisabled, hint, error, busy, onSubmit, onCancel, children }: FormDialogProps) {
+export function FormDialog({ title, submitLabel, submitDisabled, hint, error, busy, busyLabel = 'Đang xử lý…', onSubmit, onCancel, children }: FormDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -69,8 +72,8 @@ export function FormDialog({ title, submitLabel, submitDisabled, hint, error, bu
           <button type="button" className="btn btn-secondary" onClick={cancel} disabled={busy}>
             Hủy
           </button>
-          <button type="submit" className="btn btn-primary" disabled={busy || submitDisabled}>
-            {submitLabel}
+          <button type="submit" className="btn btn-primary" disabled={busy || submitDisabled} aria-busy={!!busy}>
+            <BusyLabel busy={!!busy} label={submitLabel} busyLabel={busyLabel} />
           </button>
         </div>
       </form>

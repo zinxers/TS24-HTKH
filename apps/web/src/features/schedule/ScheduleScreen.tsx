@@ -9,6 +9,7 @@ import {
   type ScheduleView,
 } from '@ts24-htkh/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { BusyLabel } from '../../components/BusyLabel';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
@@ -243,9 +244,10 @@ export function ScheduleScreen() {
             type="button"
             className="btn btn-secondary"
             disabled={busy}
+            aria-busy={downloading}
             onClick={() => void download()}
           >
-            Tải Excel
+            <BusyLabel busy={downloading} label="Tải Excel" busyLabel="Đang tạo file…" />
           </button>
         )}
         {isHead && (

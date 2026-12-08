@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { animateOut } from './animate-out';
+import { BusyLabel } from './BusyLabel';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -87,7 +88,7 @@ function OpenDialog({
           disabled={busy || !open}
           aria-busy={busy}
         >
-          {busy ? 'Đang xử lý…' : confirmLabel}
+          <BusyLabel busy={!!busy} label={confirmLabel} busyLabel="Đang xử lý…" />
         </button>
       </div>
     </dialog>
