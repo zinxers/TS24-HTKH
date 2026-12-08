@@ -34,6 +34,16 @@ describe('useKpiDraft', () => {
     expect(JSON.parse(localStorage.getItem(KEY)!)).toHaveLength(3);
   });
 
+  it('addRows lưu ngay vào máy, kể cả sau khi unmount', () => {
+    const first = renderHook(() => useKpiDraft('u1'));
+    const { addRows } = first.result.current;
+    first.unmount();
+    addRows([{ ticket: 'HT/5', kenh: 'Chat Hoàn Thành', phanLoai: '', noiDung: 'x' }]);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject([{ ticket: 'HT/5', kenh: 'Chat Hoàn Thành' }]);
+    const { result } = renderHook(() => useKpiDraft('u1'));
+    expect(result.current.rows).toMatchObject([{ ticket: 'HT/5', noiDung: 'x' }]);
+  });
+
   it('mount lại giữ nháp theo từng người dùng', () => {
     const first = renderHook(() => useKpiDraft('u1'));
     act(() => first.result.current.addRow());

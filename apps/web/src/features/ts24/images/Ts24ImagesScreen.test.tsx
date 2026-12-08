@@ -242,4 +242,23 @@ describe('Ts24ImagesScreen', () => {
     expect(login).toHaveBeenCalledWith('pw');
     expect(createTicket).toHaveBeenCalledTimes(2);
   });
+
+  it('rời trang khi hộp đăng nhập đang mở: lô kết thúc, vẫn đóng ticket và lưu dòng nháp', async () => {
+    const { ApiError } = await import('../../../lib/api-client');
+    vi.spyOn(apiClient.ts24, 'settings').mockResolvedValue(settings(TICKET));
+    vi.spyOn(apiClient.ts24, 'lookup').mockImplementation(async (msts) =>
+      msts.map((mst) => ({ mst, partner: { id: Number(mst), name: `Cty ${mst}`, vat: mst, email: '' }, error: '' })),
+    );
+    vi.spyOn(apiClient.ts24, 'createTicket')
+      .mockResolvedValueOnce({ odooId: 11, name: 'HT/11', warning: '' })
+      .mockRejectedValue(new ApiError('TS24_AUTH', 401, 'Phiên TS24 đã hết hạn'));
+    const close = vi.spyOn(apiClient.ts24, 'closeTickets').mockResolvedValue({ closed: [11], names: {} });
+    const view = renderWithUser(<Ts24ImagesScreen />, ME);
+    await drop([img('0101234567-C-A.jpg'), img('0309876543-C-B.jpg')]);
+    await create(2);
+    await screen.findByLabelText('Mật khẩu TS24');
+    view.unmount();
+    await waitFor(() => expect(close).toHaveBeenCalledWith([11]));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '[]')).toHaveLength(2));
+  });
 });

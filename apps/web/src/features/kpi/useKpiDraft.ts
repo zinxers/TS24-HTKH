@@ -39,6 +39,20 @@ function load(userId: string): DraftRow[] {
   }
 }
 
+/**
+ * Nối dòng vào nháp đã lưu và ghi ngay localStorage, không chờ React: gọi được cả khi màn hình đã rời
+ * (vd lô ticket TS24 chạy xong sau khi người dùng chuyển trang). Trả về các dòng mới.
+ */
+export function appendDraftRows(userId: string, add: Editable[]): DraftRow[] {
+  const rows = add.map((r) => ({ rowId: crypto.randomUUID(), ticket: '', kenh: '', phanLoai: '', noiDung: '', ...r, errors: {} }));
+  try {
+    localStorage.setItem(keyOf(userId), JSON.stringify([...load(userId), ...rows].map(toInput)));
+  } catch {
+    /* không lưu được thì thôi */
+  }
+  return rows;
+}
+
 /** Nháp nhập KPI tự lưu ở localStorage theo người dùng; localStorage hỏng thì vẫn dùng được trong phiên. */
 export function useKpiDraft(userId: string) {
   const [rows, setRows] = useState<DraftRow[]>(() => load(userId));
@@ -65,11 +79,10 @@ export function useKpiDraft(userId: string) {
     addRow: () =>
       setRows((rs) => [...rs, { rowId: crypto.randomUUID(), ticket: '', kenh: '', phanLoai: '', noiDung: '', errors: {} }]),
     /** Nối các dòng có sẵn nội dung (vd ticket TS24 vừa tạo), mỗi dòng một rowId mới. */
-    addRows: (add: Editable[]) =>
-      setRows((rs) => [
-        ...rs,
-        ...add.map((r) => ({ rowId: crypto.randomUUID(), ticket: '', kenh: '', phanLoai: '', noiDung: '', ...r, errors: {} })),
-      ]),
+    addRows: (add: Editable[]) => {
+      const added = appendDraftRows(userId, add);
+      setRows((rs) => [...rs, ...added]);
+    },
     updateRow: (rowId: string, patch: Editable) =>
       setRows((rs) =>
         rs.map((r) => {

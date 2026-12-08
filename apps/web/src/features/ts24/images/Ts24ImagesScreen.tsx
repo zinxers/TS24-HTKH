@@ -36,6 +36,8 @@ export function Ts24ImagesScreen() {
       }),
     [],
   );
+  // Rời trang khi hộp đăng nhập đang mở: trả false để lô kết thúc (đóng ticket, lưu nháp) thay vì treo.
+  useEffect(() => () => loginDone.current?.(false), []);
   const batch = useTicketBatch({ addRows, onAuth: askLogin });
   const running = batch.phase === 'run';
   const guard = useLeaveGuard(running);
