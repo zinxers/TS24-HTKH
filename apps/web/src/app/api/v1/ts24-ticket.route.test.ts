@@ -1,0 +1,85 @@
+// @vitest-environment node
+import { TS24_IMAGE_MAX_B64 } from '@ts24-htkh/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const cookieStore = { get: () => ({ name: 'c', value: 'token' }), set: () => {} };
+vi.mock('next/headers', () => ({ cookies: async () => cookieStore }));
+
+const authService = { authenticate: vi.fn() };
+const ts24TicketService = { lookup: vi.fn(), create: vi.fn(), close: vi.fn() };
+vi.mock('@ts24-htkh/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@ts24-htkh/core')>()),
+  getContainer: () => ({ authService, ts24TicketService }),
+}));
+
+const { AuthError, Ts24UnknownError } = await import('@ts24-htkh/core');
+const lookup = await import('./ts24/partners/lookup/route');
+const tickets = await import('./ts24/tickets/route');
+const close = await import('./ts24/tickets/close/route');
+
+const USER = { id: 'u', email: 'u@example.com', fullName: 'U', role: 'staff', teamId: null };
+const req = (body: unknown) =>
+  new Request('http://localhost/api/v1/ts24/x', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+const pick = { id: 1, name: 'A' };
+const ticket = (base64 = 'QUJD') => ({
+  partnerId: 5, mst: '0101234567', kenhCode: 'C', title: 't', noiDung: 'n', logNote: '',
+  ticketType: pick, tag: pick, team: pick, teamHead: null, user: null, subject: null,
+  category: null, subCategory: null,
+  image: { name: 'a.png', mimeType: 'image/png', base64 },
+});
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  authService.authenticate.mockResolvedValue(USER);
+});
+
+describe('ts24 ticket routes', () => {
+  it('401 khi chưa đăng nhập web', async () => {
+    authService.authenticate.mockRejectedValue(new AuthError('Chưa đăng nhập'));
+    expect((await lookup.POST(req({ msts: ['1'] }))).status).toBe(401);
+    expect((await tickets.POST(req(ticket()))).status).toBe(401);
+    expect((await close.POST(req({ ids: [1] }))).status).toBe(401);
+    expect(ts24TicketService.lookup).not.toHaveBeenCalled();
+  });
+
+  it('lookup: 201 MST → 400 tiếng Việt; hợp lệ trả { items }', async () => {
+    const res = await lookup.POST(req({ msts: Array.from({ length: 201 }, (_, i) => String(i + 1)) }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.message).not.toBe('Dữ liệu không hợp lệ');
+    ts24TicketService.lookup.mockResolvedValue({ items: [] });
+    expect(await (await lookup.POST(req({ msts: ['1'] }))).json()).toEqual({ items: [] });
+    expect(ts24TicketService.lookup).toHaveBeenCalledWith(USER, ['1']);
+  });
+
+  it('tickets: base64 sai hoặc quá lớn → 400 tiếng Việt', async () => {
+    for (const b of ['@@@', 'A'.repeat(TS24_IMAGE_MAX_B64 + 1)]) {
+      const res = await tickets.POST(req(ticket(b)));
+      expect(res.status).toBe(400);
+      expect(['VALIDATION']).toContain((await res.json()).error.code);
+    }
+    expect(ts24TicketService.create).not.toHaveBeenCalled();
+  });
+
+  it('tickets: thành công trả { odooId, name, warning }', async () => {
+    ts24TicketService.create.mockResolvedValue({ odooId: 9, name: 'TICKET/9', warning: '' });
+    const res = await tickets.POST(req(ticket()));
+    expect(await res.json()).toEqual({ odooId: 9, name: 'TICKET/9', warning: '' });
+  });
+
+  it('TS24_UNKNOWN → 502 mã TS24_UNKNOWN', async () => {
+    ts24TicketService.create.mockRejectedValue(new Ts24UnknownError());
+    const res = await tickets.POST(req(ticket()));
+    expect(res.status).toBe(502);
+    expect((await res.json()).error.code).toBe('TS24_UNKNOWN');
+  });
+
+  it('close: ids rỗng → 400; hợp lệ trả { closed, names }', async () => {
+    expect((await close.POST(req({ ids: [] }))).status).toBe(400);
+    ts24TicketService.close.mockResolvedValue({ closed: [1], names: { 1: 'T/1' } });
+    expect(await (await close.POST(req({ ids: [1] }))).json()).toEqual({ closed: [1], names: { 1: 'T/1' } });
+  });
+});
