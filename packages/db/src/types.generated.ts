@@ -235,14 +235,14 @@ isOneToOne: false
                   ]
                 },"ts24_ticket": {
                   Row: {
-                    "closed_at": string | null,"created_at": string,"id": number,"kenh": string,"kind": string,"mst": string,"name": string,"odoo_id": number,"status": string,"title": string,"user_id": string
+                    "closed_at": string | null,"created_at": string,"draft": Json | null,"id": number,"kenh": string,"kind": string,"mst": string,"name": string,"noi_dung": string,"odoo_id": number,"status": string,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "closed_at"?: string | null,"created_at"?: string,"id"?: never,"kenh": string,"kind"?: string,"mst": string,"name"?: string,"odoo_id": number,"status"?: string,"title": string,"user_id": string
+                    "closed_at"?: string | null,"created_at"?: string,"draft"?: Json | null,"id"?: never,"kenh": string,"kind"?: string,"mst": string,"name"?: string,"noi_dung"?: string,"odoo_id": number,"status"?: string,"title": string,"user_id": string
                   }
                   Update: {
-                    "closed_at"?: string | null,"created_at"?: string,"id"?: never,"kenh"?: string,"kind"?: string,"mst"?: string,"name"?: string,"odoo_id"?: number,"status"?: string,"title"?: string,"user_id"?: string
+                    "closed_at"?: string | null,"created_at"?: string,"draft"?: Json | null,"id"?: never,"kenh"?: string,"kind"?: string,"mst"?: string,"name"?: string,"noi_dung"?: string,"odoo_id"?: number,"status"?: string,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

@@ -95,7 +95,7 @@ export class Ts24TicketService {
       const warnings: string[] = [];
       try {
         await this.deps.tickets.insert({
-          userId: actor.id, odooId, mst: input.mst, kenh: input.kenhCode, title: input.title, kind: 'image',
+          userId: actor.id, odooId, mst: input.mst, kenh: input.kenhCode, title: input.title, kind: 'image', noiDung: '', draft: null,
         });
       } catch {
         warnings.push(`Đã tạo ticket (id ${odooId}) nhưng lỗi khi lưu vào hệ thống`);

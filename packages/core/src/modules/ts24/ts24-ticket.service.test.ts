@@ -153,7 +153,7 @@ describe('Ts24TicketService.create', () => {
     }]);
     expect(t.calls[0]).toMatchObject({ args: [[['id', '=', 9]]], kwargs: { fields: ['email'], limit: 1 } });
     expect(t.log).toEqual(['res.partner/search_read', 'helpdesk.ticket/create', 'db:insert', 'helpdesk.ticket/read']);
-    expect(t.inserted).toEqual([{ userId: actor.id, odooId: 55, mst: '0101234567', kenh: 'PI', title: 'NVAN - PI - Lỗi ký số', kind: 'image' }]);
+    expect(t.inserted).toEqual([{ userId: actor.id, odooId: 55, mst: '0101234567', kenh: 'PI', title: 'NVAN - PI - Lỗi ký số', kind: 'image', noiDung: '', draft: null }]);
     expect(t.names).toEqual([[55, 'TICKET/0055']]);
   });
 
