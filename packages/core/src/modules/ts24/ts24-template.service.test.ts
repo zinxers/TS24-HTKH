@@ -15,7 +15,7 @@ const ROW = { odooUid: 7, odooName: 'An Odoo' } as Ts24SessionRow;
 
 type Call = { model: string; method: string; args: unknown[]; kwargs: Record<string, unknown> };
 
-function setup(opts: { loggedIn?: boolean; shortName?: string; dup?: string[] } = {}) {
+function setup(opts: { loggedIn?: boolean; shortName?: string; dup?: string[]; rows?: { id: number; name: string }[] } = {}) {
   const calls: Call[] = [];
   let running = 0;
   let maxRunning = 0;
@@ -27,7 +27,7 @@ function setup(opts: { loggedIn?: boolean; shortName?: string; dup?: string[] } 
       await new Promise((r) => setTimeout(r, 5));
       running--;
       const cond = (args[0] as unknown[][])[0] as string[] | undefined;
-      if (!cond) return [{ id: 1, name: 'A' }, { id: 2, name: 'B' }];
+      if (!cond) return opts.rows ?? [{ id: 1, name: 'A' }, { id: 2, name: 'B' }];
       if (cond[2] && opts.dup?.includes(cond[2])) return [{ id: 1, name: cond[2] }, { id: 2, name: cond[2] }];
       return [{ id: 100, name: cond[2] }];
     },
@@ -90,6 +90,39 @@ describe('Ts24TemplateService', () => {
     const r = await t.svc.settings(staff);
     expect(r.auto.subject).toBeNull();
     expect(t.calls.some((c) => c.model === 'helpdesk.sub.type')).toBe(false);
+  });
+
+  it('settings không còn nạp toàn bộ ticketType/tag', async () => {
+    const t = setup();
+    const r = await t.svc.settings(staff);
+    expect(t.calls.some((c) => (c.args[0] as unknown[]).length === 0)).toBe(false);
+    expect(r).not.toHaveProperty('ticketTypes');
+    expect(r).not.toHaveProperty('tags');
+  });
+
+  it('options sắp theo tên, limit 501', async () => {
+    const t = setup();
+    const r = await t.svc.options(staff, 'ticketType');
+    expect(t.calls[0]).toEqual({
+      model: 'helpdesk.ticket.type',
+      method: 'search_read',
+      args: [[]],
+      kwargs: { fields: ['name'], order: 'name', limit: 501 },
+    });
+    expect(r).toEqual({ items: [{ id: 1, name: 'A' }, { id: 2, name: 'B' }], truncated: false });
+  });
+
+  it('options truncated khi 501 dòng', async () => {
+    const rows = Array.from({ length: 501 }, (_, i) => ({ id: i, name: `n${i}` }));
+    const r = await setup({ rows }).svc.options(staff, 'tag');
+    expect(r.items).toHaveLength(500);
+    expect(r.truncated).toBe(true);
+  });
+
+  it('options: chặn khi không có quyền ts24.use, cho khi có', async () => {
+    const t = setup();
+    await expect(t.svc.options({ ...staff, id: '' }, 'team')).rejects.toThrow();
+    await expect(t.svc.options(staff, 'team')).resolves.toBeDefined();
   });
 
   it('search dùng model theo field, limit 10', async () => {

@@ -1,4 +1,5 @@
 import {
+  TS24_OPTIONS_MAX,
   TS24_PICK_MODELS,
   TS24_TEMPLATE_NAMES,
   ts24Abbrev,
@@ -7,6 +8,7 @@ import {
   ts24TicketTemplateSchema,
   type CurrentUser,
   type Ts24EmailTemplate,
+  type Ts24OptionField,
   type Ts24Pick,
   type Ts24PickField,
   type Ts24Settings,
@@ -85,6 +87,19 @@ export class Ts24TemplateService {
         limit: 10,
       });
       return rows.map(toPick);
+    });
+  }
+
+  /** Danh sách chọn đầy đủ (tối đa TS24_OPTIONS_MAX dòng) cho một trường Template. */
+  async options(actor: CurrentUser, field: Ts24OptionField): Promise<{ items: Ts24Pick[]; truncated: boolean }> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    return this.deps.session.withSession(actor, async (sid) => {
+      const rows = await this.deps.odoo().callKw<Rec[]>(sid, TS24_PICK_MODELS[field], 'search_read', [[]], {
+        fields: ['name'],
+        order: 'name',
+        limit: TS24_OPTIONS_MAX + 1,
+      });
+      return { items: rows.slice(0, TS24_OPTIONS_MAX).map(toPick), truncated: rows.length > TS24_OPTIONS_MAX };
     });
   }
 
