@@ -5,7 +5,7 @@ import type { Ts24EmailTemplate, Ts24Settings, Ts24TemplateKind, Ts24TicketTempl
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { apiClient } from '../../lib/api-client';
 import { useConfirmAction } from '../accounts/useConfirmAction';
-import { TemplateForm } from './TemplateForm';
+import { TemplateForm, templateDraft } from './TemplateForm';
 
 const TABS: [Ts24TemplateKind, string][] = [
   ['ticket', 'Ticket'],
@@ -20,6 +20,7 @@ interface Props {
 
 export function TemplateCard({ settings, onSaved, onAuthLost }: Props) {
   const [kind, setKind] = useState<Ts24TemplateKind>('ticket');
+  const [value, setValue] = useState(() => templateDraft('ticket', settings));
   const action = useConfirmAction(onAuthLost);
 
   return (
@@ -27,7 +28,17 @@ export function TemplateCard({ settings, onSaved, onAuthLost }: Props) {
       <h2 id="ts24-tpl">Template của tôi</h2>
       <div className="tabs" role="tablist" aria-label="Loại Template">
         {TABS.map(([k, label]) => (
-          <button key={k} type="button" role="tab" className="chip" aria-selected={k === kind} onClick={() => setKind(k)}>
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            className="chip"
+            aria-selected={k === kind}
+            onClick={() => {
+              setKind(k);
+              setValue(templateDraft(k, settings));
+            }}
+          >
             {label}
           </button>
         ))}
@@ -37,6 +48,8 @@ export function TemplateCard({ settings, onSaved, onAuthLost }: Props) {
         key={kind}
         kind={kind}
         settings={settings}
+        value={value}
+        onChange={setValue}
         onAuthLost={onAuthLost}
         onSave={(tpl) =>
           action.ask({

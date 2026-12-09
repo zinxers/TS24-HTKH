@@ -1,147 +1,142 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import {
   TS24_AUTO_FIELDS,
-  TS24_LOG_NOTE_DEFAULT,
+  TS24_OPTION_FIELDS,
   ts24EffectiveTemplate,
-  ts24Title,
   type Ts24AutoField,
   type Ts24EmailTemplate,
-  type Ts24Pick,
   type Ts24PickField,
   type Ts24Settings,
   type Ts24TemplateKind,
   type Ts24TicketTemplate,
 } from '@ts24-htkh/shared';
-import { PickBox } from './PickBox';
+import { OdooSelect } from './OdooSelect';
+import { TemplateField } from './TemplateField';
+import { DraftRowsSection, FetchField, LogNoteSection, TitleSection } from './TemplateSections';
 
-type Draft = Ts24TicketTemplate | Ts24EmailTemplate;
+export type TemplateDraft = Ts24TicketTemplate | Ts24EmailTemplate;
 
-const FIELDS: [Ts24PickField, string][] = [
+/** Đúng thứ tự form ticket của Odoo; nhãn giữ nguyên tiếng Anh. */
+const FIELDS: [Ts24PickField, string, string?][] = [
   ['ticketType', 'Ticket Type'],
-  ['tag', 'Tags'],
   ['team', 'Team'],
-  ['teamHead', 'Team Head'],
-  ['user', 'Người phụ trách'],
-  ['subject', 'Subject Type'],
+  ['teamHead', 'Team Head', 'Luôn là Trưởng phòng'],
+  ['user', 'Assigned User', 'Luôn là chính bạn'],
+  ['subject', 'Ticket Subject Type', 'Theo team của bạn'],
   ['category', 'Category'],
   ['subCategory', 'Sub Category'],
+  ['tag', 'Tags'],
 ];
-const REQUIRED: Ts24PickField[] = ['ticketType', 'tag', 'team'];
+const REQUIRED: Partial<Record<Ts24PickField, string>> = {
+  ticketType: 'Vui lòng chọn Ticket Type',
+  team: 'Vui lòng chọn Team',
+  tag: 'Vui lòng chọn Tags',
+};
 
 /** Ticket Type của Ticket không tự điền; Tên viết tắt chỉ có ở Ticket. */
-const isAuto = (kind: Ts24TemplateKind, f: Ts24AutoField) =>
-  TS24_AUTO_FIELDS.includes(f) && !(kind === 'ticket' && f === 'ticketType') && !(kind === 'email' && f === 'abbrev');
+const isAuto = (kind: Ts24TemplateKind, f: string): f is Ts24AutoField =>
+  TS24_AUTO_FIELDS.includes(f as Ts24AutoField) && !(kind === 'ticket' && f === 'ticketType') && !(kind === 'email' && f === 'abbrev');
 
-const derive = (kind: Ts24TemplateKind, saved: Draft | null, auto: Ts24Settings['auto']): Draft =>
+const derive = (kind: Ts24TemplateKind, saved: TemplateDraft | null, auto: Ts24Settings['auto']): TemplateDraft =>
   kind === 'ticket'
     ? ts24EffectiveTemplate('ticket', saved as Ts24TicketTemplate | null, auto)
     : ts24EffectiveTemplate('email', saved as Ts24EmailTemplate | null, auto);
 
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()).replaceAll('-', '');
+/** Giá trị form từ Template đã lưu (hoặc giá trị tự điền khi chưa lưu). Màn cha dùng để khởi tạo, Hủy và so `dirty`. */
+export const templateDraft = (kind: Ts24TemplateKind, settings: Ts24Settings) => derive(kind, settings.templates[kind], settings.auto);
 
 interface Props {
   kind: Ts24TemplateKind;
   settings: Ts24Settings;
-  onSave: (t: Draft) => void;
+  value: TemplateDraft;
+  onChange: (v: TemplateDraft) => void;
+  onSave: (v: TemplateDraft) => void;
   onAuthLost: () => void;
 }
 
-export function TemplateForm({ kind, settings, onSave, onAuthLost }: Props) {
+export function TemplateForm({ kind, settings, value, onChange, onSave, onAuthLost }: Props) {
   const { auto } = settings;
-  const [d, setD] = useState<Draft>(() => derive(kind, settings.templates[kind], auto));
-  const t = d as Ts24TicketTemplate;
+  const [errors, setErrors] = useState<Partial<Record<Ts24PickField, string>>>({});
+  // Lấy thông tin trả về sau khi người dùng có thể đã sửa ô khác: áp lên giá trị mới nhất.
+  const latest = useRef(value);
+  latest.current = value;
+  const t = value as Ts24TicketTemplate;
+  const stateOf = (f: string) => (isAuto(kind, f) ? (value.manual.includes(f) ? 'manual' : 'auto') : null);
 
-  const markManual = (f: Ts24AutoField) => (isAuto(kind, f) && !d.manual.includes(f) ? [...d.manual, f] : d.manual);
-  const reset = (f: Ts24AutoField) => setD(derive(kind, { ...d, manual: d.manual.filter((m) => m !== f) } as Draft, auto));
-  const setPick = (f: Ts24PickField, v: Ts24Pick | null) => setD({ ...d, [f]: v, manual: markManual(f) });
-
-  const row = (f: Ts24AutoField | null, id: string, label: string, control: ReactNode, required = false) => {
-    const auto_ = f !== null && isAuto(kind, f);
-    const manual = f !== null && d.manual.includes(f);
-    return (
-      <div className="ts24-row" key={id}>
-        <label htmlFor={id}>
-          {label}
-          {required && <span aria-hidden="true"> *</span>}
-        </label>
-        {auto_ && !manual && <span className="tag">(tự điền)</span>}
-        {control}
-        {auto_ && manual && (
-          <button type="button" className="text-btn" onClick={() => reset(f)}>
-            Dùng giá trị tự điền
-          </button>
-        )}
-      </div>
-    );
+  const update = (patch: Partial<Ts24TicketTemplate>) => {
+    const base = latest.current;
+    const manual = [...base.manual];
+    for (const k of Object.keys(patch)) if (isAuto(kind, k) && !manual.includes(k)) manual.push(k);
+    onChange({ ...base, ...patch, manual } as TemplateDraft);
+    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !(k in patch))));
+  };
+  const replace = (v: TemplateDraft) => {
+    onChange(v);
+    setErrors({});
+  };
+  const reset = (f: Ts24AutoField) => replace(derive(kind, { ...value, manual: value.manual.filter((m) => m !== f) }, auto));
+  const save = () => {
+    const errs = Object.fromEntries(Object.entries(REQUIRED).filter(([f]) => !value[f as Ts24PickField]));
+    setErrors(errs);
+    if (Object.keys(errs).length === 0) onSave(value);
   };
 
   return (
-    <>
+    <div className="ts24-form">
+      <FetchField
+        id={`ts24-fetch-${kind}`}
+        onAuthLost={onAuthLost}
+        onInfo={(info) => update(Object.fromEntries(TS24_OPTION_FIELDS.map((f) => [f, info[f] ?? null])))}
+      />
+      {kind === 'ticket' && <TitleSection t={t} set={update} abbrevState={stateOf('abbrev') ?? 'auto'} onResetAbbrev={() => reset('abbrev')} />}
+      <h3 className="ts24-sec">Thông tin ticket trên TS24</h3>
       <div className="ts24-grid">
-        {FIELDS.map(([f, label]) =>
-          row(
-            f,
-            `ts24-${f}`,
-            label,
-            <PickBox
+        {FIELDS.map(([f, label, hint]) =>
+          f === 'teamHead' || f === 'user' ? (
+            <TemplateField key={f} id={`ts24-${f}`} label={label} hint={hint}>
+              <output id={`ts24-${f}`} className="ts24-ro">
+                {value[f]?.name ?? '—'}
+              </output>
+            </TemplateField>
+          ) : (
+            <TemplateField
+              key={f}
               id={`ts24-${f}`}
-              field={f}
-              value={d[f]}
-              options={undefined}
-              onChange={(v) => setPick(f, v)}
-              onAuthLost={onAuthLost}
-            />,
-            REQUIRED.includes(f),
+              label={label}
+              required={f in REQUIRED}
+              state={stateOf(f)}
+              onReset={() => reset(f)}
+              hint={hint}
+              error={errors[f]}
+            >
+              <OdooSelect id={`ts24-${f}`} field={f} value={value[f]} invalid={!!errors[f]} onChange={(v) => update({ [f]: v })} onAuthLost={onAuthLost} />
+            </TemplateField>
           ),
         )}
-        {kind === 'ticket' && (
-          <>
-            {row(
-              null,
-              'ts24-kenh',
-              'Kênh mặc định',
-              <select id="ts24-kenh" value={t.kenhCode} onChange={(e) => setD({ ...t, kenhCode: e.target.value as 'C' | 'PI' })}>
-                <option value="C">C</option>
-                <option value="PI">PI</option>
-              </select>,
-            )}
-            {row(
-              'abbrev',
-              'ts24-abbrev',
-              'Tên viết tắt',
-              <input
-                id="ts24-abbrev"
-                value={t.abbrev}
-                onChange={(e) => setD({ ...t, abbrev: e.target.value.toUpperCase(), manual: markManual('abbrev') })}
-              />,
-            )}
-            {row(null, 'ts24-nhom', 'Nhóm', <input id="ts24-nhom" value={t.nhom} onChange={(e) => setD({ ...t, nhom: e.target.value })} />)}
-          </>
-        )}
       </div>
-      {kind === 'ticket' && (
+      {kind === 'ticket' ? (
         <>
-          <p className="ts24-preview">
-            Xem trước tiêu đề: <code>{ts24Title(t.kenhCode, t.abbrev, '<MST>', today())}</code>
-          </p>
-          <div className="ts24-row">
-            <label htmlFor="ts24-lognote">Mẫu log note</label>
-            <textarea id="ts24-lognote" value={t.logNote} onChange={(e) => setD({ ...t, logNote: e.target.value })} />
-          </div>
+          <DraftRowsSection t={t} />
+          <LogNoteSection t={t} set={update} />
         </>
+      ) : (
+        <p className="ts24-note">Mỗi email tạo 1 ticket và thêm 1 dòng nháp (kênh hoàn thành theo Ticket Type) vào Báo cáo. Không có log note.</p>
       )}
-      <div className="ts24-actions">
-        {kind === 'ticket' && (
-          <button type="button" className="btn btn-secondary" onClick={() => setD({ ...t, logNote: TS24_LOG_NOTE_DEFAULT })}>
-            Dùng mẫu log note chuẩn
-          </button>
-        )}
-        <button type="button" className="btn btn-primary" onClick={() => onSave(d)}>
-          Lưu
+      <div className="ts24-foot">
+        <button type="button" className="btn btn-secondary" onClick={() => replace(derive(kind, { ...value, manual: [] }, auto))}>
+          Khôi phục giá trị tự điền
         </button>
+        <span className="ts24-foot-r">
+          <button type="button" className="btn btn-secondary" onClick={() => replace(templateDraft(kind, settings))}>
+            Hủy
+          </button>
+          <button type="button" className="btn btn-primary" onClick={save}>
+            Lưu template
+          </button>
+        </span>
       </div>
-    </>
+    </div>
   );
 }
