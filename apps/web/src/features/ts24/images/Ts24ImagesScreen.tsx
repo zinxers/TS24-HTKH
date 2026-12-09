@@ -14,7 +14,7 @@ import { Ts24LoginDialog } from '../Ts24LoginDialog';
 import { isTs24Auth } from '../ts24-errors';
 import { BatchTable } from './BatchTable';
 import { ImageDropZone } from './ImageDropZone';
-import { useLeaveGuard } from './useLeaveGuard';
+import { useLeaveGuard } from '../useLeaveGuard';
 import { useTicketBatch, type ReadyTemplate } from './useTicketBatch';
 
 export function Ts24ImagesScreen() {

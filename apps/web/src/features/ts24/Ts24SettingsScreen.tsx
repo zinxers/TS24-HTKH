@@ -11,7 +11,7 @@ import { ConnectionCard } from './ConnectionCard';
 import { TemplateCard } from './TemplateCard';
 import { isTs24Auth } from './ts24-errors';
 
-export function Ts24SettingsScreen() {
+export function Ts24SettingsScreen({ initialTab }: { initialTab?: Ts24TemplateKind }) {
   const { leave } = useCurrentUser();
   const [status, setStatus] = useState<Ts24Status | null>(null);
   const [settings, setSettings] = useState<Ts24Settings | null>(null);
@@ -54,7 +54,7 @@ export function Ts24SettingsScreen() {
       <PageHead group="TS24" title="Cấu hình TS24" desc="Kết nối TS24 và Template mặc định khi tạo ticket" />
       {loadError && <p role="alert" className="banner-error">{loadError}</p>}
       <ConnectionCard status={status} onStatus={apply} onAuthLost={() => void reload()} />
-      {status.loggedIn && settings && <TemplateCard settings={settings} onSaved={saved} onAuthLost={() => void reload()} />}
+      {status.loggedIn && settings && <TemplateCard settings={settings} initialTab={initialTab} onSaved={saved} onAuthLost={() => void reload()} />}
     </>
   );
 }
