@@ -25,4 +25,13 @@ describe('motion.css', () => {
     expect(m).toMatch(/@keyframes grow-x\b/);
     expect(m).toMatch(/\.banner-error\s*\{[^}]*banner-in/);
   });
+
+  it('giảm chuyển động: bớt di chuyển, không tắt hết', () => {
+    const m = css('motion.css');
+    const rm = m.slice(m.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(rm).toMatch(/--rise-y:\s*0(px)?/);
+    expect(rm).toMatch(/--t-rise:\s*200ms/);
+    expect(rm).toMatch(/\.spinner[^{]*\{[^}]*2\.4s/);
+    expect(css('shell.css')).not.toMatch(/animation:\s*none\s*!important/);
+  });
 });

@@ -227,9 +227,3 @@ body {
     font-size: 28px;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 2.4s;
-  }
-}

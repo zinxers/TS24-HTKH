@@ -115,7 +115,32 @@
   transition: none;
 }
 
+/* Giảm chuyển động: bỏ di chuyển và độ trễ, giữ mờ dần ngắn; vòng xoay quay chậm để vẫn báo đang chạy.
+   Các khối riêng ở team/home/dialogs/controls/login/accounts.css lo hover, hộp thoại, popover. */
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --rise-y: 0px;
+    --t-rise: 200ms;
+  }
+  .view-enter > *,
+  :is(.stat-row, .team-cards) > *,
+  .home-stats > :not(.sk),
+  :is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr {
+    animation-delay: 0ms !important;
+  }
+  .spark .line {
+    stroke-dasharray: none;
+  }
+  .spark .line,
+  .spark .area,
+  .spark .end,
+  .home-meter > span,
+  .banner-error {
+    animation: fade-in 200ms ease backwards;
+  }
+  .spinner {
+    animation-duration: 2.4s;
+  }
   .btn,
   .chip,
   .text-btn,
