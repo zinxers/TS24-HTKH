@@ -5,12 +5,15 @@ import {
   ts24PickPartner,
   type CurrentUser,
   type Ts24CreateTicketInput,
+  type Ts24Mine,
+  type Ts24OptionField,
   type Ts24Pick,
 } from '@ts24-htkh/shared';
 import { AppError, Ts24ConnError, Ts24UnknownError, ValidationError } from '../../errors';
 import type { OdooClient } from '../../integrations/ts24/odoo-client';
 import type { Ts24TicketStore } from '../../unit-of-work';
 import type { Ts24SessionService } from './ts24-session.service';
+import { ts24MineTickets } from './ts24-ticket-mine';
 import { Ts24Policy } from './ts24.policy';
 
 export interface Ts24TicketServiceDeps {
@@ -95,7 +98,7 @@ export class Ts24TicketService {
       const warnings: string[] = [];
       try {
         await this.deps.tickets.insert({
-          userId: actor.id, odooId, mst: input.mst, kenh: input.kenhCode, title: input.title, kind: 'image', noiDung: '', draft: null,
+          userId: actor.id, odooId, mst: input.mst, kenh: input.kenhCode, title: input.title, kind: 'image', noiDung: input.noiDung, draft: input.draft,
         });
       } catch {
         warnings.push(`Đã tạo ticket (id ${odooId}) nhưng lỗi khi lưu vào hệ thống`);
@@ -151,6 +154,38 @@ export class Ts24TicketService {
         // Ticket đã đóng: lỗi đọc/lưu tên không đổi kết quả.
       }
       return { closed: owned, names };
+    });
+  }
+
+  async mine(actor: CurrentUser, { sync }: { sync: boolean }): Promise<Ts24Mine> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    return ts24MineTickets(this.deps, actor, sync);
+  }
+
+  /** "Điền nhanh" từ một ticket có sẵn (bản cũ ts24TicketInfo_, Ts24.js:175). ref đã chuẩn hóa: TICKET/123 hoặc số id. */
+  async info(actor: CurrentUser, ref: string): Promise<Partial<Record<Ts24OptionField, Ts24Pick | null>>> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    const domain = /^\d+$/.test(ref) ? [['id', '=', Number(ref)]] : [['name', '=', ref]];
+    return this.deps.session.withSession(actor, async (sid) => {
+      const odoo = this.deps.odoo();
+      const [r] = await odoo.callKw<Record<string, unknown>[]>(sid, 'helpdesk.ticket', 'search_read', [domain], {
+        fields: ['ticket_type', 'tag_ids', 'team_id', 'subject_id', 'category_id', 'sub_category_id'], limit: 1,
+      });
+      if (!r) throw new ValidationError(`Không tìm thấy ticket ${ref} trên TS24`);
+      const pick = (v: unknown): Ts24Pick | null =>
+        Array.isArray(v) && v.length > 1 ? { id: Number(v[0]), name: String(v[1]) } : null;
+      const tagIds = Array.isArray(r.tag_ids) ? (r.tag_ids as number[]) : [];
+      let tag: Ts24Pick | null = null;
+      if (tagIds.length) {
+        const [t] = await odoo.callKw<Ts24Pick[]>(sid, 'helpdesk.tags', 'search_read', [[['id', '=', tagIds[0]]]], {
+          fields: ['name'], limit: 1,
+        });
+        if (t) tag = { id: t.id, name: String(t.name) };
+      }
+      return {
+        ticketType: pick(r.ticket_type), tag, team: pick(r.team_id),
+        subject: pick(r.subject_id), category: pick(r.category_id), subCategory: pick(r.sub_category_id),
+      };
     });
   }
 }
