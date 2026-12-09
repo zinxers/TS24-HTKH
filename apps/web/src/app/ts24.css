@@ -78,3 +78,5 @@
 .ts24-card .ts24-note { margin: 8px 0 0; font-size: 13px; color: var(--secondary); }
 .ts24-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 16px; }
 .ts24-foot-r { display: flex; gap: 8px; }
+.ts24-pickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.ts24-template-strip { margin: 0 0 12px; font-size: 14px; }
