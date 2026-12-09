@@ -14,7 +14,7 @@ type Props = {
 /** Một ô của form Template: 3 tầng cố định (nhãn · ô · gợi ý/lỗi) để form không nhảy khi đổi trạng thái hay hiện lỗi. */
 export function TemplateField({ id, label, required, state = null, onReset, hint, error, children }: Props) {
   return (
-    <div className="ts24-f" style={{ gridTemplateRows: '20px 36px 18px' }}>
+    <div className="ts24-f">
       <div className="ts24-f-lb">
         <span>
           <label htmlFor={id}>{label}</label>

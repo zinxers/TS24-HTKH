@@ -42,11 +42,14 @@ export const ts24EmailTemplateSchema = z
   .refine(needThree, THREE)
   .refine((v) => !v.manual.includes('abbrev'), { message: 'Trường tự điền không hợp lệ', path: ['manual'] });
 
+// Như bản cũ (Ts24.html): bắt buộc, chỉ A-Z không dấu, 1–20 chữ.
+export const ts24AbbrevSchema = z.string().regex(/^[A-Z]{1,20}$/, 'Chỉ chữ cái A-Z không dấu, tối đa 20 chữ');
+
 export const ts24TicketTemplateSchema = z
   .object({
     ...emailShape,
     kenhCode: z.enum(['C', 'PI']),
-    abbrev: z.string().regex(/^[A-Z]{1,20}$/, 'Tên viết tắt chỉ gồm chữ in hoa A-Z, tối đa 20'),
+    abbrev: ts24AbbrevSchema,
     nhom: z.string().max(50, 'Nhóm tối đa 50 ký tự'),
     logNote: z.string().max(4000, 'Ghi chú tối đa 4000 ký tự'),
   })

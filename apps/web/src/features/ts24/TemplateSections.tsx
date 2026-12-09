@@ -68,7 +68,8 @@ export function FetchField({ id, onInfo, onAuthLost }: { id: string; onInfo: (in
 }
 
 /** Mục 2 (chỉ Ticket): Kênh tiếp nhận, Tên viết tắt, xem trước tiêu đề. */
-export function TitleSection({ t, set, abbrevState, onResetAbbrev }: { t: Ts24TicketTemplate; set: Patch; abbrevState: 'auto' | 'manual'; onResetAbbrev: () => void }) {
+type TitleProps = { t: Ts24TicketTemplate; set: Patch; abbrevState: 'auto' | 'manual'; abbrevError?: string; onResetAbbrev: () => void };
+export function TitleSection({ t, set, abbrevState, abbrevError, onResetAbbrev }: TitleProps) {
   return (
     <>
       <h3 className="ts24-sec">Tiêu đề</h3>
@@ -79,8 +80,8 @@ export function TitleSection({ t, set, abbrevState, onResetAbbrev }: { t: Ts24Ti
             <option value="PI">PI · PI Nhận thông tin</option>
           </select>
         </TemplateField>
-        <TemplateField id="ts24-abbrev" label="Tên viết tắt" state={abbrevState} onReset={onResetAbbrev} hint="Chữ đầu họ + đệm, tên viết đủ, bỏ dấu (Phạm Đình Trữ → PDTRU)">
-          <input id="ts24-abbrev" maxLength={20} autoComplete="off" value={t.abbrev} onChange={(e) => set({ abbrev: e.target.value.toUpperCase() })} />
+        <TemplateField id="ts24-abbrev" label="Tên viết tắt" state={abbrevState} onReset={onResetAbbrev} error={abbrevError} hint="Chữ đầu họ + đệm, tên viết đủ, bỏ dấu (Phạm Đình Trữ → PDTRU)">
+          <input id="ts24-abbrev" maxLength={20} aria-invalid={!!abbrevError || undefined} autoComplete="off" value={t.abbrev} onChange={(e) => set({ abbrev: e.target.value.toUpperCase() })} />
         </TemplateField>
       </div>
       <TemplateField id="ts24-title" label="Xem trước tiêu đề">

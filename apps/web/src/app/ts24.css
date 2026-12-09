@@ -14,8 +14,6 @@
 .ts24-card input:focus-visible, .ts24-card select:focus-visible, .ts24-card textarea:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-color: var(--accent); }
 .ts24-card textarea { min-height: 140px; resize: vertical; }
 .ts24-list { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; margin: 2px 0 0; padding: 4px; list-style: none; max-height: 220px; overflow: auto; background: var(--card); border: 1px solid var(--separator); border-radius: 8px; box-shadow: var(--shadow-lift); }
-.ts24-list button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
-.ts24-list button:hover, .ts24-list button:focus-visible { background: var(--fill); }
 
 /* Trang /ts24/images: tạo ticket từ ảnh. */
 .ts24-images-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
@@ -62,9 +60,9 @@
 .odoo-select-pop li[aria-selected='true'] { font-weight: 600; }
 .odoo-select-foot { margin: 4px 8px 0; font-size: 12px; }
 
-/* Form Template: mỗi ô 3 tầng cố định (nhãn 20px · ô 36px · gợi ý 18px, đặt inline ở TemplateField) để form không nhảy. */
+/* Form Template: mỗi ô 3 tầng cố định (nhãn 20px · ô 36px · gợi ý 18px) để form không nhảy. */
 .ts24-sec { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--separator); font-size: 14px; font-weight: 600; }
-.ts24-f { display: grid; min-width: 0; }
+.ts24-f { display: grid; grid-template-rows: 20px 36px 18px; min-width: 0; }
 .ts24-f-lb { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; font-size: 13px; color: var(--secondary); white-space: nowrap; }
 .ts24-req { color: var(--danger); }
 .ts24-f-st { font-size: 12px; color: var(--accent); }

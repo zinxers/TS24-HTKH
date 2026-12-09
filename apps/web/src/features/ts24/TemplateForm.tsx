@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import {
   TS24_AUTO_FIELDS,
   TS24_OPTION_FIELDS,
+  ts24AbbrevSchema,
   ts24EffectiveTemplate,
   type Ts24AutoField,
   type Ts24EmailTemplate,
@@ -58,7 +59,7 @@ interface Props {
 
 export function TemplateForm({ kind, settings, value, onChange, onSave, onAuthLost }: Props) {
   const { auto } = settings;
-  const [errors, setErrors] = useState<Partial<Record<Ts24PickField, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<Ts24PickField | 'abbrev', string>>>({});
   // Lấy thông tin trả về sau khi người dùng có thể đã sửa ô khác: áp lên giá trị mới nhất.
   const latest = useRef(value);
   latest.current = value;
@@ -78,7 +79,9 @@ export function TemplateForm({ kind, settings, value, onChange, onSave, onAuthLo
   };
   const reset = (f: Ts24AutoField) => replace(derive(kind, { ...value, manual: value.manual.filter((m) => m !== f) }, auto));
   const save = () => {
-    const errs = Object.fromEntries(Object.entries(REQUIRED).filter(([f]) => !value[f as Ts24PickField]));
+    const errs: Partial<Record<Ts24PickField | 'abbrev', string>> = Object.fromEntries(Object.entries(REQUIRED).filter(([f]) => !value[f as Ts24PickField]));
+    const abbrev = kind === 'ticket' && ts24AbbrevSchema.safeParse(t.abbrev).error;
+    if (abbrev) errs.abbrev = abbrev.issues[0]?.message;
     setErrors(errs);
     if (Object.keys(errs).length === 0) onSave(value);
   };
@@ -90,7 +93,7 @@ export function TemplateForm({ kind, settings, value, onChange, onSave, onAuthLo
         onAuthLost={onAuthLost}
         onInfo={(info) => update(Object.fromEntries(TS24_OPTION_FIELDS.map((f) => [f, info[f] ?? null])))}
       />
-      {kind === 'ticket' && <TitleSection t={t} set={update} abbrevState={stateOf('abbrev') ?? 'auto'} onResetAbbrev={() => reset('abbrev')} />}
+      {kind === 'ticket' && <TitleSection t={t} set={update} abbrevState={stateOf('abbrev') ?? 'auto'} abbrevError={errors.abbrev} onResetAbbrev={() => reset('abbrev')} />}
       <h3 className="ts24-sec">Thông tin ticket trên TS24</h3>
       <div className="ts24-grid">
         {FIELDS.map(([f, label, hint]) =>

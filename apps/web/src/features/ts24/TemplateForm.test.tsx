@@ -1,4 +1,5 @@
 import { TS24_LOG_NOTE_DEFAULT, type Ts24EmailTemplate, type Ts24Settings, type Ts24TemplateKind, type Ts24TicketTemplate } from '@ts24-htkh/shared';
+import { readFileSync } from 'node:fs';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -100,10 +101,12 @@ describe('TemplateForm', () => {
 
   it('mọi ô giữ lưới 20px 36px 18px; lỗi bắt buộc thay gợi ý ở tầng 3, không gọi onSave', () => {
     const { container, onSave } = setup();
-    const shape = () => [...container.querySelectorAll<HTMLElement>('.ts24-f')].map((f) => `${f.style.gridTemplateRows}|${f.childElementCount}`);
+    // Lưới 3 tầng chỉ khai ở CSS (jsdom không nạp CSS): kiểm luật CSS, và mọi ô dùng đúng class, không style inline.
+    expect(readFileSync('src/app/ts24.css', 'utf8')).toMatch(/\.ts24-f \{[^}]*grid-template-rows: 20px 36px 18px;/);
+    const shape = () => [...container.querySelectorAll<HTMLElement>('.ts24-f')].map((f) => `${f.className}|${f.getAttribute('style')}|${f.childElementCount}`);
     const before = shape();
     expect(before.length).toBeGreaterThan(10);
-    expect(new Set(before)).toEqual(new Set(['20px 36px 18px|3']));
+    expect(new Set(before)).toEqual(new Set(['ts24-f|null|3']));
     fireEvent.click(screen.getByRole('button', { name: 'Lưu template' }));
     expect(shape()).toEqual(before);
     expect(within(fieldOf('Tags')).getByRole('alert')).toHaveTextContent('Vui lòng chọn Tags');
@@ -111,6 +114,20 @@ describe('TemplateForm', () => {
     expect(within(fieldOf('Team')).queryByRole('alert')).toBeNull();
     expect(fieldOf('Tags').lastElementChild).toHaveAttribute('role', 'alert');
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('Tên viết tắt sai (rỗng, có số) báo lỗi bản cũ ở tầng 3, không gọi onSave', () => {
+    const { onSave } = setup();
+    const f = fieldOf('Tên viết tắt');
+    for (const v of ['', 'ab1']) {
+      fireEvent.change(screen.getByLabelText('Tên viết tắt'), { target: { value: v } });
+      fireEvent.click(screen.getByRole('button', { name: 'Lưu template' }));
+      expect(within(f).getByRole('alert')).toHaveTextContent('Chỉ chữ cái A-Z không dấu, tối đa 20 chữ');
+      expect(f.childElementCount).toBe(3);
+    }
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Tên viết tắt'), { target: { value: 'pdtru' } });
+    expect(within(f).queryByRole('alert')).toBeNull();
   });
 
   it('thiếu Team báo "Vui lòng chọn Team"; đủ thì Lưu gọi onSave với manual', async () => {
