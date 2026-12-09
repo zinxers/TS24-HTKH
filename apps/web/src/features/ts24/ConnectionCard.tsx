@@ -5,6 +5,7 @@ import type { Ts24Status } from '@ts24-htkh/shared';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { errorMessage } from '../../lib/errors';
+import { clearOdooOptions } from './useOdooOptions';
 import { useConfirmAction } from '../accounts/useConfirmAction';
 import { Ts24LoginForm } from './Ts24LoginDialog';
 
@@ -69,6 +70,7 @@ export function ConnectionCard({ status, onStatus, onAuthLost }: Props) {
                 danger: true,
                 run: async () => {
                   await apiClient.ts24.logout();
+                  clearOdooOptions();
                   await onStatus(await apiClient.ts24.status());
                 },
               })

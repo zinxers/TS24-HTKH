@@ -55,3 +55,10 @@
   .ts24-batch td.c-mst { color: var(--secondary); }
   .ts24-batch td.c-st { grid-column: 1 / -1; }
 }
+.odoo-select { position: relative; }
+.odoo-select-btn { display: flex; justify-content: space-between; width: 100%; text-align: left; }
+.odoo-select-pop ul { margin: 4px 0 0; padding: 0; list-style: none; max-height: 200px; overflow: auto; }
+.odoo-select-pop li { padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.odoo-select-pop li:hover, .odoo-select-pop li[data-active] { background: var(--fill); }
+.odoo-select-pop li[aria-selected='true'] { font-weight: 600; }
+.odoo-select-foot { margin: 4px 8px 0; font-size: 12px; }
