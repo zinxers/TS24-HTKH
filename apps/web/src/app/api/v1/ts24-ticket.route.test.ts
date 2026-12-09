@@ -6,16 +6,20 @@ const cookieStore = { get: () => ({ name: 'c', value: 'token' }), set: () => {} 
 vi.mock('next/headers', () => ({ cookies: async () => cookieStore }));
 
 const authService = { authenticate: vi.fn() };
-const ts24TicketService = { lookup: vi.fn(), create: vi.fn(), close: vi.fn() };
+const ts24TicketService = { lookup: vi.fn(), create: vi.fn(), close: vi.fn(), mine: vi.fn(), info: vi.fn() };
+const ts24TemplateService = { options: vi.fn() };
 vi.mock('@ts24-htkh/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@ts24-htkh/core')>()),
-  getContainer: () => ({ authService, ts24TicketService }),
+  getContainer: () => ({ authService, ts24TicketService, ts24TemplateService }),
 }));
 
 const { AuthError, Ts24UnknownError } = await import('@ts24-htkh/core');
 const lookup = await import('./ts24/partners/lookup/route');
 const tickets = await import('./ts24/tickets/route');
 const close = await import('./ts24/tickets/close/route');
+const options = await import('./ts24/options/route');
+const mine = await import('./ts24/tickets/mine/route');
+const info = await import('./ts24/tickets/info/route');
 
 const USER = { id: 'u', email: 'u@example.com', fullName: 'U', role: 'staff', teamId: null };
 const req = (body: unknown) =>
@@ -75,6 +79,24 @@ describe('ts24 ticket routes', () => {
     const res = await tickets.POST(req(ticket()));
     expect(res.status).toBe(502);
     expect((await res.json()).error.code).toBe('TS24_UNKNOWN');
+  });
+
+  it('options/mine/info: query sai → 400, hợp lệ gọi service', async () => {
+    const get = (p: string) => new Request(`http://localhost/api/v1/ts24/${p}`);
+    expect((await options.GET(get('options?field=bad'))).status).toBe(400);
+    expect((await options.GET(get('options'))).status).toBe(400);
+    ts24TemplateService.options.mockResolvedValue({ items: [], truncated: false });
+    expect((await options.GET(get('options?field=team'))).status).toBe(200);
+    expect(ts24TemplateService.options).toHaveBeenCalledWith(USER, 'team');
+    expect((await mine.GET(get('tickets/mine?sync=2'))).status).toBe(400);
+    ts24TicketService.mine.mockResolvedValue({ items: [], synced: [] });
+    await mine.GET(get('tickets/mine?sync=1'));
+    await mine.GET(get('tickets/mine'));
+    expect(ts24TicketService.mine.mock.calls.map((c) => c[1])).toEqual([{ sync: true }, { sync: false }]);
+    expect((await info.GET(get('tickets/info?ref=abc'))).status).toBe(400);
+    ts24TicketService.info.mockResolvedValue({});
+    expect(await (await info.GET(get('tickets/info?ref=ticket/12'))).json()).toEqual({ info: {} });
+    expect(ts24TicketService.info).toHaveBeenCalledWith(USER, 'TICKET/12');
   });
 
   it('close: ids rỗng → 400; hợp lệ trả { closed, names }', async () => {

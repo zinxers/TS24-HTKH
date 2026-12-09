@@ -1,6 +1,7 @@
 // Quy tắc thuần tạo ticket TS24 từ ảnh (chuyển từ Pure.js và Ts24.js của HTKH-KPI).
 import { z } from 'zod';
 import { ts24Pick } from '../schemas/ts24';
+import { TS24_OPTION_FIELDS, type Ts24OptionField } from './template';
 
 export const TS24_PARALLEL = 4; // đo 2026-12-08, xem docs/specs/ts24.md mục Hiệu năng
 export const TS24_CLOSE_BATCH = 50;
@@ -159,3 +160,14 @@ export const ts24CreateTicketSchema = z.object({
     .nullable(),
 });
 export type Ts24CreateTicketInput = z.infer<typeof ts24CreateTicketSchema>;
+
+export const ts24OptionsQuerySchema = z.object({
+  field: z.enum(TS24_OPTION_FIELDS as [Ts24OptionField, ...Ts24OptionField[]]),
+});
+
+// sync chỉ nhận '1' hoặc '0'; thiếu thì là '0'. Giá trị khác → 400.
+export const ts24MineQuerySchema = z.object({
+  sync: z.enum(['1', '0']).default('0').transform((v) => v === '1'),
+});
+
+export const ts24InfoQuerySchema = z.object({ ref: ts24TicketRefSchema });
