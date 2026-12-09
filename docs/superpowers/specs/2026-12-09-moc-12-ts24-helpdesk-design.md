@@ -1,7 +1,7 @@
 # Mốc 12: TS24 Helpdesk
 
 - Ngày: 2026-12-09
-- Trạng thái: chờ duyệt (đã qua kiểm của người làm)
+- Trạng thái: đã duyệt 2026-12-09
 - Mẫu đã duyệt: mẫu 1 (Sidebar, AppBar, Cấu hình TS24 tab Ticket), mẫu 2 (tab Email thông báo, Tạo từ ảnh, Ticket, Email, Đóng ticket, 375px): `2026-12-09-moc-12-ts24-helpdesk-mockup-1.html`, `2026-12-09-moc-12-ts24-helpdesk-mockup-2.html` (cùng thư mục).
 - Nguồn tham chiếu (chỉ đọc): HTKH-KPI `app/src/ui/Ts24.html`, `app/src/Ts24.js`, `app/src/Pure.js`, spec `docs/superpowers/specs/2026-11-10-tao-ticket-ts24-design.md`, `2026-11-12-ts24-template-excel-email-design.md`.
 - Mở rộng: `2026-12-07-moc-11-ket-noi-ts24-design.md` và spec hiện hành `docs/specs/ts24.md`. Phần không nhắc ở đây giữ như spec đó.
