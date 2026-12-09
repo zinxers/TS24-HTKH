@@ -25,6 +25,8 @@ export function OdooSelect({ id, field, value, onChange, onAuthLost, invalid, di
   const [remote, setRemote] = useState<Ts24Pick[]>([]);
   const btn = useRef<HTMLButtonElement>(null);
   const seq = useRef(0);
+  const authRef = useRef(onAuthLost);
+  authRef.current = onAuthLost;
   const folded = ts24Fold(q);
 
   // Quá 500 mục: gõ ≥ 2 ký tự thì hỏi thêm TS24, gộp với danh sách đã nạp.
@@ -35,10 +37,10 @@ export function OdooSelect({ id, field, value, onChange, onAuthLost, invalid, di
       apiClient.ts24
         .search(field, q.trim())
         .then((r) => n === seq.current && setRemote(r))
-        .catch((e: unknown) => isTs24Auth(e) && onAuthLost());
+        .catch((e: unknown) => isTs24Auth(e) && authRef.current());
     }, 300);
     return () => clearTimeout(t);
-  }, [open, truncated, folded, q, field, onAuthLost]);
+  }, [open, truncated, folded, q, field]);
 
   const local = (items ?? []).filter((it) => ts24Fold(it.name).includes(folded));
   const shown = [...local, ...remote.filter((r) => !local.some((l) => l.id === r.id))];
@@ -85,7 +87,7 @@ export function OdooSelect({ id, field, value, onChange, onAuthLost, invalid, di
         <span>{value ? `${value.name}${stale ? ' (không còn trên TS24)' : ''}` : '— Chọn —'}</span> ▾
       </button>
       {open && (
-        <div className="ts24-list odoo-select-pop" id={listId}>
+        <div className="ts24-list odoo-select-pop">
           <input
             autoFocus
             autoComplete="off"
@@ -105,7 +107,7 @@ export function OdooSelect({ id, field, value, onChange, onAuthLost, invalid, di
             </p>
           )}
           {!error && !items && <p className="muted">Đang nạp…</p>}
-          <ul role="listbox" aria-label="Danh sách">
+          <ul id={listId} role="listbox" aria-label="Danh sách">
             {shown.map((it, i) => (
               <li
                 key={it.id}

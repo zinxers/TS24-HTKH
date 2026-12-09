@@ -72,4 +72,43 @@ describe('OdooSelect', () => {
     await act(async () => fireEvent.click(btn));
     await waitFor(() => expect(btn).toHaveTextContent('Cũ (không còn trên TS24)'));
   });
+
+  it('aria-controls trỏ đúng listbox', async () => {
+    vi.spyOn(apiClient.ts24, 'options').mockResolvedValue({ items: ITEMS, truncated: false });
+    const { btn } = setup();
+    fireEvent.click(btn);
+    await screen.findByRole('listbox');
+    expect(btn.getAttribute('aria-controls')).toBe(screen.getByRole('listbox').id);
+    expect(screen.getByRole('listbox').id).not.toBe('');
+  });
+
+  it('đổi onAuthLost inline không gọi lại search; dùng callback mới nhất khi TS24_AUTH', async () => {
+    vi.spyOn(apiClient.ts24, 'options').mockResolvedValue({ items: ITEMS, truncated: true });
+    const search = vi.spyOn(apiClient.ts24, 'search').mockResolvedValue([]);
+    const props = { id: 'x', field: 'team' as const, value: null, onChange: vi.fn() };
+    const { rerender } = render(<OdooSelect {...props} onAuthLost={() => {}} />);
+    fireEvent.click(screen.getByRole('combobox'));
+    await screen.findByText(/Còn nữa/);
+    fireEvent.change(screen.getByLabelText('Lọc'), { target: { value: 'ab' } });
+    await waitFor(() => expect(search).toHaveBeenCalledTimes(1));
+    const latest = vi.fn();
+    search.mockRejectedValue(new ApiError('TS24_AUTH', 401, 'hết phiên'));
+    rerender(<OdooSelect {...props} onAuthLost={() => latest()} />);
+    await new Promise((r) => setTimeout(r, 450));
+    expect(search).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByLabelText('Lọc'), { target: { value: 'abc' } });
+    await waitFor(() => expect(latest).toHaveBeenCalled());
+  });
+
+  it('ArrowDown + Enter chọn mục thứ 2, aria-activedescendant đúng', async () => {
+    vi.spyOn(apiClient.ts24, 'options').mockResolvedValue({ items: ITEMS, truncated: false });
+    const { btn, onChange } = setup();
+    fireEvent.click(btn);
+    await screen.findByRole('listbox');
+    const input = screen.getByLabelText('Lọc');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input.getAttribute('aria-activedescendant')).toBe(screen.getAllByRole('option')[1]?.id);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith(ITEMS[1]);
+  });
 });
