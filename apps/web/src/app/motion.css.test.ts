@@ -34,4 +34,12 @@ describe('motion.css', () => {
     expect(rm).toMatch(/\.spinner[^{]*\{[^}]*2\.4s/);
     expect(css('shell.css')).not.toMatch(/animation:\s*none\s*!important/);
   });
+
+  it('không lấn hiệu ứng riêng: hộp thoại, dòng vừa đổi', () => {
+    const m = css('motion.css');
+    // Độ trễ lần lượt có độ ưu tiên cao hơn dialog[open]: hộp thoại phải đứng ngoài.
+    for (const rule of m.match(/\.view-enter > [^{,]*:nth-child[^{,]*/g) ?? []) expect(rule).toContain(':not(dialog)');
+    // tr.flash (accounts.css) thua bộ chọn bảng: motion.css phải gắn lại sau khối lần lượt.
+    expect(m.indexOf('tr.flash')).toBeGreaterThan(m.lastIndexOf('tbody > tr:nth-child'));
+  });
 });
