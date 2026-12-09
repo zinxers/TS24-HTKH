@@ -28,7 +28,7 @@ const pick = { id: 1, name: 'A' };
 const ticket = (base64 = 'QUJD') => ({
   partnerId: 5, mst: '0101234567', kenhCode: 'C', title: 't', noiDung: 'n', logNote: '',
   ticketType: pick, tag: pick, team: pick, teamHead: null, user: null, subject: null,
-  category: null, subCategory: null,
+  category: null, subCategory: null, draft: { kenh1: 'a', kenh2: 'b', phanLoai: '', count: 2 },
   image: { name: 'a.png', mimeType: 'image/png', base64 },
 });
 

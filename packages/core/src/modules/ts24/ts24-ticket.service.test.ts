@@ -72,7 +72,8 @@ const P = (id: number, name: string) => ({ id, name });
 const input = (over: Partial<Ts24CreateTicketInput> = {}): Ts24CreateTicketInput => ({
   partnerId: 9, mst: '0101234567', kenhCode: 'PI', title: 'NVAN - PI - Lỗi ký số', noiDung: 'Lỗi ký số', logNote: '',
   ticketType: P(1, 'Điện thoại HT (1000)'), tag: P(2, 'Hỗ trợ sử dụng'), team: P(3, 'Hỗ trợ kỹ thuật'),
-  teamHead: null, user: P(7, 'NV'), subject: P(5, 'S'), category: null, subCategory: null, image: null, ...over,
+  teamHead: null, user: P(7, 'NV'), subject: P(5, 'S'), category: null, subCategory: null, image: null,
+  draft: { kenh1: 'Chat Nhận thông tin', kenh2: 'Chat Hoàn Thành', phanLoai: '', count: 2 }, ...over,
 });
 const created = (over: Record<string, Handler> = {}): Record<string, Handler> => ({
   'res.partner/search_read': () => [{ id: 9, email: 'kh@example.com' }],

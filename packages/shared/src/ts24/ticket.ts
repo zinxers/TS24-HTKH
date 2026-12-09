@@ -9,6 +9,20 @@ export const TS24_IMAGE_MAX_SIDE = 1600;
 export const TS24_IMAGE_MAX_B64 = 4_000_000;
 
 export type Ts24KenhRows = { kenh1: string; kenh2: string; phanLoai: string };
+export type Ts24TicketDraft = { kenh1: string; kenh2: string; phanLoai: string; count: 1 | 2 };
+export type Ts24TicketRow = {
+  odooId: number;
+  name: string;
+  title: string;
+  noiDung: string;
+  draft: Ts24TicketDraft | null;
+  status: 'created' | 'closed';
+  createdAt: string;
+  closedAt: string | null;
+};
+// stage: null = chưa đọc TS24, "" = không thấy trên TS24
+export type Ts24MineTicket = Ts24TicketRow & { stage: string | null };
+export type Ts24Mine = { items: Ts24MineTicket[]; synced: string[] };
 type Kenh = 'C' | 'PI';
 
 const norm = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim();
@@ -74,11 +88,22 @@ export function ts24NoteHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ESC[c] as string).replace(/\r?\n/g, '<br>');
 }
 
-export function ts24DraftRows(ticketName: string, kenhRows: Ts24KenhRows, noiDung: string) {
-  return [kenhRows.kenh1, kenhRows.kenh2].map((kenh) => ({
-    ticket: ticketName, kenh, phanLoai: kenhRows.phanLoai, noiDung,
-  }));
+export function ts24DraftRows(ticketName: string, kenhRows: Ts24KenhRows, noiDung: string, count: 1 | 2 = 2) {
+  const kenhs = count === 1 ? [kenhRows.kenh2] : [kenhRows.kenh1, kenhRows.kenh2];
+  return kenhs.map((kenh) => ({ ticket: ticketName, kenh, phanLoai: kenhRows.phanLoai, noiDung }));
 }
+
+export const ts24TicketRefSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.toUpperCase())
+  .pipe(z.string().regex(/^(TICKET\/)?\d{1,12}$/, 'Mã ticket phải có dạng TICKET/123 hoặc số id'));
+
+export const ts24IsClosedStage = (stageId: number, stageName: string): boolean =>
+  stageId === 1 || /^(đã đóng|closed)$/i.test(stageName);
+
+export const ts24Fold = (s: string): string =>
+  s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
 
 export function ts24MstQuery(mst: string): string {
   return /^\d{13}$/.test(mst) ? `${mst.slice(0, 10)}-${mst.slice(10)}` : mst;
@@ -119,6 +144,9 @@ export const ts24CreateTicketSchema = z.object({
   subject: pickOrNull,
   category: pickOrNull,
   subCategory: pickOrNull,
+  draft: z.object({
+    kenh1: z.string().max(100), kenh2: z.string().max(100), phanLoai: z.string().max(100), count: z.union([z.literal(1), z.literal(2)]),
+  }),
   image: z
     .object({
       name: z.string().min(1, 'Ảnh không hợp lệ').max(200, 'Tên ảnh quá dài'),

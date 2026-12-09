@@ -21,8 +21,6 @@ const TICKET: Ts24TicketTemplate = {
 const settings = (ticket: Ts24TicketTemplate | null): Ts24Settings => ({
   auto: { abbrev: 'NM', emailTicketType: null, tag: TICKET.tag, team: TICKET.team },
   templates: { ticket, email: null },
-  ticketTypes: [],
-  tags: [],
 });
 const DRAFT_KEY = 'ts24-htkh:kpi-draft:u1';
 const img = (name: string, size?: number) => {

@@ -89,7 +89,7 @@ export function TemplateForm({ kind, settings, onSave, onAuthLost }: Props) {
               id={`ts24-${f}`}
               field={f}
               value={d[f]}
-              options={f === 'ticketType' ? settings.ticketTypes : f === 'tag' ? settings.tags : undefined}
+              options={undefined}
               onChange={(v) => setPick(f, v)}
               onAuthLost={onAuthLost}
             />,

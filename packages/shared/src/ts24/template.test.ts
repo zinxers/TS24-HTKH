@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   TS24_LOG_NOTE_DEFAULT,
+  TS24_OPTIONS_MAX,
+  TS24_OPTION_FIELDS,
   ts24Abbrev,
   ts24EffectiveTemplate,
   ts24SubjectForTeam,
@@ -81,5 +83,12 @@ describe('ts24EffectiveTemplate', () => {
   });
   it('email: ticketType lấy emailTicketType', () => {
     expect(ts24EffectiveTemplate('email', null, auto).ticketType).toEqual(auto.emailTicketType);
+  });
+});
+
+describe('option fields', () => {
+  it('thứ tự và giới hạn', () => {
+    expect(TS24_OPTION_FIELDS).toEqual(['ticketType', 'team', 'subject', 'category', 'subCategory', 'tag']);
+    expect(TS24_OPTIONS_MAX).toBe(500);
   });
 });

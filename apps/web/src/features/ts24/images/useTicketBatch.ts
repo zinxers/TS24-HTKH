@@ -114,6 +114,7 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
           mst: r.mst,
           kenhCode: r.kenhCode,
           title: ts24Title(r.kenhCode, t.abbrev, r.mst, dateKey),
+          draft: { ...kenh, count: 2 },
           noiDung: r.noiDung,
           logNote: fillTs24LogNote(t.logNote, {
             hoTen: fullName,

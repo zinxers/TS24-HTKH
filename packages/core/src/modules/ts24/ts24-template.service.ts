@@ -48,8 +48,6 @@ export class Ts24TemplateService {
 
     return this.deps.session.withSession(actor, async (sid, row) => {
       const odoo = this.deps.odoo();
-      const list = (model: string) =>
-        odoo.callKw<Rec[]>(sid, model, 'search_read', [[]], { fields: ['name'] }).then((r) => r.map(toPick));
       const byName = async (field: Ts24PickField, name: string): Promise<Ts24Pick | null> => {
         if (!name) return null;
         const r = await odoo.callKw<Rec[]>(sid, TS24_PICK_MODELS[field], 'search_read', [[['name', '=', name]]], {
@@ -59,9 +57,7 @@ export class Ts24TemplateService {
         return r.length === 1 ? toPick(r[0]!) : null;
       };
       const user = { id: row.odooUid, name: row.odooName };
-      const [ticketTypes, tags, teamHead, t, subject, category, subCategory, tag, emailTicketType] = await Promise.all([
-        list(TS24_PICK_MODELS.ticketType),
-        list(TS24_PICK_MODELS.tag),
+      const [teamHead, t, subject, category, subCategory, tag, emailTicketType] = await Promise.all([
         actor.role === 'head' ? Promise.resolve(user) : byName('teamHead', headName),
         byName('team', N.team),
         byName('subject', subjectName),
@@ -77,8 +73,6 @@ export class Ts24TemplateService {
           ticket: data('ticket') as Ts24TicketTemplate | null,
           email: data('email') as Ts24EmailTemplate | null,
         },
-        ticketTypes,
-        tags,
       };
     });
   }

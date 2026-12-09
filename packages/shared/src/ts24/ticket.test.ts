@@ -6,6 +6,9 @@ import {
   ts24CloseSchema,
   ts24CreateTicketSchema,
   ts24DraftRows,
+  ts24Fold,
+  ts24IsClosedStage,
+  ts24TicketRefSchema,
   ts24KenhRows,
   ts24LookupSchema,
   ts24MstQuery,
@@ -121,6 +124,7 @@ describe('schemas', () => {
   const base = {
     partnerId: 5, mst: '0101234567', kenhCode: 'C', title: 't', noiDung: 'n', logNote: '',
     ticketType: p, tag: p, team: p, teamHead: null, user: null, subject: null, category: null, subCategory: null, image: null,
+    draft: { kenh1: 'a', kenh2: 'b', phanLoai: 'c', count: 2 },
   };
   it('create ticket', () => {
     expect(ts24CreateTicketSchema.safeParse(base).success).toBe(true);
@@ -134,5 +138,31 @@ describe('schemas', () => {
     expect(ts24CreateTicketSchema.safeParse({ ...base, tag: null }).success).toBe(false);
     expect(ts24CreateTicketSchema.safeParse({ ...base, kenhCode: 'X' }).success).toBe(false);
     expect(ts24CreateTicketSchema.safeParse({ ...base, partnerId: 0 }).success).toBe(false);
+    const noDraft: Partial<typeof base> = { ...base };
+    delete noDraft.draft;
+    expect(ts24CreateTicketSchema.safeParse(noDraft).success).toBe(false);
+  });
+});
+
+describe('12a helpers', () => {
+  it('draft rows count=1 only kenh2', () => {
+    const rows = ts24DraftRows('T/1', { kenh1: 'A', kenh2: 'B', phanLoai: 'P' }, 'nd', 1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.kenh).toBe('B');
+  });
+  it('ticket ref', () => {
+    expect(ts24TicketRefSchema.parse('ticket/712701 ')).toBe('TICKET/712701');
+    expect(ts24TicketRefSchema.parse('712701')).toBe('712701');
+    const r = ts24TicketRefSchema.safeParse('ABC');
+    expect(r.success).toBe(false);
+    expect(JSON.stringify(r.error?.issues)).toContain('Mã ticket phải có dạng TICKET/123 hoặc số id');
+  });
+  it('closed stage', () => {
+    expect(ts24IsClosedStage(1, 'x')).toBe(true);
+    expect(ts24IsClosedStage(7, 'Closed')).toBe(true);
+    expect(ts24IsClosedStage(2, 'Mới')).toBe(false);
+  });
+  it('fold', () => {
+    expect(ts24Fold('Hỗ Trợ Đặc')).toBe('ho tro dac');
   });
 });

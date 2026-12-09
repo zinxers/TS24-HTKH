@@ -17,8 +17,6 @@ const saved: Ts24TicketTemplate = {
 const SETTINGS: Ts24Settings = {
   auto: { abbrev: 'MINH', emailTicketType: P(9, 'Email HT (1500)'), team: P(3, 'Hỗ trợ kỹ thuật') },
   templates: { ticket: saved, email: null },
-  ticketTypes: [P(1, 'Hỗ trợ')],
-  tags: [P(2, 'Hỗ trợ sử dụng')],
 };
 
 function setup(status: Ts24Status) {

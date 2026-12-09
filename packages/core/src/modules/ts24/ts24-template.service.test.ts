@@ -60,7 +60,6 @@ describe('Ts24TemplateService', () => {
     expect(t.maxRunning()).toBeGreaterThan(1);
     expect(r.auto.abbrev).toBe('NVAN');
     expect(r.auto.user).toEqual({ id: 7, name: 'An Odoo' });
-    expect(r.ticketTypes).toHaveLength(2);
     expect(r.auto.subject).toEqual({ id: 100, name: 'TaxOnline | Thuế điện tử' });
   });
 
