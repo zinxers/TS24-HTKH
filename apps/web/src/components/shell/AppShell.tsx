@@ -19,12 +19,13 @@ const NOTICE_EXIT = { opacity: 0, y: -6, transition: { duration: 0.15, ease: [0.
 
 interface AppShellProps {
   initialCollapsed: boolean;
+  tabs?: ReactNode; // nhóm nút AppBar của mục TS24, chỉ hiện ở /ts24/*
   userMenu: ReactNode; // dùng useCurrentUser(): chỉ render khi đã có `me`
   children: ReactNode;
 }
 
 /** Khung app: lấy người dùng một lần, cấp context, thanh bên | tấm nội dung, ngăn kéo khi màn hẹp. */
-export function AppShell({ initialCollapsed, userMenu, children }: AppShellProps) {
+export function AppShell({ initialCollapsed, userMenu, tabs, children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
   const narrow = useMediaQuery('(max-width: 767px)');
@@ -120,6 +121,7 @@ export function AppShell({ initialCollapsed, userMenu, children }: AppShellProps
               today={toVnDate(new Date())}
               onMenu={narrow ? () => setDrawerOpen(true) : undefined}
               menuOpen={drawerOpen}
+              tabs={pathname.startsWith('/ts24') ? tabs : undefined}
             />
             {/* Chỉ phần này có transform; TopBar, thanh bên ở ngoài để menu position:fixed đo đúng. */}
             <div key={pathname} className="content wide view-enter">

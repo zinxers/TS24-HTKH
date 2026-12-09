@@ -33,4 +33,10 @@ describe('TopBar', () => {
     fireEvent.click(btn);
     expect(onMenu).toHaveBeenCalledTimes(1);
   });
+
+  it('có tabs: hiện tabs, không có pill Tuần', () => {
+    render(<TopBar today={TODAY} tabs={<nav aria-label="TS24 Helpdesk" />} />);
+    expect(screen.getByRole('navigation', { name: 'TS24 Helpdesk' })).toBeInTheDocument();
+    expect(screen.queryByText(/^Tuần /)).toBeNull();
+  });
 });
