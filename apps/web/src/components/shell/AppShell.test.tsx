@@ -27,6 +27,7 @@ function Child() {
     <div>
       <p>Tên: {me.fullName}</p>
       <button type="button" onClick={() => setNotice('Lỗi X')}>báo lỗi</button>
+      <button type="button" onClick={() => setNotice(null)}>xóa lỗi</button>
       <button type="button" onClick={() => setMe({ ...me, fullName: 'Tên Mới' })}>đổi tên</button>
     </div>
   );
@@ -64,6 +65,22 @@ describe('AppShell', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('nội dung có class view-enter và gắn lại khi đổi đường dẫn', async () => {
+    vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
+    const { rerender } = shell();
+    const first = (await screen.findByText(/^Tên:/)).closest('.content');
+    expect(first).toHaveClass('view-enter');
+    path.current = '/kpi';
+    rerender(
+      <AppShell initialCollapsed={false} userMenu={<span>menu</span>}>
+        <Child />
+      </AppShell>,
+    );
+    const second = (await screen.findByText(/^Tên:/)).closest('.content');
+    expect(second).toHaveClass('view-enter');
+    expect(second).not.toBe(first);
+  });
+
   it('401 và logout ok: logout một lần rồi về /login', async () => {
     vi.spyOn(apiClient.auth, 'me').mockRejectedValue(new ApiError('AUTH', 401, 'Hết phiên'));
     const logout = vi.spyOn(apiClient.auth, 'logout').mockResolvedValue(undefined);
@@ -98,6 +115,15 @@ describe('AppShell', () => {
     shell();
     fireEvent.click(await screen.findByRole('button', { name: 'báo lỗi' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Lỗi X');
+  });
+
+  it('thông báo chung có data-notice; xóa thì gỡ khỏi DOM sau khi trượt ra', async () => {
+    vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
+    shell();
+    fireEvent.click(await screen.findByRole('button', { name: 'báo lỗi' }));
+    expect(screen.getByRole('alert')).toHaveAttribute('data-notice');
+    fireEvent.click(screen.getByRole('button', { name: 'xóa lỗi' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
   it('con gọi setMe: thấy tên mới', async () => {

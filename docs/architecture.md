@@ -126,6 +126,8 @@ Tạo ticket từ ảnh (Mốc 11b, `docs/specs/ts24.md` mục "API (mốc 11b)"
 
 Bố cục web dùng token trong `apps/web/src/app/globals.css`: `--page-max: 1440px` (khổ desktop tối đa) và `--gutter: clamp(16px, 3vw, 48px)` (lề hai bên), áp cho toàn app.
 
+Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.md`): token, keyframes và quy tắc giảm chuyển động gom ở `apps/web/src/app/motion.css` (nạp cuối). Vào trang: `AppShell` gắn `.content` theo đường dẫn với class `view-enter`; danh sách, biểu đồ, dòng báo gắn bằng bộ chọn CSS. Nút đang chạy dùng `components/BusyLabel.tsx` (vòng xoay + "Đang …", nút tự đặt `aria-busy`). Thư viện `motion` chỉ dùng cho thanh bên và thông báo chung trượt ra.
+
 ## 4. Luồng một request: nhân viên gửi báo cáo KPI
 
 1. `features/kpi` gọi `apiClient.kpi.submit(rows)`.

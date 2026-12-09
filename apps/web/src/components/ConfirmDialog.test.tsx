@@ -33,6 +33,17 @@ describe('ConfirmDialog', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  it('busy có vòng xoay; hết busy trở lại nhãn, bỏ aria-busy', () => {
+    const props = { open: true, title: 'Khóa tài khoản', message: 'Khóa?', confirmLabel: 'Khóa', onConfirm: vi.fn(), onCancel: vi.fn() };
+    const { container, rerender } = render(<ConfirmDialog {...props} busy />);
+    const btn = screen.getByRole('button', { name: 'Đang xử lý…' });
+    expect(btn).toHaveAttribute('aria-busy', 'true');
+    expect(container.querySelector('.spinner')).not.toBeNull();
+    rerender(<ConfirmDialog {...props} busy={false} />);
+    expect(screen.getByRole('button', { name: 'Khóa' })).toHaveAttribute('aria-busy', 'false');
+    expect(container.querySelector('.spinner')).toBeNull();
+  });
+
   it('busy: nút xác nhận và Hủy bị khóa', () => {
     const { onConfirm } = setup({ busy: true });
     const confirm = screen.getByRole('button', { name: 'Đang xử lý…' });

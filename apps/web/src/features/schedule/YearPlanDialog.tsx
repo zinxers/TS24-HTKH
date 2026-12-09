@@ -57,6 +57,7 @@ export function YearPlanDialog({ onClose, onAuthLost }: { onClose: () => void; o
     <FormDialog
       title="Kế hoạch năm"
       submitLabel="Tải Excel"
+      busyLabel="Đang tạo file…"
       hint={hint}
       error={error}
       busy={busy}

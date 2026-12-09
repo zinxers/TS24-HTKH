@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { BusyLabel } from '../../components/BusyLabel';
 import { ApiError, apiClient } from '../../lib/api-client';
 
 // Không qua ConfirmDialog: đăng xuất không đổi dữ liệu nghiệp vụ.
@@ -32,8 +33,8 @@ export function LogoutButton({
   }
 
   return (
-    <button className={className} role={role} type="button" onClick={onClick} disabled={pending}>
-      Đăng xuất
+    <button className={className} role={role} type="button" onClick={onClick} disabled={pending} aria-busy={pending}>
+      <BusyLabel busy={pending} label="Đăng xuất" busyLabel="Đang đăng xuất…" />
     </button>
   );
 }

@@ -76,6 +76,8 @@
   .panel { margin: 0; border-radius: 0; box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after, .drawer::backdrop { transition: none !important; animation: none !important; } /* gồm shimmer */
+  /* Chỉ bỏ di chuyển; mờ dần, đổi màu vẫn giữ (motion.css gom quy tắc chung). */
+  .drawer, .drawer::backdrop, .nav a .i, .brand-btn .logo-wide, .brand-btn .logo-mark svg { transition: none !important; }
+  .sk { animation: none; } /* shimmer đứng yên */
   .nav a:hover .i, .brand-btn .logo-wide, .brand-btn .logo-mark svg { transform: none !important; }
 }

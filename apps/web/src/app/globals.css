@@ -132,13 +132,18 @@ body {
   flex: none;
   margin-top: 2px;
 }
+/* Vòng xoay theo màu chữ của nút chứa nó, hợp mọi kiểu nút. */
 .spinner {
-  width: 18px;
-  height: 18px;
+  flex: none;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--on-accent) 35%, transparent);
-  border-top-color: var(--on-accent);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
   animation: spin 0.8s linear infinite;
+}
+[aria-busy='true']:has(> .spinner) {
+  gap: 8px;
 }
 @keyframes spin {
   to {
@@ -220,11 +225,5 @@ body {
   }
   .content h1 {
     font-size: 28px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 2.4s;
   }
 }
