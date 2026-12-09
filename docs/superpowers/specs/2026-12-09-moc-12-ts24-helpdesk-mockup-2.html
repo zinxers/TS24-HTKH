@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>TS24 Helpdesk – mẫu 2</title>
+<style>
+:root{--label:#1a2433;--sec:#5b6b7f;--sep:rgba(11,58,111,.14);--accent:#0b3a6f;--panel:#f7f9fc;--card:#fff;--danger:#d70015;--ok:#1a7f37;--warn:#b35c00;
+font-family:-apple-system,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;color:var(--label);font-size:14px}
+body{margin:0;background:#e9edf2;padding:24px}
+h1{font-size:18px;margin:0 0 12px}
+.jump{position:sticky;top:0;z-index:5;background:#e9edf2;padding:8px 0;display:flex;gap:6px;flex-wrap:wrap}
+.jump a{padding:5px 12px;border-radius:999px;background:#fff;border:1px solid var(--sep);color:var(--label);text-decoration:none}
+section{margin:22px 0 40px}
+.ann{background:#fff7d6;border:1px solid #e8c84a;border-radius:8px;padding:10px 14px;margin:0 0 12px;max-width:1150px}.ann li{margin:3px 0}
+.shot{background:var(--panel);border-radius:14px;box-shadow:0 10px 24px rgba(11,42,74,.18);overflow:hidden;max-width:1150px}
+.appbar{display:flex;align-items:center;gap:4px;padding:10px 20px;border-bottom:1px solid var(--sep);background:var(--card)}
+.tab{white-space:nowrap;border:1px solid var(--sep);background:var(--card);border-radius:999px;padding:6px 14px;font:inherit;color:var(--label)}
+.tab.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;margin-left:4px;text-align:center}
+.tab.on .badge{background:#fff;color:var(--accent)}
+.page{padding:20px}.page h2{margin:0 0 4px;font-size:20px}.lead{color:var(--sec);margin:0 0 14px;max-width:900px}
+.card{background:var(--card);border:1px solid var(--sep);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.btn{font:inherit;border-radius:8px;padding:7px 14px;border:1px solid var(--sep);background:var(--card);color:var(--label)}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}.btn:disabled{opacity:.5}
+.sum{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--panel);border-radius:8px;margin-bottom:12px;color:var(--sec)}
+.sum b{color:var(--label);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 20px}
+.f{display:grid;grid-template-rows:20px 36px 18px;min-width:0}
+.lb{display:flex;justify-content:space-between;font-weight:600;font-size:13px;align-items:center}.st{font-weight:400;font-size:12px;color:var(--sec)}
+.hint{font-size:12px;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input,.sel,select{font:inherit;border:1px solid var(--sep);border-radius:8px;padding:7px 10px;background:var(--card);color:var(--label);box-sizing:border-box;width:100%}
+input[type=checkbox]{width:auto}
+.sel{display:flex;justify-content:space-between}.sel::after{content:'▾';color:var(--sec)}
+.ro{background:var(--panel);display:flex;align-items:center;border:1px dashed var(--sep);border-radius:8px;padding:0 10px}
+.req{color:var(--danger)}
+.drop{border:2px dashed var(--sep);border-radius:12px;padding:22px;text-align:center;color:var(--sec);background:var(--panel)}
+.drop .btn{margin:0 4px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--sec);font-weight:600;padding:8px;border-bottom:1px solid var(--sep);background:var(--panel);position:sticky;top:0}
+td{padding:8px;border-bottom:1px solid var(--sep);vertical-align:top}
+.ok{color:var(--ok)}.err{color:var(--danger)}.warn{color:var(--warn)}.wait{color:var(--sec)}
+.small{font-size:12px;color:var(--sec)}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.ttabs{display:flex;border-bottom:1px solid var(--sep);margin:-4px 0 14px}
+.ttab{padding:8px 16px;border-bottom:2px solid transparent;color:var(--sec)}.ttab.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.sec{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--sec);margin:4px 0 8px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px}
+ul.tks{list-style:none;margin:0;padding:0}ul.tks li{display:grid;grid-template-columns:24px 1fr 180px 160px;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--sep)}
+.tk b{font-weight:600}.stage{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:#e6eef8;color:var(--accent);margin-left:6px}
+.phone{width:375px;background:var(--panel);border-radius:24px;box-shadow:0 10px 24px rgba(11,42,74,.18);overflow:hidden}
+.phone .appbar{flex-wrap:wrap;padding:8px 10px}.phone .tabs{display:flex;gap:4px;overflow:hidden;width:100%;padding-top:6px}
+.phone .page{padding:12px}
+.rc{background:var(--card);border:1px solid var(--sep);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.rc .top{display:flex;justify-content:space-between;font-weight:600}
+.row{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+</style></head><body>
+<h1>Mẫu 2 · TS24 Helpdesk: tab Email thông báo và 4 màn còn lại</h1>
+<div class="jump"><a href="#a">① Cấu hình · tab Email thông báo</a><a href="#b">② Tạo từ ảnh</a><a href="#c">③ Ticket</a><a href="#d">④ Email</a><a href="#e">⑤ Đóng ticket</a><a href="#f">375px</a></div>
+
+<section id="a">
+<div class="ann"><ul><li>Giống tab Ticket đã duyệt nhưng <b>không có</b> mục Tiêu đề, Dòng nháp, Log note (như bản cũ). Ticket Type là <b>tự điền</b> = Email HT (1500).</li></ul></div>
+<div class="shot"><div class="appbar"><button class="tab">Tạo từ ảnh</button><button class="tab">Ticket</button><button class="tab">Email</button><button class="tab">Đóng ticket<span class="badge">3</span></button><button class="tab on">Cấu hình TS24</button></div>
+<div class="page"><div class="card">
+ <div style="font-weight:700;font-size:16px;margin-bottom:10px">Cấu hình Template</div>
+ <div class="ttabs"><div class="ttab">Ticket</div><div class="ttab on">Email thông báo</div></div>
+ <div class="sum"><label>Điền nhanh từ một ticket có sẵn:</label><input style="width:180px" placeholder="TICKET/…"><button class="btn">Lấy thông tin</button></div>
+ <div class="sec">Thông tin ticket trên TS24</div>
+ <div class="g2">
+  <div class="f"><div class="lb"><span>Ticket Type <span class="req">*</span></span><span class="st">tự điền</span></div><div class="sel">Email HT (1500)</div><div class="hint"></div></div>
+  <div class="f"><div class="lb"><span>Team <span class="req">*</span></span><span class="st">tự điền</span></div><div class="sel">Hỗ trợ kỹ thuật</div><div class="hint"></div></div>
+  <div class="f"><div class="lb">Team Head</div><div class="ro">Trần Thị B (Trưởng phòng)</div><div class="hint">Luôn là Trưởng phòng</div></div>
+  <div class="f"><div class="lb">Assigned User</div><div class="ro">Nguyễn Văn An</div><div class="hint">Luôn là chính bạn</div></div>
+  <div class="f"><div class="lb">Ticket Subject Type<span class="st">tự điền</span></div><div class="sel">iBHXH | Bảo hiểm xã hội điện tử</div><div class="hint">Theo team của bạn</div></div>
+  <div class="f"><div class="lb">Category<span class="st">tự điền</span></div><div class="sel">Hỗ trợ</div><div class="hint"></div></div>
+  <div class="f"><div class="lb">Sub Category<span class="st">tự điền</span></div><div class="sel">Hỗ trợ kỹ thuật</div><div class="hint"></div></div>
+  <div class="f"><div class="lb"><span>Tags <span class="req">*</span></span><span class="st">tự điền</span></div><div class="sel">Hỗ trợ sử dụng</div><div class="hint"></div></div>
+ </div>
+ <p class="small">Mỗi email tạo 1 ticket và thêm 1 dòng nháp (kênh hoàn thành theo Ticket Type) vào Báo cáo. Không có log note.</p>
+ <div class="foot" style="border-top:1px solid var(--sep);padding-top:14px"><button class="btn">Khôi phục giá trị tự điền</button><span style="display:flex;gap:8px"><button class="btn">Hủy</button><button class="btn pri">Lưu template</button></span></div>
+</div></div></div>
+</section>
+
+<section id="b">
+<div class="ann"><ul>
+<li>Giữ màn <b>/ts24/images đã duyệt ở Mốc 11b</b> (dải nhắc đỏ, bảng lô, đăng nhập lại giữa lô), chỉ đặt vào khung mới.</li>
+<li><b>Bổ sung từ bản cũ:</b> dải "Template Ticket: …" + nút <b>Sửa template</b> (mở Cấu hình TS24), và chọn <b>Ticket Type, Tags cho riêng đợt này</b> (không đổi Template).</li>
+</ul></div>
+<div class="shot"><div class="appbar"><button class="tab on">Tạo từ ảnh</button><button class="tab">Ticket</button><button class="tab">Email</button><button class="tab">Đóng ticket<span class="badge">3</span></button><button class="tab">Cấu hình TS24</button></div>
+<div class="page"><h2>Tạo ticket từ ảnh</h2><p class="lead">Tên ảnh dạng <code>MST-C|PI-Nội dung.jpg</code>. Mỗi ảnh tạo 1 ticket, thêm 2 dòng nháp vào Báo cáo.</p>
+<div class="card">
+ <div class="sum"><span>Template Ticket: Team <b>Hỗ trợ kỹ thuật</b> · Team Head <b>Trần Thị B</b> · Assigned User <b>Nguyễn Văn An</b> · iBHXH | Bảo hiểm xã hội điện tử · Hỗ trợ / Hỗ trợ kỹ thuật</span><span style="flex:1"></span><button class="btn">Sửa template</button></div>
+ <div class="grid">
+  <div class="f"><div class="lb"><span>Ticket Type <span class="req">*</span></span></div><div class="sel">Chat HT (1100)</div><div class="hint"></div></div>
+  <div class="f"><div class="lb"><span>Tags <span class="req">*</span></span></div><div class="sel">Hỗ trợ sử dụng</div><div class="hint"></div></div>
+  <div class="f"><div class="lb">Ngày áp dụng</div><input type="date" value="2026-12-09"><div class="hint">Ngày trong tiêu đề và log note</div></div><div></div>
+ </div>
+ <p class="small" style="margin:-4px 0 12px">Đổi Ticket Type, Tags ở đây chỉ áp dụng cho đợt ảnh này, không đổi Template.</p>
+ <div class="drop">Kéo ảnh vào đây hoặc <button class="btn">Chọn ảnh</button></div>
+ <p class="small" style="margin-top:10px">… bảng lô ảnh như màn Mốc 11b đã duyệt …</p>
+</div></div></div>
+</section>
+
+<section id="c">
+<div class="ann"><ul>
+<li>Làm lại y chang "Tạo ticket từ Excel" bản cũ: cột A MST · B Kênh (C/PI) · C Nội dung hỗ trợ (≤1000 ký tự), tối đa 200 dòng. Nút <b>Tải file mẫu</b>.</li>
+<li>Thả file → web tra khách theo MST <b>trước khi gửi</b>; dòng ✗ không bao giờ gửi. Mỗi ticket tạo xong đóng ngay, thêm dòng nháp (chọn 2 dòng / 1 dòng).</li>
+<li><b>Tốt hơn bản cũ:</b> bản cũ gửi tuần tự cách 2 giây; bản mới dùng lại lô song song đã đo ở Mốc 11b (TS24_PARALLEL = 4), cùng luật không bao giờ tự gửi lại khi "?" không rõ.</li>
+</ul></div>
+<div class="shot"><div class="appbar"><button class="tab">Tạo từ ảnh</button><button class="tab on">Ticket</button><button class="tab">Email</button><button class="tab">Đóng ticket<span class="badge">3</span></button><button class="tab">Cấu hình TS24</button></div>
+<div class="page"><h2>Tạo ticket từ Excel</h2><p class="lead">Mỗi dòng tạo 1 ticket trên TS24, đóng ngay sau khi tạo và thêm dòng nháp vào Báo cáo. Sheet đầu tiên, dòng 1 là tiêu đề; cột A MST, B Kênh tiếp nhận (C hoặc PI), C Nội dung hỗ trợ (tối đa 1000 ký tự); tối đa 200 dòng.</p>
+<div class="card">
+ <div class="sum"><span>Template Ticket: Team <b>Hỗ trợ kỹ thuật</b> · Team Head <b>Trần Thị B</b> · Assigned User <b>Nguyễn Văn An</b> · iBHXH | Bảo hiểm xã hội điện tử · Hỗ trợ / Hỗ trợ kỹ thuật</span><span style="flex:1"></span><button class="btn">Sửa template</button></div>
+ <div class="grid">
+  <div class="f"><div class="lb"><span>Ticket Type <span class="req">*</span></span></div><div class="sel">Chat HT (1100)</div><div class="hint"></div></div>
+  <div class="f"><div class="lb"><span>Tags <span class="req">*</span></span></div><div class="sel">Hỗ trợ sử dụng</div><div class="hint"></div></div>
+  <div class="f"><div class="lb">Ngày áp dụng</div><input type="date" value="2026-12-09"><div class="hint">Ngày trong tiêu đề và log note của cả đợt</div></div>
+  <div class="f"><div class="lb">Dòng nháp mỗi ticket</div><select><option>2 dòng (tiếp nhận + hoàn thành)</option></select><div class="hint"></div></div>
+ </div>
+ <div class="drop">Kéo file Excel vào đây hoặc <button class="btn">Chọn file</button><button class="btn">Tải file mẫu</button></div>
+ <div style="max-height:260px;overflow:auto;margin-top:12px;border:1px solid var(--sep);border-radius:10px">
+ <table><thead><tr><th>Dòng</th><th>MST</th><th>Kênh</th><th>Khách</th><th>Nội dung</th><th style="width:220px">Trạng thái</th></tr></thead><tbody>
+  <tr><td>2</td><td>0101234567</td><td>C</td><td>Công ty A - 0101234567</td><td>Hướng dẫn nộp tờ khai 01/GTGT</td><td class="ok">✓ TICKET/712701 đã đóng</td></tr>
+  <tr><td>3</td><td>0309876543</td><td>PI</td><td>Công ty B - 0309876543</td><td>Lỗi chữ ký số khi ký hóa đơn</td><td class="wait">Đang tạo…</td></tr>
+  <tr><td>4</td><td>0312222222</td><td>C</td><td>Công ty C - 0312222222</td><td>Cấp lại mật khẩu iBHXH</td><td class="wait">Chờ — Trùng dòng 2</td></tr>
+  <tr><td>5</td><td>0100000000</td><td>C</td><td></td><td>Hỏi phí gia hạn</td><td class="err">✗ Không tìm thấy khách hàng có MST 0100000000</td></tr>
+  <tr><td>6</td><td>0105555555</td><td>X</td><td></td><td>…</td><td class="err">✗ Kênh phải là C hoặc PI</td></tr>
+ </tbody></table></div>
+ <div class="foot"><span class="small" role="status">Đã tạo 1 ticket (đã đóng 1), thêm 2 dòng nháp; lỗi 2 dòng; còn 2 dòng chờ.</span><button class="btn pri" disabled>Tạo 3 ticket</button></div>
+</div></div></div>
+</section>
+
+<section id="d">
+<div class="ann"><ul>
+<li>Làm lại y chang "Gửi email thông báo từ Excel": cột A MST · B Email nhận · C Tiêu đề (≤200) · D Nội dung (≤10 000), tối đa 200 dòng.</li>
+<li>Mỗi dòng: tạo ticket → gửi <b>Reply</b> cho đúng liên hệ có email đó → đóng ticket → thêm 1 dòng nháp. Cột Email nhận ghi rõ <b>"Liên hệ có sẵn: …"</b> hay <b>"Sẽ tạo liên hệ mới"</b> trước khi gửi.</li>
+<li>Không bao giờ gửi lại mail tự động. Mất kết nối giữa chừng → "?" + câu "Không rõ mail đã được gửi hay chưa - kiểm tra trên TS24 trước khi gửi lại". Gửi email chạy <b>tuần tự từng dòng</b> (an toàn hơn tốc độ).</li>
+</ul></div>
+<div class="shot"><div class="appbar"><button class="tab">Tạo từ ảnh</button><button class="tab">Ticket</button><button class="tab on">Email</button><button class="tab">Đóng ticket<span class="badge">3</span></button><button class="tab">Cấu hình TS24</button></div>
+<div class="page"><h2>Gửi email thông báo từ Excel</h2><p class="lead">Mỗi dòng tạo 1 ticket trên TS24, gửi mail thông báo cho khách, đóng ticket và thêm 1 dòng nháp vào Báo cáo. Tiêu đề mail khách nhận do TS24 đặt (Re: TICKET/…); Tiêu đề trong file là tiêu đề ticket và dòng đầu in đậm của mail.</p>
+<div class="card">
+ <div class="sum"><span>Template Email thông báo: Team <b>Hỗ trợ kỹ thuật</b> · Team Head <b>Trần Thị B</b> · Assigned User <b>Nguyễn Văn An</b> · iBHXH | Bảo hiểm xã hội điện tử · Hỗ trợ / Hỗ trợ kỹ thuật</span><span style="flex:1"></span><button class="btn">Sửa template</button></div>
+ <div class="grid">
+  <div class="f"><div class="lb"><span>Ticket Type <span class="req">*</span></span></div><div class="sel">Email HT (1500)</div><div class="hint"></div></div>
+  <div class="f"><div class="lb"><span>Tags <span class="req">*</span></span></div><div class="sel">Hỗ trợ sử dụng</div><div class="hint"></div></div><div></div><div></div>
+ </div>
+ <div class="drop">Kéo file Excel vào đây hoặc <button class="btn">Chọn file</button><button class="btn">Tải file mẫu</button></div>
+ <div style="max-height:260px;overflow:auto;margin-top:12px;border:1px solid var(--sep);border-radius:10px">
+ <table><thead><tr><th>Dòng</th><th>MST</th><th>Khách</th><th>Email nhận</th><th>Tiêu đề</th><th>Nội dung</th><th style="width:230px">Trạng thái</th></tr></thead><tbody>
+  <tr><td>2</td><td>0101234567</td><td>Công ty A - 0101234567</td><td>ketoan@a.example<div class="small">Liên hệ có sẵn: Kế toán A</div></td><td>Thông báo lỗi tờ khai</td><td><u>Kính gửi Quý khách, tờ khai…</u></td><td class="ok">✓ TICKET/712710 đã gửi mail, đã đóng</td></tr>
+  <tr><td>3</td><td>0309876543</td><td>Công ty B - 0309876543</td><td>it@b.example<div class="small">Sẽ tạo liên hệ mới</div></td><td>Chữ ký số hết hạn</td><td><u>Kính gửi Quý khách…</u></td><td class="warn">? Không rõ mail đã được gửi hay chưa - kiểm tra trên TS24 trước khi gửi lại</td></tr>
+  <tr><td>4</td><td>0312222222</td><td>Công ty C - 0312222222</td><td>c@c.example<div class="small">Liên hệ có sẵn: C</div></td><td>Gia hạn dịch vụ</td><td><u>Kính gửi…</u></td><td class="wait">Chờ</td></tr>
+ </tbody></table></div>
+ <div class="foot"><span class="small" role="status">Đã tạo 2 ticket, đã gửi mail 1, đã đóng 1; 1 dòng không rõ.</span><button class="btn pri" disabled>Tạo và gửi 1 email</button></div>
+</div></div></div>
+</section>
+
+<section id="e">
+<div class="ann"><ul>
+<li>Làm lại y chang "Đóng ticket": danh sách ticket bạn tạo từ web chưa đóng, có <b>trạng thái trên TS24</b> (đồng bộ khi mở: ticket đã đóng tay trên TS24 tự chuyển xuống dưới). Ticket ở trạng thái "Mới" được tích sẵn.</li>
+<li>Mỗi dòng có <b>Thêm lại dòng nháp</b> (đưa lại đúng số dòng lúc tạo vào Báo cáo). Phần dưới: <b>Đã đóng trong 7 ngày gần đây</b>.</li>
+<li>Số trên nút AppBar "Đóng ticket (N)" = số ticket chưa đóng; chỉ hiện khi đã đăng nhập TS24.</li>
+</ul></div>
+<div class="shot"><div class="appbar"><button class="tab">Tạo từ ảnh</button><button class="tab">Ticket</button><button class="tab">Email</button><button class="tab on">Đóng ticket<span class="badge">3</span></button><button class="tab">Cấu hình TS24</button></div>
+<div class="page"><h2>Đóng ticket</h2><p class="lead">Ticket bạn tạo từ web và chưa đóng. <b>Thêm lại dòng nháp</b> đưa lại dòng nháp của ticket vào Báo cáo (đúng số dòng lúc tạo) khi dòng nháp bị mất.</p>
+<div class="card">
+ <p class="small ok" role="status">Đã đóng trên TS24: TICKET/712650</p>
+ <ul class="tks">
+  <li><input type="checkbox" checked><span class="tk"><b>TICKET/712701</b> · Hướng dẫn nộp tờ khai 01/GTGT · tạo 09/12 09:12<span class="stage">Mới</span></span><span class="ok">✓ Đã đóng</span><button class="btn">Thêm lại dòng nháp</button></li>
+  <li><input type="checkbox" checked><span class="tk"><b>TICKET/712702</b> · Lỗi chữ ký số khi ký hóa đơn · tạo 09/12 09:13<span class="stage">Mới</span></span><span class="wait">Đang đóng…</span><button class="btn">Thêm lại dòng nháp</button></li>
+  <li><input type="checkbox"><span class="tk"><b>TICKET/712640</b> · Cấp lại mật khẩu iBHXH · tạo 08/12 16:40<span class="stage">Đang xử lý</span></span><span></span><button class="btn">Thêm lại dòng nháp</button></li>
+ </ul>
+ <div class="foot"><span class="small" role="status"></span><button class="btn pri">Đóng 2 ticket</button></div>
+ <div class="sec" style="margin-top:18px">Đã đóng trong 7 ngày gần đây</div>
+ <ul class="tks"><li><span></span><span class="tk"><b>TICKET/712650</b> · Hỏi phí gia hạn · đóng 08/12 17:02</span><span></span><button class="btn">Thêm lại dòng nháp</button></li></ul>
+</div></div></div>
+</section>
+
+<section id="f">
+<div class="ann"><ul><li>375px: bảng xem trước Ticket / Email chuyển thành <b>thẻ từng dòng</b> (giống bảng lô ảnh 375px đã duyệt ở Mốc 11b). Đóng ticket: nút "Thêm lại dòng nháp" xuống dưới.</li></ul></div>
+<div class="row">
+ <div class="phone"><div class="appbar"><span style="flex:1"></span><div class="tabs"><button class="tab">Tạo từ ảnh</button><button class="tab on">Ticket</button><button class="tab">Email</button><button class="tab">Đóng ticket<span class="badge">3</span></button></div></div>
+  <div class="page"><h2>Tạo ticket từ Excel</h2>
+   <div class="rc"><div class="top"><span>Dòng 2 · 0101234567 · C</span><span class="ok">✓</span></div><div class="small">Công ty A</div><div>Hướng dẫn nộp tờ khai 01/GTGT</div><div class="small ok">TICKET/712701 đã đóng</div></div>
+   <div class="rc"><div class="top"><span>Dòng 5 · 0100000000 · C</span><span class="err">✗</span></div><div>Hỏi phí gia hạn</div><div class="small err">Không tìm thấy khách hàng có MST 0100000000</div></div>
+   <button class="btn pri" style="width:100%">Tạo 3 ticket</button></div></div>
+ <div class="phone"><div class="appbar"><span style="flex:1"></span><div class="tabs"><button class="tab">Ticket</button><button class="tab">Email</button><button class="tab on">Đóng ticket<span class="badge">3</span></button><button class="tab">Cấu hình TS24</button></div></div>
+  <div class="page"><h2>Đóng ticket</h2>
+   <div class="rc"><div class="top"><label><input type="checkbox" checked> TICKET/712701</label><span class="stage">Mới</span></div><div>Hướng dẫn nộp tờ khai 01/GTGT</div><div class="small">tạo 09/12 09:12</div><button class="btn" style="margin-top:6px">Thêm lại dòng nháp</button></div>
+   <button class="btn pri" style="width:100%">Đóng 2 ticket</button></div></div>
+</div>
+</section>
+</body></html>
