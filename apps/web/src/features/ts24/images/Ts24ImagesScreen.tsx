@@ -73,7 +73,7 @@ export function Ts24ImagesScreen() {
   if (!settings && !loadError && !login) return <PageSkeleton />;
   return (
     <>
-      <PageHead group="TS24" title="Tạo từ ảnh" desc="Tạo ticket TS24 từ ảnh chụp, mỗi ảnh một ticket" />
+      <PageHead group="TS24 Helpdesk" title="Tạo từ ảnh" desc="Tạo ticket TS24 từ ảnh chụp, mỗi ảnh một ticket" />
       {loadError && <p role="alert" className="banner-error">{loadError}</p>}
       {tpl && !tpl.team && (
         <p role="alert" className="banner-error">

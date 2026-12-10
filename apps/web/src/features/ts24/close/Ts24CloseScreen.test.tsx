@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../../lib/api-client';
 import { renderWithUser } from '../../../test/render-with-user';
+import { vnStamp } from './CloseList';
 import { Ts24CloseScreen } from './Ts24CloseScreen';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -39,7 +40,7 @@ describe('Ts24CloseScreen', () => {
       items: [ticket(1), ticket(2, { stage: 'Đang xử lý' }), ticket(3, { stage: '' }), ticket(4, { stage: null })],
       synced: ['TICKET/9'],
     });
-    expect(await screen.findByText('Đã đóng trên TS24: TICKET/9')).toBeInTheDocument();
+    expect(await screen.findByText('Đã đóng trên TS24: TICKET/9')).toHaveAttribute('role', 'status');
     expect(spy).toHaveBeenCalledWith(true);
     expect(screen.getByRole('checkbox', { name: /TICKET\/1 / })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /TICKET\/2 / })).not.toBeChecked();
@@ -57,6 +58,10 @@ describe('Ts24CloseScreen', () => {
     } finally {
       window.removeEventListener('ts24:tickets-changed', changed);
     }
+  });
+
+  it('vnStamp: nửa đêm giờ Việt Nam là 00, không phải 24', () => {
+    expect(vnStamp('2026-12-08T17:05:00.000Z')).toBe('09/12 00:05');
   });
 
   it('chưa đăng nhập TS24 thì đọc không đồng bộ, không tự mở hộp đăng nhập', async () => {

@@ -7,7 +7,7 @@ const NO_DRAFT = 'Ticket tạo trước khi có tính năng này';
 export function vnStamp(iso: string | null): string {
   if (!iso) return '';
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
       .formatToParts(new Date(iso))
       .map((x) => [x.type, x.value]),
   );

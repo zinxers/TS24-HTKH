@@ -48,7 +48,7 @@ export function Ts24CloseScreen() {
       <p className="ts24-note">
         Ticket bạn tạo từ web và chưa đóng. <b>Thêm lại dòng nháp</b> đưa lại dòng nháp của ticket vào Báo cáo (đúng số dòng lúc tạo) khi dòng nháp bị mất.
       </p>
-      {(t.mine?.synced.length ?? 0) > 0 && <p className="ts24-summary">Đã đóng trên TS24: {t.mine?.synced.join(', ')}</p>}
+      {(t.mine?.synced.length ?? 0) > 0 && <p role="status" className="ts24-summary">Đã đóng trên TS24: {t.mine?.synced.join(', ')}</p>}
       {t.summary && <p role="status" className="ts24-summary">{t.summary}</p>}
       {notice && <p role="status" className="ts24-summary">{notice}</p>}
       <section className="ts24-card">

@@ -65,7 +65,7 @@ export function Ts24SettingsScreen({ initialTab }: { initialTab?: Ts24TemplateKi
   if (!status) return loadError ? <p role="alert">{loadError}</p> : <PageSkeleton />;
   return (
     <>
-      <PageHead group="TS24" title="Cấu hình TS24" desc="Kết nối TS24 và Template mặc định khi tạo ticket" />
+      <PageHead group="TS24 Helpdesk" title="Cấu hình TS24" desc="Kết nối TS24 và Template mặc định khi tạo ticket" />
       {loadError && <p role="alert" className="banner-error">{loadError}</p>}
       <ConnectionCard status={status} onStatus={apply} onAuthLost={() => void reload()} />
       {status.loggedIn && settings && (
