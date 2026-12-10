@@ -1,0 +1,63 @@
+import { readFileSync } from 'node:fs';
+import { strToU8, zipSync } from 'fflate';
+import { describe, expect, it } from 'vitest';
+import { readFirstSheet } from './read-sheet';
+
+const SS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+
+function build(sheet: string, opts: { sst?: string; target?: string; extra?: Record<string, string> } = {}): Uint8Array {
+  const target = opts.target ?? 'worksheets/sheet1.xml';
+  const files: Record<string, Uint8Array> = {
+    'xl/workbook.xml': strToU8(
+      `<workbook ${SS} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="A" sheetId="1" r:id="rId9"/></sheets></workbook>`,
+    ),
+    'xl/_rels/workbook.xml.rels': strToU8(
+      `<Relationships><Relationship Id="rId9" Type="x" Target="${target}"/></Relationships>`,
+    ),
+    [`xl/${target.replace(/^\//, '').replace(/^xl\//, '')}`]: strToU8(`<worksheet ${SS}><sheetData>${sheet}</sheetData></worksheet>`),
+  };
+  if (opts.sst) files['xl/sharedStrings.xml'] = strToU8(`<sst ${SS}>${opts.sst}</sst>`);
+  for (const [k, v] of Object.entries(opts.extra ?? {})) files[k] = strToU8(v);
+  return zipSync(files);
+}
+
+describe('readFirstSheet', () => {
+  it('đọc chuỗi chia sẻ, inlineStr, số và rich text', () => {
+    const sst =
+      '<si><t>MST</t></si><si><t>Kênh tiếp nhận</t></si><si><t>Nội dung hỗ trợ</t></si>' +
+      '<si><r><t xml:space="preserve">a </t></r><r><t>&amp; b</t></r></si>';
+    const sheet =
+      '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c></row>' +
+      '<row r="2"><c r="A2"><v>0302030265</v></c><c r="B2" t="inlineStr"><is><t>PI</t></is></c><c r="C2" t="s"><v>3</v></c></row>';
+    expect(readFirstSheet(build(sheet, { sst }))).toEqual([
+      ['MST', 'Kênh tiếp nhận', 'Nội dung hỗ trợ'],
+      ['0302030265', 'PI', 'a & b'],
+    ]);
+  });
+
+  it('ô số giữ chuỗi trong <v>', () => {
+    expect(readFirstSheet(build('<row r="2"><c r="A2"><v>302030265</v></c></row>'))[1]).toEqual(['302030265']);
+  });
+
+  it('ô trống bị bỏ thẻ không làm lệch cột', () => {
+    const sheet =
+      '<row r="2"><c r="A2" t="inlineStr"><is><t>x</t></is></c><c r="C2" t="inlineStr"><is><t>z</t></is></c></row>';
+    expect(readFirstSheet(build(sheet))[1]).toEqual(['x', '', 'z']);
+  });
+
+  it('sheet đầu theo workbook.xml, không theo tên file', () => {
+    const sheet = '<row r="1"><c r="A1" t="inlineStr"><is><t>hai</t></is></c></row>';
+    expect(readFirstSheet(build(sheet, { target: '/xl/worksheets/sheet2.xml' }))).toEqual([['hai']]);
+    expect(readFirstSheet(build(sheet, { target: 'worksheets/sheet2.xml' }))).toEqual([['hai']]);
+  });
+
+  it('file không phải xlsx thì ném', () => {
+    expect(() => readFirstSheet(new Uint8Array([1, 2, 3]))).toThrow();
+  });
+
+  it('file mẫu', () => {
+    const rows = readFirstSheet(readFileSync(new URL('../../../templates/ts24-ticket-mau.xlsx', import.meta.url)));
+    expect(rows[0]).toEqual(['MST', 'Kênh tiếp nhận', 'Nội dung hỗ trợ']);
+    expect(rows[1]).toEqual(['MST-VD', 'C', 'Xóa dòng ví dụ này']);
+  });
+});
