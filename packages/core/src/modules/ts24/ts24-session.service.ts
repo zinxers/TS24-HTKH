@@ -92,7 +92,8 @@ export class Ts24SessionService {
         if (!(e instanceof Ts24Error || e instanceof Ts24AuthError)) throw e;
       }
     }
-    await this.deps.sessions.deleteByUser(actor.id);
+    // Chỉ xóa đúng phiên đã đọc: phiên đăng nhập lại chạy song song (tab khác) được giữ.
+    if (row) await this.deps.sessions.deleteIfMatches(actor.id, row.sessionIdEnc);
   }
 
   /** Chạy fn với session_id; Odoo báo hết phiên thì xóa đúng phiên đã đọc (không xóa phiên đăng nhập lại). */

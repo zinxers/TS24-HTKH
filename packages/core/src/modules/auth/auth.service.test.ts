@@ -306,6 +306,13 @@ describe('logout', () => {
     expect(fake.calls).toContain(`deleteByTokenHash:${hashToken(token, SECRET)}`);
     expect(fake.sessions).toHaveLength(0);
   });
+
+  it('chỉ xóa phiên của token đó, giữ phiên đăng nhập lại song song', async () => {
+    const { token: old } = await service.login(user().email, CORRECT);
+    await service.login(user().email, CORRECT);
+    await service.logout(old);
+    expect(fake.sessions).toHaveLength(1);
+  });
 });
 
 describe('setPassword', () => {
