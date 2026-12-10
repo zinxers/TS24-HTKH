@@ -47,6 +47,18 @@ describe('Ts24CloseScreen', () => {
     expect(screen.getByRole('button', { name: 'Đóng 1 ticket' })).toBeEnabled();
   });
 
+  it('đồng bộ có ticket đã đóng trên TS24: báo thanh trên làm mới số ticket', async () => {
+    const changed = vi.fn();
+    window.addEventListener('ts24:tickets-changed', changed);
+    try {
+      setup({ items: [ticket(1)], synced: ['TICKET/9'] });
+      await screen.findByText('Đã đóng trên TS24: TICKET/9');
+      expect(changed).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('ts24:tickets-changed', changed);
+    }
+  });
+
   it('chưa đăng nhập TS24 thì đọc không đồng bộ, không tự mở hộp đăng nhập', async () => {
     const spy = vi.spyOn(apiClient.ts24, 'mine').mockRejectedValueOnce(authError()).mockResolvedValue({ items: [ticket(1)], synced: [] });
     renderWithUser(<Ts24CloseScreen />, ME);

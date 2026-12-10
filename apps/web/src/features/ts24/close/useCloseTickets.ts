@@ -27,6 +27,7 @@ export function useCloseTickets({ onAuth }: { onAuth: () => Promise<boolean> }) 
           throw e;
         });
         setMine(m);
+        if (m.synced.length > 0) window.dispatchEvent(new Event('ts24:tickets-changed')); // làm mới số ticket mở ở thanh trên
         setChecked(new Set(m.items.filter((t) => t.status === 'created' && /^mới$/i.test(t.stage ?? '')).map((t) => t.odooId)));
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) return void leave();
