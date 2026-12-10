@@ -135,7 +135,7 @@ describe('Ts24ImagesScreen', () => {
     await create(1);
     expect(await screen.findByText(/Đang tạo ticket – giữ tab này mở/)).toBeInTheDocument();
     expect(screen.getByText(/0\/1/)).toBeInTheDocument();
-    expect(screen.getByText(/4 chạy cùng lúc/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 đang gửi cùng lúc/)).toBeInTheDocument();
     expect(screen.getByLabelText('Chọn ảnh')).toBeDisabled();
     expect(screen.getByLabelText('Ngày')).toBeDisabled();
     expect(screen.getByRole('button', { name: /^Tạo \d+ ticket$/ })).toBeDisabled();
@@ -165,7 +165,7 @@ describe('Ts24ImagesScreen', () => {
     expect(screen.getByRole('button', { name: 'Xóa danh sách' })).toBeDisabled();
   });
 
-  it('dải nhắc hiện số đang chạy thật sau khi lô hạ tải', async () => {
+  it('dải nhắc hiện số ảnh đang gửi thật, giảm khi lô hạ tải', async () => {
     setup();
     const { ApiError } = await import('../../../lib/api-client');
     let n = 0;
@@ -175,7 +175,7 @@ describe('Ts24ImagesScreen', () => {
     });
     await drop(Array.from({ length: 6 }, (_, i) => img(`${mstOf(i)}-C-Việc ${i}.jpg`)));
     await create(6);
-    expect(await screen.findByText(/2 chạy cùng lúc/)).toBeInTheDocument();
+    expect(await screen.findByText(/3 đang gửi cùng lúc/)).toBeInTheDocument();
   });
 
   it('end of batch closes ok rows in groups of 50, adds 2 draft rows per ticket and shows the summary', async () => {

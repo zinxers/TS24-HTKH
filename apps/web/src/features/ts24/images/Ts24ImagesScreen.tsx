@@ -68,6 +68,7 @@ export function Ts24ImagesScreen() {
   const today = toVnDate(new Date()).replace(/-/g, '');
   const valid = batch.rows.filter((r) => r.state === 'wait').length;
   const bad = batch.rows.filter((r) => r.state === 'err').length;
+  const sending = batch.rows.filter((r) => r.state === 'run').length; // số ảnh đang gửi thật, giảm khi lô hạ tải
   const { done, total } = batch.progress;
 
   if (!settings && !loadError && !login) return <PageSkeleton />;
@@ -83,7 +84,7 @@ export function Ts24ImagesScreen() {
       {running && (
         <div className="ts24-running" role="status">
           <span>
-            ⚠ <b>Đang tạo ticket – giữ tab này mở</b> · {done}/{total} · {batch.parallel} chạy cùng lúc
+            ⚠ <b>Đang tạo ticket – giữ tab này mở</b> · {done}/{total} · {sending} đang gửi cùng lúc
           </span>
           <button type="button" className="btn btn-secondary" onClick={() => setAsk('stop')}>Dừng</button>
           <progress max={total} value={done} aria-label="Tiến độ" />

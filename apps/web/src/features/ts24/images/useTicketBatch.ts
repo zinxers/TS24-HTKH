@@ -47,7 +47,6 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
   const [rows, setRows] = useState<ImageRow[]>([]);
   const [phase, setPhase] = useState<'idle' | 'lookup' | 'run'>('idle');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
-  const [parallel, setParallel] = useState(TS24_PARALLEL);
   const [summary, setSummary] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const rowsRef = useRef(rows);
@@ -88,7 +87,6 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
     setError(null);
     setSummary(null);
     setProgress({ done: 0, total: items.length });
-    setParallel(TS24_PARALLEL);
     const byId = new Map(items.map((r) => [r.id, r]));
     const merge = (patch: Map<string, ImageRow>) => setRows((rs) => rs.map((r) => patch.get(r.id) ?? r));
 
@@ -97,7 +95,6 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
       parallel: TS24_PARALLEL,
       signal: signal.current,
       onAuth,
-      onParallel: setParallel,
       onUpdate: (u) => {
         merge(new Map([[u.id, { ...byId.get(u.id)!, ...u }]]));
         setProgress({ done: items.filter((i) => i.state === 'ok' || i.state === 'err' || i.state === 'unknown').length, total: items.length });
@@ -178,5 +175,5 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
     reported.current.clear();
   }
 
-  return { rows, phase, progress, parallel, summary, error, addFiles, start, clear, stop: () => void (signal.current.stopped = true) };
+  return { rows, phase, progress, summary, error, addFiles, start, clear, stop: () => void (signal.current.stopped = true) };
 }
