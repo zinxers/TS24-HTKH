@@ -177,7 +177,7 @@ export function Ts24ImagesScreen() {
         onCancel={() => setAsk(null)}
         onConfirm={() => {
           setAsk(null);
-          if (!running) batch.clear();
+          if (batch.phase === 'idle') batch.clear(); // như nút: không xóa khi đang chạy hay đang tra khách
         }}
       />
       <ConfirmDialog
