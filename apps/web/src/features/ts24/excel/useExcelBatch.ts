@@ -1,0 +1,138 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import {
+  TS24_EXCEL_MAX_BYTES,
+  TS24_PARALLEL,
+  fillTs24LogNote,
+  ts24DraftRows,
+  ts24KenhRows,
+  ts24Stamp,
+  ts24Title,
+} from '@ts24-htkh/shared';
+import { apiClient } from '../../../lib/api-client';
+import { errorMessage } from '../../../lib/errors';
+import type { Editable } from '../../kpi/useKpiDraft';
+import { isTs24Auth } from '../ts24-errors';
+import { runTicketBatch } from '../images/ticket-batch';
+import type { ReadyTemplate } from '../images/useTicketBatch';
+import { excelSummary, type ExcelRow } from './excel-status';
+
+type Ctx = { template: ReadyTemplate; dateKey: string; fullName: string; count: 1 | 2 };
+
+export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> }) {
+  const [rows, setRows] = useState<ExcelRow[]>([]);
+  const [phase, setPhase] = useState<'idle' | 'read' | 'run'>('idle');
+  const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [summary, setSummary] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const signal = useRef({ stopped: false });
+  const loads = useRef(0); // file chọn sau thắng file chọn trước mà đọc chậm hơn (Ts24.html:683)
+  const reported = useRef(new Set<string>()); // dòng lỗi đã đếm trong một tổng kết trước
+  useEffect(() => () => void (signal.current.stopped = true), []);
+
+  function reset(): void {
+    loads.current++;
+    setRows([]);
+    setSummary(null);
+    setError(null);
+    reported.current.clear();
+  }
+
+  async function load(file: File): Promise<void> {
+    reset();
+    const my = loads.current;
+    if (file.size > TS24_EXCEL_MAX_BYTES) return setError('File quá lớn (tối đa 5 MB)');
+    setPhase('read');
+    const read = () => apiClient.ts24.excelTicket(file);
+    try {
+      // Đọc file và tra khách chỉ đọc: hết phiên TS24 thì đăng nhập rồi đọc lại một lần.
+      const got = await read().catch(async (e: unknown) => {
+        if (isTs24Auth(e) && my === loads.current && (await onAuth())) return read();
+        throw e;
+      });
+      if (my !== loads.current) return;
+      setRows(
+        got.map((r) => ({ ...r, id: crypto.randomUUID(), state: r.error || !r.partner ? 'err' : 'wait', closed: false })),
+      );
+    } catch (e) {
+      if (my === loads.current) setError(errorMessage(e));
+    } finally {
+      if (my === loads.current) setPhase('idle');
+    }
+  }
+
+  async function start({ template: t, dateKey, fullName, count }: Ctx): Promise<void> {
+    const items = rowsRef.current.filter((r) => r.state === 'wait').map((r) => ({ ...r }));
+    if (items.length === 0) return;
+    signal.current = { stopped: false };
+    setPhase('run');
+    setError(null);
+    setSummary(null);
+    setProgress({ done: 0, total: items.length });
+    const byId = new Map(items.map((r) => [r.id, r]));
+    let drafts = 0;
+
+    await runTicketBatch({
+      items,
+      parallel: TS24_PARALLEL,
+      signal: signal.current,
+      onAuth,
+      onUpdate: (u) => {
+        const r = Object.assign(byId.get(u.id)!, { closed: !!u.result?.closed });
+        setRows((rs) => rs.map((x) => (x.id === u.id ? { ...r } : x)));
+        setProgress({ done: items.filter((i) => i.state === 'ok' || i.state === 'err' || i.state === 'unknown').length, total: items.length });
+      },
+      send: async (item) => {
+        const r = byId.get(item.id)!;
+        const code = r.kenhCode as 'C' | 'PI'; // dòng `wait` đã qua ts24SheetRows: kênh chỉ là C hoặc PI
+        const kenh = ts24KenhRows(t.ticketType.name, t.tag.name, code);
+        const now = Date.now();
+        const res = await apiClient.ts24.createTicket({
+          kind: 'excel',
+          autoClose: true,
+          partnerId: r.partner!.id,
+          mst: r.mst,
+          kenhCode: code,
+          title: ts24Title(code, t.abbrev, r.mst, dateKey),
+          draft: { ...kenh, count },
+          noiDung: r.noiDung,
+          logNote: fillTs24LogNote(t.logNote, {
+            hoTen: fullName,
+            nhom: t.nhom,
+            noiDung: r.noiDung,
+            hinhThuc: kenh.kenh2,
+            tiepNhan: ts24Stamp(dateKey, now),
+            hoanTat: ts24Stamp(dateKey, now + 600_000),
+          }),
+          ticketType: t.ticketType,
+          tag: t.tag,
+          team: t.team,
+          teamHead: t.teamHead,
+          user: t.user,
+          subject: t.subject,
+          category: t.category,
+          subCategory: t.subCategory,
+          image: null,
+        });
+        const draft = ts24DraftRows(res.name, kenh, r.noiDung, count);
+        addRows(draft); // ngay khi ✓, không chờ hết lô (Ts24.html:751)
+        drafts += draft.length;
+        return res;
+      },
+    });
+
+    const ok = items.filter((i) => i.state === 'ok');
+    if (ok.length > 0) window.dispatchEvent(new Event('ts24:tickets-changed')); // làm mới số ticket mở ở thanh trên
+    const final = rowsRef.current.map((r) => byId.get(r.id) ?? r);
+    const bad = final.filter((r) => (r.state === 'err' || r.state === 'unknown') && !reported.current.has(r.id));
+    for (const r of bad) reported.current.add(r.id);
+    setRows(final);
+    setSummary(excelSummary(ok.length, ok.filter((r) => r.closed).length, drafts, bad.length, items.filter((i) => i.state === 'wait').length));
+    setPhase('idle');
+  }
+
+  return { rows, phase, progress, summary, error, load, start, clear: reset, stop: () => void (signal.current.stopped = true) };
+}

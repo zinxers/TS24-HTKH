@@ -1,0 +1,153 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { ts24DraftRows, ts24KenhRows, ts24Stamp, ts24Title, type Ts24ExcelRow } from '@ts24-htkh/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, apiClient } from '../../../lib/api-client';
+import type { ReadyTemplate } from '../images/useTicketBatch';
+import { useExcelBatch } from './useExcelBatch';
+
+const P = (id: number, name: string) => ({ id, name });
+const T: ReadyTemplate = {
+  ticketType: P(1, 'Điện thoại HT (1000)'), tag: P(2, 'Hỗ trợ sử dụng'), team: P(3, 'Hỗ trợ kỹ thuật'),
+  teamHead: null, user: null, subject: null, category: null, subCategory: null,
+  manual: [], kenhCode: 'C', abbrev: 'NM', nhom: 'HT1', logNote: '{hoTen} {tiepNhan} {hoanTat}',
+};
+const NOW = Date.UTC(2026, 11, 8, 2, 0);
+const xrow = (i: number, p: Partial<Ts24ExcelRow> = {}): Ts24ExcelRow => ({
+  line: i + 1, mst: `M${i}`, kenhCode: 'C', noiDung: `ND ${i}`, error: '', partner: P(i, `Cty ${i}`), lookupError: '', ...p,
+});
+const file = (size = 10) => {
+  const f = new File(['x'], 'a.xlsx');
+  Object.defineProperty(f, 'size', { value: size });
+  return f;
+};
+const created = (mst: string) => ({ odooId: 1, name: `TICKET/${mst}`, warning: '', closed: true });
+const AUTH = new ApiError('TS24_AUTH', 401, 'Phiên TS24 đã hết hạn');
+const UNSURE = new ApiError('TS24_UNKNOWN', 502, 'Không rõ kết quả');
+
+function setup(onAuth = vi.fn(async () => true)) {
+  const addRows = vi.fn();
+  const hook = renderHook(() => useExcelBatch({ addRows, onAuth }));
+  return { addRows, onAuth, hook };
+}
+const run = (h: ReturnType<typeof setup>['hook'], count: 1 | 2 = 2) =>
+  act(() => h.result.current.start({ template: T, dateKey: '08/12', fullName: 'Nguyễn Minh', count }));
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  vi.spyOn(Date, 'now').mockReturnValue(NOW);
+});
+
+describe('useExcelBatch.load', () => {
+  it('file > 5 MB báo lỗi, không gọi API', async () => {
+    const read = vi.spyOn(apiClient.ts24, 'excelTicket');
+    const { hook } = setup();
+    await act(() => hook.result.current.load(file(5 * 1024 * 1024 + 1)));
+    expect(hook.result.current.error).toBe('File quá lớn (tối đa 5 MB)');
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('dòng lỗi hoặc không khách là err, còn lại wait; file mới thay danh sách cũ', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket')
+      .mockResolvedValueOnce([xrow(1), xrow(2, { error: 'Thiếu MST' }), xrow(3, { partner: null, lookupError: 'x' })])
+      .mockResolvedValueOnce([xrow(9)]);
+    const { hook } = setup();
+    await act(() => hook.result.current.load(file()));
+    expect(hook.result.current.rows.map((r) => r.state)).toEqual(['wait', 'err', 'err']);
+    await act(() => hook.result.current.load(file()));
+    expect(hook.result.current.rows.map((r) => r.mst)).toEqual(['M9']);
+  });
+
+  it('file chậm hơn về sau không ghi đè file mới', async () => {
+    let slow!: (v: Ts24ExcelRow[]) => void;
+    vi.spyOn(apiClient.ts24, 'excelTicket')
+      .mockImplementationOnce(() => new Promise((r) => (slow = r)))
+      .mockResolvedValueOnce([xrow(2)]);
+    const { hook } = setup();
+    let first!: Promise<void>;
+    act(() => void (first = hook.result.current.load(file())));
+    await act(() => hook.result.current.load(file()));
+    await act(async () => {
+      slow([xrow(1)]);
+      await first;
+    });
+    expect(hook.result.current.rows.map((r) => r.mst)).toEqual(['M2']);
+  });
+
+  it('TS24_AUTH khi đọc: đăng nhập rồi đọc lại đúng một lần', async () => {
+    const read = vi.spyOn(apiClient.ts24, 'excelTicket').mockRejectedValue(AUTH);
+    const { hook, onAuth } = setup();
+    await act(() => hook.result.current.load(file()));
+    expect(onAuth).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.error).toBe('Phiên TS24 đã hết hạn');
+  });
+});
+
+describe('useExcelBatch.start', () => {
+  it('gửi kind excel, autoClose, count; thêm dòng nháp ngay khi ✓; tổng kết', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1), xrow(2, { error: 'Thiếu MST' })]);
+    const create = vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation(async (i) => created(i.mst));
+    const { hook, addRows } = setup();
+    await act(() => hook.result.current.load(file()));
+    await run(hook, 1);
+
+    const kenh = ts24KenhRows(T.ticketType.name, T.tag.name, 'C');
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0]![0]).toMatchObject({
+      kind: 'excel', autoClose: true, partnerId: 1, mst: 'M1', kenhCode: 'C', noiDung: 'ND 1',
+      title: ts24Title('C', 'NM', 'M1', '08/12'),
+      draft: { ...kenh, count: 1 },
+      logNote: `Nguyễn Minh ${ts24Stamp('08/12', NOW)} ${ts24Stamp('08/12', NOW + 600_000)}`,
+      image: null,
+    });
+    expect(addRows).toHaveBeenCalledWith(ts24DraftRows('TICKET/M1', kenh, 'ND 1', 1));
+    expect(hook.result.current.rows[0]).toMatchObject({ state: 'ok', closed: true });
+    expect(hook.result.current.summary).toBe('Đã tạo 1 ticket (đã đóng 1), thêm 1 dòng nháp vào Báo cáo; lỗi 1 dòng.');
+    expect(hook.result.current.phase).toBe('idle');
+  });
+
+  it('hết phiên giữa lô: dòng chờ chỉ gửi một lần, dòng unknown không gửi lại', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([1, 2, 3, 4, 5, 6].map((i) => xrow(i)));
+    let authOnce = true;
+    const create = vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation(async (i) => {
+      if (i.mst === 'M1' && authOnce) {
+        authOnce = false;
+        throw AUTH; // TS24 từ chối, chưa tạo gì: gửi lại sau khi đăng nhập là đúng
+      }
+      if (i.mst === 'M2') throw UNSURE;
+      return created(i.mst);
+    });
+    const { hook, onAuth, addRows } = setup();
+    await act(() => hook.result.current.load(file()));
+    await run(hook);
+
+    const sent = (mst: string) => create.mock.calls.filter(([i]) => i.mst === mst).length;
+    expect(onAuth).toHaveBeenCalledTimes(1);
+    expect(sent('M1')).toBe(2);
+    for (const m of ['M2', 'M3', 'M4', 'M5', 'M6']) expect(sent(m)).toBe(1);
+    expect(hook.result.current.rows.map((r) => r.state)).toEqual(['ok', 'unknown', 'ok', 'ok', 'ok', 'ok']);
+    expect(addRows).toHaveBeenCalledTimes(5);
+    expect(hook.result.current.summary).toBe('Đã tạo 5 ticket (đã đóng 5), thêm 10 dòng nháp vào Báo cáo; lỗi 1 dòng.');
+
+    await run(hook); // chạy lại: không còn dòng chờ, unknown không gửi lại
+    expect(create).toHaveBeenCalledTimes(7);
+  });
+
+  it('đóng hộp đăng nhập: dòng còn lại giữ Chờ, tổng kết có "còn N dòng chờ"', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([1, 2].map((i) => xrow(i)));
+    vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValue(AUTH);
+    const { hook } = setup(vi.fn(async () => false));
+    await act(() => hook.result.current.load(file()));
+    await run(hook);
+    expect(hook.result.current.rows.map((r) => r.state)).toEqual(['wait', 'wait']);
+    expect(hook.result.current.summary).toBe('Đã tạo 0 ticket (đã đóng 0), thêm 0 dòng nháp vào Báo cáo; lỗi 0 dòng; còn 2 dòng chờ.');
+  });
+
+  it('clear xóa danh sách và tổng kết', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1)]);
+    const { hook } = setup();
+    await act(() => hook.result.current.load(file()));
+    act(() => hook.result.current.clear());
+    await waitFor(() => expect(hook.result.current.rows).toEqual([]));
+  });
+});
