@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import type { ConfirmDialogProps } from '../../components/ConfirmDialog';
-import { ApiError } from '../../lib/api-client';
-import { errorMessage } from './labels';
+import type { ConfirmDialogProps } from './ConfirmDialog';
+import { ApiError } from '../lib/api-client';
+import { errorMessage } from '../lib/errors';
 
 export interface PendingAction {
   title: string;

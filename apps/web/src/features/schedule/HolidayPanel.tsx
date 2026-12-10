@@ -14,7 +14,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
 import { errorMessage } from '../../lib/errors';
-import { useConfirmAction } from '../accounts/useConfirmAction';
+import { useConfirmAction } from '../../components/useConfirmAction';
 import { HolidayDialog } from './HolidayDialog';
 
 const vn = (d: IsoDate) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;

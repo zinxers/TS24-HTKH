@@ -11,7 +11,7 @@ import { useCurrentUser } from '../../lib/current-user';
 import { CreateAccountDialog, EditAccountDialog, PasswordDialog, TransferDialog } from './AccountDialogs';
 import { ROLE_LABEL, STATUS_LABEL, errorMessage } from './labels';
 import { RowMenu, type RowMenuItem } from './RowMenu';
-import { useConfirmAction } from './useConfirmAction';
+import { useConfirmAction } from '../../components/useConfirmAction';
 
 type Form =
   | { kind: 'create' }

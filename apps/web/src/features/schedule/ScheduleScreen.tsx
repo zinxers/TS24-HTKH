@@ -16,7 +16,7 @@ import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
 import { errorMessage } from '../../lib/errors';
-import { useConfirmAction } from '../accounts/useConfirmAction';
+import { useConfirmAction } from '../../components/useConfirmAction';
 import { saveBlob } from '../reports/saveBlob';
 import { toggleCell } from './edit-cell';
 import { HolidayPanel } from './HolidayPanel';

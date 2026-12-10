@@ -9,7 +9,7 @@ import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { Field, FormDialog } from '../../components/FormDialog';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
-import { useConfirmAction } from '../accounts/useConfirmAction';
+import { useConfirmAction } from '../../components/useConfirmAction';
 import { fmtDate, fmtNumber } from '../../lib/format';
 import { useCurrentUser } from '../../lib/current-user';
 

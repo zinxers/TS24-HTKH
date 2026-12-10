@@ -10,7 +10,7 @@ import { useCurrentUser } from '../../lib/current-user';
 import { AvatarDialog } from './AvatarDialog';
 import { LogoutButton } from './LogoutButton';
 import { ROLE_LABEL } from '../accounts/labels';
-import { useConfirmAction } from '../accounts/useConfirmAction';
+import { useConfirmAction } from '../../components/useConfirmAction';
 import { ProfileDialog } from './ProfileDialog';
 
 const WIDTH = 260;

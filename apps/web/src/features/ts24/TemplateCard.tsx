@@ -6,7 +6,7 @@ import type { Ts24EmailTemplate, Ts24Settings, Ts24TemplateKind, Ts24TicketTempl
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
-import { useConfirmAction } from '../accounts/useConfirmAction';
+import { useConfirmAction } from '../../components/useConfirmAction';
 import { TemplateForm, templateDraft } from './TemplateForm';
 import { isTs24Auth } from './ts24-errors';
 import { useLeaveGuard } from './useLeaveGuard';

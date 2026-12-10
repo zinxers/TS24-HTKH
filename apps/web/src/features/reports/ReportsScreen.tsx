@@ -7,7 +7,7 @@ import { PageHead } from '../../components/PageHead';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
-import { useConfirmAction } from '../accounts/useConfirmAction';
+import { useConfirmAction } from '../../components/useConfirmAction';
 import { fmtDate } from '../../lib/format';
 import { useCurrentUser } from '../../lib/current-user';
 import { NotesForm } from './NotesForm';

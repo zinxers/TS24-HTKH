@@ -70,7 +70,7 @@ ts24-htkh/
 │  │  ├─ src/app/api/v1/           route handler mỏng → @ts24-htkh/core
 │  │  │  └─ _lib/                  handle() (lỗi → JSON), parseVi() (thông báo zod tiếng Việt), readJson(), requireUser(), cookie phiên
 │  │  ├─ src/proxy.ts              gợi ý điều hướng theo cookie có/không (lớp giao diện, không phải luật)
-│  │  ├─ src/components/           Avatar (ảnh đại diện, lùi về chữ cái đầu), ConfirmDialog, FormDialog, PageHead (tiêu đề trang), Sparkline (SVG tay, không thư viện biểu đồ), Logo, ThemeMenu, shell/ (AppShell, Sidebar, Drawer, TopBar, PageSkeleton)
+│  │  ├─ src/components/           Avatar (ảnh đại diện, lùi về chữ cái đầu), ConfirmDialog, useConfirmAction (hỏi xác nhận rồi chạy thao tác ghi), FormDialog, PageHead (tiêu đề trang), Sparkline (SVG tay, không thư viện biểu đồ), Logo, ThemeMenu, shell/ (AppShell, Sidebar, Drawer, TopBar, PageSkeleton)
 │  │  ├─ public/teams/              icon và ảnh team (webp), gán theo shortName ở features/team/team-art.ts
 │  │  ├─ src/features/<nghiệp vụ>/ màn hình + hook: accounts, auth, home, kpi, profile, reports, schedule, team, ts24
 │  │  ├─ src/lib/api-client.ts     nơi duy nhất giao diện gọi API
@@ -105,7 +105,7 @@ packages/core/src/policies/            permissions.ts (ma trận quyền dùng c
 packages/core/src/modules/accounts/   account.service.ts · account.policy.ts · account.dto.ts · *.test.ts
 packages/db/src/repositories/          user.repository.ts · team.repository.ts · kpi-team.repository.ts · work-schedule.repository.ts · holiday.repository.ts · audit-log.repository.ts · *.db.test.ts
 apps/web/src/app/api/v1/accounts/      route.ts · [id]/route.ts · [id]/status · [id]/password · transfer-head
-apps/web/src/features/accounts/        AccountsScreen.tsx · AccountDialogs.tsx · RowMenu.tsx · useConfirmAction.ts
+apps/web/src/features/accounts/        AccountsScreen.tsx · AccountDialogs.tsx · RowMenu.tsx
 ```
 
 Hồ sơ cá nhân (Mốc 7a): `apps/web/src/features/profile/` (`UserMenu.tsx`, `ProfileDialog.tsx`, `LogoutButton.tsx`). `UserMenu` nằm trong thanh bên qua prop `userMenu` của `AppShell`; `(app)/layout.tsx` (lớp `app/`) truyền nó vào nên `components/` không import `features/`.

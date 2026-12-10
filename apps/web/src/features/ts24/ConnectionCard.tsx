@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { errorMessage } from '../../lib/errors';
 import { clearOdooOptions } from './useOdooOptions';
-import { useConfirmAction } from '../accounts/useConfirmAction';
+import { useConfirmAction } from '../../components/useConfirmAction';
 import { Ts24LoginForm } from './Ts24LoginDialog';
 
 const hhmm = (iso: string) =>
