@@ -11,7 +11,8 @@ type Props = {
   field: Ts24OptionField;
   value: Ts24Pick | null;
   onChange: (v: Ts24Pick) => void;
-  onAuthLost: () => void;
+  /** Hết phiên TS24; trả `true` khi đã đăng nhập lại thì tự nạp lại danh sách. */
+  onAuthLost: () => void | Promise<boolean>;
   invalid?: boolean;
   disabled?: boolean;
 };
@@ -37,7 +38,7 @@ export function OdooSelect({ id, field, value, onChange, onAuthLost, invalid, di
       apiClient.ts24
         .search(field, q.trim())
         .then((r) => n === seq.current && setRemote(r))
-        .catch((e: unknown) => isTs24Auth(e) && authRef.current());
+        .catch((e: unknown) => void (isTs24Auth(e) && authRef.current()));
     }, 300);
     return () => clearTimeout(t);
   }, [open, truncated, folded, q, field]);

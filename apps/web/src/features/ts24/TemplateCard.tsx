@@ -8,6 +8,7 @@ import { apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
 import { useConfirmAction } from '../accounts/useConfirmAction';
 import { TemplateForm, templateDraft } from './TemplateForm';
+import { isTs24Auth } from './ts24-errors';
 import { useLeaveGuard } from './useLeaveGuard';
 
 const TABS: [Ts24TemplateKind, string][] = [
@@ -20,10 +21,13 @@ interface Props {
   settings: Ts24Settings;
   initialTab?: Ts24TemplateKind;
   onSaved: (kind: Ts24TemplateKind, t: Ts24TicketTemplate | Ts24EmailTemplate) => void;
+  /** Mất phiên web (401). */
   onAuthLost: () => void;
+  /** Hết phiên TS24: mở hộp đăng nhập, giữ thay đổi đang sửa; `true` khi đã đăng nhập lại. */
+  onTs24Auth: () => Promise<boolean>;
 }
 
-export function TemplateCard({ settings, initialTab = 'ticket', onSaved, onAuthLost }: Props) {
+export function TemplateCard({ settings, initialTab = 'ticket', onSaved, onAuthLost, onTs24Auth }: Props) {
   const router = useRouter();
   const { setNotice } = useCurrentUser();
   const [kind, setKind] = useState<Ts24TemplateKind>(initialTab);
@@ -84,14 +88,19 @@ export function TemplateCard({ settings, initialTab = 'ticket', onSaved, onAuthL
           settings={settings}
           value={value}
           onChange={setValue}
-          onAuthLost={onAuthLost}
+          onAuthLost={onTs24Auth}
           onSave={(tpl) =>
             action.ask({
               title: 'Lưu template',
               message: `Template ${LABEL[kind]} sẽ được dùng cho các ticket tạo sau.`,
               confirmLabel: 'Lưu template',
               run: async () => {
-                const t = await apiClient.ts24.saveTemplate(kind, tpl);
+                const t = await apiClient.ts24.saveTemplate(kind, tpl).catch((e: unknown) => {
+                  if (isTs24Auth(e)) return null;
+                  throw e;
+                });
+                // Lệnh ghi: không tự gửi lại; đăng nhập xong người dùng bấm Lưu lần nữa.
+                if (!t) return void onTs24Auth();
                 onSaved(kind, t);
                 setValue(templateDraft(kind, { ...settings, templates: { ...settings.templates, [kind]: t } }));
                 setNotice(`Đã lưu Template ${LABEL[kind]}`);

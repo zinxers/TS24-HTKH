@@ -54,7 +54,8 @@ interface Props {
   value: TemplateDraft;
   onChange: (v: TemplateDraft) => void;
   onSave: (v: TemplateDraft) => void;
-  onAuthLost: () => void;
+  /** Hết phiên TS24 khi đọc (danh sách, Lấy thông tin); trả `true` khi đã đăng nhập lại thì tự đọc lại. */
+  onAuthLost: () => Promise<boolean>;
 }
 
 export function TemplateForm({ kind, settings, value, onChange, onSave, onAuthLost }: Props) {

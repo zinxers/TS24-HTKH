@@ -22,7 +22,7 @@ type Patch = (patch: Partial<Ts24TicketTemplate>) => void;
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()).replaceAll('-', '');
 
 /** Mục 1: điền nhanh từ một ticket có sẵn. Lỗi mã hay lỗi API nằm ở tầng 3 của ô mã. */
-export function FetchField({ id, onInfo, onAuthLost }: { id: string; onInfo: (info: Info) => void; onAuthLost: () => void }) {
+export function FetchField({ id, onInfo, onAuthLost }: { id: string; onInfo: (info: Info) => void; onAuthLost: () => Promise<boolean> }) {
   const [ref, setRef] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ error?: string; hint?: string }>({});
@@ -36,8 +36,8 @@ export function FetchField({ id, onInfo, onAuthLost }: { id: string; onInfo: (in
       onInfo(await apiClient.ts24.info(r.data));
       setMsg({ hint: `Đã điền thông tin từ ${r.data}` });
     } catch (e) {
-      if (isTs24Auth(e)) onAuthLost();
-      else setMsg({ error: errorMessage(e) });
+      if (!isTs24Auth(e)) setMsg({ error: errorMessage(e) });
+      else if (await onAuthLost()) return await go(); // chỉ đọc: đăng nhập lại xong lấy lại an toàn
     } finally {
       setBusy(false);
     }

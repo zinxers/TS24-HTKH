@@ -66,6 +66,13 @@ describe('OdooSelect', () => {
     await waitFor(() => expect(onAuthLost).toHaveBeenCalled());
   });
 
+  it('TS24_AUTH rồi đăng nhập lại được: tự nạp lại danh sách', async () => {
+    const opt = vi.spyOn(apiClient.ts24, 'options').mockRejectedValueOnce(new ApiError('TS24_AUTH', 401, 'hết phiên')).mockResolvedValue({ items: ITEMS, truncated: false });
+    fireEvent.click(setup({ onAuthLost: () => Promise.resolve(true) }).btn);
+    await screen.findByText('2 mục · nạp từ TS24');
+    expect(opt).toHaveBeenCalledTimes(2);
+  });
+
   it('giá trị không còn trong danh sách được đánh dấu', async () => {
     vi.spyOn(apiClient.ts24, 'options').mockResolvedValue({ items: ITEMS, truncated: false });
     const { btn } = setup({ value: P(77, 'Cũ') });

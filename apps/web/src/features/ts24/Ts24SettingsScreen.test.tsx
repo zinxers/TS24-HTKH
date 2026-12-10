@@ -71,15 +71,35 @@ describe('Ts24SettingsScreen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Vui lòng chọn Ticket Type, Tags và Team');
   });
 
-  it('TS24_AUTH khi lưu: tải lại trạng thái, về form đăng nhập', async () => {
-    const status = vi.spyOn(apiClient.ts24, 'status').mockResolvedValue(IN);
-    vi.spyOn(apiClient.ts24, 'settings').mockResolvedValue(SETTINGS);
-    renderWithUser(<Screen />, ME);
-    vi.spyOn(apiClient.ts24, 'saveTemplate').mockRejectedValue(new ApiError('TS24_AUTH', 401, 'Phiên TS24 đã hết hạn, vui lòng đăng nhập lại'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Lưu template' }));
-    status.mockResolvedValue(OUT);
+  it('TS24_AUTH khi lưu: giữ thay đổi, mở hộp đăng nhập, không tự gửi lại', async () => {
+    setup(IN);
+    const save = vi.spyOn(apiClient.ts24, 'saveTemplate').mockRejectedValue(new ApiError('TS24_AUTH', 401, 'Phiên TS24 đã hết hạn, vui lòng đăng nhập lại'));
+    vi.spyOn(apiClient.ts24, 'login').mockResolvedValue(IN);
+    fireEvent.change(await screen.findByLabelText('Tên viết tắt'), { target: { value: 'ZZ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu template' }));
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Lưu template' }));
-    expect(await screen.findByLabelText('Mật khẩu TS24')).toBeInTheDocument();
+    const login = await screen.findByRole('dialog', { name: 'Đăng nhập TS24', hidden: true });
+    expect(abbrev()).toHaveValue('ZZ');
+    fireEvent.change(within(login).getByLabelText('Mật khẩu TS24'), { target: { value: 'secret-pw' } });
+    fireEvent.click(within(login).getByRole('button', { name: 'Đăng nhập' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Đăng nhập TS24', hidden: true })).toBeNull());
+    expect(abbrev()).toHaveValue('ZZ');
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('TS24_AUTH khi Lấy thông tin: mở hộp đăng nhập, đăng nhập xong tự lấy lại', async () => {
+    setup(IN);
+    const info = vi.spyOn(apiClient.ts24, 'info').mockRejectedValueOnce(new ApiError('TS24_AUTH', 401, 'hết phiên')).mockResolvedValue({});
+    vi.spyOn(apiClient.ts24, 'login').mockResolvedValue(IN);
+    fireEvent.change(await screen.findByLabelText('Tên viết tắt'), { target: { value: 'ZZ' } });
+    fireEvent.change(screen.getByPlaceholderText('TICKET/…'), { target: { value: 'TICKET/5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lấy thông tin' }));
+    const login = await screen.findByRole('dialog', { name: 'Đăng nhập TS24', hidden: true });
+    expect(abbrev()).toHaveValue('ZZ');
+    fireEvent.change(within(login).getByLabelText('Mật khẩu TS24'), { target: { value: 'secret-pw' } });
+    fireEvent.click(within(login).getByRole('button', { name: 'Đăng nhập' }));
+    await waitFor(() => expect(info).toHaveBeenCalledTimes(2));
+    expect(abbrev()).toHaveValue('ZZ');
   });
 
   it('Đăng nhập gặp 401: tải lại trạng thái (onAuthLost)', async () => {
