@@ -5,6 +5,7 @@ import {
   ts24PickPartner,
   type CurrentUser,
   type Ts24CreateTicketInput,
+  type Ts24LookupItem,
   type Ts24Mine,
   type Ts24OptionField,
   type Ts24Pick,
@@ -23,11 +24,6 @@ export interface Ts24TicketServiceDeps {
 }
 
 type OdooPartner = { id: number; name: string; vat: string | false; email: string | false };
-export type Ts24LookupItem = {
-  mst: string;
-  partner: { id: number; name: string; vat: string; email: string } | null;
-  error: string;
-};
 
 const FIELDS = ['name', 'vat', 'email'];
 const WARN = 'Đã tạo ticket nhưng lỗi khi đính ảnh / ghi log note: ';

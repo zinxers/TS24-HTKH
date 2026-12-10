@@ -160,6 +160,12 @@ export const ts24CreateTicketSchema = z.object({
     .nullable(),
 });
 export type Ts24CreateTicketInput = z.infer<typeof ts24CreateTicketSchema>;
+/** Kết quả tra khách theo MST (`POST /ts24/partners/lookup`). */
+export type Ts24LookupItem = {
+  mst: string;
+  partner: { id: number; name: string; vat: string; email: string } | null;
+  error: string;
+};
 
 export const ts24OptionsQuerySchema = z.object({
   field: z.enum(TS24_OPTION_FIELDS as [Ts24OptionField, ...Ts24OptionField[]]),

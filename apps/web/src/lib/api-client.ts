@@ -30,6 +30,7 @@ import type {
   TransferHeadInput,
   Ts24CreateTicketInput,
   Ts24EmailTemplate,
+  Ts24LookupItem,
   Ts24Mine,
   Ts24OptionField,
   Ts24Pick,
@@ -178,11 +179,7 @@ export const apiClient = {
     search: async (field: Ts24PickField, q: string) =>
       (await request<{ items: Ts24Pick[] }>(`/ts24/search?field=${field}&q=${encodeURIComponent(q)}`)).items,
     lookup: async (msts: string[]) =>
-      (
-        await request<{
-          items: { mst: string; partner: { id: number; name: string; vat: string; email: string } | null; error: string }[];
-        }>('/ts24/partners/lookup', postJson({ msts }))
-      ).items,
+      (await request<{ items: Ts24LookupItem[] }>('/ts24/partners/lookup', postJson({ msts }))).items,
     createTicket: (input: Ts24CreateTicketInput) =>
       request<{ odooId: number; name: string; warning: string }>('/ts24/tickets', postJson(input)),
     closeTickets: (ids: number[]) =>
