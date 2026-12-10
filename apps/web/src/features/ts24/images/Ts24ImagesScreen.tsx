@@ -28,7 +28,7 @@ export function Ts24ImagesScreen() {
   const [date, setDate] = useState<string>(() => toVnDate(new Date()));
   const [pickType, setPickType] = useState<Ts24Pick | null>(null); // chỉ áp dụng cho đợt, không ghi Template
   const [pickTag, setPickTag] = useState<Ts24Pick | null>(null);
-  const [ask, setAsk] = useState<'create' | 'stop' | null>(null);
+  const [ask, setAsk] = useState<'create' | 'stop' | 'clear' | null>(null);
   const [login, setLogin] = useState(false);
   const loginDone = useRef<((ok: boolean) => void) | null>(null);
 
@@ -130,6 +130,16 @@ export function Ts24ImagesScreen() {
           >
             Tạo {valid} ticket
           </button>
+          {batch.rows.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={running || batch.phase === 'lookup'}
+              onClick={() => setAsk('clear')}
+            >
+              Xóa danh sách
+            </button>
+          )}
         </div>
       </section>
       {batch.rows.length > 0 && <BatchTable rows={batch.rows} />}
@@ -155,6 +165,18 @@ export function Ts24ImagesScreen() {
         onConfirm={() => {
           setAsk(null);
           batch.stop();
+        }}
+      />
+      <ConfirmDialog
+        open={ask === 'clear'}
+        title="Xóa danh sách ảnh?"
+        message={`Xóa ${batch.rows.length} ảnh khỏi danh sách? Ticket đã tạo không bị ảnh hưởng.`}
+        confirmLabel="Xóa"
+        danger
+        onCancel={() => setAsk(null)}
+        onConfirm={() => {
+          setAsk(null);
+          if (!running) batch.clear();
         }}
       />
       <ConfirmDialog

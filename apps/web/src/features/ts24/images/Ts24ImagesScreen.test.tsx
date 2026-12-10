@@ -142,6 +142,29 @@ describe('Ts24ImagesScreen', () => {
     expect(await screen.findByText('⟳ đang gửi')).toBeInTheDocument();
   });
 
+  it('Xóa danh sách hỏi ConfirmDialog rồi mới xóa', async () => {
+    setup();
+    await drop([img('0101234567-C-A.jpg'), img('anh-sai.jpg')]);
+    await screen.findByText('2 ảnh · 1 hợp lệ · 1 lỗi');
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa danh sách' }));
+    expect(within(dialog()).getByText('Xóa 2 ảnh khỏi danh sách? Ticket đã tạo không bị ảnh hưởng.')).toBeInTheDocument();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Hủy' }));
+    expect(screen.getByText('2 ảnh · 1 hợp lệ · 1 lỗi')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa danh sách' }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Xóa' }));
+    await waitFor(() => expect(screen.queryByText(/2 ảnh/)).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Xóa danh sách' })).not.toBeInTheDocument();
+  });
+
+  it('Xóa danh sách bị khóa khi lô đang chạy', async () => {
+    setup();
+    vi.spyOn(apiClient.ts24, 'createTicket').mockReturnValue(new Promise(() => {}));
+    await drop([img('0101234567-C-A.jpg')]);
+    await create(1);
+    await screen.findByText(/Đang tạo ticket/);
+    expect(screen.getByRole('button', { name: 'Xóa danh sách' })).toBeDisabled();
+  });
+
   it('dải nhắc hiện số đang chạy thật sau khi lô hạ tải', async () => {
     setup();
     const { ApiError } = await import('../../../lib/api-client');
