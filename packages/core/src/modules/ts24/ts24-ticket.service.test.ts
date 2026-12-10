@@ -53,6 +53,7 @@ function setup(routes: Record<string, Handler>, opts: { failInsert?: boolean } =
   const session = new Ts24SessionService({ odoo: () => odoo, sessions, uow: {} as UnitOfWork, sessionKey: () => KEY });
 
   const inserted: unknown[] = [];
+  const closedMarks: number[][] = [];
   const names: [number, string][] = [];
   const tickets = {
     insert: async (r: unknown) => {
@@ -60,12 +61,13 @@ function setup(routes: Record<string, Handler>, opts: { failInsert?: boolean } =
       if (opts.failInsert) throw new Error('insert into ts24_ticket failed');
       inserted.push(r);
     },
+    markClosed: async (_u: string, ids: number[]) => void closedMarks.push(ids),
     setName: async (_u: string, id: number, name: string) => void names.push([id, name]),
   } as unknown as Ts24TicketStore;
 
   const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets });
   const count = (key: string) => calls.filter((c) => c.key === key).length;
-  return { svc, calls, log, rows, inserted, names, count };
+  return { svc, calls, log, rows, inserted, names, count, closedMarks };
 }
 
 const P = (id: number, name: string) => ({ id, name });
@@ -73,6 +75,7 @@ const input = (over: Partial<Ts24CreateTicketInput> = {}): Ts24CreateTicketInput
   partnerId: 9, mst: '0101234567', kenhCode: 'PI', title: 'NVAN - PI - Lỗi ký số', noiDung: 'Lỗi ký số', logNote: '',
   ticketType: P(1, 'Điện thoại HT (1000)'), tag: P(2, 'Hỗ trợ sử dụng'), team: P(3, 'Hỗ trợ kỹ thuật'),
   teamHead: null, user: P(7, 'NV'), subject: P(5, 'S'), category: null, subCategory: null, image: null,
+  kind: 'image', autoClose: false,
   draft: { kenh1: 'Chat Nhận thông tin', kenh2: 'Chat Hoàn Thành', phanLoai: '', count: 2 }, ...over,
 });
 const created = (over: Record<string, Handler> = {}): Record<string, Handler> => ({
@@ -145,7 +148,7 @@ describe('Ts24TicketService.create', () => {
   it('create lưu noiDung và draft; sends the legacy create fields, inserts ts24_ticket before reading name, returns name', async () => {
     const t = setup(created());
     const r = await t.svc.create(actor, input());
-    expect(r).toEqual({ odooId: 55, name: 'TICKET/0055', warning: '' });
+    expect(r).toEqual({ odooId: 55, name: 'TICKET/0055', warning: '', closed: false });
     expect(t.calls.find((c) => c.key === 'helpdesk.ticket/create')?.args).toEqual([{
       email_subject: 'NVAN - PI - Lỗi ký số', ticket_type: 1, team_id: 3, team_head: false, user_id: 7,
       subject_id: 5, category_id: false, sub_category_id: false, tag_ids: [[6, 0, [2]]], partner_id: 9,
@@ -211,6 +214,37 @@ describe('Ts24TicketService.create', () => {
       model: 'helpdesk.ticket', res_id: 55, body: '&lt;b&gt;a &amp; b&lt;/b&gt;<br>x', message_type: 'comment',
       subtype_id: 2, attachment_ids: [[6, 0, [77]]],
     }]);
+  });
+
+  it('kind excel ghi vào ts24_ticket', async () => {
+    const t = setup(created());
+    await t.svc.create(actor, input({ kind: 'excel' }));
+    expect(t.inserted[0]).toMatchObject({ kind: 'excel' });
+  });
+
+  it('autoClose gọi write đóng đúng ticket vừa tạo và markClosed', async () => {
+    const t = setup(created({ 'helpdesk.ticket/write': () => true }));
+    const r = await t.svc.create(actor, input({ kind: 'excel', autoClose: true, logNote: 'x' }));
+    expect(r).toMatchObject({ odooId: 55, closed: true, warning: '' });
+    expect(t.calls.find((c) => c.key === 'helpdesk.ticket/write')?.args).toEqual([[55], { close_by: 7, stage_id: 1 }]);
+    expect(t.log.indexOf('helpdesk.ticket/write')).toBeGreaterThan(t.log.indexOf('mail.message/create'));
+    expect(t.closedMarks).toEqual([[55]]);
+  });
+
+  it('autoClose lỗi chỉ là cảnh báo, không ném, không tạo lại', async () => {
+    const t = setup(created({ 'helpdesk.ticket/write': NET }));
+    const r = await t.svc.create(actor, input({ autoClose: true }));
+    expect(r.closed).toBe(false);
+    expect(r.warning).toContain('Đã tạo ticket TICKET/0055 nhưng chưa đóng được: ');
+    expect(t.count('helpdesk.ticket/create')).toBe(1);
+    expect(t.closedMarks).toEqual([]);
+  });
+
+  it('autoClose false không đóng', async () => {
+    const t = setup(created());
+    const r = await t.svc.create(actor, input());
+    expect(r.closed).toBe(false);
+    expect(t.count('helpdesk.ticket/write')).toBe(0);
   });
 
   it('no image and no log note: no attachment nor message', async () => {

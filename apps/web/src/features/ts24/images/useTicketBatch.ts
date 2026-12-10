@@ -110,6 +110,8 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
         }
         const kenh = ts24KenhRows(t.ticketType.name, t.tag.name, r.kenhCode);
         return apiClient.ts24.createTicket({
+          kind: 'image',
+          autoClose: false,
           partnerId: r.partner!.id,
           mst: r.mst,
           kenhCode: r.kenhCode,

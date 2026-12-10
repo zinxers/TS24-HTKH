@@ -122,7 +122,7 @@ describe('schemas', () => {
   });
   const p = { id: 1, name: 'x' };
   const base = {
-    partnerId: 5, mst: '0101234567', kenhCode: 'C', title: 't', noiDung: 'n', logNote: '',
+    kind: 'excel', autoClose: true, partnerId: 5, mst: '0101234567', kenhCode: 'C', title: 't', noiDung: 'n', logNote: '',
     ticketType: p, tag: p, team: p, teamHead: null, user: null, subject: null, category: null, subCategory: null, image: null,
     draft: { kenh1: 'a', kenh2: 'b', phanLoai: 'c', count: 2 },
   };
@@ -134,6 +134,9 @@ describe('schemas', () => {
     expect(ts24CreateTicketSchema.safeParse({ ...base, image: { ...img, base64: 'A'.repeat(TS24_IMAGE_MAX_B64 + 1) } }).success).toBe(false);
     expect(ts24CreateTicketSchema.safeParse({ ...base, image: { ...img, mimeType: 'image/gif' } }).success).toBe(false);
     expect(ts24CreateTicketSchema.safeParse({ ...base, team: null }).success).toBe(false);
+    expect(ts24CreateTicketSchema.safeParse({ ...base, kind: undefined }).success).toBe(false);
+    expect(ts24CreateTicketSchema.safeParse({ ...base, autoClose: undefined }).success).toBe(false);
+    expect(ts24CreateTicketSchema.safeParse({ ...base, kind: 'x' }).success).toBe(false);
     expect(ts24CreateTicketSchema.safeParse({ ...base, ticketType: null }).success).toBe(false);
     expect(ts24CreateTicketSchema.safeParse({ ...base, tag: null }).success).toBe(false);
     expect(ts24CreateTicketSchema.safeParse({ ...base, kenhCode: 'X' }).success).toBe(false);

@@ -181,7 +181,7 @@ export const apiClient = {
     lookup: async (msts: string[]) =>
       (await request<{ items: Ts24LookupItem[] }>('/ts24/partners/lookup', postJson({ msts }))).items,
     createTicket: (input: Ts24CreateTicketInput) =>
-      request<{ odooId: number; name: string; warning: string }>('/ts24/tickets', postJson(input)),
+      request<{ odooId: number; name: string; warning: string; closed: boolean }>('/ts24/tickets', postJson(input)),
     closeTickets: (ids: number[]) =>
       request<{ closed: number[]; names: Record<number, string> }>('/ts24/tickets/close', postJson({ ids })),
     options: (field: Ts24OptionField) =>

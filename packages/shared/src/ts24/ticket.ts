@@ -131,6 +131,8 @@ export const ts24CloseSchema = z.object({
 const pickOrNull = ts24Pick.nullable();
 
 export const ts24CreateTicketSchema = z.object({
+  kind: z.enum(['image', 'excel'], 'Loại ticket không hợp lệ'),
+  autoClose: z.boolean(),
   partnerId: z.number().int('Khách không hợp lệ').positive('Khách không hợp lệ'),
   mst: z.string().min(1, 'Thiếu MST').max(50, 'MST quá dài'),
   kenhCode: z.enum(['C', 'PI'], 'Kênh không hợp lệ'),

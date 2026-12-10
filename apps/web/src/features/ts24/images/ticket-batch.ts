@@ -1,7 +1,7 @@
 import { ApiError } from '../../../lib/api-client';
 
 export type BatchState = 'wait' | 'run' | 'ok' | 'unknown' | 'err';
-export type BatchResult = { odooId: number; name: string; warning: string };
+export type BatchResult = { odooId: number; name: string; warning: string; closed?: boolean };
 
 /** Một ảnh trong lô. `error` có khi `err`/`unknown`; `result` có khi `ok`. */
 export type BatchItem = { id: string; state: BatchState; error?: string; result?: BatchResult };
