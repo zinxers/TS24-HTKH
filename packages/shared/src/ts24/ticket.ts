@@ -26,7 +26,7 @@ export type Ts24MineTicket = Ts24TicketRow & { stage: string | null };
 export type Ts24Mine = { items: Ts24MineTicket[]; synced: string[] };
 type Kenh = 'C' | 'PI';
 
-const norm = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim();
+export const ts24Norm = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim();
 const NAME_ERROR = 'Tên ảnh phải có dạng MST-C|PI-Nội dung.jpg (jpg, jpeg, png)';
 
 export function parseTs24ImageName(
@@ -39,7 +39,7 @@ export function parseTs24ImageName(
   const k = /-(C|PI)-/i.exec(base);
   if (!k) return fail;
   const mst = base.slice(0, k.index).trim();
-  const noiDung = norm(base.slice(k.index + k[0].length));
+  const noiDung = ts24Norm(base.slice(k.index + k[0].length));
   if (!mst || mst.length > 50 || !noiDung) return fail;
   return { ok: true, mst, kenhCode: (k[1] as string).toUpperCase() as Kenh, noiDung };
 }
@@ -52,7 +52,7 @@ const TAGS: Record<string, string> = {
 
 // Loại ticket lạ → kenh2 '' (người dùng chọn trước khi gửi).
 export function ts24KenhRows(ticketTypeName: string, tagName: string, kenhCode: Kenh): Ts24KenhRows {
-  const t = norm(ticketTypeName);
+  const t = ts24Norm(ticketTypeName);
   const pi = kenhCode === 'PI';
   let kenh2 = '';
   if (t === 'Điện thoại HT (1000)') kenh2 = pi ? 'PI Hoàn Thành' : 'Chat Hoàn Thành';
@@ -61,7 +61,7 @@ export function ts24KenhRows(ticketTypeName: string, tagName: string, kenhCode: 
   else if (t === 'Teamviewer HT (2600)') kenh2 = 'Teamviewer Hoàn Thành';
   else if (t === 'CSKH (5000)') kenh2 = 'Chăm sóc KH';
   else if (t.startsWith('Trường hợp khó')) kenh2 = 'Trường hợp khó';
-  const tag = norm(tagName);
+  const tag = ts24Norm(tagName);
   return {
     kenh1: pi ? 'PI Nhận thông tin' : 'Chat Nhận thông tin',
     kenh2,
