@@ -67,7 +67,7 @@ Lý do: 12b dùng ô chọn và Template của 12a; 12c dùng bộ đọc Excel 
 Trang gồm thẻ **Kết nối** (giữ `ConnectionCard`) và thẻ **Cấu hình Template** với 2 tab `Ticket`, `Email thông báo` (phím ←/→ đổi tab; `?tab=ticket|email` mở sẵn tab).
 
 Mỗi tab, theo thứ tự trên màn:
-1. **Điền nhanh từ một ticket có sẵn:** ô `TICKET/…` + nút `Lấy thông tin`. Điền Ticket Type, Team, Ticket Subject Type, Category, Sub Category, Tags từ ticket đó (API mới `GET /api/v1/ts24/tickets/info?name=`); các ô tự điền được điền theo cách này tính là "đã sửa tay" (như bản cũ). Không đổi Team Head, Assigned User.
+1. **Điền nhanh từ một ticket có sẵn:** ô `TICKET/…` + nút `Lấy thông tin`. Điền Ticket Type, Team, Ticket Subject Type, Category, Sub Category, Tags từ ticket đó (API mới `GET /api/v1/ts24/tickets/info?ref=`); các ô tự điền được điền theo cách này tính là "đã sửa tay" (như bản cũ). Không đổi Team Head, Assigned User.
 2. Chỉ tab Ticket — mục **Tiêu đề**: `Kênh tiếp nhận mặc định` (`C · Chat Nhận thông tin` / `PI · PI Nhận thông tin`, gợi ý "C → [HT-C] · PI → [HT-PI]…"), `Tên viết tắt` (tự điền, gợi ý cách viết như bản cũ), `Xem trước tiêu đề`.
 3. Mục **Thông tin ticket trên TS24**, đúng thứ tự form Odoo: `Ticket Type`*, `Team`*, `Team Head`, `Assigned User`, `Ticket Subject Type`, `Category`, `Sub Category`, `Tags`*.
    - `Team Head`: chỉ hiển thị tên Trưởng phòng (gợi ý "Luôn là Trưởng phòng").
@@ -98,7 +98,7 @@ Giữ màn Mốc 11b đã duyệt. Thêm từ bản cũ:
 - Danh sách chưa đóng: ô tích (tích sẵn khi stage là "Mới"), mã · nội dung · "tạo dd/MM HH:mm" · stage, cột trạng thái, nút `Thêm lại dòng nháp`. Nút `Đóng N ticket` → `ConfirmDialog` liệt kê mã → `POST tickets/close` hiện có theo lô 50; trạng thái từng dòng `Đang đóng…` / `✓ Đã đóng` / `✗ <lỗi>`; tổng kết "Đã đóng x ticket; lỗi y ticket."; `TS24_AUTH` giữa chừng: mở đăng nhập, đóng tiếp phần chưa đóng.
 - Mục **Đã đóng trong 7 ngày gần đây**: mã · nội dung · "đóng dd/MM HH:mm" · `Thêm lại dòng nháp`.
 - `Thêm lại dòng nháp`: thêm lại đúng các dòng nháp lúc tạo vào Báo cáo (qua `useKpiDraft`), báo "Đã thêm lại N dòng nháp của TICKET/… vào Báo cáo". Ticket tạo trước mốc 12a (chưa lưu dòng nháp): nút tắt, gợi ý "Ticket tạo trước khi có tính năng này"; chỗ nội dung hiện tiêu đề ticket (cột `title` đã có) thay cho nội dung trống (quyết định của người viết).
-- Migration: thêm vào `ts24_ticket` cột `noi_dung text not null default ''` và `draft jsonb not null default '[]'` (đúng các dòng nháp đã thêm lúc tạo). Ghi hai cột này khi tạo ticket (ảnh, Excel, Email).
+- Migration: thêm vào `ts24_ticket` cột `noi_dung text not null default ''` và `draft jsonb` null được (ticket cũ là null; ticket mới lưu `{kenh1,kenh2,phanLoai,count}`, đủ để dựng lại các dòng nháp đã thêm lúc tạo). Ghi hai cột này khi tạo ticket (ảnh, Excel, Email).
 
 ### 5.6 Ticket từ Excel (12b)
 - Bộ đọc: `packages/xlsx-report` thêm `readFirstSheet(bytes): string[][]` (giải nén bằng `fflate`, đọc `sharedStrings.xml` và sheet đầu theo `workbook.xml`; ô số lấy theo giá trị hiển thị để MST không mất số 0 đầu). Lỗi file → "Không đọc được file Excel, vui lòng kiểm tra lại". ≤ 5 MB.
