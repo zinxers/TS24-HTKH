@@ -33,6 +33,13 @@ describe('Avatar', () => {
     expect(img(container)).toHaveAttribute('src', '/api/v1/users/u1/avatar?v=moi');
   });
 
+  it('chính mình nhưng dữ liệu không có ảnh (đã rời team): không hiện ảnh theo phiên', () => {
+    const me = { id: 'u1', email: 'a@example.com', fullName: 'Lê Văn Một', role: 'staff', teamId: null, avatarKey: 'moi' } as const;
+    const { container } = renderWithUser(<Avatar {...props} avatarKey={null} />, me);
+    expect(img(container)).toBeNull();
+    expect(container).toHaveTextContent('LM');
+  });
+
   it('người khác: theo dữ liệu màn hình', () => {
     const me = { id: 'toi', email: 'a@example.com', fullName: 'Tôi', role: 'staff', teamId: null, avatarKey: 'moi' } as const;
     const { container } = renderWithUser(<Avatar {...props} avatarKey="k1" />, me);

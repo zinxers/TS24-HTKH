@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
 import { apiClient } from '../../lib/api-client';
-import { useConfirmAction } from '../accounts/useConfirmAction';
+import { useConfirmAction } from '../../components/useConfirmAction';
 import { useCurrentUser } from '../../lib/current-user';
 import { toInput, useKpiDraft, type DraftRow } from './useKpiDraft';
 

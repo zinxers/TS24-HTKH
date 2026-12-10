@@ -167,5 +167,13 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
     setPhase('idle');
   }
 
-  return { rows, phase, progress, summary, error, addFiles, start, stop: () => void (signal.current.stopped = true) };
+  /** Xóa danh sách ảnh và tóm tắt; chỉ gọi khi lô không chạy. */
+  function clear(): void {
+    setRows([]);
+    setSummary(null);
+    setError(null);
+    reported.current.clear();
+  }
+
+  return { rows, phase, progress, summary, error, addFiles, start, clear, stop: () => void (signal.current.stopped = true) };
 }

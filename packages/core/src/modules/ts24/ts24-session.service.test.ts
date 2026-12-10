@@ -243,4 +243,21 @@ describe('logout', () => {
     expect(fake.calls).toContain(`destroy:${SID}`);
     expect(fake.rows.size).toBe(0);
   });
+
+  it('được phép: xóa đúng phiên đã đọc', async () => {
+    fake.seed();
+    await service.logout(actor);
+    expect(fake.rows.has(actor.id)).toBe(false);
+  });
+
+  it('bị chặn: không xóa phiên đăng nhập lại chạy song song trong lúc destroy', async () => {
+    fake.seed();
+    const newer = sealSessionId(KEY, 'newer-sid');
+    (fake.odoo as unknown as { destroy: () => Promise<void> }).destroy = async () => {
+      // Tab khác đăng nhập lại TS24 xong trước khi logout ghi DB.
+      fake.rows.set(actor.id, { ...fake.rows.get(actor.id)!, sessionIdEnc: newer });
+    };
+    await service.logout(actor);
+    expect(fake.rows.get(actor.id)?.sessionIdEnc).toBe(newer);
+  });
 });

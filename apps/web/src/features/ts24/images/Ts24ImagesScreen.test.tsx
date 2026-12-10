@@ -135,11 +135,47 @@ describe('Ts24ImagesScreen', () => {
     await create(1);
     expect(await screen.findByText(/Đang tạo ticket – giữ tab này mở/)).toBeInTheDocument();
     expect(screen.getByText(/0\/1/)).toBeInTheDocument();
-    expect(screen.getByText(/4 chạy cùng lúc/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 đang gửi cùng lúc/)).toBeInTheDocument();
     expect(screen.getByLabelText('Chọn ảnh')).toBeDisabled();
     expect(screen.getByLabelText('Ngày')).toBeDisabled();
     expect(screen.getByRole('button', { name: /^Tạo \d+ ticket$/ })).toBeDisabled();
     expect(await screen.findByText('⟳ đang gửi')).toBeInTheDocument();
+  });
+
+  it('Xóa danh sách hỏi ConfirmDialog rồi mới xóa', async () => {
+    setup();
+    await drop([img('0101234567-C-A.jpg'), img('anh-sai.jpg')]);
+    await screen.findByText('2 ảnh · 1 hợp lệ · 1 lỗi');
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa danh sách' }));
+    expect(within(dialog()).getByText('Xóa 2 ảnh khỏi danh sách? Ticket đã tạo không bị ảnh hưởng.')).toBeInTheDocument();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Hủy' }));
+    expect(screen.getByText('2 ảnh · 1 hợp lệ · 1 lỗi')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa danh sách' }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Xóa' }));
+    await waitFor(() => expect(screen.queryByText(/2 ảnh/)).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Xóa danh sách' })).not.toBeInTheDocument();
+  });
+
+  it('Xóa danh sách bị khóa khi lô đang chạy', async () => {
+    setup();
+    vi.spyOn(apiClient.ts24, 'createTicket').mockReturnValue(new Promise(() => {}));
+    await drop([img('0101234567-C-A.jpg')]);
+    await create(1);
+    await screen.findByText(/Đang tạo ticket/);
+    expect(screen.getByRole('button', { name: 'Xóa danh sách' })).toBeDisabled();
+  });
+
+  it('dải nhắc hiện số ảnh đang gửi thật, giảm khi lô hạ tải', async () => {
+    setup();
+    const { ApiError } = await import('../../../lib/api-client');
+    let n = 0;
+    vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation(() => {
+      n += 1;
+      return n === 1 ? Promise.reject(new ApiError('TS24', 502, 'Odoo bận')) : new Promise(() => {});
+    });
+    await drop(Array.from({ length: 6 }, (_, i) => img(`${mstOf(i)}-C-Việc ${i}.jpg`)));
+    await create(6);
+    expect(await screen.findByText(/3 đang gửi cùng lúc/)).toBeInTheDocument();
   });
 
   it('end of batch closes ok rows in groups of 50, adds 2 draft rows per ticket and shows the summary', async () => {

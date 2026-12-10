@@ -5,6 +5,7 @@ import {
   ts24PickPartner,
   type CurrentUser,
   type Ts24CreateTicketInput,
+  type Ts24LookupItem,
   type Ts24Mine,
   type Ts24OptionField,
   type Ts24Pick,
@@ -23,11 +24,6 @@ export interface Ts24TicketServiceDeps {
 }
 
 type OdooPartner = { id: number; name: string; vat: string | false; email: string | false };
-export type Ts24LookupItem = {
-  mst: string;
-  partner: { id: number; name: string; vat: string; email: string } | null;
-  error: string;
-};
 
 const FIELDS = ['name', 'vat', 'email'];
 const WARN = 'Đã tạo ticket nhưng lỗi khi đính ảnh / ghi log note: ';
@@ -148,6 +144,7 @@ export class Ts24TicketService {
         const recs = await odoo.callKw<{ id: number; name: string }[]>(sid, 'helpdesk.ticket', 'read', [owned], { fields: ['name'] });
         for (const r of recs) {
           names[r.id] = r.name;
+          // setName chỉ ghi khi dòng chưa có tên (lần create đọc tên lỗi), không ghi đè.
           await this.deps.tickets.setName(actor.id, r.id, r.name);
         }
       } catch {

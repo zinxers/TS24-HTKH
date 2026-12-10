@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { TS24_PARALLEL, toVnDate, ts24EffectiveTemplate, type Ts24Pick, type Ts24Settings } from '@ts24-htkh/shared';
+import { toVnDate, ts24EffectiveTemplate, type Ts24Pick, type Ts24Settings } from '@ts24-htkh/shared';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { PageHead } from '../../../components/PageHead';
 import { PageSkeleton } from '../../../components/shell/PageSkeleton';
@@ -28,7 +28,7 @@ export function Ts24ImagesScreen() {
   const [date, setDate] = useState<string>(() => toVnDate(new Date()));
   const [pickType, setPickType] = useState<Ts24Pick | null>(null); // chỉ áp dụng cho đợt, không ghi Template
   const [pickTag, setPickTag] = useState<Ts24Pick | null>(null);
-  const [ask, setAsk] = useState<'create' | 'stop' | null>(null);
+  const [ask, setAsk] = useState<'create' | 'stop' | 'clear' | null>(null);
   const [login, setLogin] = useState(false);
   const loginDone = useRef<((ok: boolean) => void) | null>(null);
 
@@ -68,6 +68,7 @@ export function Ts24ImagesScreen() {
   const today = toVnDate(new Date()).replace(/-/g, '');
   const valid = batch.rows.filter((r) => r.state === 'wait').length;
   const bad = batch.rows.filter((r) => r.state === 'err').length;
+  const sending = batch.rows.filter((r) => r.state === 'run').length; // số ảnh đang gửi thật, giảm khi lô hạ tải
   const { done, total } = batch.progress;
 
   if (!settings && !loadError && !login) return <PageSkeleton />;
@@ -83,7 +84,7 @@ export function Ts24ImagesScreen() {
       {running && (
         <div className="ts24-running" role="status">
           <span>
-            ⚠ <b>Đang tạo ticket – giữ tab này mở</b> · {done}/{total} · {TS24_PARALLEL} chạy cùng lúc
+            ⚠ <b>Đang tạo ticket – giữ tab này mở</b> · {done}/{total} · {sending} đang gửi cùng lúc
           </span>
           <button type="button" className="btn btn-secondary" onClick={() => setAsk('stop')}>Dừng</button>
           <progress max={total} value={done} aria-label="Tiến độ" />
@@ -130,6 +131,16 @@ export function Ts24ImagesScreen() {
           >
             Tạo {valid} ticket
           </button>
+          {batch.rows.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={running || batch.phase === 'lookup'}
+              onClick={() => setAsk('clear')}
+            >
+              Xóa danh sách
+            </button>
+          )}
         </div>
       </section>
       {batch.rows.length > 0 && <BatchTable rows={batch.rows} />}
@@ -155,6 +166,18 @@ export function Ts24ImagesScreen() {
         onConfirm={() => {
           setAsk(null);
           batch.stop();
+        }}
+      />
+      <ConfirmDialog
+        open={ask === 'clear'}
+        title="Xóa danh sách ảnh?"
+        message={`Xóa ${batch.rows.length} ảnh khỏi danh sách? Ticket đã tạo không bị ảnh hưởng.`}
+        confirmLabel="Xóa"
+        danger
+        onCancel={() => setAsk(null)}
+        onConfirm={() => {
+          setAsk(null);
+          if (batch.phase === 'idle') batch.clear(); // như nút: không xóa khi đang chạy hay đang tra khách
         }}
       />
       <ConfirmDialog
