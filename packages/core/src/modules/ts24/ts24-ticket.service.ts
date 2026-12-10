@@ -8,12 +8,15 @@ import {
   type Ts24LookupItem,
   type Ts24Mine,
   type Ts24OptionField,
+  type Ts24ExcelRow,
   type Ts24Pick,
 } from '@ts24-htkh/shared';
 import { AppError, Ts24ConnError, Ts24UnknownError, ValidationError } from '../../errors';
 import type { OdooClient } from '../../integrations/ts24/odoo-client';
 import type { Ts24TicketStore } from '../../unit-of-work';
 import type { Ts24SessionService } from './ts24-session.service';
+import type { TemplateStore } from '../reports/template-store';
+import { ts24ReadExcel } from './ts24-ticket-excel';
 import { ts24MineTickets } from './ts24-ticket-mine';
 import { Ts24Policy } from './ts24.policy';
 
@@ -21,6 +24,7 @@ export interface Ts24TicketServiceDeps {
   session: Ts24SessionService;
   odoo: () => OdooClient;
   tickets: Ts24TicketStore;
+  templates: TemplateStore;
 }
 
 type OdooPartner = { id: number; name: string; vat: string | false; email: string | false };
@@ -60,6 +64,17 @@ export class Ts24TicketService {
       });
       return { items };
     });
+  }
+
+  /** Đọc file Excel Ticket: kiểm dòng, tra khách một lần; chưa tạo gì trên TS24. */
+  async readExcel(actor: CurrentUser, bytes: Uint8Array): Promise<{ rows: Ts24ExcelRow[] }> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    return ts24ReadExcel(bytes, (msts) => this.lookup(actor, msts));
+  }
+
+  async excelTemplate(actor: CurrentUser): Promise<{ fileName: string; bytes: Uint8Array }> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    return { fileName: 'TS24-ticket-mau.xlsx', bytes: await this.deps.templates.load('ts24-ticket-mau') };
   }
 
   async create(actor: CurrentUser, input: Ts24CreateTicketInput): Promise<{ odooId: number; name: string; warning: string; closed: boolean }> {
