@@ -142,6 +142,19 @@ describe('Ts24ImagesScreen', () => {
     expect(await screen.findByText('⟳ đang gửi')).toBeInTheDocument();
   });
 
+  it('dải nhắc hiện số đang chạy thật sau khi lô hạ tải', async () => {
+    setup();
+    const { ApiError } = await import('../../../lib/api-client');
+    let n = 0;
+    vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation(() => {
+      n += 1;
+      return n === 1 ? Promise.reject(new ApiError('TS24', 502, 'Odoo bận')) : new Promise(() => {});
+    });
+    await drop(Array.from({ length: 6 }, (_, i) => img(`${mstOf(i)}-C-Việc ${i}.jpg`)));
+    await create(6);
+    expect(await screen.findByText(/2 chạy cùng lúc/)).toBeInTheDocument();
+  });
+
   it('end of batch closes ok rows in groups of 50, adds 2 draft rows per ticket and shows the summary', async () => {
     setup();
     let id = 0;

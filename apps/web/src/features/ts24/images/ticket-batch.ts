@@ -24,7 +24,7 @@ function classify(e: unknown): Outcome {
 /**
  * Gửi các dòng `wait` theo thứ tự, tối đa `parallel` request cùng lúc; sửa `items` tại chỗ
  * và gọi `onUpdate` với bản sao mỗi khi một dòng đổi trạng thái.
- * - `TS24` hoặc lỗi không rõ kết quả: hạ `parallel` còn một nửa (tối thiểu 1).
+ * - `TS24` hoặc lỗi không rõ kết quả: hạ `parallel` còn một nửa (tối thiểu 1), báo qua `onParallel`.
  * - `TS24_AUTH`: dòng về `wait`, ngừng lấy dòng mới, chờ request đang bay xong rồi gọi `onAuth()` một lần;
  *   `true` chạy tiếp, `false` kết thúc (dòng còn lại giữ `wait`).
  * - `signal.stopped`: không lấy dòng mới, request đang chạy chạy nốt.
@@ -35,6 +35,7 @@ export async function runTicketBatch(opts: {
   send: (item: BatchItem) => Promise<BatchResult>;
   onAuth: () => Promise<boolean>;
   onUpdate: (item: BatchItem) => void;
+  onParallel?: (parallel: number) => void;
   signal: { stopped: boolean };
 }): Promise<void> {
   const { items, send, onAuth, onUpdate, signal } = opts;
@@ -54,7 +55,10 @@ export async function runTicketBatch(opts: {
         (result) => set(item, { state: 'ok', result }),
         (e: unknown) => {
           const o = classify(e);
-          if (o.halve) parallel = Math.max(1, Math.floor(parallel / 2));
+          if (o.halve) {
+            parallel = Math.max(1, Math.floor(parallel / 2));
+            opts.onParallel?.(parallel);
+          }
           if (o.state === 'wait') authPaused = true;
           set(item, { state: o.state, error: o.state === 'wait' ? undefined : e instanceof Error ? e.message : String(e) });
         },
