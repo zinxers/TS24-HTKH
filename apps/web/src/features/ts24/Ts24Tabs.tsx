@@ -18,7 +18,9 @@ export function Ts24Tabs() {
   const pathname = usePathname();
   const count = useOpenCount();
   const current = useRef<HTMLAnchorElement>(null);
-  useEffect(() => current.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' }), [pathname]);
+  useEffect(() => {
+    current.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [pathname]);
   return (
     <nav className="ts24-tabs" aria-label="TS24 Helpdesk">
       {TABS.map((t) => {

@@ -28,6 +28,15 @@ describe('Ts24Tabs', () => {
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ inline: 'nearest', block: 'nearest' });
   });
 
+  it('scrollIntoView trả Promise (Chrome mới): đổi trang và gỡ không lỗi', () => {
+    vi.spyOn(apiClient.ts24, 'status').mockResolvedValue(ST(false));
+    Element.prototype.scrollIntoView = vi.fn(() => Promise.resolve()) as unknown as Element['scrollIntoView'];
+    const { rerender, unmount } = render(<Ts24Tabs />);
+    pathname.value = '/ts24/images';
+    rerender(<Ts24Tabs />);
+    expect(() => unmount()).not.toThrow();
+  });
+
   it('đã đăng nhập: hiện số ticket đang mở; làm mới khi có sự kiện', async () => {
     vi.spyOn(apiClient.ts24, 'status').mockResolvedValue(ST(true));
     const mine = vi.spyOn(apiClient.ts24, 'mine').mockResolvedValue({ items: [T('created'), T('created'), T('created'), T('closed')], synced: [] });
