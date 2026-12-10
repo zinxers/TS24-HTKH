@@ -91,6 +91,7 @@ Giữ màn Mốc 11b đã duyệt. Thêm từ bản cũ:
 - Dải tóm tắt "Template Ticket: Team … · Team Head … · Assigned User … · <Subject> · <Category> / <Sub Category>" + nút `Sửa template` (sang `/ts24/settings?tab=ticket`).
 - Ô `Ticket Type`*, `Tags`* cho riêng đợt này (khởi đầu từ Template, không đổi Template), gợi ý "Đổi Ticket Type, Tags ở đây chỉ áp dụng cho đợt ảnh này, không đổi Template."
 - Khóa các ô này khi lô đang chạy (như ngày và vùng thả).
+- Đóng ticket: giữ cách của Mốc 11b, đóng cuối lô theo nhóm `TS24_CLOSE_BATCH` (khác bản cũ đóng từng ticket). Lý do: ít lệnh `write` lên Odoo, mỗi request tạo ngắn hơn, lô ảnh lớn chạy nhanh hơn. Đánh đổi: lô bị ngắt (đóng tab, mất mạng) thì ticket đã tạo còn mở, đóng ở `/ts24/close` (quyết định người dùng 2026-12-10).
 
 ### 5.5 Đóng ticket (12a)
 - `GET /api/v1/ts24/tickets/mine` → ticket của mình: chưa đóng (mọi thời điểm) và đã đóng trong 7 ngày; mỗi ticket kèm `stage` đọc từ Odoo (`helpdesk.ticket.stage_id`), một lần `search_read` theo danh sách id.
@@ -102,10 +103,10 @@ Giữ màn Mốc 11b đã duyệt. Thêm từ bản cũ:
 
 ### 5.6 Ticket từ Excel (12b)
 - Bộ đọc: `packages/xlsx-report` thêm `readFirstSheet(bytes): string[][]` (giải nén bằng `fflate`, đọc `sharedStrings.xml` và sheet đầu theo `workbook.xml`; ô số lấy theo giá trị hiển thị để MST không mất số 0 đầu). Lỗi file → "Không đọc được file Excel, vui lòng kiểm tra lại". ≤ 5 MB.
-- `POST /api/v1/ts24/excel/ticket` (multipart, 1 file) → dòng đã kiểm + kết quả tra khách (dùng lại `lookup`, ≤ 200 MST). `GET /api/v1/ts24/excel/ticket/template` → file mẫu `templates/ts24-ticket-mau.xlsx`.
+- `POST /api/v1/ts24/excel/ticket` (body là nguyên file `.xlsx`, như route ảnh đại diện; không multipart, duyệt 2026-12-10) → dòng đã kiểm + kết quả tra khách (dùng lại `lookup`, ≤ 200 MST). `GET /api/v1/ts24/excel/ticket/template` → file mẫu `templates/ts24-ticket-mau.xlsx`.
 - Cột: A MST · B Kênh tiếp nhận (C/PI) · C Nội dung hỗ trợ (1–1000 ký tự); dòng 1 là tiêu đề; tối đa 200 dòng. Câu báo lỗi dòng lấy nguyên văn bản cũ (`ts24SheetRows` trong `Pure.js`), không đặt câu mới. Dòng trùng ghi "Chờ — Trùng dòng N" như bản cũ.
 - Màn: dải Template + `Sửa template`; `Ticket Type`, `Tags` cho đợt; `Ngày áp dụng`; `Dòng nháp mỗi ticket` (`2 dòng (tiếp nhận + hoàn thành)` mặc định / `1 dòng (chỉ hoàn thành)`); vùng thả + `Chọn file` + `Tải file mẫu`; bảng Dòng · MST · Kênh · Khách · Nội dung · Trạng thái; nút `Tạo N ticket` → `ConfirmDialog`.
-- Chạy: dùng lại bộ lô của Mốc 11b (`useTicketBatch`, `ticket-batch`: song song 4, giảm khi lỗi, `TS24_AUTH` chờ đăng nhập rồi chạy tiếp, `?` không bao giờ gửi lại, khóa rời trang). Khác ảnh: **mỗi ticket đóng ngay sau khi tạo** (như bản cũ). `kind = 'excel'`. Tổng kết "Đã tạo x ticket (đã đóng z), thêm d dòng nháp vào Báo cáo; lỗi y dòng."
+- Chạy: dùng lại bộ lô của Mốc 11b (`useTicketBatch`, `ticket-batch`: song song 4, giảm khi lỗi, `TS24_AUTH` chờ đăng nhập rồi chạy tiếp, `?` không bao giờ gửi lại, khóa rời trang). Khác ảnh: **mỗi ticket đóng ngay sau khi tạo** (như bản cũ): `POST /ts24/tickets` nhận `autoClose: true`, server đóng trong cùng request sau log note; đóng lỗi chỉ là cảnh báo `Đã tạo ticket … nhưng chưa đóng được: …`, dòng vẫn ✓ (quyết định người dùng 2026-12-10). Dòng nháp thêm vào Báo cáo ngay khi từng dòng ✓. `kind = 'excel'`. Tổng kết "Đã tạo x ticket (đã đóng z), thêm d dòng nháp vào Báo cáo; lỗi y dòng[; còn n dòng chờ]." (đuôi khi lô dừng giữa chừng, như bản cũ).
 - Dưới 768px bảng thành thẻ từng dòng.
 
 ### 5.7 Email thông báo từ Excel (12c)
@@ -113,7 +114,7 @@ Giữ màn Mốc 11b đã duyệt. Thêm từ bản cũ:
 - `POST /api/v1/ts24/excel/email` (đọc + kiểm + tra khách + tra liên hệ), `GET /api/v1/ts24/excel/email/template` (file mẫu `templates/ts24-email-mau.xlsx`).
 - Cột: A MST · B Email nhận (đúng 1 địa chỉ `ten@mien`) · C Tiêu đề (1–200) · D Nội dung (1–10 000); tối đa 200 dòng; câu lỗi nguyên văn bản cũ.
 - Tra liên hệ như bản cũ: công ty theo `vat = MST` trước, chỉ khi rỗng mới `name ilike`; liên hệ có email đó thuộc công ty → "Liên hệ có sẵn: <tên>"; không có → "Sẽ tạo liên hệ mới" (`is_company: false`, cha là công ty, tên là email). Công ty chỉ tìm được theo tên thì không tạo liên hệ, dòng ✗ với câu nguyên văn bản cũ.
-- Mỗi dòng (tuần tự, không song song): tạo ticket (`kind = 'email'`) → tạo liên hệ nếu cần → Reply (`message_post`, không gửi `subject`; Tiêu đề là dòng đầu in đậm của thân mail; nội dung escape HTML) → đóng ticket → thêm 1 dòng nháp (kênh hoàn thành theo Ticket Type, nội dung = Tiêu đề). Không bao giờ gửi lại `message_post`; mất kết nối khi gửi → dòng `?` "Không rõ mail đã được gửi hay chưa - kiểm tra trên TS24 trước khi gửi lại", không đóng, không thêm dòng nháp.
+- Mỗi dòng (tuần tự, không song song): tạo ticket (`kind = 'email'`) → tạo liên hệ nếu cần → Reply (`message_post`, không gửi `subject`; Tiêu đề là dòng đầu in đậm của thân mail; nội dung escape HTML) → đóng ticket (cùng cơ chế `autoClose` của 12b, chỉ đóng khi mail đã gửi) → thêm 1 dòng nháp (kênh hoàn thành theo Ticket Type, nội dung = Tiêu đề). Không bao giờ gửi lại `message_post`; mất kết nối khi gửi → dòng `?` "Không rõ mail đã được gửi hay chưa - kiểm tra trên TS24 trước khi gửi lại", không đóng, không thêm dòng nháp.
 - Trạng thái dòng và tổng kết theo nguyên văn bản cũ ("✓ [Đã tạo liên hệ, ]TICKET/… đã gửi mail, đã đóng", "Đã tạo x ticket, đã gửi mail m, đã đóng z…").
 - `audit_log` ghi "Gửi mail TS24" (không ghi nội dung mail).
 
