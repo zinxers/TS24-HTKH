@@ -143,6 +143,32 @@ describe('useExcelBatch.start', () => {
     expect(hook.result.current.summary).toBe('Đã tạo 0 ticket (đã đóng 0), thêm 0 dòng nháp vào Báo cáo; lỗi 0 dòng; còn 2 dòng chờ.');
   });
 
+  it('đang chạy: start lần hai không gửi lại, clear/load bị bỏ qua', async () => {
+    const read = vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([1, 2].map((i) => xrow(i)));
+    const gates: (() => void)[] = [];
+    const create = vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation(
+      (i) => new Promise((ok) => gates.push(() => ok(created(i.mst)))),
+    );
+    const { hook } = setup();
+    await act(() => hook.result.current.load(file()));
+    const ctx = { template: T, dateKey: '08/12', fullName: 'Nguyễn Minh', count: 2 as const };
+    let first!: Promise<void>;
+    await act(async () => {
+      first = hook.result.current.start(ctx);
+      await hook.result.current.start(ctx);
+      hook.result.current.clear();
+      await hook.result.current.load(file());
+    });
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      gates.forEach((g) => g());
+      await first;
+    });
+    expect(hook.result.current.rows.map((r) => r.state)).toEqual(['ok', 'ok']);
+    expect(hook.result.current.summary).toBe('Đã tạo 2 ticket (đã đóng 2), thêm 4 dòng nháp vào Báo cáo; lỗi 0 dòng.');
+  });
+
   it('clear xóa danh sách và tổng kết', async () => {
     vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1)]);
     const { hook } = setup();

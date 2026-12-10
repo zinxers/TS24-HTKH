@@ -31,9 +31,11 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
   const signal = useRef({ stopped: false });
   const loads = useRef(0); // file chọn sau thắng file chọn trước mà đọc chậm hơn (Ts24.html:683)
   const reported = useRef(new Set<string>()); // dòng lỗi đã đếm trong một tổng kết trước
+  const running = useRef(false); // ref, không phải state: hai lần gọi trong cùng một tick vẫn thấy nhau
   useEffect(() => () => void (signal.current.stopped = true), []);
 
   function reset(): void {
+    if (running.current) return;
     loads.current++;
     setRows([]);
     setSummary(null);
@@ -42,6 +44,7 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
   }
 
   async function load(file: File): Promise<void> {
+    if (running.current) return; // Ts24.html:682
     reset();
     const my = loads.current;
     if (file.size > TS24_EXCEL_MAX_BYTES) return setError('File quá lớn (tối đa 5 MB)');
@@ -66,7 +69,8 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
 
   async function start({ template: t, dateKey, fullName, count }: Ctx): Promise<void> {
     const items = rowsRef.current.filter((r) => r.state === 'wait').map((r) => ({ ...r }));
-    if (items.length === 0) return;
+    if (running.current || items.length === 0) return; // lô đang chạy: không lấy lại dòng đang gửi
+    running.current = true;
     signal.current = { stopped: false };
     setPhase('run');
     setError(null);
@@ -122,7 +126,7 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
         drafts += draft.length;
         return res;
       },
-    });
+    }).finally(() => (running.current = false));
 
     const ok = items.filter((i) => i.state === 'ok');
     if (ok.length > 0) window.dispatchEvent(new Event('ts24:tickets-changed')); // làm mới số ticket mở ở thanh trên
