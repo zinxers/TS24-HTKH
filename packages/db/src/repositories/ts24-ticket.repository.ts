@@ -23,9 +23,10 @@ export class Ts24TicketRepository {
         ${r.draft === null ? null : this.sql.json(r.draft)})`;
   }
 
+  /** Chỉ ghi khi dòng chưa có tên: không ghi đè tên đã lưu. */
   async setName(userId: string, odooId: number, name: string): Promise<void> {
     await this.sql`
-      update ts24_ticket set name = ${name} where user_id = ${userId} and odoo_id = ${odooId}`;
+      update ts24_ticket set name = ${name} where user_id = ${userId} and odoo_id = ${odooId} and name = ''`;
   }
 
   /** Id thuộc người đó và chưa đóng. */
