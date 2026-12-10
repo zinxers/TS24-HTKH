@@ -9,7 +9,7 @@
 @media (max-width: 767px) { .ts24-grid, .ts24-grid-3 { grid-template-columns: 1fr; } }
 .ts24-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; position: relative; }
 .ts24-row > label, .ts24-login label { font-size: 13px; color: var(--secondary); }
-.ts24-card input, .ts24-card select, .ts24-card textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--separator); background: var(--bg); color: var(--label); }
+.ts24-card input, .ts24-card select, .ts24-card textarea, .ts24-card .odoo-select-btn { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--separator); background: var(--bg); color: var(--label); }
 .ts24-login input { width: 260px; max-width: 100%; }
 .ts24-card input:focus-visible, .ts24-card select:focus-visible, .ts24-card textarea:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-color: var(--accent); }
 .ts24-card textarea { min-height: 140px; resize: vertical; }
@@ -53,7 +53,7 @@
   .ts24-batch td.c-st { grid-column: 1 / -1; }
 }
 .odoo-select { position: relative; }
-.odoo-select-btn { display: flex; justify-content: space-between; width: 100%; text-align: left; }
+.odoo-select-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; cursor: pointer; }
 .odoo-select-pop ul { margin: 4px 0 0; padding: 0; list-style: none; max-height: 200px; overflow: auto; }
 .odoo-select-pop li { padding: 6px 8px; border-radius: 6px; cursor: pointer; }
 .odoo-select-pop li:hover, .odoo-select-pop li[data-active] { background: var(--fill); }
