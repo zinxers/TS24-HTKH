@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ts24AbbrevSchema,
   ts24EmailTemplateSchema,
   ts24LoginSchema,
   ts24SearchSchema,
@@ -32,6 +33,13 @@ describe('ts24TicketTemplateSchema', () => {
   it('abbrev, kenhCode sai', () => {
     expect(ts24TicketTemplateSchema.safeParse({ ...ticket, abbrev: 'Abc' }).success).toBe(false);
     expect(ts24TicketTemplateSchema.safeParse({ ...ticket, kenhCode: 'X' }).success).toBe(false);
+  });
+  it('abbrev rỗng, có dấu, có số, quá 20 bị chặn với thông báo bản cũ', () => {
+    for (const abbrev of ['', 'ÂB', 'A1', 'A'.repeat(21)]) {
+      const r = ts24TicketTemplateSchema.safeParse({ ...ticket, abbrev });
+      expect(r.error?.issues[0]?.message).toBe('Chỉ chữ cái A-Z không dấu, tối đa 20 chữ');
+    }
+    expect(ts24AbbrevSchema.safeParse('PDTRU').success).toBe(true);
   });
   it('pick sai', () => {
     expect(ts24TicketTemplateSchema.safeParse({ ...ticket, tag: p(0, 'a') }).success).toBe(false);

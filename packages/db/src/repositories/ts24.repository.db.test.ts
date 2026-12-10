@@ -109,6 +109,8 @@ describe('Ts24TicketRepository', () => {
     kenh: 'C' as const,
     title: 'Tiêu đề',
     kind: 'image' as const,
+    noiDung: '',
+    draft: null,
   });
 
   it('ownedOpen chỉ trả id của chính người đó; markClosed loại id khỏi ownedOpen', async () => {
@@ -151,6 +153,46 @@ describe('Ts24TicketRepository', () => {
       const [r] = await tx<{ name: string }[]>`select name from ts24_ticket where odoo_id = 1004`;
       expect(r!.name).toBe('TICKET/0001');
       await expect(repo.insert(t(me, 1004))).rejects.toThrow();
+    });
+  });
+
+  it('insert lưu noiDung và draft', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const repo = new Ts24TicketRepository(tx);
+      const me = await someUser(tx);
+      const draft = { kenh1: 'a', kenh2: 'b', phanLoai: 'c', count: 2 as const };
+      await repo.insert({ ...t(me, 1005), noiDung: 'Nội dung', draft });
+      const [r] = await tx<{ noi_dung: string; draft: unknown }[]>`
+        select noi_dung, draft from ts24_ticket where odoo_id = 1005`;
+      expect(r).toEqual({ noi_dung: 'Nội dung', draft });
+    });
+  });
+
+  it('listMine trả ticket mở và ticket đóng trong khoảng', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const repo = new Ts24TicketRepository(tx);
+      const me = await someUser(tx);
+      for (const id of [1006, 1007, 1008]) await repo.insert(t(me, id));
+      await tx`update ts24_ticket set created_at = now() - interval '3 days' where odoo_id = 1006`;
+      await tx`update ts24_ticket set created_at = now() - interval '2 days' where odoo_id = 1007`;
+      await tx`update ts24_ticket set created_at = now() - interval '1 days' where odoo_id = 1008`;
+      const day = 86_400_000;
+      await repo.markClosed(me, [1006], { 1006: new Date(Date.now() - 10 * day).toISOString() });
+      await repo.markClosed(me, [1007], { 1007: new Date(Date.now() - day).toISOString() });
+      const rows = await repo.listMine(me, new Date(Date.now() - 7 * day));
+      expect(rows.map((r) => r.odooId)).toEqual([1008, 1007]);
+      expect(rows.map((r) => r.status)).toEqual(['created', 'closed']);
+    });
+  });
+
+  it('markClosed dùng closedAt khi có', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const repo = new Ts24TicketRepository(tx);
+      const me = await someUser(tx);
+      await repo.insert(t(me, 1009));
+      await repo.markClosed(me, [1009], { 1009: '2026-11-01T00:00:00Z' });
+      const [r] = await tx<{ closed_at: string }[]>`select closed_at from ts24_ticket where odoo_id = 1009`;
+      expect(new Date(r!.closed_at).toISOString()).toBe('2026-11-01T00:00:00.000Z');
     });
   });
 });

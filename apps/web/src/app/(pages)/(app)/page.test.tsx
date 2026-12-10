@@ -43,14 +43,14 @@ describe('trang /: lời chào', () => {
 });
 
 describe('trang /: lối tắt theo vai trò', () => {
-  it('nhân viên chỉ thấy 6 lối tắt', () => {
+  it('nhân viên chỉ thấy 5 lối tắt', () => {
     as('staff');
-    expect(links()).toEqual(['/kpi', '/kpi/mine', '/kpi/rates', '/schedule', '/ts24/images', '/ts24/settings']);
+    expect(links()).toEqual(['/kpi', '/ts24', '/kpi/mine', '/kpi/rates', '/schedule']);
   });
 
-  it.each(['manager', 'head'] as const)('%s thấy đủ 9 lối tắt', (role) => {
+  it.each(['manager', 'head'] as const)('%s thấy đủ 8 lối tắt', (role) => {
     as(role);
-    expect(links()).toEqual(['/kpi', '/kpi/mine', '/kpi/rates', '/schedule', '/ts24/images', '/ts24/settings', '/team', '/reports', '/accounts']);
+    expect(links()).toEqual(['/kpi', '/ts24', '/kpi/mine', '/kpi/rates', '/schedule', '/team', '/reports', '/accounts']);
   });
 });
 
@@ -76,6 +76,6 @@ describe('trang /: thẻ số liệu theo vai trò', () => {
     as('staff');
     expect(await screen.findByRole('alert')).toHaveTextContent('Phiên đăng nhập đã hết');
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-    expect(links()).toHaveLength(6);
+    expect(links()).toHaveLength(5);
   });
 });

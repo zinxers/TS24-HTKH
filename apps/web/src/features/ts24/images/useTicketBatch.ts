@@ -114,6 +114,7 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
           mst: r.mst,
           kenhCode: r.kenhCode,
           title: ts24Title(r.kenhCode, t.abbrev, r.mst, dateKey),
+          draft: { ...kenh, count: 2 },
           noiDung: r.noiDung,
           logNote: fillTs24LogNote(t.logNote, {
             hoTen: fullName,
@@ -153,6 +154,7 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
     }
     const draft = ok.flatMap((r) => ts24DraftRows(r.result!.name, ts24KenhRows(t.ticketType.name, t.tag.name, r.kenhCode), r.noiDung));
     addRows(draft);
+    if (ok.length > 0) window.dispatchEvent(new Event('ts24:tickets-changed')); // làm mới số ticket mở ở thanh trên
 
     const final = rowsRef.current.map((r) => byId.get(r.id) ?? r);
     const bad = final.filter((r) => (r.state === 'err' || r.state === 'unknown') && !reported.current.has(r.id));

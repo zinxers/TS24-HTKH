@@ -1,3 +1,4 @@
+import type { Ts24TicketDraft, Ts24TicketRow } from '@ts24-htkh/shared';
 import type { Sql } from '../client';
 
 export interface Ts24TicketInsert {
@@ -6,7 +7,9 @@ export interface Ts24TicketInsert {
   mst: string;
   kenh: 'C' | 'PI';
   title: string;
-  kind: 'image';
+  kind: 'image' | 'excel' | 'email';
+  noiDung: string;
+  draft: Ts24TicketDraft | null;
 }
 
 /** Chỉ đọc/ghi ts24_ticket; kiểm dữ liệu nằm ở Service. */
@@ -15,8 +18,9 @@ export class Ts24TicketRepository {
 
   async insert(r: Ts24TicketInsert): Promise<void> {
     await this.sql`
-      insert into ts24_ticket (user_id, odoo_id, mst, kenh, title, kind)
-      values (${r.userId}, ${r.odooId}, ${r.mst}, ${r.kenh}, ${r.title}, ${r.kind})`;
+      insert into ts24_ticket (user_id, odoo_id, mst, kenh, title, kind, noi_dung, draft)
+      values (${r.userId}, ${r.odooId}, ${r.mst}, ${r.kenh}, ${r.title}, ${r.kind}, ${r.noiDung},
+        ${r.draft === null ? null : this.sql.json(r.draft)})`;
   }
 
   async setName(userId: string, odooId: number, name: string): Promise<void> {
@@ -33,10 +37,27 @@ export class Ts24TicketRepository {
     return rows.map((r) => r.odooId);
   }
 
-  async markClosed(userId: string, odooIds: number[]): Promise<void> {
-    if (odooIds.length === 0) return;
-    await this.sql`
-      update ts24_ticket set status = 'closed', closed_at = now()
-      where user_id = ${userId} and odoo_id in ${this.sql(odooIds)}`;
+  /** Ticket đang mở và ticket đóng từ closedSince, mới nhất trước. */
+  async listMine(userId: string, closedSince: Date): Promise<Ts24TicketRow[]> {
+    return this.sql<Ts24TicketRow[]>`
+      select odoo_id as "odooId", name, title, noi_dung as "noiDung", draft, status,
+        created_at as "createdAt", closed_at as "closedAt"
+      from ts24_ticket
+      where user_id = ${userId}
+        and (status = 'created' or closed_at >= ${closedSince.toISOString()})
+      order by created_at desc`;
+  }
+
+  /** closedAt: thời điểm đóng thật theo TS24 (odooId → ISO); thiếu thì dùng now(). */
+  async markClosed(
+    userId: string,
+    odooIds: number[],
+    closedAt: Record<number, string> = {},
+  ): Promise<void> {
+    for (const id of odooIds) {
+      await this.sql`
+        update ts24_ticket set status = 'closed', closed_at = coalesce(${closedAt[id] ?? null}::timestamptz, now())
+        where user_id = ${userId} and odoo_id = ${id}`;
+    }
   }
 }

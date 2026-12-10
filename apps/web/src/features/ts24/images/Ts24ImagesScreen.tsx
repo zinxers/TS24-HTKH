@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { TS24_PARALLEL, toVnDate, ts24EffectiveTemplate, type Ts24Settings } from '@ts24-htkh/shared';
+import { TS24_PARALLEL, toVnDate, ts24EffectiveTemplate, type Ts24Pick, type Ts24Settings } from '@ts24-htkh/shared';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { PageHead } from '../../../components/PageHead';
 import { PageSkeleton } from '../../../components/shell/PageSkeleton';
@@ -11,10 +11,13 @@ import { useCurrentUser } from '../../../lib/current-user';
 import { errorMessage } from '../../../lib/errors';
 import { useKpiDraft } from '../../kpi/useKpiDraft';
 import { Ts24LoginDialog } from '../Ts24LoginDialog';
+import { OdooSelect } from '../OdooSelect';
+import { TemplateField } from '../TemplateField';
+import { TemplateSummary } from '../TemplateSummary';
 import { isTs24Auth } from '../ts24-errors';
 import { BatchTable } from './BatchTable';
 import { ImageDropZone } from './ImageDropZone';
-import { useLeaveGuard } from './useLeaveGuard';
+import { useLeaveGuard } from '../useLeaveGuard';
 import { useTicketBatch, type ReadyTemplate } from './useTicketBatch';
 
 export function Ts24ImagesScreen() {
@@ -23,6 +26,8 @@ export function Ts24ImagesScreen() {
   const [settings, setSettings] = useState<Ts24Settings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [date, setDate] = useState<string>(() => toVnDate(new Date()));
+  const [pickType, setPickType] = useState<Ts24Pick | null>(null); // chỉ áp dụng cho đợt, không ghi Template
+  const [pickTag, setPickTag] = useState<Ts24Pick | null>(null);
   const [ask, setAsk] = useState<'create' | 'stop' | null>(null);
   const [login, setLogin] = useState(false);
   const loginDone = useRef<((ok: boolean) => void) | null>(null);
@@ -56,7 +61,9 @@ export function Ts24ImagesScreen() {
   }, [load]);
 
   const tpl = settings && ts24EffectiveTemplate('ticket', settings.templates.ticket, settings.auto);
-  const ready = tpl?.ticketType && tpl.tag && tpl.team ? (tpl as ReadyTemplate) : null;
+  const ticketType = pickType ?? tpl?.ticketType ?? null;
+  const tag = pickTag ?? tpl?.tag ?? null;
+  const ready = tpl && ticketType && tag && tpl.team ? ({ ...tpl, ticketType, tag } as ReadyTemplate) : null;
   const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.replace(/-/g, '') : '';
   const today = toVnDate(new Date()).replace(/-/g, '');
   const valid = batch.rows.filter((r) => r.state === 'wait').length;
@@ -66,11 +73,11 @@ export function Ts24ImagesScreen() {
   if (!settings && !loadError && !login) return <PageSkeleton />;
   return (
     <>
-      <PageHead group="TS24" title="Tạo từ ảnh" desc="Tạo ticket TS24 từ ảnh chụp, mỗi ảnh một ticket" />
+      <PageHead group="TS24 Helpdesk" title="Tạo từ ảnh" desc="Tạo ticket TS24 từ ảnh chụp, mỗi ảnh một ticket" />
       {loadError && <p role="alert" className="banner-error">{loadError}</p>}
-      {settings && !ready && (
+      {tpl && !tpl.team && (
         <p role="alert" className="banner-error">
-          Template ticket chưa đủ Ticket Type, Tags, Team. Chọn đủ ở <Link href="/ts24/settings">Cấu hình TS24</Link>.
+          Template ticket chưa có Team. Chọn ở <Link href="/ts24/settings?tab=ticket">Cấu hình TS24</Link>.
         </p>
       )}
       {running && (
@@ -85,7 +92,21 @@ export function Ts24ImagesScreen() {
       {batch.summary && <p role="status" className="ts24-summary">{batch.summary}</p>}
       {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
 
+      {tpl && <TemplateSummary kind="ticket" template={tpl} />}
       <section className="ts24-card">
+        {tpl && (
+          <>
+            <div className="ts24-pickers">
+              <TemplateField id="ts24-ticket-type" label="Ticket Type" required error={ticketType ? null : 'Vui lòng chọn Ticket Type'}>
+                <OdooSelect id="ts24-ticket-type" field="ticketType" value={ticketType} onChange={setPickType} onAuthLost={() => void askLogin()} invalid={!ticketType} disabled={running} />
+              </TemplateField>
+              <TemplateField id="ts24-tag" label="Tags" required error={tag ? null : 'Vui lòng chọn Tags'}>
+                <OdooSelect id="ts24-tag" field="tag" value={tag} onChange={setPickTag} onAuthLost={() => void askLogin()} invalid={!tag} disabled={running} />
+              </TemplateField>
+            </div>
+            <p className="ts24-note">Đổi Ticket Type, Tags ở đây chỉ áp dụng cho đợt ảnh này, không đổi Template.</p>
+          </>
+        )}
         <div className="ts24-images-head">
           <div className="ts24-row">
             <label htmlFor="ts24-date">Ngày</label>

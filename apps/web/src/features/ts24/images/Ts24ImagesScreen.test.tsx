@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../../lib/api-client';
 import { renderWithUser } from '../../../test/render-with-user';
+import { clearOdooOptions } from '../useOdooOptions';
 import { Ts24ImagesScreen } from './Ts24ImagesScreen';
 
 const push = vi.hoisted(() => vi.fn());
@@ -21,8 +22,6 @@ const TICKET: Ts24TicketTemplate = {
 const settings = (ticket: Ts24TicketTemplate | null): Ts24Settings => ({
   auto: { abbrev: 'NM', emailTicketType: null, tag: TICKET.tag, team: TICKET.team },
   templates: { ticket, email: null },
-  ticketTypes: [],
-  tags: [],
 });
 const DRAFT_KEY = 'ts24-htkh:kpi-draft:u1';
 const img = (name: string, size?: number) => {
@@ -64,6 +63,7 @@ describe('Ts24ImagesScreen', () => {
     vi.restoreAllMocks();
     push.mockReset();
     localStorage.clear();
+    clearOdooOptions();
   });
 
   it('preview marks bad names and >5 MB files ✗ and counts valid', async () => {
@@ -196,12 +196,55 @@ describe('Ts24ImagesScreen', () => {
     expect(screen.getByRole('button', { name: 'Tạo 0 ticket' })).toBeDisabled();
   });
 
-  it('missing template blocks create with a link to settings', async () => {
+  it('missing Ticket Type blocks create with a required error', async () => {
     setup(null);
     await drop([img('0101234567-C-A.jpg')]);
-    expect(await screen.findByText(/Template ticket chưa đủ Ticket Type, Tags, Team/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cấu hình TS24' })).toHaveAttribute('href', '/ts24/settings');
+    expect(await screen.findByText('Vui lòng chọn Ticket Type')).toBeInTheDocument();
+    expect(screen.queryByText('Vui lòng chọn Tags')).toBeNull();
     expect(await screen.findByRole('button', { name: 'Tạo 1 ticket' })).toBeDisabled();
+  });
+
+  it('summary strip shows Template names and links to the ticket tab', async () => {
+    setup({ ...TICKET, teamHead: P(4, 'Lê Trưởng'), user: P(5, 'Nguyễn Minh'), subject: P(6, 'Hỗ trợ'), category: P(7, 'Kế toán'), subCategory: P(8, 'Hóa đơn'), manual: ['teamHead', 'user', 'subject', 'category', 'subCategory'] });
+    const strip = await screen.findByText(/Template Ticket:/);
+    expect(strip).toHaveTextContent('Team Hỗ trợ kỹ thuật · Team Head Lê Trưởng · Assigned User Nguyễn Minh · Hỗ trợ · Kế toán / Hóa đơn');
+    expect(screen.getByRole('link', { name: 'Sửa template' })).toHaveAttribute('href', '/ts24/settings?tab=ticket');
+  });
+
+  it('đổi Tags chỉ áp dụng cho đợt: create nhận tag mới, draft count 2, không lưu Template, phát ts24:tickets-changed', async () => {
+    setup();
+    vi.spyOn(apiClient.ts24, 'options').mockResolvedValue({ items: [P(9, 'Lỗi phần mềm')], truncated: false });
+    const save = vi.spyOn(apiClient.ts24, 'saveTemplate');
+    const createTicket = vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 7, name: 'HT/7', warning: '' });
+    vi.spyOn(apiClient.ts24, 'closeTickets').mockResolvedValue({ closed: [7], names: {} });
+    const changed = vi.fn();
+    window.addEventListener('ts24:tickets-changed', changed);
+    fireEvent.click(await screen.findByRole('combobox', { name: /Tags/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Lỗi phần mềm' }));
+    await drop([img('0101234567-C-In HĐ.jpg')]);
+    await create(1);
+    await screen.findByText('✓ HT/7 · đã đóng');
+    expect(createTicket).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tag: P(9, 'Lỗi phần mềm'),
+        ticketType: TICKET.ticketType,
+        noiDung: 'In HĐ',
+        draft: expect.objectContaining({ count: 2 }),
+      }),
+    );
+    expect(save).not.toHaveBeenCalled();
+    expect(changed).toHaveBeenCalled();
+    window.removeEventListener('ts24:tickets-changed', changed);
+  });
+
+  it('khóa Ticket Type, Tags khi lô đang chạy', async () => {
+    setup();
+    vi.spyOn(apiClient.ts24, 'createTicket').mockReturnValue(new Promise(() => {}));
+    await drop([img('0101234567-C-A.jpg')]);
+    await create(1);
+    await screen.findByText('⟳ đang gửi');
+    expect(screen.getByRole('combobox', { name: /Ticket Type/ })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: /Tags/ })).toBeDisabled();
   });
 
   it('leave guard asks before in-app navigation while running', async () => {

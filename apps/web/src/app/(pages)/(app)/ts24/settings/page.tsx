@@ -3,6 +3,7 @@ import { Ts24SettingsScreen } from '../../../../../features/ts24/Ts24SettingsScr
 
 export const metadata: Metadata = { title: 'Cấu hình TS24 · TS24-HTKH' };
 
-export default function Ts24SettingsPage() {
-  return <Ts24SettingsScreen />;
+export default async function Ts24SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
+  return <Ts24SettingsScreen initialTab={tab === 'email' ? 'email' : 'ticket'} />;
 }

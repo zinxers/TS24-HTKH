@@ -30,6 +30,8 @@ import type {
   TransferHeadInput,
   Ts24CreateTicketInput,
   Ts24EmailTemplate,
+  Ts24Mine,
+  Ts24OptionField,
   Ts24Pick,
   Ts24PickField,
   Ts24Settings,
@@ -185,6 +187,15 @@ export const apiClient = {
       request<{ odooId: number; name: string; warning: string }>('/ts24/tickets', postJson(input)),
     closeTickets: (ids: number[]) =>
       request<{ closed: number[]; names: Record<number, string> }>('/ts24/tickets/close', postJson({ ids })),
+    options: (field: Ts24OptionField) =>
+      request<{ items: Ts24Pick[]; truncated: boolean }>(`/ts24/options?field=${field}`),
+    mine: (sync: boolean) => request<Ts24Mine>(`/ts24/tickets/mine?sync=${sync ? 1 : 0}`),
+    info: async (ref: string) =>
+      (
+        await request<{ info: Partial<Record<Ts24OptionField, Ts24Pick | null>> }>(
+          `/ts24/tickets/info?ref=${encodeURIComponent(ref)}`,
+        )
+      ).info,
   },
   holidays: {
     list: async (range: HolidayRange) =>

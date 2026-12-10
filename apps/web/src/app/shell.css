@@ -81,3 +81,13 @@
   .sk { animation: none; } /* shimmer đứng yên */
   .nav a:hover .i, .brand-btn .logo-wide, .brand-btn .logo-mark svg { transform: none !important; }
 }
+/* nhóm nút của mục TS24 Helpdesk trên AppBar */
+.ts24-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.ts24-tabs .tab { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--separator); background: var(--card); color: var(--label); text-decoration: none; }
+.ts24-tabs .tab.on { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+.ts24-tabs .badge { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 12px; text-align: center; }
+.ts24-tabs .tab.on .badge { background: #fff; color: var(--accent); }
+@media (max-width: 767px) {
+  .appbar:has(.ts24-tabs) { flex-wrap: wrap; }
+  .ts24-tabs { order: 3; flex: 0 0 100%; }
+}

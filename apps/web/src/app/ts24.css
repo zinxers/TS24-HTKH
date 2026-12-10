@@ -4,19 +4,16 @@
 .ts24-card p { margin: 0 0 8px; }
 .ts24-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .ts24-login { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
-.ts24-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
-@media (max-width: 640px) { .ts24-grid { grid-template-columns: 1fr; } }
+.ts24-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; margin-top: 8px; }
+.ts24-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 767px) { .ts24-grid, .ts24-grid-3 { grid-template-columns: 1fr; } }
 .ts24-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; position: relative; }
 .ts24-row > label, .ts24-login label { font-size: 13px; color: var(--secondary); }
-.ts24-row .tag { margin-left: 6px; font-size: 12px; color: var(--accent); }
-.ts24-card input, .ts24-card select, .ts24-card textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--separator); background: var(--bg); color: var(--label); }
+.ts24-card input, .ts24-card select, .ts24-card textarea, .ts24-card .odoo-select-btn { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--separator); background: var(--bg); color: var(--label); }
 .ts24-login input { width: 260px; max-width: 100%; }
 .ts24-card input:focus-visible, .ts24-card select:focus-visible, .ts24-card textarea:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-color: var(--accent); }
 .ts24-card textarea { min-height: 140px; resize: vertical; }
 .ts24-list { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; margin: 2px 0 0; padding: 4px; list-style: none; max-height: 220px; overflow: auto; background: var(--card); border: 1px solid var(--separator); border-radius: 8px; box-shadow: var(--shadow-lift); }
-.ts24-list button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
-.ts24-list button:hover, .ts24-list button:focus-visible { background: var(--fill); }
-.ts24-preview { color: var(--secondary); }
 
 /* Trang /ts24/images: tạo ticket từ ảnh. */
 .ts24-images-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
@@ -54,4 +51,41 @@
   .ts24-batch td { padding: 0; border: 0; }
   .ts24-batch td.c-mst { color: var(--secondary); }
   .ts24-batch td.c-st { grid-column: 1 / -1; }
+}
+.odoo-select { position: relative; }
+.odoo-select-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; cursor: pointer; }
+.odoo-select-pop ul { margin: 4px 0 0; padding: 0; list-style: none; max-height: 200px; overflow: auto; }
+.odoo-select-pop li { padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.odoo-select-pop li:hover, .odoo-select-pop li[data-active] { background: var(--fill); }
+.odoo-select-pop li[aria-selected='true'] { font-weight: 600; }
+.odoo-select-foot { margin: 4px 8px 0; font-size: 12px; }
+
+/* Form Template: mỗi ô 3 tầng cố định (nhãn 20px · ô 36px · gợi ý 18px) để form không nhảy. */
+.ts24-sec { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--separator); font-size: 14px; font-weight: 600; }
+.ts24-f { display: grid; grid-template-rows: 20px 36px 18px; min-width: 0; }
+.ts24-f-lb { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; font-size: 13px; color: var(--secondary); white-space: nowrap; }
+.ts24-req { color: var(--danger); }
+.ts24-f-st { font-size: 12px; color: var(--accent); }
+.ts24-f-st.man { color: var(--secondary); }
+.ts24-f-st .text-btn { display: inline; padding: 0; min-height: 0; font-size: 12px; text-decoration: underline; }
+.ts24-f input, .ts24-f select, .ts24-f .odoo-select-btn { height: 36px; padding-top: 0; padding-bottom: 0; }
+.ts24-f-hint { font-size: 12px; line-height: 18px; color: var(--secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts24-f-hint.err { color: var(--danger); }
+.ts24-ro { display: flex; align-items: center; height: 36px; padding: 0 10px; border-radius: 8px; background: var(--row-hover); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ts24-fetch { display: flex; gap: 8px; min-width: 0; }
+.ts24-fetch input { flex: 1 1 auto; min-width: 0; }
+.ts24-fetch .btn { flex: none; height: 36px; }
+.ts24-card .ts24-note { margin: 8px 0 0; font-size: 13px; color: var(--secondary); }
+.ts24-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 16px; }
+.ts24-foot-r { display: flex; gap: 8px; }
+.ts24-pickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.ts24-template-strip { margin: 0 0 12px; font-size: 14px; }
+.ts24-note { margin: 0 0 12px; color: var(--secondary); }
+.ts24-tks { list-style: none; margin: 0 0 12px; padding: 0; }
+.ts24-tk { display: grid; grid-template-columns: minmax(0, 1fr) 150px 190px auto; align-items: center; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--separator); }
+.ts24-tk-main { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.ts24-tk-state { font-size: 13px; }
+@media (max-width: 768px) {
+  .ts24-tk { grid-template-columns: 1fr; border: 1px solid var(--separator); border-radius: 12px; padding: 12px; margin: 0 0 8px; }
+  .ts24-tk .btn { justify-self: start; }
 }

@@ -72,7 +72,8 @@ const P = (id: number, name: string) => ({ id, name });
 const input = (over: Partial<Ts24CreateTicketInput> = {}): Ts24CreateTicketInput => ({
   partnerId: 9, mst: '0101234567', kenhCode: 'PI', title: 'NVAN - PI - Lỗi ký số', noiDung: 'Lỗi ký số', logNote: '',
   ticketType: P(1, 'Điện thoại HT (1000)'), tag: P(2, 'Hỗ trợ sử dụng'), team: P(3, 'Hỗ trợ kỹ thuật'),
-  teamHead: null, user: P(7, 'NV'), subject: P(5, 'S'), category: null, subCategory: null, image: null, ...over,
+  teamHead: null, user: P(7, 'NV'), subject: P(5, 'S'), category: null, subCategory: null, image: null,
+  draft: { kenh1: 'Chat Nhận thông tin', kenh2: 'Chat Hoàn Thành', phanLoai: '', count: 2 }, ...over,
 });
 const created = (over: Record<string, Handler> = {}): Record<string, Handler> => ({
   'res.partner/search_read': () => [{ id: 9, email: 'kh@example.com' }],
@@ -141,7 +142,7 @@ describe('Ts24TicketService.lookup', () => {
 });
 
 describe('Ts24TicketService.create', () => {
-  it('sends the legacy create fields, inserts ts24_ticket before reading name, returns name', async () => {
+  it('create lưu noiDung và draft; sends the legacy create fields, inserts ts24_ticket before reading name, returns name', async () => {
     const t = setup(created());
     const r = await t.svc.create(actor, input());
     expect(r).toEqual({ odooId: 55, name: 'TICKET/0055', warning: '' });
@@ -152,7 +153,7 @@ describe('Ts24TicketService.create', () => {
     }]);
     expect(t.calls[0]).toMatchObject({ args: [[['id', '=', 9]]], kwargs: { fields: ['email'], limit: 1 } });
     expect(t.log).toEqual(['res.partner/search_read', 'helpdesk.ticket/create', 'db:insert', 'helpdesk.ticket/read']);
-    expect(t.inserted).toEqual([{ userId: actor.id, odooId: 55, mst: '0101234567', kenh: 'PI', title: 'NVAN - PI - Lỗi ký số', kind: 'image' }]);
+    expect(t.inserted).toEqual([{ userId: actor.id, odooId: 55, mst: '0101234567', kenh: 'PI', title: 'NVAN - PI - Lỗi ký số', kind: 'image', noiDung: 'Lỗi ký số', draft: input().draft }]);
     expect(t.names).toEqual([[55, 'TICKET/0055']]);
   });
 

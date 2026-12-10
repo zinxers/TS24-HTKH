@@ -35,9 +35,10 @@ export type Ts24Auto = Partial<Record<Ts24PickField, Ts24Pick | null>> & {
 export type Ts24Settings = {
   auto: Ts24Auto;
   templates: { ticket: Ts24TicketTemplate | null; email: Ts24EmailTemplate | null };
-  ticketTypes: Ts24Pick[];
-  tags: Ts24Pick[];
 };
+export type Ts24OptionField = 'ticketType' | 'team' | 'subject' | 'category' | 'subCategory' | 'tag';
+export const TS24_OPTION_FIELDS: readonly Ts24OptionField[] = ['ticketType', 'team', 'subject', 'category', 'subCategory', 'tag'];
+export const TS24_OPTIONS_MAX = 500;
 export type Ts24Status = {
   reachable: boolean;
   latencyMs: number | null;
