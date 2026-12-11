@@ -23,7 +23,8 @@ const post = (body: BodyInit, type = XLSX) =>
     method: 'POST',
     headers: { 'content-type': type },
     body,
-  });
+    duplex: 'half',
+  } as RequestInit);
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -51,6 +52,17 @@ describe('ts24 excel routes', () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error.message).toBe('File quá lớn (tối đa 5 MB)');
     expect(ts24TicketService.readExcel).not.toHaveBeenCalled();
+  });
+
+  it('lỗi đọc body không phải ValidationError thì không báo "File quá lớn"', async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      pull() {
+        throw new Error('mạng đứt');
+      },
+    });
+    const res = await ticket.POST(post(stream as unknown as BodyInit));
+    expect((await res.json()).error.message).not.toBe('File quá lớn (tối đa 5 MB)');
+    expect(res.status).not.toBe(400);
   });
 
   it('hợp lệ → 200 { rows }, service nhận đúng byte', async () => {
