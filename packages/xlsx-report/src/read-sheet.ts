@@ -23,6 +23,19 @@ function colIndex(letters: string): number {
   return n - 1;
 }
 
+/** Với mỗi style `s`: độ dài đệm 0 nếu định dạng số tùy chỉnh chỉ gồm ký tự 0 (vd 0000000000), ngược lại 0. */
+function zeroPads(styles: string | undefined): number[] {
+  if (!styles) return [];
+  const pad = new Map<string, number>();
+  for (const m of styles.matchAll(/<numFmt\b[^>]*>/g)) {
+    const id = /\bnumFmtId="(\d+)"/.exec(m[0])?.[1];
+    const code = /\bformatCode="(0+)"/.exec(m[0])?.[1];
+    if (id && code) pad.set(id, code.length);
+  }
+  const xfs = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(styles)?.[1] ?? '';
+  return [...xfs.matchAll(/<xf\b[^>]*>/g)].map((m) => pad.get(/\bnumFmtId="(\d+)"/.exec(m[0])?.[1] ?? '') ?? 0);
+}
+
 /** Đọc sheet đầu của xlsx thành ma trận chuỗi (dòng 1 = index 0, cột A = index 0, ô thiếu = ''). */
 export function readFirstSheet(bytes: Uint8Array): string[][] {
   const files = unzipSync(bytes);
@@ -44,6 +57,7 @@ export function readFirstSheet(bytes: Uint8Array): string[][] {
   const sst = text('xl/sharedStrings.xml');
   const shared = sst ? [...sst.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((m) => joinText(m[1]!)) : [];
 
+  const pads = zeroPads(text('xl/styles.xml'));
   const rows: string[][] = [];
   for (const m of sheet.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
     const attrs = m[1]!;
@@ -55,8 +69,10 @@ export function readFirstSheet(bytes: Uint8Array): string[][] {
     if (t === 'inlineStr') value = joinText(body);
     else {
       const v = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1];
-      // shortcut: ô số lấy nguyên <v>, không áp định dạng số (vd 0000000000); cần thì đọc styles.xml
       value = v === undefined ? '' : t === 's' ? (shared[Number(v)] ?? '') : unescapeXml(v);
+      // shortcut: chỉ áp định dạng toàn số 0 cho số nguyên; định dạng khác (ngày, thập phân) giữ nguyên <v>
+      const pad = t === undefined || t === 'n' ? (pads[Number(/\bs="(\d+)"/.exec(attrs)?.[1])] ?? 0) : 0;
+      if (pad && /^\d+$/.test(value)) value = value.padStart(pad, '0');
     }
     const row = (rows[Number(ref[2]) - 1] ??= []);
     row[colIndex(ref[1]!)] = value;
