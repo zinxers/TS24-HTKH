@@ -30,6 +30,7 @@ import type {
   TransferHeadInput,
   Ts24CreateTicketInput,
   Ts24EmailTemplate,
+  Ts24ExcelRow,
   Ts24LookupItem,
   Ts24Mine,
   Ts24OptionField,
@@ -181,11 +182,28 @@ export const apiClient = {
     lookup: async (msts: string[]) =>
       (await request<{ items: Ts24LookupItem[] }>('/ts24/partners/lookup', postJson({ msts }))).items,
     createTicket: (input: Ts24CreateTicketInput) =>
-      request<{ odooId: number; name: string; warning: string }>('/ts24/tickets', postJson(input)),
+      request<{ odooId: number; name: string; warning: string; closed: boolean }>('/ts24/tickets', postJson(input)),
     closeTickets: (ids: number[]) =>
       request<{ closed: number[]; names: Record<number, string> }>('/ts24/tickets/close', postJson({ ids })),
     options: (field: Ts24OptionField) =>
       request<{ items: Ts24Pick[]; truncated: boolean }>(`/ts24/options?field=${field}`),
+    /** Gửi file .xlsx (body nhị phân) để server đọc và kiểm dòng. */
+    excelTicket: async (file: File) =>
+      (
+        await request<{ rows: Ts24ExcelRow[] }>('/ts24/excel/ticket', {
+          method: 'POST',
+          headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+          body: file,
+        })
+      ).rows,
+    excelTicketTemplate: async () => {
+      const res = await fetch('/api/v1/ts24/excel/ticket/template', { credentials: 'same-origin' });
+      if (!res.ok) return throwApiError(res);
+      const cd = res.headers.get('content-disposition') ?? '';
+      const star = decodeOrNull(/filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1]);
+      const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || 'TS24-ticket-mau.xlsx';
+      return { blob: await res.blob(), fileName };
+    },
     mine: (sync: boolean) => request<Ts24Mine>(`/ts24/tickets/mine?sync=${sync ? 1 : 0}`),
     info: async (ref: string) =>
       (

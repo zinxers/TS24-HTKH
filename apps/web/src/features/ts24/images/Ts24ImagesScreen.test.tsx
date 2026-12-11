@@ -106,7 +106,7 @@ describe('Ts24ImagesScreen', () => {
 
   it('gửi đúng dữ liệu theo Template và ảnh đã thu nhỏ', async () => {
     setup();
-    const createTicket = vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 7, name: 'HT/7', warning: '' });
+    const createTicket = vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 7, name: 'HT/7', warning: '', closed: false });
     vi.spyOn(apiClient.ts24, 'closeTickets').mockResolvedValue({ closed: [7], names: {} });
     fireEvent.change(await screen.findByLabelText('Ngày'), { target: { value: '2026-12-05' } });
     await drop([img('0101234567-C-In HĐ.jpg')]);
@@ -114,6 +114,8 @@ describe('Ts24ImagesScreen', () => {
     await screen.findByText('✓ HT/7 · đã đóng');
     expect(createTicket).toHaveBeenCalledWith(
       expect.objectContaining({
+        kind: 'image',
+        autoClose: false,
         partnerId: 101234567,
         mst: '0101234567',
         kenhCode: 'C',
@@ -183,7 +185,7 @@ describe('Ts24ImagesScreen', () => {
     let id = 0;
     vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation(async () => {
       id += 1;
-      return { odooId: id, name: id === 1 ? '' : `HT/${id}`, warning: '' };
+      return { odooId: id, name: id === 1 ? '' : `HT/${id}`, warning: '', closed: false };
     });
     const close = vi
       .spyOn(apiClient.ts24, 'closeTickets')
@@ -207,7 +209,7 @@ describe('Ts24ImagesScreen', () => {
 
   it('close failure keeps ✓ without đã đóng', async () => {
     setup();
-    vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 9, name: 'HT/9', warning: '' });
+    vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 9, name: 'HT/9', warning: '', closed: false });
     vi.spyOn(apiClient.ts24, 'closeTickets').mockRejectedValue(new TypeError('fetch failed'));
     await drop([img('0101234567-C-A.jpg')]);
     await create(1);
@@ -222,7 +224,7 @@ describe('Ts24ImagesScreen', () => {
     const createTicket = vi
       .spyOn(apiClient.ts24, 'createTicket')
       .mockRejectedValueOnce(new TypeError('fetch failed'))
-      .mockResolvedValue({ odooId: 2, name: 'HT/2', warning: '' });
+      .mockResolvedValue({ odooId: 2, name: 'HT/2', warning: '', closed: false });
     vi.spyOn(apiClient.ts24, 'closeTickets').mockResolvedValue({ closed: [2], names: {} });
     await drop([img('0101234567-C-A.jpg'), img('0309876543-C-B.jpg'), img('sai.jpg')]);
     await create(2);
@@ -251,7 +253,7 @@ describe('Ts24ImagesScreen', () => {
     setup();
     vi.spyOn(apiClient.ts24, 'options').mockResolvedValue({ items: [P(9, 'Lỗi phần mềm')], truncated: false });
     const save = vi.spyOn(apiClient.ts24, 'saveTemplate');
-    const createTicket = vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 7, name: 'HT/7', warning: '' });
+    const createTicket = vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 7, name: 'HT/7', warning: '', closed: false });
     vi.spyOn(apiClient.ts24, 'closeTickets').mockResolvedValue({ closed: [7], names: {} });
     const changed = vi.fn();
     window.addEventListener('ts24:tickets-changed', changed);
@@ -308,7 +310,7 @@ describe('Ts24ImagesScreen', () => {
     const createTicket = vi
       .spyOn(apiClient.ts24, 'createTicket')
       .mockRejectedValueOnce(new ApiError('TS24_AUTH', 401, 'Phiên TS24 đã hết hạn'))
-      .mockResolvedValue({ odooId: 3, name: 'HT/3', warning: '' });
+      .mockResolvedValue({ odooId: 3, name: 'HT/3', warning: '', closed: false });
     vi.spyOn(apiClient.ts24, 'closeTickets').mockResolvedValue({ closed: [3], names: {} });
     const login = vi.spyOn(apiClient.ts24, 'login').mockResolvedValue({
       reachable: true, latencyMs: 1, loggedIn: true, odooLogin: 'minh@ts24.vn', odooName: 'Minh', checkedAt: null,
@@ -329,7 +331,7 @@ describe('Ts24ImagesScreen', () => {
       msts.map((mst) => ({ mst, partner: { id: Number(mst), name: `Cty ${mst}`, vat: mst, email: '' }, error: '' })),
     );
     vi.spyOn(apiClient.ts24, 'createTicket')
-      .mockResolvedValueOnce({ odooId: 11, name: 'HT/11', warning: '' })
+      .mockResolvedValueOnce({ odooId: 11, name: 'HT/11', warning: '', closed: false })
       .mockRejectedValue(new ApiError('TS24_AUTH', 401, 'Phiên TS24 đã hết hạn'));
     const close = vi.spyOn(apiClient.ts24, 'closeTickets').mockResolvedValue({ closed: [11], names: {} });
     const view = renderWithUser(<Ts24ImagesScreen />, ME);

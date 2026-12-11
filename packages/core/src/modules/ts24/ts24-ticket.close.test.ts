@@ -7,6 +7,7 @@ import { OdooClient } from '../../integrations/ts24/odoo-client';
 import { sealSessionId } from '../../integrations/ts24/session-crypto';
 import type { Ts24SessionStore, Ts24TicketStore, UnitOfWork } from '../../unit-of-work';
 import { Ts24SessionService } from './ts24-session.service';
+import type { TemplateStore } from '../reports/template-store';
 import { Ts24TicketService } from './ts24-ticket.service';
 
 const BASE = 'https://ts24.test';
@@ -52,7 +53,7 @@ function setup(routes: Record<string, Handler>, open: number[], failMark = false
     },
     setName: async (_u: string, id: number, name: string) => void names.push([id, name]),
   } as unknown as Ts24TicketStore;
-  const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets });
+  const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets, templates: {} as TemplateStore });
   return { svc, calls, closed, names, rows };
 }
 

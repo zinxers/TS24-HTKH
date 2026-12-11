@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { PageHead } from '../../../../../components/PageHead';
+import { Ts24TicketScreen } from '../../../../../features/ts24/excel/Ts24TicketScreen';
 
 export const metadata: Metadata = { title: 'Ticket · TS24-HTKH' };
 
 export default function Ts24TicketPage() {
-  return <PageHead group="TS24 Helpdesk" title="Ticket" desc="Đang làm ở mốc 12b" />;
+  return <Ts24TicketScreen />;
 }

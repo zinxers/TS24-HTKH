@@ -89,3 +89,19 @@
   .ts24-tk { grid-template-columns: 1fr; border: 1px solid var(--separator); border-radius: 12px; padding: 12px; margin: 0 0 8px; }
   .ts24-tk .btn { justify-self: start; }
 }
+dialog.confirm p { white-space: pre-line; }
+.ts24-xl { min-width: 1100px; }
+.ts24-xl col.c-nd { width: 340px; }
+.ts24-xl col.c-st { width: 260px; }
+.ts24-batch td.tone-warn { color: var(--danger); }
+.ts24-excel-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+@media (max-width: 768px) {
+  .ts24-batch-wrap:has(.ts24-xl) { overflow: visible; border: 0; background: none; }
+  .ts24-xl, .ts24-xl tbody { display: block; min-width: 0; }
+  .ts24-xl colgroup, .ts24-xl thead { display: none; }
+  .ts24-xl tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--separator); border-radius: 12px; background: var(--card); }
+  .ts24-batch.ts24-xl td { display: block; padding: 0; border: 0; }
+  .ts24-xl td.c-no::before { content: 'Dòng '; color: var(--secondary); }
+  .ts24-xl td.c-kenh, .ts24-xl td.c-khach { color: var(--secondary); }
+  .ts24-xl td.c-nd, .ts24-xl td.c-st, .ts24-xl td.c-khach { grid-column: 1 / -1; white-space: normal; }
+}

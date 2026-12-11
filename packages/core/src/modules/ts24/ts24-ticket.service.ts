@@ -8,12 +8,15 @@ import {
   type Ts24LookupItem,
   type Ts24Mine,
   type Ts24OptionField,
+  type Ts24ExcelRow,
   type Ts24Pick,
 } from '@ts24-htkh/shared';
 import { AppError, Ts24ConnError, Ts24UnknownError, ValidationError } from '../../errors';
 import type { OdooClient } from '../../integrations/ts24/odoo-client';
 import type { Ts24TicketStore } from '../../unit-of-work';
 import type { Ts24SessionService } from './ts24-session.service';
+import type { TemplateStore } from '../reports/template-store';
+import { ts24ReadExcel } from './ts24-ticket-excel';
 import { ts24MineTickets } from './ts24-ticket-mine';
 import { Ts24Policy } from './ts24.policy';
 
@@ -21,6 +24,7 @@ export interface Ts24TicketServiceDeps {
   session: Ts24SessionService;
   odoo: () => OdooClient;
   tickets: Ts24TicketStore;
+  templates: TemplateStore;
 }
 
 type OdooPartner = { id: number; name: string; vat: string | false; email: string | false };
@@ -62,10 +66,22 @@ export class Ts24TicketService {
     });
   }
 
-  async create(actor: CurrentUser, input: Ts24CreateTicketInput): Promise<{ odooId: number; name: string; warning: string }> {
+  /** Đọc file Excel Ticket: kiểm dòng, tra khách một lần; chưa tạo gì trên TS24. */
+  async readExcel(actor: CurrentUser, bytes: Uint8Array): Promise<{ rows: Ts24ExcelRow[] }> {
     Ts24Policy.assert(actor, 'ts24.use');
+    return ts24ReadExcel(bytes, (msts) => this.lookup(actor, msts));
+  }
+
+  async excelTemplate(actor: CurrentUser): Promise<{ fileName: string; bytes: Uint8Array }> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    return { fileName: 'TS24-ticket-mau.xlsx', bytes: await this.deps.templates.load('ts24-ticket-mau') };
+  }
+
+  async create(actor: CurrentUser, input: Ts24CreateTicketInput): Promise<{ odooId: number; name: string; warning: string; closed: boolean }> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    // autoClose dùng cho Excel/Email (bản cũ); ảnh đóng cuối lô để ít lệnh write (spec 5.4).
     // withSession gọi fn đúng một lần, không thử lại; fn không ném lỗi nào sau create nên phiên không bị xóa.
-    return this.deps.session.withSession(actor, async (sid) => {
+    return this.deps.session.withSession(actor, async (sid, row) => {
       const odoo = this.deps.odoo();
       const call = <T>(model: string, method: string, args: unknown[], kwargs?: Record<string, unknown>) =>
         odoo.callKw<T>(sid, model, method, args, kwargs);
@@ -94,7 +110,7 @@ export class Ts24TicketService {
       const warnings: string[] = [];
       try {
         await this.deps.tickets.insert({
-          userId: actor.id, odooId, mst: input.mst, kenh: input.kenhCode, title: input.title, kind: 'image', noiDung: input.noiDung, draft: input.draft,
+          userId: actor.id, odooId, mst: input.mst, kenh: input.kenhCode, title: input.title, kind: input.kind, noiDung: input.noiDung, draft: input.draft,
         });
       } catch {
         warnings.push(`Đã tạo ticket (id ${odooId}) nhưng lỗi khi lưu vào hệ thống`);
@@ -124,8 +140,23 @@ export class Ts24TicketService {
       const [nameRes, noteRes] = await Promise.allSettled([readName(), note()]);
       for (const r of [nameRes, noteRes]) if (r.status === 'rejected') warnings.push(WARN + msgOf(r.reason));
       const name = nameRes.status === 'fulfilled' ? nameRes.value : '';
-      return { odooId, name, warning: warnings.join('; ') };
+      let closed = false;
+      if (input.autoClose) {
+        try {
+          await this.writeClose(odoo, sid, row.odooUid, actor.id, [odooId]);
+          closed = true;
+        } catch (e) {
+          warnings.push(`Đã tạo ticket ${name || 'id ' + odooId} nhưng chưa đóng được: ${msgOf(e)}`);
+        }
+      }
+      return { odooId, name, warning: warnings.join('; '), closed };
     });
+  }
+
+  private async writeClose(odoo: OdooClient, sid: string, odooUid: number, actorId: string, ids: number[]): Promise<void> {
+    await odoo.callKw(sid, 'helpdesk.ticket', 'write', [ids, { close_by: odooUid, stage_id: 1 }]);
+    // Odoo đã đóng: lỗi ghi DB không được làm giao diện báo 0 ticket đóng; lần đóng sau gửi lại write idempotent.
+    await this.deps.tickets.markClosed(actorId, ids).catch(() => undefined);
   }
 
   /** Đóng một lô ticket của chính actor bằng một lệnh write (bản cũ Ts24.js:536). */
@@ -136,9 +167,7 @@ export class Ts24TicketService {
     // Lỗi write (kể cả hết phiên) ném như thường: chưa đổi gì nên để withSession xóa phiên hết hạn là đúng.
     return this.deps.session.withSession(actor, async (sid, row) => {
       const odoo = this.deps.odoo();
-      await odoo.callKw(sid, 'helpdesk.ticket', 'write', [owned, { close_by: row.odooUid, stage_id: 1 }]);
-      // Odoo đã đóng: lỗi ghi DB không được làm giao diện báo 0 ticket đóng; lần đóng sau gửi lại write idempotent.
-      await this.deps.tickets.markClosed(actor.id, owned).catch(() => undefined);
+      await this.writeClose(odoo, sid, row.odooUid, actor.id, owned);
       const names: Record<number, string> = {};
       try {
         const recs = await odoo.callKw<{ id: number; name: string }[]>(sid, 'helpdesk.ticket', 'read', [owned], { fields: ['name'] });

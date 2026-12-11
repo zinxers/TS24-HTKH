@@ -156,6 +156,7 @@ export function getContainer(): Container {
       session: ts24SessionService,
       odoo: getOdoo,
       tickets: new Ts24TicketRepository(sql),
+      templates,
     }),
   };
   return container;

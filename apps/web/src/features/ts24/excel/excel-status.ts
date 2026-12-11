@@ -1,0 +1,30 @@
+import type { Ts24ExcelRow } from '@ts24-htkh/shared';
+import type { BatchItem } from '../images/ticket-batch';
+
+/** Một dòng Excel: `err` khi dòng lỗi hoặc không có khách (không bao giờ gửi); còn lại `wait`. */
+export type ExcelRow = BatchItem & Ts24ExcelRow & { closed: boolean };
+
+export type ExcelTone = 'wait' | 'warn' | 'run' | 'ok' | 'err' | 'unknown';
+
+/** Chữ ở cột Trạng thái, nguyên văn bản cũ (Ts24.html:667-671, 736, 753). */
+export function excelStatus(r: ExcelRow): { text: string; tone: ExcelTone } {
+  switch (r.state) {
+    case 'run':
+      return { text: 'Đang tạo…', tone: 'run' };
+    case 'ok': {
+      const w = r.result?.warning;
+      const text = `✓ ${r.result?.name || 'Đã tạo'}${r.closed ? ' (đã đóng)' : ''}${w ? ` — ${w}` : ''}`;
+      return { text, tone: w ? 'warn' : 'ok' };
+    }
+    case 'unknown':
+      return { text: `? ${r.error ?? ''}`, tone: 'unknown' };
+    case 'err':
+      return { text: `✗ ${r.error || r.lookupError || `Không tìm thấy khách hàng có MST ${r.mst}`}`, tone: 'err' };
+    default:
+      return r.dup ? { text: `Chờ — Trùng dòng ${r.dup}`, tone: 'warn' } : { text: 'Chờ', tone: 'wait' };
+  }
+}
+
+/** Tổng kết lô (Ts24.html:825): x đã tạo, z đã đóng, k dòng nháp, y lỗi, left còn chờ. */
+export const excelSummary = (x: number, z: number, k: number, y: number, left: number): string =>
+  `Đã tạo ${x} ticket (đã đóng ${z}), thêm ${k} dòng nháp vào Báo cáo; lỗi ${y} dòng${left ? `; còn ${left} dòng chờ` : ''}.`;
