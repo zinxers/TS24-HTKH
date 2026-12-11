@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toVnDate, ts24EffectiveTemplate, type Ts24Pick, type Ts24Settings } from '@ts24-htkh/shared';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { PageHead } from '../../../components/PageHead';
@@ -21,6 +21,7 @@ import { useLeaveGuard } from '../useLeaveGuard';
 import { ExcelDropZone } from './ExcelDropZone';
 import { ExcelTable } from './ExcelTable';
 import { useExcelBatch } from './useExcelBatch';
+import { useLoginPrompt } from './useLoginPrompt';
 
 const SAMPLE_ERROR = 'Không tạo được file mẫu, vui lòng thử lại';
 
@@ -34,20 +35,8 @@ export function Ts24TicketScreen() {
   const [pickType, setPickType] = useState<Ts24Pick | null>(null); // chỉ áp dụng cho đợt, không ghi Template
   const [pickTag, setPickTag] = useState<Ts24Pick | null>(null);
   const [ask, setAsk] = useState<'create' | 'stop' | 'clear' | null>(null);
-  const [login, setLogin] = useState(false);
   const [sampleError, setSampleError] = useState<string | null>(null);
-  const loginDone = useRef<((ok: boolean) => void) | null>(null);
-
-  // Hộp đăng nhập TS24 dạng promise: lô chờ tới khi đăng nhập xong (true) hoặc Hủy (false).
-  const askLogin = useCallback(
-    () =>
-      new Promise<boolean>((resolve) => {
-        loginDone.current = resolve;
-        setLogin(true);
-      }),
-    [],
-  );
-  useEffect(() => () => loginDone.current?.(false), []);
+  const { open: login, ask: askLogin, done: loginDone } = useLoginPrompt();
   const batch = useExcelBatch({ addRows, onAuth: askLogin });
   const running = batch.phase === 'run';
   const busy = batch.phase !== 'idle'; // đọc file hoặc đang tạo
@@ -214,14 +203,7 @@ export function Ts24TicketScreen() {
         onCancel={guard.stay}
         onConfirm={guard.leave}
       />
-      <Ts24LoginDialog
-        open={login}
-        onDone={(ok) => {
-          setLogin(false);
-          loginDone.current?.(ok);
-          loginDone.current = null;
-        }}
-      />
+      <Ts24LoginDialog open={login} onDone={loginDone} />
     </>
   );
 }
