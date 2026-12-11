@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { toVnDate, ts24EffectiveTemplate, type Ts24Pick, type Ts24Settings } from '@ts24-htkh/shared';
-import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { PageHead } from '../../../components/PageHead';
 import { PageSkeleton } from '../../../components/shell/PageSkeleton';
 import { ApiError, apiClient } from '../../../lib/api-client';
@@ -18,6 +17,7 @@ import { TemplateSummary } from '../TemplateSummary';
 import { isTs24Auth } from '../ts24-errors';
 import { Ts24LoginDialog } from '../Ts24LoginDialog';
 import { useLeaveGuard } from '../useLeaveGuard';
+import { ExcelDialogs, type ExcelAsk } from './ExcelDialogs';
 import { ExcelDropZone } from './ExcelDropZone';
 import { ExcelTable } from './ExcelTable';
 import { useExcelBatch } from './useExcelBatch';
@@ -34,7 +34,7 @@ export function Ts24TicketScreen() {
   const [count, setCount] = useState<1 | 2>(2);
   const [pickType, setPickType] = useState<Ts24Pick | null>(null); // chỉ áp dụng cho đợt, không ghi Template
   const [pickTag, setPickTag] = useState<Ts24Pick | null>(null);
-  const [ask, setAsk] = useState<'create' | 'stop' | 'clear' | null>(null);
+  const [ask, setAsk] = useState<ExcelAsk>(null);
   const [sampleError, setSampleError] = useState<string | null>(null);
   const { open: login, ask: askLogin, done: loginDone } = useLoginPrompt();
   const batch = useExcelBatch({ addRows, onAuth: askLogin });
@@ -65,15 +65,6 @@ export function Ts24TicketScreen() {
   const bad = batch.rows.filter((r) => r.state === 'err').length;
   const dups = batch.rows.filter((r) => r.state === 'wait' && r.dup).map((r) => r.line);
   const { done, total } = batch.progress;
-
-  const message = [
-    `Tạo ${valid} ticket trên TS24 (mỗi dòng 1 ticket)?`,
-    `Ngày áp dụng: ${date.split('-').reverse().join('/')}${future ? ' — cảnh báo' : ''}.`,
-    'Mỗi ticket TS24 sẽ gửi email báo đã nhận yêu cầu cho khách.',
-    'Ticket sẽ được đóng ngay sau khi tạo.',
-    `Mỗi ticket thêm ${count === 2 ? '2 dòng nháp (tiếp nhận + hoàn thành)' : '1 dòng nháp (chỉ hoàn thành)'} vào Báo cáo.`,
-    ...(dups.length ? ['', 'Trùng MST, Kênh và Nội dung trong file (vẫn tạo):', `Dòng ${dups.join(', ')}`] : []),
-  ].join('\n');
 
   async function downloadSample() {
     setSampleError(null);
@@ -159,49 +150,26 @@ export function Ts24TicketScreen() {
       </section>
       {batch.rows.length > 0 && <ExcelTable rows={batch.rows} />}
 
-      <ConfirmDialog
-        open={ask === 'create'}
-        title="Tạo ticket từ Excel"
-        message={message}
-        confirmLabel={`Tạo ${valid} ticket`}
-        onCancel={() => setAsk(null)}
-        onConfirm={() => {
-          setAsk(null);
+      <ExcelDialogs
+        ask={ask}
+        close={() => setAsk(null)}
+        valid={valid}
+        rowCount={batch.rows.length}
+        date={date}
+        future={future}
+        count={count}
+        dups={dups}
+        progress={batch.progress}
+        leaveOpen={guard.href !== null}
+        onStay={guard.stay}
+        onLeave={guard.leave}
+        onCreate={() => {
           if (ready) void batch.start({ template: ready, dateKey, fullName: me.fullName, count });
         }}
-      />
-      <ConfirmDialog
-        open={ask === 'stop'}
-        title="Dừng tạo ticket?"
-        message="Không gửi dòng mới; dòng đang gửi chạy nốt."
-        confirmLabel="Dừng"
-        danger
-        onCancel={() => setAsk(null)}
-        onConfirm={() => {
-          setAsk(null);
-          batch.stop();
-        }}
-      />
-      <ConfirmDialog
-        open={ask === 'clear'}
-        title="Xóa danh sách?"
-        message={`Xóa ${batch.rows.length} dòng khỏi danh sách? Ticket đã tạo không bị ảnh hưởng.`}
-        confirmLabel="Xóa"
-        danger
-        onCancel={() => setAsk(null)}
-        onConfirm={() => {
-          setAsk(null);
+        onStop={batch.stop}
+        onClear={() => {
           if (batch.phase === 'idle') batch.clear();
         }}
-      />
-      <ConfirmDialog
-        open={guard.href !== null}
-        title="Rời trang?"
-        message={`Đang tạo ${done}/${total} ticket. Rời trang sẽ dừng các dòng chưa gửi; ticket đang gửi dở có thể đã được tạo. Vẫn rời?`}
-        confirmLabel="Rời trang"
-        danger
-        onCancel={guard.stay}
-        onConfirm={guard.leave}
       />
       <Ts24LoginDialog open={login} onDone={loginDone} />
     </>
