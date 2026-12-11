@@ -1,5 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 
+const MAX_ENTRY = 50_000_000;
+
 function unescapeXml(s: string): string {
   return s
     .replace(/&#x([0-9a-fA-F]+);/g, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
@@ -38,7 +40,13 @@ function zeroPads(styles: string | undefined): number[] {
 
 /** Đọc sheet đầu của xlsx thành ma trận chuỗi (dòng 1 = index 0, cột A = index 0, ô thiếu = ''). */
 export function readFirstSheet(bytes: Uint8Array): string[][] {
-  const files = unzipSync(bytes);
+  // chỉ giải nén phần cần đọc; mục nào khai báo > 50 MB là từ chối (chống zip bomb)
+  const files = unzipSync(bytes, {
+    filter: (f) => {
+      if (f.originalSize > MAX_ENTRY) throw new Error('Mục trong file quá lớn');
+      return /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$/.test(f.name);
+    },
+  });
   const text = (name: string): string | undefined => (files[name] ? strFromU8(files[name]) : undefined);
 
   const workbook = text('xl/workbook.xml');

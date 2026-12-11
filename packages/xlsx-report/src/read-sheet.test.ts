@@ -47,6 +47,13 @@ describe('readFirstSheet', () => {
     expect(readFirstSheet(build(sheet, { extra: { 'xl/styles.xml': styles } }))[1]).toEqual(['0101234567', '101234567', '5']);
   });
 
+  it('bỏ qua mục zip không cần và từ chối mục quá lớn', () => {
+    const sheet = '<row r="1"><c r="A1" t="inlineStr"><is><t>x</t></is></c></row>';
+    expect(readFirstSheet(build(sheet, { extra: { 'docProps/ok.bin': 'a'.repeat(1000) } }))).toEqual([['x']]);
+    const bomb = build(sheet, { extra: { 'docProps/big.bin': '\0'.repeat(50_000_001) } });
+    expect(() => readFirstSheet(bomb)).toThrow();
+  });
+
   it('ô trống bị bỏ thẻ không làm lệch cột', () => {
     const sheet =
       '<row r="2"><c r="A2" t="inlineStr"><is><t>x</t></is></c><c r="C2" t="inlineStr"><is><t>z</t></is></c></row>';
