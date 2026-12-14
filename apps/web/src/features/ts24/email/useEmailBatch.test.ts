@@ -1,8 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
-import { ts24DraftRows, ts24KenhRows, type Ts24EmailExcelRow } from '@ts24-htkh/shared';
+import { ts24DraftRows, ts24KenhRows, TS24_NAME_ONLY_MSG, type Ts24EmailExcelRow } from '@ts24-htkh/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../../lib/api-client';
 import type { ReadyTemplate } from '../images/useTicketBatch';
+import { emailStatus } from './email-status';
 import { useEmailBatch } from './useEmailBatch';
 
 const P = (id: number, name: string) => ({ id, name });
@@ -39,6 +40,14 @@ describe('useEmailBatch', () => {
     const { hook } = setup();
     await load(hook, [erow(1), erow(2, { error: 'Thiếu MST' }), erow(3, { company: null, lookupError: 'x' })]);
     expect(hook.result.current.rows.map((r) => r.state)).toEqual(['wait', 'err', 'err']);
+  });
+
+  it('lookupError quyết định err: chỉ khớp tên là err, company null không lỗi thì wait', async () => {
+    const { hook } = setup();
+    await load(hook, [erow(1, { lookupError: TS24_NAME_ONLY_MSG }), erow(2, { company: null })]);
+    const rs = hook.result.current.rows;
+    expect(rs.map((r) => r.state)).toEqual(['err', 'wait']);
+    expect(emailStatus(rs[0]!).text).toBe(`✗ ${TS24_NAME_ONLY_MSG}`);
   });
 
   it('gửi tuần tự: request thứ hai chỉ bắt đầu sau khi request đầu xong', async () => {

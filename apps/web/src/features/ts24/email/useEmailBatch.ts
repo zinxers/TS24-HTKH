@@ -49,7 +49,7 @@ export function useEmailBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
         throw e;
       });
       if (my !== loads.current) return;
-      setRows(got.map((r) => ({ ...r, id: crypto.randomUUID(), state: r.error || !r.company ? 'err' : 'wait' })));
+      setRows(got.map((r) => ({ ...r, id: crypto.randomUUID(), state: r.error || r.lookupError ? 'err' : 'wait' })));
     } catch (e) {
       if (my === loads.current) setError(errorMessage(e));
     } finally {
