@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 interface Props {
   group: string;
@@ -16,7 +16,17 @@ export function PageHead({ group, title, desc, count, children }: Props) {
     <div className="page-head">
       <div>
         <p className="group-label">{group}</p>
-        <h1>{title}</h1>
+        {/* Từng từ trượt vào lần lượt (wordIn); tên truy cập lấy từ aria-label nên trình đọc không đọc rời từng từ. */}
+        <h1 aria-label={title}>
+          {title.split(' ').map((w, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' '}
+              <span className="w" aria-hidden="true" style={{ animationDelay: `${i * 60}ms` }}>
+                {w}
+              </span>
+            </Fragment>
+          ))}
+        </h1>
         <p className="desc">
           {desc} {count && <span className="count">{count}</span>}
         </p>

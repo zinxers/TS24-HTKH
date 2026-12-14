@@ -10,10 +10,18 @@ const css = (name: string) => readFileSync(join(dir, name), 'utf8');
 describe('motion.css', () => {
   it('có token và view-enter', () => {
     const m = css('motion.css');
-    expect(m).toMatch(/--t-rise:\s*450ms/);
-    expect(m).toMatch(/--rise-y:\s*20px/);
+    expect(m).toMatch(/--t-rise:\s*700ms/);
+    expect(m).toMatch(/--rise-y:\s*12px/);
     expect(m).toMatch(/@keyframes rise\b/);
     expect(m).toMatch(/\.view-enter > \*/);
+  });
+
+  it('keyframes kính mờ theo mẫu', () => {
+    const m = css('motion.css');
+    for (const k of ['cardIn', 'tileIn', 'rowIn', 'wordIn', 'popIn', 'railRise', 'dockIn', 'modalIn', 'toastIn', 'fade'])
+      expect(m).toMatch(new RegExp(`@keyframes ${k}\\b`));
+    expect(m).toMatch(/\.rail\s*\{[^}]*railRise/);
+    expect(m).toMatch(/\.dock\s*\{[^}]*dockIn/);
   });
 
   it('danh sách, biểu đồ, dòng báo có hiệu ứng; không áp cho bảng nhập', () => {

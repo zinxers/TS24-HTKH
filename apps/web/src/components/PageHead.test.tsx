@@ -18,3 +18,12 @@ it('không có số đếm, không có nút: không vẽ khung thừa', () => {
   const { container } = render(<PageHead group="KPI" title="T" desc="D" count={null} />);
   expect(container.querySelector('.count, .page-actions')).toBeNull();
 });
+
+it('tiêu đề tách từ: h1 có tên đầy đủ, mỗi từ một span.w ẩn với trình đọc màn hình', () => {
+  render(<PageHead group="KPI" title="Báo cáo KPI" desc="D" />);
+  const h1 = screen.getByRole('heading', { level: 1, name: 'Báo cáo KPI' });
+  const words = h1.querySelectorAll('span.w');
+  expect(words).toHaveLength(3);
+  for (const w of words) expect(w).toHaveAttribute('aria-hidden', 'true');
+  expect(h1.textContent).toBe('Báo cáo KPI');
+});

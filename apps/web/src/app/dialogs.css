@@ -119,11 +119,6 @@ dialog.closing::backdrop {
     transform: translateY(100%);
   }
 }
-@keyframes slide-down {
-  to {
-    transform: translateY(100%);
-  }
-}
 @keyframes fade-in {
   from {
     opacity: 0;
