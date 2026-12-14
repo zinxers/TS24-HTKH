@@ -193,7 +193,7 @@ export function ReportsScreen() {
 
   return (
     <>
-      <PageHead group="Báo cáo" title="Báo cáo tổng hợp" desc="Báo cáo tuần, tháng, quý và đối soát KPI." count={isHead ? 'Cả phòng' : teams[0]?.shortName} />
+      <PageHead title="Báo cáo tổng hợp" desc="Báo cáo tuần, tháng, quý và đối soát KPI." count={isHead ? 'Cả phòng' : teams[0]?.shortName} />
 
       <div className="pick">
         <div className="chips" role="group" aria-label="Loại báo cáo">

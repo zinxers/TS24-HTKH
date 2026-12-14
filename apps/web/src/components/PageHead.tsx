@@ -1,7 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 
 interface Props {
-  group: string;
   title: string;
   desc: string;
   /** Số đếm hoặc trạng thái, đứng sau câu mô tả. */
@@ -10,12 +9,11 @@ interface Props {
   children?: ReactNode;
 }
 
-/** Tiêu đề chung của các màn hình: nhãn nhóm, h1 (duy nhất trong trang), mô tả một dòng. */
-export function PageHead({ group, title, desc, count, children }: Props) {
+/** Tiêu đề chung của các màn hình: h1 (duy nhất trong trang), mô tả một dòng. */
+export function PageHead({ title, desc, count, children }: Props) {
   return (
     <div className="page-head">
       <div>
-        <p className="group-label">{group}</p>
         {/* Từng từ trượt vào lần lượt (wordIn); tên truy cập lấy từ aria-label nên trình đọc không đọc rời từng từ. */}
         <h1 aria-label={title}>
           {title.split(' ').map((w, i) => (

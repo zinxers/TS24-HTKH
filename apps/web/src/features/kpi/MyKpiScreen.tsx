@@ -48,7 +48,7 @@ export function MyKpiScreen() {
 
   return (
     <>
-      <PageHead group="KPI" title="KPI của tôi" desc="Số ticket và tiền KPI theo kỳ." count={teamName}>
+      <PageHead title="KPI của tôi" desc="Số ticket và tiền KPI theo kỳ." count={teamName}>
         <Link className="btn btn-secondary" href="/kpi/rates">
           Đơn giá
         </Link>

@@ -79,7 +79,7 @@ export function Ts24EmailScreen() {
   if (!settings && !loadError && !login) return <PageSkeleton />;
   return (
     <>
-      <PageHead group="TS24 Helpdesk" title="Gửi email thông báo từ Excel" desc={DESC} />
+      <PageHead title="Gửi email thông báo từ Excel" desc={DESC} />
       {loadError && <p role="alert" className="banner-error">{loadError}</p>}
       {incomplete && (
         <p role="alert" className="banner-error">

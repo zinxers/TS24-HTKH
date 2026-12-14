@@ -70,7 +70,7 @@ export function AccountsScreen() {
 
   return (
     <>
-      <PageHead group="Quản trị" title="Quản lý tài khoản" desc="Thêm, sửa, khóa tài khoản và chuyển Trưởng phòng." count={`${accounts.length} tài khoản`}>
+      <PageHead title="Quản lý tài khoản" desc="Thêm, sửa, khóa tài khoản và chuyển Trưởng phòng." count={`${accounts.length} tài khoản`}>
         {head && (
           <button className="btn btn-secondary" type="button" onClick={() => setForm({ kind: 'transfer' })}>
             Bàn giao Trưởng phòng
