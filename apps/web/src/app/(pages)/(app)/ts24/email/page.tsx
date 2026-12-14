@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { PageHead } from '../../../../../components/PageHead';
+import { Ts24EmailScreen } from '../../../../../features/ts24/email/Ts24EmailScreen';
 
 export const metadata: Metadata = { title: 'Email · TS24-HTKH' };
 
 export default function Ts24EmailPage() {
-  return <PageHead group="TS24 Helpdesk" title="Email" desc="Đang làm ở mốc 12c" />;
+  return <Ts24EmailScreen />;
 }

@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
     '/api/v1/schedules/[month]/file': ['../../templates/lich-lam-viec.xlsx'],
     '/api/v1/schedules/year-plan/[year]': ['../../templates/ke-hoach-nam.xlsx'],
     '/api/v1/ts24/excel/ticket/template': ['../../templates/ts24-ticket-mau.xlsx'],
+    '/api/v1/ts24/excel/email/template': ['../../templates/ts24-email-mau.xlsx'],
   },
   transpilePackages: [
     '@ts24-htkh/shared',

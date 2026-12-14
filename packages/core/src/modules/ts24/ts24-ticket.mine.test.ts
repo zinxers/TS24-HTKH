@@ -60,7 +60,7 @@ function setup(routes: Record<string, Handler>, initial: Ts24TicketRow[] = []) {
       db = db.map((r) => (ids.includes(r.odooId) ? { ...r, status: 'closed', closedAt: at?.[r.odooId] ?? 'now' } : r));
     },
   } as unknown as Ts24TicketStore;
-  const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets, templates: {} as TemplateStore });
+  const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets, templates: {} as TemplateStore, audit: {} as never });
   return { svc, calls, since, closed };
 }
 

@@ -157,6 +157,7 @@ export function getContainer(): Container {
       odoo: getOdoo,
       tickets: new Ts24TicketRepository(sql),
       templates,
+      audit: new AuditLogRepository(sql),
     }),
   };
   return container;
