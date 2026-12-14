@@ -23,7 +23,7 @@
 .sch-table th, .sch-table td { padding: 6px 6px; border-bottom: 0.5px solid var(--separator); border-right: 0.5px solid var(--separator); text-align: center; overflow: hidden; text-overflow: ellipsis; }
 .sch-table thead th { color: var(--secondary); font-size: 12px; font-weight: 600; white-space: normal; background: var(--card); }
 .sch-table thead tr.grp th { color: var(--label); }
-.sch-table .nm { position: sticky; left: 0; z-index: 1; background: var(--card); text-align: left; box-shadow: 1px 0 0 var(--separator); }
+.sch-table .nm { position: sticky; left: 0; z-index: 1; background: var(--card-solid); text-align: left; box-shadow: 1px 0 0 var(--separator); }
 .sch-table tbody th.nm { font-weight: 400; }
 .sch-table tr.mgr th.nm { font-weight: 600; }
 .sch-table tr.team td { background: linear-gradient(var(--fill), var(--fill)), var(--card); font-weight: 600; text-align: left; overflow: visible; }

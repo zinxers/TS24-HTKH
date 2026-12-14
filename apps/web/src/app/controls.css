@@ -132,7 +132,7 @@
   border-radius: 14px;
   background: var(--glass-strong);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
+ 
   color: var(--ink);
   box-shadow: var(--shadow-pop);
   transform-origin: top right;
@@ -193,7 +193,7 @@
     border: 0;
     background: transparent;
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+   
     box-shadow: 0 0 0 100vmax rgba(20, 14, 8, 0.3);
     transform-origin: bottom center;
     animation: slide-up 380ms var(--ease-out);
@@ -333,7 +333,7 @@
   border-radius: 18px;
   background: color-mix(in srgb, #181818 84%, transparent);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
+ 
   color: #fff;
   box-shadow: var(--shadow-pop);
   animation: toastIn 0.5s var(--spring) both;
@@ -375,7 +375,7 @@
   .popover,
   .toast {
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+   
   }
   .popover {
     background: light-dark(#faf8f5, #241f1c);
