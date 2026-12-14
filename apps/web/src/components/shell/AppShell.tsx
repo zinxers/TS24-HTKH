@@ -1,18 +1,15 @@
 'use client';
 
-import { toVnDate, type CurrentUser } from '@ts24-htkh/shared';
+import type { CurrentUser } from '@ts24-htkh/shared';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { CurrentUserContext, type CurrentUserValue } from '../../lib/current-user';
 import { errorMessage } from '../../lib/errors';
-import { Drawer } from './Drawer';
 import { PageSkeleton } from './PageSkeleton';
 import { Rail } from './Rail';
-import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
-import { useMediaQuery } from './useMediaQuery';
 
 // --t-exit 150ms, --ease-in của bản cũ.
 const NOTICE_EXIT = { opacity: 0, y: -6, transition: { duration: 0.15, ease: [0.4, 0, 1, 1] } } as const;
@@ -25,15 +22,13 @@ interface AppShellProps {
 }
 
 /** Khung app: lấy người dùng một lần, cấp context, thanh bên | tấm nội dung, ngăn kéo khi màn hẹp. */
-// initialCollapsed giữ tới Task 6 (layout còn truyền), không còn tác dụng.
-export function AppShell({ userMenu, tabs, children }: AppShellProps) {
+// initialCollapsed, tabs giữ tới Task 6 (layout còn truyền), không còn tác dụng.
+export function AppShell({ userMenu, children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const narrow = useMediaQuery('(max-width: 767px)');
   const [me, setMe] = useState<CurrentUser | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Xóa cookie cũ trước, nếu không proxy sẽ đưa /login về lại trang này.
   const leave = useCallback(async () => {
@@ -70,11 +65,6 @@ export function AppShell({ userMenu, tabs, children }: AppShellProps) {
   // Thông báo chung chỉ có nghĩa ở trang đã sinh ra nó.
   useEffect(() => setNotice(null), [pathname]);
 
-  // Màn rộng ra thì bỏ trạng thái mở, để hẹp lại ngăn kéo không tự mở.
-  useEffect(() => {
-    if (!narrow) setDrawerOpen(false);
-  }, [narrow]);
-
   const value = useMemo<CurrentUserValue | null>(
     () => (me ? { me, setMe, notice, setNotice, leave } : null),
     [me, notice, leave],
@@ -105,23 +95,9 @@ export function AppShell({ userMenu, tabs, children }: AppShellProps) {
     <MotionConfig reducedMotion="user">
       <CurrentUserContext.Provider value={value}>
         <div className="app">
-          {narrow ? (
-            <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)}>
-              <Sidebar role={role} collapsed={false} onNavigate={() => setDrawerOpen(false)} userMenu={menu} />
-            </Drawer>
-          ) : (
-            <>
-              <Rail role={role} />
-              {menu /* tạm tới Task 5: TopBar nhận userMenu */}
-            </>
-          )}
+          <Rail role={role} />
           <main className="panel">
-            <TopBar
-              today={toVnDate(new Date())}
-              onMenu={narrow ? () => setDrawerOpen(true) : undefined}
-              menuOpen={drawerOpen}
-              tabs={pathname.startsWith('/ts24') ? tabs : undefined}
-            />
+            <TopBar role={role} userMenu={menu} />
             {/* Chỉ phần này có transform; TopBar, thanh bên ở ngoài để menu position:fixed đo đúng. */}
             <div key={pathname} className="content wide view-enter">
               {/* Vào: CSS .banner-error (motion.css). Ra: motion, vì CSS không chạy được khi phần tử bị gỡ. */}

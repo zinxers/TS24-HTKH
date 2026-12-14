@@ -35,7 +35,7 @@ const OPTIONS: { value: ThemeChoice; label: string }[] = [
   { value: 'dark', label: 'Tối' },
 ];
 
-/** Nút chọn giao diện Sáng/Tối/Theo hệ thống trên thanh trên; lưu cookie theo thiết bị. */
+/** Nút tròn chọn giao diện Sáng/Tối/Theo hệ thống ở cuối AppBar; lưu cookie theo thiết bị. */
 export function ThemeMenu() {
   const { pos, triggerRef, menuRef, open, toggle, close, onKeyDown } = usePopover(WIDTH);
   // Khởi đầu 'system' rồi đọc thật sau khi mount để HTML server và client khớp nhau.
@@ -48,7 +48,7 @@ export function ThemeMenu() {
     <>
       <button
         ref={triggerRef}
-        className="pill theme-btn"
+        className="round theme-btn"
         type="button"
         aria-label="Giao diện"
         title={`Giao diện: ${current.label}`}
@@ -60,7 +60,6 @@ export function ThemeMenu() {
         {OPTIONS.map((o) => (
           <Fragment key={o.value}>{ICON[o.value]}</Fragment>
         ))}
-        <span className="tool-label">Giao diện</span>
       </button>
       {pos &&
         createPortal(

@@ -100,23 +100,18 @@
   animation: banner-in var(--t-base) var(--ease-out) backwards;
 }
 
-.btn,
-.chip,
+/* .btn, .chip có transition riêng ở controls.css (nhấc, co khi nhấn). */
 .text-btn,
 .icon-btn,
-.menu-row,
-.who-btn {
+.menu-row {
   transition:
     background-color 200ms var(--ease-reveal),
     color 200ms var(--ease-reveal),
     box-shadow 200ms var(--ease-reveal);
 }
-.btn:active,
-.chip:active,
 .text-btn:active,
 .icon-btn:active,
-.menu-row:active,
-.who-btn:active {
+.menu-row:active {
   transition: none;
 }
 
@@ -151,7 +146,9 @@
   .text-btn,
   .icon-btn,
   .menu-row,
-  .who-btn {
+  .hello,
+  .ask,
+  .round {
     transition: none;
   }
 }

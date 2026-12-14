@@ -248,7 +248,7 @@
 
 /* ---------- Chọn giao diện (ThemeMenu) ---------- */
 .theme-btn {
-  color: var(--secondary);
+  color: #141414; /* trên nút tròn trắng */
 }
 /* Hiện đúng một icon theo html[data-theme] (không có = Theo hệ thống); không chờ JS nên không chớp. */
 .theme-btn svg {
@@ -285,57 +285,7 @@
   }
 }
 
-/* ---------- Menu tài khoản (UserMenu): avatar + họ tên mở Sửa họ tên / Đăng xuất ---------- */
-.who-btn {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 8px;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  color: var(--on-shell);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.who-btn:hover,
-.who-btn[aria-expanded='true'] {
-  background: var(--shell-hover);
-}
-.who-btn .who-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.25;
-}
-.who-btn .name {
-  font-size: 15px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.who-btn .role {
-  color: var(--on-shell-muted);
-  font-size: 13px;
-}
-.side.is-collapsed .who-btn {
-  padding: 8px 0;
-  justify-content: center;
-}
-.side.is-collapsed .who-btn .who-text,
-.side.is-collapsed .who-btn .caret {
-  display: none;
-}
-.who-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
-}
-.who-btn .caret {
-  color: var(--on-shell-muted);
-  font-size: 11px;
-}
+/* ---------- Menu tài khoản (UserMenu); nút .hello ở shell.css ---------- */
 .popover.user {
   width: 260px;
 }
