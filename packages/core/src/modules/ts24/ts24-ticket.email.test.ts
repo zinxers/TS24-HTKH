@@ -26,7 +26,7 @@ function setup(byVat: Cand[], byName: Cand[] = []) {
     (args[0]![0]![1] === 'in' ? byVat : byName) as Cand[]);
   const svc = new Ts24TicketService({
     session: { withSession: (_a: unknown, fn: (s: string) => unknown) => fn('sid') } as never,
-    odoo: () => ({ callKw }) as never, tickets: {} as never, templates: { load } as unknown as TemplateStore,
+    odoo: () => ({ callKw }) as never, tickets: {} as never, templates: { load } as unknown as TemplateStore, audit: {} as never,
   });
   return { svc, callKw, load };
 }

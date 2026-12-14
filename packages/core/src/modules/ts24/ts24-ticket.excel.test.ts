@@ -21,7 +21,7 @@ function setup() {
   const load = vi.fn(async () => new Uint8Array([9, 9]));
   const svc = new Ts24TicketService({
     session: {} as never, odoo: () => { throw new Error('odoo'); }, tickets: {} as never,
-    templates: { load } as unknown as TemplateStore,
+    templates: { load } as unknown as TemplateStore, audit: {} as never,
   });
   const lookup = vi.fn();
   svc.lookup = lookup;

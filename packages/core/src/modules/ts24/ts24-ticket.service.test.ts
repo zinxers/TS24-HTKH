@@ -66,7 +66,7 @@ function setup(routes: Record<string, Handler>, opts: { failInsert?: boolean } =
     setName: async (_u: string, id: number, name: string) => void names.push([id, name]),
   } as unknown as Ts24TicketStore;
 
-  const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets, templates: {} as TemplateStore });
+  const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets, templates: {} as TemplateStore, audit: {} as never });
   const count = (key: string) => calls.filter((c) => c.key === key).length;
   return { svc, calls, log, rows, inserted, names, count, closedMarks };
 }

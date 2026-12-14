@@ -53,7 +53,7 @@ function setup(routes: Record<string, Handler>, open: number[], failMark = false
     },
     setName: async (_u: string, id: number, name: string) => void names.push([id, name]),
   } as unknown as Ts24TicketStore;
-  const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets, templates: {} as TemplateStore });
+  const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets, templates: {} as TemplateStore, audit: {} as never });
   return { svc, calls, closed, names, rows };
 }
 
