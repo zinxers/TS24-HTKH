@@ -12,7 +12,8 @@ interface Row {
   label: string;
   sub?: string;
   icon: NavIcon | 'theme';
-  run: () => void;
+  href?: string; // trang: đi bằng <a> thật để chặn rời trang (useLeaveGuard) bắt được
+  run?: () => void;
 }
 
 const HINTS = ['Đi tới Lịch làm việc…', 'Tạo ticket từ ảnh…', 'Xem KPI của tôi…'];
@@ -57,10 +58,10 @@ export function CommandPalette({ role }: { role: Role }) {
           label: t.label,
           sub: s.tabs ? s.label : undefined,
           icon: s.icon,
-          run: () => router.push(t.href),
+          href: t.href,
         })),
       ),
-    [role, router],
+    [role],
   );
   const actions: Row[] = [
     {
@@ -91,9 +92,13 @@ export function CommandPalette({ role }: { role: Role }) {
   useEffect(() => {
     if (!open) return;
     const dialog = ref.current!;
+    const prev = document.activeElement;
     dialog.showModal();
     inputRef.current!.focus();
-    return () => dialog.close();
+    return () => {
+      dialog.close();
+      if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
+    };
   }, [open]);
 
   // Chữ gợi ý đổi vòng; tắt khi người dùng giảm chuyển động.
@@ -107,10 +112,12 @@ export function CommandPalette({ role }: { role: Role }) {
     if (open) document.getElementById(optId(active))?.scrollIntoView({ block: 'nearest' });
   });
 
-  const pick = (row: Row | undefined) => {
+  const pick = (i: number) => {
+    const row = rows[i];
     if (!row) return;
     close();
-    row.run();
+    if (row.href) document.getElementById(optId(i))?.querySelector('a')?.click();
+    else row.run?.();
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -121,7 +128,7 @@ export function CommandPalette({ role }: { role: Role }) {
       setActive((a) => (a + d + rows.length) % rows.length);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      pick(rows[active]);
+      pick(active);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       close();
@@ -136,13 +143,27 @@ export function CommandPalette({ role }: { role: Role }) {
       aria-selected={i === active}
       className={i === active ? 'p-row on' : 'p-row'}
       onMouseMove={() => setActive(i)}
-      onClick={() => pick(r)}
+      onClick={() => pick(i)}
     >
       <span className="ic">{r.icon === 'theme' ? <ThemeGlyph /> : <NavGlyph name={r.icon} />}</span>
-      <span>
-        <b>{r.label}</b>
-        {r.sub && <small>{r.sub}</small>}
-      </span>
+      {r.href ? (
+        <a
+          href={r.href}
+          tabIndex={-1}
+          onClick={(e) => {
+            e.preventDefault();
+            router.push(r.href!);
+          }}
+        >
+          <b>{r.label}</b>
+          {r.sub && <small>{r.sub}</small>}
+        </a>
+      ) : (
+        <span>
+          <b>{r.label}</b>
+          {r.sub && <small>{r.sub}</small>}
+        </span>
+      )}
     </div>
   );
 

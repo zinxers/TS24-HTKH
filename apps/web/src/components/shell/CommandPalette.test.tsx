@@ -130,4 +130,38 @@ describe('CommandPalette', () => {
     fireEvent.keyDown(input(), { key: 'Enter' });
     expect(push).not.toHaveBeenCalled();
   });
+
+  it('chọn trang đi qua link thật: chặn rời trang (useLeaveGuard) bắt được, không router.push', () => {
+    const caught: string[] = [];
+    const guard = (e: MouseEvent) => {
+      const a = (e.target as Element).closest('a[href]');
+      if (!a) return;
+      e.preventDefault();
+      e.stopPropagation();
+      caught.push(a.getAttribute('href')!);
+    };
+    document.addEventListener('click', guard, true);
+    try {
+      render(<CommandPalette role="manager" />);
+      open();
+      fireEvent.keyDown(input(), { key: 'ArrowDown' });
+      fireEvent.keyDown(input(), { key: 'Enter' });
+      open();
+      fireEvent.click(screen.getByRole('option', { name: /Đơn giá KPI/ }));
+    } finally {
+      document.removeEventListener('click', guard, true);
+    }
+    expect(caught).toEqual(['/kpi', '/kpi/rates']);
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('đóng thì trả focus về nút mở', () => {
+    render(<CommandPalette role="manager" />);
+    const btn = screen.getByRole('button', { name: 'Mở bảng lệnh (Ctrl K)' });
+    btn.focus();
+    open();
+    fireEvent.keyDown(input(), { key: 'Escape' });
+    expect(btn).toHaveFocus();
+  });
 });
