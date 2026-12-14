@@ -2,6 +2,7 @@
 dialog.confirm,
 dialog.form-dialog {
   position: fixed;
+  margin: auto; /* giữa màn; thắng margin của class thẻ dùng kèm (vd .ts24-card) */
   width: min(520px, calc(100vw - 32px));
   max-height: calc(100dvh - 40px);
   padding: 22px;
