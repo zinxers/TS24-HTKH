@@ -35,6 +35,10 @@ describe('emailStatus', () => {
     const r = ok({ closed: false, warning: 'Đã tạo ticket TK/1. Không đóng được' });
     expect(emailStatus(r)).toEqual({ text: '✓ TK/1 đã gửi mail — Không đóng được', tone: 'warn' });
   });
+  it('chưa đọc được tên ticket: tiền tố cảnh báo dùng id Odoo', () => {
+    const r = ok({ name: '', odooId: 7, closed: false, warning: 'Đã tạo ticket id 7 nhưng chưa đóng được: x' });
+    expect(emailStatus(r)).toEqual({ text: '✓ Đã tạo đã gửi mail — chưa đóng được: x', tone: 'warn' });
+  });
   it('mailed false: chưa gửi mail, chưa thêm dòng nháp', () => {
     const r = ok({ mailed: false, closed: false, warning: 'Đã tạo ticket TK/1 nhưng không gửi được mail' });
     expect(emailStatus(r)).toEqual({ text: '✓ TK/1 — đã tạo nhưng không gửi được mail; chưa thêm dòng nháp', tone: 'warn' });

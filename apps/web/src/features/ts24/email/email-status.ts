@@ -17,12 +17,13 @@ export function emailStatus(r: EmailRow): { text: string; tone: ExcelTone } {
     case 'ok': {
       const res = r.result;
       const nm = res?.name ?? '';
+      const pre = nm || `id ${res?.odooId}`; // khớp ts24-ticket-email.ts: tên rỗng thì cảnh báo dùng id Odoo
       const mailed = res?.mailed;
       const closed = !!res?.closed;
       const w = (res?.warning ?? '')
-        .replace(`Đã tạo ticket ${nm} nhưng `, mailed ? '' : 'đã tạo nhưng ')
-        .replace(`Đã tạo ticket ${nm}. `, '')
-        .replace(`Đã đóng ticket ${nm} `, 'đã đóng ');
+        .replace(`Đã tạo ticket ${pre} nhưng `, mailed ? '' : 'đã tạo nhưng ')
+        .replace(`Đã tạo ticket ${pre}. `, '')
+        .replace(`Đã đóng ticket ${pre} `, 'đã đóng ');
       const text =
         `${mailed === null ? '?' : '✓'} ${res?.contactCreated ? 'Đã tạo liên hệ, ' : ''}${nm || 'Đã tạo'}` +
         `${mailed ? ' đã gửi mail' + (closed ? ', đã đóng' : '') : ''}${w ? ` — ${w}` : ''}${mailed ? '' : '; chưa thêm dòng nháp'}`;
