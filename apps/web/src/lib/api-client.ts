@@ -28,80 +28,15 @@ import type {
   TeamKpi,
   TeamMemberKpi,
   TransferHeadInput,
-  Ts24CreateEmailInput,
-  Ts24CreateTicketInput,
-  Ts24EmailExcelRow,
-  Ts24EmailTemplate,
-  Ts24ExcelRow,
-  Ts24LookupItem,
-  Ts24Mine,
-  Ts24OptionField,
-  Ts24Pick,
-  Ts24PickField,
-  Ts24Settings,
-  Ts24Status,
-  Ts24TemplateKind,
-  Ts24TicketTemplate,
   YearMonth,
 } from '@ts24-htkh/shared';
+import { decodeOrNull, patchJson, postJson, putJson, request, throwApiError } from './api-request';
+import { ts24Api } from './api-client-ts24';
 
-/** Lỗi từ API: code và message lấy nguyên từ JSON `{ error: { code, message } }`. */
-export class ApiError extends Error {
-  constructor(
-    readonly code: string,
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'ApiError';
-  }
-}
-
-async function throwApiError(res: Response): Promise<never> {
-  const body: unknown = await res.json().catch(() => null);
-  const error = (body as { error?: { code?: string; message?: string } } | null)?.error;
-  throw error?.code && error.message
-    ? new ApiError(error.code, res.status, error.message)
-    : new ApiError('INTERNAL', res.status, 'Lỗi hệ thống, vui lòng thử lại');
-}
-
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`/api/v1${path}`, { ...init, credentials: 'same-origin' });
-  if (res.status === 204) return undefined as T;
-  if (!res.ok) return throwApiError(res);
-  return (await res.json().catch(() => null)) as T;
-}
-
-const sendJson = (method: 'POST' | 'PATCH' | 'PUT', body: unknown): RequestInit => ({
-  method,
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify(body),
-});
-const postJson = (body: unknown) => sendJson('POST', body);
-const patchJson = (body: unknown) => sendJson('PATCH', body);
-const putJson = (body: unknown) => sendJson('PUT', body);
+export { ApiError } from './api-request';
 
 /** Khóa mới mỗi lần đổi ảnh nên URL cũ trong cache không bị dùng lại. */
 export const avatarUrl = (userId: string, avatarKey: string) => `/api/v1/users/${userId}/avatar?v=${avatarKey}`;
-
-/** Chuỗi %-encode hỏng coi như không có. */
-function decodeOrNull(s: string | undefined): string | null {
-  try {
-    return s === undefined ? null : decodeURIComponent(s);
-  } catch {
-    return null;
-  }
-}
-
-/** Tải file mẫu .xlsx; đọc `filename*` (tiếng Việt) trước, rồi `filename`. */
-async function downloadTemplate(url: string, fallback: string) {
-  const res = await fetch(url, { credentials: 'same-origin' });
-  if (!res.ok) return throwApiError(res);
-  const cd = res.headers.get('content-disposition') ?? '';
-  const star = decodeOrNull(/filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1]);
-  const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || fallback;
-  return { blob: await res.blob(), fileName };
-}
 
 /** Nơi duy nhất giao diện gọi API. */
 const scheduleAction = async (month: YearMonth, action: string, version: number) =>
@@ -180,61 +115,7 @@ export const apiClient = {
       return { blob: await res.blob(), fileName };
     },
   },
-  ts24: {
-    status: async () => (await request<{ status: Ts24Status }>('/ts24/session')).status,
-    login: async (password: string) =>
-      (await request<{ status: Ts24Status }>('/ts24/session', postJson({ password }))).status,
-    logout: () => request<{ ok: true }>('/ts24/session', { method: 'DELETE' }),
-    settings: async () => (await request<{ settings: Ts24Settings }>('/ts24/settings')).settings,
-    saveTemplate: async (kind: Ts24TemplateKind, data: Ts24TicketTemplate | Ts24EmailTemplate) =>
-      (await request<{ template: Ts24TicketTemplate | Ts24EmailTemplate }>(`/ts24/templates/${kind}`, putJson(data)))
-        .template,
-    search: async (field: Ts24PickField, q: string) =>
-      (await request<{ items: Ts24Pick[] }>(`/ts24/search?field=${field}&q=${encodeURIComponent(q)}`)).items,
-    lookup: async (msts: string[]) =>
-      (await request<{ items: Ts24LookupItem[] }>('/ts24/partners/lookup', postJson({ msts }))).items,
-    createTicket: (input: Ts24CreateTicketInput) =>
-      request<{ odooId: number; name: string; warning: string; closed: boolean }>('/ts24/tickets', postJson(input)),
-    closeTickets: (ids: number[]) =>
-      request<{ closed: number[]; names: Record<number, string> }>('/ts24/tickets/close', postJson({ ids })),
-    options: (field: Ts24OptionField) =>
-      request<{ items: Ts24Pick[]; truncated: boolean }>(`/ts24/options?field=${field}`),
-    /** Gửi file .xlsx (body nhị phân) để server đọc và kiểm dòng. */
-    excelTicket: async (file: File) =>
-      (
-        await request<{ rows: Ts24ExcelRow[] }>('/ts24/excel/ticket', {
-          method: 'POST',
-          headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
-          body: file,
-        })
-      ).rows,
-    excelTicketTemplate: () => downloadTemplate('/api/v1/ts24/excel/ticket/template', 'TS24-ticket-mau.xlsx'),
-    excelEmail: async (file: File) =>
-      (
-        await request<{ rows: Ts24EmailExcelRow[] }>('/ts24/excel/email', {
-          method: 'POST',
-          headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
-          body: file,
-        })
-      ).rows,
-    excelEmailTemplate: () => downloadTemplate('/api/v1/ts24/excel/email/template', 'TS24-email-mau.xlsx'),
-    sendEmail: (input: Ts24CreateEmailInput) =>
-      request<{
-        odooId: number;
-        name: string;
-        warning: string;
-        closed: boolean;
-        mailed: boolean | null;
-        contactCreated: boolean;
-      }>('/ts24/emails', postJson(input)),
-    mine: (sync: boolean) => request<Ts24Mine>(`/ts24/tickets/mine?sync=${sync ? 1 : 0}`),
-    info: async (ref: string) =>
-      (
-        await request<{ info: Partial<Record<Ts24OptionField, Ts24Pick | null>> }>(
-          `/ts24/tickets/info?ref=${encodeURIComponent(ref)}`,
-        )
-      ).info,
-  },
+  ts24: ts24Api,
   holidays: {
     list: async (range: HolidayRange) =>
       (await request<{ holidays: Holiday[] }>(`/holidays?from=${range.from}&to=${range.to}`)).holidays,
