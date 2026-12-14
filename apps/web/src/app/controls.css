@@ -1,9 +1,8 @@
-/* Điều khiển dùng chung: nút, menu ⋯, sheet, alert và chuyển động (mẫu v2 theo Apple HIG, Mốc 3). */
+/* Điều khiển dùng chung: nút, chip, menu, thông báo (kính mờ, Mốc 13a; mẫu 2026-12-14). */
 :root {
-  --fill: light-dark(rgba(11, 58, 111, 0.07), rgba(140, 170, 210, 0.14)); /* nền hover/nhấn */
-  --fill-strong: light-dark(rgba(11, 58, 111, 0.13), rgba(140, 170, 210, 0.24));
-  --elevated: light-dark(#ffffff, #182d47); /* lớp nổi: menu, alert */
-  --shadow-pop: 0 10px 30px var(--shadow-color), 0 0 0 0.5px var(--shadow-edge);
+  --fill: light-dark(rgba(40, 30, 20, 0.06), rgba(255, 255, 255, 0.08)); /* nền hover/nhấn */
+  --fill-strong: light-dark(rgba(40, 30, 20, 0.1), rgba(255, 255, 255, 0.14));
+  --elevated: var(--glass-strong); /* lớp nổi: menu */
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* gần đường cong sheet của iOS */
 }
 
@@ -16,48 +15,86 @@
   white-space: nowrap;
 }
 
-/* ---------- Nút. Nhấn: đổi tức thì, không transition (HIG: thao tác thường xuyên không thêm motion). ---------- */
+/* ---------- Nút: viên thuốc. .btn 44 cho trang dày dữ liệu và hộp thoại; .btn-lg 48 cho thẻ và đăng nhập. ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
-  padding: 0 14px;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   font: inherit;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+  transition: transform 0.25s var(--ease), background 0.25s, box-shadow 0.25s;
 }
-.btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
+.btn-lg {
+  height: 48px;
+  padding: 0 22px;
+  font-size: 17px;
 }
 .btn[disabled] {
   opacity: 0.55;
   cursor: default;
 }
-.btn:active:not([disabled]),
+.btn:active:not([disabled]) {
+  transform: scale(0.97);
+}
 .text-btn:active,
 .icon-btn:active {
   opacity: 0.6;
 }
 .btn-primary {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--solid);
+  color: var(--on-solid);
 }
 .btn-primary:hover:not([disabled]) {
-  background: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--solid) 70%, transparent);
 }
 .btn-secondary {
-  background: var(--fill-strong);
-  color: var(--label);
+  background: var(--btn-soft);
+  color: var(--ink-2);
+}
+.btn-secondary:hover:not([disabled]) {
+  background: var(--soft-2);
 }
 .btn-danger {
-  background: var(--danger);
+  background: var(--red);
   color: var(--on-danger);
+}
+.btn-danger:hover:not([disabled]) {
+  transform: translateY(-1px);
+}
+
+/* Chip lọc nhanh: chọn = nền đặc như nút chính. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1.25px solid var(--line-2);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.chip:hover {
+  background: var(--soft-2);
+}
+.chip[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--solid);
+  color: var(--on-solid);
 }
 
 /* Nút ⋯: 32×32 trên desktop (HIG tối thiểu 28), 44×44 trên màn hẹp. */
@@ -88,12 +125,15 @@
 /* ---------- Menu kéo xuống ---------- */
 .popover {
   position: fixed;
-  z-index: 40; /* trên .side (30) */
+  z-index: 40; /* trên rail và AppBar */
   width: 200px;
   padding: 5px;
-  border-radius: 10px;
-  background: var(--elevated);
-  color: var(--label);
+  border: 1.25px solid var(--edge);
+  border-radius: 14px;
+  background: var(--glass-strong);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  color: var(--ink);
   box-shadow: var(--shadow-pop);
   transform-origin: top right;
   animation: pop-in 160ms var(--ease-out);
@@ -102,9 +142,9 @@
   position: relative;
   display: flex;
   width: 100%;
-  padding: 6px 10px;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 10px;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -113,10 +153,10 @@
   cursor: default;
 }
 .popover button:hover,
-.popover button:focus-visible {
+.popover button:focus-visible,
+.popover button[aria-checked='true'] {
   outline: none;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--soft);
 }
 .popover .destructive {
   margin-top: 11px;
@@ -132,8 +172,7 @@
 }
 .popover .destructive:hover,
 .popover .destructive:focus-visible {
-  background: var(--danger);
-  color: var(--on-danger);
+  background: var(--red-bg);
 }
 .popover .cancel {
   display: none;
@@ -151,8 +190,11 @@
     inset: auto 8px calc(8px + env(safe-area-inset-bottom)) 8px !important;
     width: auto;
     padding: 0;
+    border: 0;
     background: transparent;
-    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.4);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 0 0 0 100vmax rgba(20, 14, 8, 0.3);
     transform-origin: bottom center;
     animation: slide-up 380ms var(--ease-out);
   }
@@ -318,5 +360,77 @@
     margin: 0;
     padding: 14px 16px;
     text-align: center;
+  }
+}
+
+/* ---------- Thông báo (toast) góc dưới phải; AppShell đặt trong .toasts ---------- */
+.toasts {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60; /* trên dock (20) và rail */
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, #181818 84%, transparent);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  color: #fff;
+  box-shadow: var(--shadow-pop);
+  animation: toastIn 0.5s var(--spring) both;
+}
+.toast .ti {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.toast .msg {
+  flex: 1;
+  min-width: 0;
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+.toast > button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.toast > button:hover,
+.toast > button:focus-visible {
+  opacity: 1;
+}
+
+/* Giảm trong suốt: menu và thông báo bỏ blur, nền đặc. */
+@media (prefers-reduced-transparency: reduce) {
+  .popover,
+  .toast {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .popover {
+    background: light-dark(#faf8f5, #241f1c);
+  }
+  .toast {
+    background: #181818;
   }
 }

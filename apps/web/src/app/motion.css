@@ -155,3 +155,17 @@
     transition: none;
   }
 }
+
+/* Kính mờ (Mốc 13a): hộp thoại và thông báo. */
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.94);
+  }
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+}

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { animateOut } from './animate-out';
 import { BusyLabel } from './BusyLabel';
+import { DialogClose } from './DialogClose';
 
 /** Một ô trong form: label nối với control qua id. */
 export function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
@@ -77,6 +78,8 @@ export function FormDialog({ title, submitLabel, submitDisabled, hint, error, bu
           </button>
         </div>
       </form>
+      {/* Đặt cuối để showModal() vẫn focus ô nhập đầu tiên; CSS đưa lên góc phải. */}
+      <DialogClose onClick={cancel} disabled={busy} />
     </dialog>
   );
 }
