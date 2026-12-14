@@ -28,7 +28,9 @@ import type {
   TeamKpi,
   TeamMemberKpi,
   TransferHeadInput,
+  Ts24CreateEmailInput,
   Ts24CreateTicketInput,
+  Ts24EmailExcelRow,
   Ts24EmailTemplate,
   Ts24ExcelRow,
   Ts24LookupItem,
@@ -89,6 +91,16 @@ function decodeOrNull(s: string | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+/** Tải file mẫu .xlsx; đọc `filename*` (tiếng Việt) trước, rồi `filename`. */
+async function downloadTemplate(url: string, fallback: string) {
+  const res = await fetch(url, { credentials: 'same-origin' });
+  if (!res.ok) return throwApiError(res);
+  const cd = res.headers.get('content-disposition') ?? '';
+  const star = decodeOrNull(/filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1]);
+  const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || fallback;
+  return { blob: await res.blob(), fileName };
 }
 
 /** Nơi duy nhất giao diện gọi API. */
@@ -196,14 +208,25 @@ export const apiClient = {
           body: file,
         })
       ).rows,
-    excelTicketTemplate: async () => {
-      const res = await fetch('/api/v1/ts24/excel/ticket/template', { credentials: 'same-origin' });
-      if (!res.ok) return throwApiError(res);
-      const cd = res.headers.get('content-disposition') ?? '';
-      const star = decodeOrNull(/filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1]);
-      const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || 'TS24-ticket-mau.xlsx';
-      return { blob: await res.blob(), fileName };
-    },
+    excelTicketTemplate: () => downloadTemplate('/api/v1/ts24/excel/ticket/template', 'TS24-ticket-mau.xlsx'),
+    excelEmail: async (file: File) =>
+      (
+        await request<{ rows: Ts24EmailExcelRow[] }>('/ts24/excel/email', {
+          method: 'POST',
+          headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+          body: file,
+        })
+      ).rows,
+    excelEmailTemplate: () => downloadTemplate('/api/v1/ts24/excel/email/template', 'TS24-email-mau.xlsx'),
+    sendEmail: (input: Ts24CreateEmailInput) =>
+      request<{
+        odooId: number;
+        name: string;
+        warning: string;
+        closed: boolean;
+        mailed: boolean | null;
+        contactCreated: boolean;
+      }>('/ts24/emails', postJson(input)),
     mine: (sync: boolean) => request<Ts24Mine>(`/ts24/tickets/mine?sync=${sync ? 1 : 0}`),
     info: async (ref: string) =>
       (
