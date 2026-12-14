@@ -65,6 +65,15 @@ export type Ts24EmailSheetRow = {
   dup?: number;
 };
 
+export type Ts24EmailExcelRow = Ts24EmailSheetRow & {
+  company: { name: string; vat: string } | null;
+  /** Tên liên hệ đã có email này. */
+  contact: string | null;
+  /** Sẽ tạo liên hệ mới. */
+  newContact: boolean;
+  lookupError: string;
+};
+
 // Port từ Pure.js ts24SheetRows (nhánh email). Nội dung chỉ trim hai đầu, giữ xuống dòng giữa.
 export function ts24EmailSheetRows(matrix: string[][]): Ts24EmailSheetRow[] | { error: string } {
   const data = dataRows(matrix);

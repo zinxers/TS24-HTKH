@@ -1,6 +1,4 @@
 import {
-  TS24_PARALLEL,
-  ts24MstQuery,
   ts24NoteHtml,
   ts24PickPartner,
   type CurrentUser,
@@ -8,7 +6,9 @@ import {
   type Ts24LookupItem,
   type Ts24Mine,
   type Ts24OptionField,
+  type Ts24EmailExcelRow,
   type Ts24ExcelRow,
+  type Ts24PartnerCand,
   type Ts24Pick,
 } from '@ts24-htkh/shared';
 import { AppError, Ts24ConnError, Ts24UnknownError, ValidationError } from '../../errors';
@@ -17,6 +17,7 @@ import type { Ts24TicketStore } from '../../unit-of-work';
 import type { Ts24SessionService } from './ts24-session.service';
 import type { TemplateStore } from '../reports/template-store';
 import { ts24ReadExcel } from './ts24-ticket-excel';
+import { TS24_PARTNER_FIELDS, ts24FindPartners, ts24ReadEmailExcel } from './ts24-ticket-email';
 import { ts24MineTickets } from './ts24-ticket-mine';
 import { Ts24Policy } from './ts24.policy';
 
@@ -27,9 +28,7 @@ export interface Ts24TicketServiceDeps {
   templates: TemplateStore;
 }
 
-type OdooPartner = { id: number; name: string; vat: string | false; email: string | false };
-
-const FIELDS = ['name', 'vat', 'email'];
+const LOOKUP_FIELDS = ['name', 'vat', 'email'];
 const WARN = 'Đã tạo ticket nhưng lỗi khi đính ảnh / ghi log note: ';
 const m2o = (p: Ts24Pick | null) => p?.id ?? false;
 // Lỗi DB có thể chứa SQL: chỉ đưa thông báo AppError (tiếng Việt) ra ngoài.
@@ -39,31 +38,26 @@ const msgOf = (e: unknown) => (e instanceof AppError ? e.message : 'lỗi hệ t
 export class Ts24TicketService {
   constructor(private readonly deps: Ts24TicketServiceDeps) {}
 
+  private findPartners(actor: CurrentUser, msts: string[], fields = LOOKUP_FIELDS) {
+    return this.deps.session.withSession(actor, (sid) =>
+      ts24FindPartners(
+        (cond, limit) =>
+          this.deps.odoo().callKw<Ts24PartnerCand[]>(sid, 'res.partner', 'search_read', [[cond]], { fields, limit }),
+        msts,
+      ),
+    );
+  }
+
   async lookup(actor: CurrentUser, msts: string[]): Promise<{ items: Ts24LookupItem[] }> {
     Ts24Policy.assert(actor, 'ts24.use');
     const uniq = [...new Set(msts)];
-    return this.deps.session.withSession(actor, async (sid) => {
-      const odoo = this.deps.odoo();
-      const find = (cond: unknown[], limit: number) =>
-        odoo.callKw<OdooPartner[]>(sid, 'res.partner', 'search_read', [[cond]], { fields: FIELDS, limit });
-      const queries = uniq.map(ts24MstQuery);
-      const byVat = await find(['vat', 'in', queries], 20 * queries.length);
-      const found: OdooPartner[][] = [];
-      // Tìm theo tên theo nhóm TS24_PARALLEL, tránh bắn tới 200 lệnh Odoo cùng lúc.
-      for (let i = 0; i < queries.length; i += TS24_PARALLEL) {
-        const group = queries.slice(i, i + TS24_PARALLEL).map((q) => {
-          const hit = byVat.filter((p) => p.vat === q);
-          return hit.length ? hit : find(['name', 'ilike', q], 20);
-        });
-        found.push(...(await Promise.all(group)));
-      }
-      const items = uniq.map((mst, i): Ts24LookupItem => {
-        const p = ts24PickPartner(found[i] ?? []);
-        if (!p) return { mst, partner: null, error: `Không tìm thấy khách hàng có MST ${mst}` };
-        return { mst, partner: { id: p.id, name: p.name, vat: p.vat || '', email: p.email || '' }, error: '' };
-      });
-      return { items };
+    const found = await this.findPartners(actor, uniq);
+    const items = uniq.map((mst, i): Ts24LookupItem => {
+      const p = ts24PickPartner(found[i]?.cands ?? []);
+      if (!p) return { mst, partner: null, error: `Không tìm thấy khách hàng có MST ${mst}` };
+      return { mst, partner: { id: p.id, name: p.name, vat: p.vat || '', email: p.email || '' }, error: '' };
     });
+    return { items };
   }
 
   /** Đọc file Excel Ticket: kiểm dòng, tra khách một lần; chưa tạo gì trên TS24. */
@@ -75,6 +69,17 @@ export class Ts24TicketService {
   async excelTemplate(actor: CurrentUser): Promise<{ fileName: string; bytes: Uint8Array }> {
     Ts24Policy.assert(actor, 'ts24.use');
     return { fileName: 'TS24-ticket-mau.xlsx', bytes: await this.deps.templates.load('ts24-ticket-mau') };
+  }
+
+  /** Đọc file Excel Email: kiểm dòng, tra khách và liên hệ một lần; chưa tạo gì trên TS24. */
+  async readEmailExcel(actor: CurrentUser, bytes: Uint8Array): Promise<{ rows: Ts24EmailExcelRow[] }> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    return ts24ReadEmailExcel(bytes, (msts) => this.findPartners(actor, msts, TS24_PARTNER_FIELDS));
+  }
+
+  async excelEmailTemplate(actor: CurrentUser): Promise<{ fileName: string; bytes: Uint8Array }> {
+    Ts24Policy.assert(actor, 'ts24.use');
+    return { fileName: 'TS24-email-mau.xlsx', bytes: await this.deps.templates.load('ts24-email-mau') };
   }
 
   async create(actor: CurrentUser, input: Ts24CreateTicketInput): Promise<{ odooId: number; name: string; warning: string; closed: boolean }> {
