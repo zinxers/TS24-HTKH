@@ -8,22 +8,22 @@ import { ApiError, apiClient } from '../../lib/api-client';
 import { CurrentUserContext, type CurrentUserValue } from '../../lib/current-user';
 import { errorMessage } from '../../lib/errors';
 import { PageSkeleton } from './PageSkeleton';
+import { activeSection } from './nav';
 import { Rail } from './Rail';
+import { SubDock } from './SubDock';
 import { TopBar } from './TopBar';
 
 // --t-exit 150ms, --ease-in của bản cũ.
 const NOTICE_EXIT = { opacity: 0, y: -6, transition: { duration: 0.15, ease: [0.4, 0, 1, 1] } } as const;
 
 interface AppShellProps {
-  initialCollapsed: boolean;
-  tabs?: ReactNode; // nhóm nút AppBar của mục TS24, chỉ hiện ở /ts24/*
   userMenu: ReactNode; // dùng useCurrentUser(): chỉ render khi đã có `me`
+  badges?: Record<string, ReactNode>; // số trên tab dock theo href (lớp app/ truyền vào, components/ không import features/)
   children: ReactNode;
 }
 
-/** Khung app: lấy người dùng một lần, cấp context, thanh bên | tấm nội dung, ngăn kéo khi màn hẹp. */
-// initialCollapsed, tabs giữ tới Task 6 (layout còn truyền), không còn tác dụng.
-export function AppShell({ userMenu, children }: AppShellProps) {
+/** Khung app kính mờ: lấy người dùng một lần, cấp context; AppBar, rail | panel, dock tab con, thông báo dạng toast. Cả trang cuộn. */
+export function AppShell({ userMenu, badges, children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [me, setMe] = useState<CurrentUser | null>(null);
@@ -91,26 +91,45 @@ export function AppShell({ userMenu, children }: AppShellProps) {
     );
   else body = notice ? null : <PageSkeleton />;
 
+  const section = me ? activeSection(pathname) : null;
+
   return (
     <MotionConfig reducedMotion="user">
       <CurrentUserContext.Provider value={value}>
-        <div className="app">
-          <Rail role={role} />
-          <main className="panel">
-            <TopBar role={role} userMenu={menu} />
-            {/* Chỉ phần này có transform; TopBar, thanh bên ở ngoài để menu position:fixed đo đúng. */}
-            <div key={pathname} className="content wide view-enter">
-              {/* Vào: CSS .banner-error (motion.css). Ra: motion, vì CSS không chạy được khi phần tử bị gỡ. */}
-              <AnimatePresence initial={false}>
-                {notice && (
-                  <motion.p key="notice" data-notice role="alert" className="banner-error" exit={NOTICE_EXIT}>
-                    {notice}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-              {body}
-            </div>
-          </main>
+        <div className="shell">
+          <TopBar role={role} userMenu={menu} />
+          {/* Một dock duy nhất: desktop cố định giữa đáy, màn hẹp nằm ngay dưới AppBar. */}
+          {me && section && <SubDock section={section} role={me.role} badges={badges} />}
+          <div className="frame">
+            <Rail role={role} />
+            <main className="panel">
+              {/* Chỉ phần này có transform; AppBar, rail ở ngoài để menu position:fixed đo đúng. */}
+              <div key={pathname} className="content wide view-enter">
+                {body}
+              </div>
+            </main>
+          </div>
+          <div className="toasts">
+            {/* Vào: CSS toastIn. Ra: motion, vì CSS không chạy được khi phần tử bị gỡ. */}
+            <AnimatePresence initial={false}>
+              {notice && (
+                <motion.div key="notice" data-notice role="alert" className="toast" exit={NOTICE_EXIT}>
+                  <span className="ti" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 8v5M12 16.5v.5" />
+                      <circle cx="12" cy="12" r="9" />
+                    </svg>
+                  </span>
+                  <p className="msg">{notice}</p>
+                  <button type="button" aria-label="Đóng thông báo" onClick={() => setNotice(null)}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </CurrentUserContext.Provider>
     </MotionConfig>

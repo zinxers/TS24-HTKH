@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { CurrentUser } from '@ts24-htkh/shared';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,7 +35,7 @@ function Child() {
 
 const shell = () =>
   render(
-    <AppShell initialCollapsed={false} userMenu={<span>menu</span>}>
+    <AppShell userMenu={<span>menu</span>}>
       <Child />
     </AppShell>,
   );
@@ -44,7 +44,6 @@ beforeEach(() => {
   vi.restoreAllMocks();
   replace.mockReset();
   path.current = '/';
-  document.cookie = 'sidebar=; Max-Age=0; Path=/';
 });
 
 describe('AppShell', () => {
@@ -56,13 +55,51 @@ describe('AppShell', () => {
     expect(screen.queryByText('menu')).toBeNull();
   });
 
-  it('me manager: con thấy người dùng, rail có mục lead, có userMenu', async () => {
+  it('me manager ở /kpi: con thấy người dùng, dock có KPI theo team, có userMenu', async () => {
     vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
+    path.current = '/kpi';
     shell();
     expect(await screen.findByText('Tên: Trần Thị Quản Lý Một')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Báo cáo tổng hợp' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'KPI theo team' })).toBeInTheDocument();
     expect(screen.getByText('menu')).toBeInTheDocument();
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('/kpi/rates + manager: có rail Điều hướng chính và dock Báo cáo KPI', async () => {
+    vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
+    path.current = '/kpi/rates';
+    shell();
+    await screen.findByText(/^Tên:/);
+    expect(screen.getByRole('navigation', { name: 'Điều hướng chính' })).toBeInTheDocument();
+    const dock = screen.getByRole('navigation', { name: 'Báo cáo KPI' });
+    expect(within(dock).getByRole('link', { name: 'Đơn giá KPI' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('trang chủ: không có dock', async () => {
+    vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
+    shell();
+    await screen.findByText(/^Tên:/);
+    expect(screen.queryByRole('navigation', { name: 'Báo cáo KPI' })).toBeNull();
+  });
+
+  it('me chưa tải: rail không có link, không dock, có khung chờ', () => {
+    vi.spyOn(apiClient.auth, 'me').mockReturnValue(new Promise(() => {}));
+    path.current = '/kpi';
+    shell();
+    expect(within(screen.getByRole('navigation', { name: 'Điều hướng chính' })).queryAllByRole('link')).toHaveLength(0);
+    expect(screen.queryByRole('navigation', { name: 'Báo cáo KPI' })).toBeNull();
+    expect(screen.getByRole('status', { name: 'Đang tải' })).toBeInTheDocument();
+  });
+
+  it('thông báo chung là toast trong .toasts; nút Đóng thông báo gỡ toast', async () => {
+    vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
+    shell();
+    fireEvent.click(await screen.findByRole('button', { name: 'báo lỗi' }));
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Lỗi X');
+    expect(alert.closest('.toasts')).not.toBeNull();
+    fireEvent.click(within(alert).getByRole('button', { name: 'Đóng thông báo' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
   it('nội dung có class view-enter và gắn lại khi đổi đường dẫn', async () => {
@@ -72,7 +109,7 @@ describe('AppShell', () => {
     expect(first).toHaveClass('view-enter');
     path.current = '/kpi';
     rerender(
-      <AppShell initialCollapsed={false} userMenu={<span>menu</span>}>
+      <AppShell userMenu={<span>menu</span>}>
         <Child />
       </AppShell>,
     );
@@ -136,7 +173,7 @@ describe('AppShell', () => {
   it('đổi trang: thông báo chung bị xóa', async () => {
     vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
     const ui = () => (
-      <AppShell initialCollapsed={false} userMenu={<span>menu</span>}>
+      <AppShell userMenu={<span>menu</span>}>
         <Child />
       </AppShell>
     );
@@ -153,7 +190,7 @@ describe('AppShell', () => {
     const logout = vi.spyOn(apiClient.auth, 'logout').mockResolvedValue(undefined);
     render(
       <StrictMode>
-        <AppShell initialCollapsed={false} userMenu={<span>menu</span>}>
+        <AppShell userMenu={<span>menu</span>}>
           <Child />
         </AppShell>
       </StrictMode>,
