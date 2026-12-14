@@ -1,5 +1,8 @@
 export const TS24_EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
+export const TS24_MAIL_UNSURE_MSG = 'Không rõ mail đã được gửi hay chưa — kiểm tra trên TS24 trước khi gửi lại';
+export const TS24_NAME_ONLY_MSG = 'Không có khách mang đúng MST này (chỉ khớp theo tên) nên không tạo liên hệ mới — kiểm tra lại MST';
+
 export type Ts24PartnerCand = {
   id: number;
   name: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TS24_EMAIL_RE, ts24Company, ts24MailBody, ts24MailHtml, ts24MailMatch, type Ts24PartnerCand } from './email';
+import { TS24_EMAIL_RE, TS24_MAIL_UNSURE_MSG, TS24_NAME_ONLY_MSG, ts24Company, ts24MailBody, ts24MailHtml, ts24MailMatch, type Ts24PartnerCand } from './email';
 
 describe('TS24_EMAIL_RE', () => {
   it('nhận email hợp lệ, loại email sai', () => {
@@ -41,5 +41,12 @@ describe('ts24Company', () => {
   });
   it('rỗng trả null', () => {
     expect(ts24Company([])).toBeNull();
+  });
+});
+
+describe('thông báo', () => {
+  it('giữ đúng câu chữ, dấu gạch dài U+2014', () => {
+    expect(TS24_MAIL_UNSURE_MSG).toBe('Không rõ mail đã được gửi hay chưa \u2014 kiểm tra trên TS24 trước khi gửi lại');
+    expect(TS24_NAME_ONLY_MSG).toBe('Không có khách mang đúng MST này (chỉ khớp theo tên) nên không tạo liên hệ mới \u2014 kiểm tra lại MST');
   });
 });
