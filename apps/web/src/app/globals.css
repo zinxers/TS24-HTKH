@@ -1,61 +1,98 @@
-/* Token màu thương hiệu TS24 (navy/teal). Mỗi token khai báo một lần bằng light-dark(sáng, tối); data-theme ép chế độ. */
+/* Token kính mờ (Mốc 13a, mẫu duyệt 2026-12-14: docs/superpowers/specs/2026-12-14-moc-13-glassy-ui-mockup.html).
+   Màu khai báo một lần bằng light-dark(sáng, tối); giá trị không phải màu (gradient, bóng) đổi theo khối tối bên dưới.
+   Tỉ lệ tương phản tính theo WCAG 2.x, nền kính coi như trắng/đen đã pha. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f3f6fa, #0a1626);
-  --group: light-dark(#ffffff, #11233a);
-  --label: light-dark(#1a2433, #eaf0f7); /* 14.4:1 · 13.8:1 */
-  --secondary: light-dark(#5b6b7f, #9aabc0); /* 5.0:1 trên --bg · 6.8:1 trên --group */
-  --separator: light-dark(rgba(11, 58, 111, 0.14), rgba(150, 175, 205, 0.22));
-  --accent: light-dark(#0b3a6f, #3dd6c0); /* nền nút, chip/tab đang chọn, viền ô đang nhập; nét sparkline trên --card 11.4:1 · 8.2:1 */
-  --accent-hover: light-dark(#0e4a8c, #6be3d1);
-  --on-accent: light-dark(#ffffff, #0b2a4a); /* chữ trên nền nhấn: 11.4:1 · 8.0:1 */
-  --link: light-dark(#0e7c70, #3dd6c0); /* link chữ: 4.7:1 · 8.7:1 */
-  --danger: light-dark(#d70015, #ff6961); /* chữ trên --card 5.4:1 · 5.3:1 */
-  --on-danger: light-dark(#fff, #3a0a0f); /* chữ trắng trên #ff6961 chỉ 2.82:1; #3a0a0f đạt 6.05:1 */
-  --danger-bg: light-dark(#fff0f1, #3a1d26);
-  --success: light-dark(#1a7f37, #32d74b); /* chữ trên --card 5.1:1 · 7.8:1 */
-  --ring: light-dark(rgba(18, 165, 148, 0.45), rgba(61, 214, 192, 0.45));
-  --shadow-color: light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.6));
-  --shadow-edge: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.12));
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --blur: blur(30px) saturate(1.6);
+  --chrome: light-dark(rgba(98, 90, 82, 0.3), rgba(28, 24, 20, 0.45)); /* AppBar, rail, dock: chữ trắng */
+  --chrome-hover: rgba(255, 255, 255, 0.2);
+  --chrome-inset: light-dark(rgba(70, 64, 58, 0.26), rgba(0, 0, 0, 0.25));
+  --panel: light-dark(rgba(255, 255, 255, 0.14), rgba(20, 18, 16, 0.38));
+  --card: light-dark(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.08));
+  --soft: light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1));
+  --soft-2: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.16));
+  --edge: light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.16));
+  --edge-soft: light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12));
+  --glass-strong: light-dark(rgba(250, 248, 245, 0.8), rgba(36, 32, 28, 0.86)); /* hộp thoại, menu, tooltip */
+  --ink: light-dark(#161412, #f5f1ec); /* trên --glass-strong: 17.3:1 · 14.5:1 */
+  --ink-2: light-dark(#2f2b27, #e4ddd4);
+  --muted: light-dark(#4b4640, #b9b0a5); /* trên --glass-strong: 8.8:1 · 7.6:1 */
+  --faint: light-dark(#6f685f, #9a9187); /* 5.2:1 · 5.3:1: chỉ chữ phụ */
+  --line: light-dark(rgba(40, 30, 20, 0.08), rgba(255, 255, 255, 0.08));
+  --line-2: light-dark(rgba(40, 30, 20, 0.12), rgba(255, 255, 255, 0.14));
+  --solid: light-dark(#181818, #f5f1ec); /* nút chính */
+  --on-solid: light-dark(#ffffff, #161412); /* 17.8:1 · 16.3:1 */
+  --btn-soft: light-dark(#f3f3f3, rgba(255, 255, 255, 0.12));
+  --accent: light-dark(#14917f, #3fc2ad);
+  --focus: light-dark(#ef6537, #f68b5f); /* vòng focus: 3.2:1 trên trắng · 6.8:1 trên #241f1c (UI cần 3:1) */
+  --green: light-dark(#23a15b, #5fd38f);
+  --green-bg: light-dark(#e5f6eb, rgba(35, 161, 91, 0.18));
+  --red: light-dark(#e5484d, #ff8a8d);
+  --red-bg: light-dark(#fde9e9, rgba(229, 72, 77, 0.18));
+  --amber: light-dark(#b98500, #f5c842);
+  --amber-bg: light-dark(#fdf4d6, rgba(240, 180, 0, 0.16));
+  --veil: linear-gradient(180deg, rgba(40, 30, 20, 0.14), rgba(40, 30, 20, 0.28));
+  --shadow-glass: 0 30px 70px -34px rgba(40, 28, 16, 0.5);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 18px 40px -30px rgba(50, 36, 22, 0.5);
+  --shadow-pop: 0 30px 70px -22px rgba(30, 22, 14, 0.42), 0 4px 14px -6px rgba(30, 22, 14, 0.12);
+  --dot: 0 8px 20px -8px rgba(0, 0, 0, 0.35);
+  --rail-w: 68px;
   --logo-shield-l: light-dark(#0b3a6f, #ffffff);
   --logo-shield-r: light-dark(#12a594, #3dd6c0);
   --logo-check: light-dark(#ffffff, #0b2a4a);
   --logo-word: light-dark(#0b3a6f, #ffffff);
   --logo-sub: light-dark(#0e7c70, #9fe7dc);
-  /* Token khung ứng dụng (Mốc 8a, đã duyệt mockup 2026-11-26). Tỉ lệ tương phản tính theo WCAG 2.x. */
-  --shell-a: light-dark(#0b2a4a, #050d18);
-  --shell-b: light-dark(#0b3a6f, #0a1626);
-  --shell: linear-gradient(160deg, var(--shell-a), var(--shell-b)); /* khung ngoài + thanh bên */
-  --on-shell: #eaf0f7; /* chữ thanh bên: 12.7:1 trên #0b2a4a · 9.9:1 trên #0b3a6f · 17.0:1 trên #050d18 · 15.8:1 trên #0a1626 */
-  --on-shell-muted: rgba(234, 240, 247, 0.72); /* nhãn phụ: sáng 7.3:1 · 5.9:1; tối 8.9:1 · 8.6:1; khi hover thấp nhất 5.0:1 */
-  --shell-hover: rgba(255, 255, 255, 0.08); /* chữ on-shell trên hover: thấp nhất 7.9:1 */
-  --shell-focus: #3dd6c0; /* vòng focus: 6.3:1 trên #0b3a6f · 10.0:1 trên #0a1626 (UI cần 3:1) */
-  --panel: light-dark(#f7f9fc, #0f1f33); /* tấm nội dung + tab đang chọn. Sáng tách khung 10.8:1; tối chỉ 1.1:1 nên tấm tối cần viền inset sáng nhẹ */
-  --card: light-dark(#ffffff, #132840); /* thẻ: trên --panel chỉ 1.05:1 · 1.11:1, tách bằng viền --separator + bóng. Chữ trên thẻ: secondary 5.4:1 · 6.4:1, link 5.1:1 · 8.2:1 */
-  --skeleton: light-dark(rgba(11, 58, 111, 0.08), rgba(150, 175, 205, 0.12)); /* 1.16:1 · 1.25:1: chỉ trang trí, không cần 3:1 */
-  --skeleton-hi: light-dark(rgba(11, 58, 111, 0.04), rgba(150, 175, 205, 0.06));
-  --row-hover: light-dark(color-mix(in srgb, #0b3a6f 5%, #ffffff), color-mix(in srgb, #96afcd 8%, #132840)); /* nền hàng khi hover, đục để ô dính không lộ chữ. label 14.3:1 · 11.3:1, secondary 5.0:1 · 5.5:1, link 4.7:1 · 7.1:1, success 4.7:1 · 6.7:1, danger 4.9:1 · 4.6:1 */
+  --font: var(--font-inter), -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Tên token cũ (Mốc 8) giữ làm alias để CSS các trang chưa sửa vẫn chạy tới Mốc 13b. */
+  --bg: var(--soft); /* nền ô nhập */
+  --group: var(--soft-2);
+  --label: var(--ink);
+  --secondary: var(--muted);
+  --separator: var(--line-2);
+  --accent-hover: color-mix(in srgb, var(--accent) 85%, #000);
+  --on-accent: light-dark(#ffffff, #0b2a4a); /* sáng chỉ 3.9:1 trên teal mới (đủ cho chữ đậm/UI); 13b đổi chip chọn sang --solid · tối 6.6:1 */
+  --link: light-dark(#0e7c70, #3fc2ad); /* link chữ: 5.1:1 trên trắng · 7.4:1 trên #241f1c */
+  --ring: color-mix(in srgb, var(--focus) 35%, transparent);
+  --danger: var(--red); /* chữ trên trắng 3.9:1 (chỉ dùng kèm icon/nền) · trên #241f1c 7.2:1 */
+  --on-danger: light-dark(#ffffff, #3a0a0f);
+  --danger-bg: var(--red-bg);
+  --success: var(--green); /* chữ trên trắng 3.3:1 (chỉ dùng kèm icon/nền); tối 8.7:1 */
+  --shell: var(--chrome);
+  --on-shell: #ffffff;
+  --on-shell-muted: rgba(255, 255, 255, 0.75);
+  --shell-hover: var(--chrome-hover);
+  --shell-focus: var(--focus);
+  --row-hover: var(--soft);
+  --skeleton: var(--line-2); /* chỉ trang trí, không cần 3:1 */
+  --skeleton-hi: var(--line);
   --avatar-bg: #3dd6c0;
   --on-avatar: #0b2a4a; /* 8.0:1 */
-  --shadow-lift: light-dark(0 10px 24px rgba(11, 42, 74, 0.14), 0 10px 24px rgba(0, 0, 0, 0.5));
-  /* Token trang chủ (Mốc 8c, duyệt mockup 2026-11-28). */
-  --spark-fill: light-dark(rgba(11, 58, 111, 0.1), rgba(61, 214, 192, 0.16)); /* vùng tô sparkline, nền thanh tỉ lệ: chỉ trang trí */
-  --tile-icon-bg: light-dark(rgba(11, 58, 111, 0.08), rgba(61, 214, 192, 0.12)); /* ô icon lối tắt: icon --accent trên nền này (trộn --card) 9.9:1 · 6.4:1 */
-  /* Token trang đăng nhập (Mốc 8b, duyệt 2026-11-28). Nửa trái: sáng xanh nhạt như mẫu, tối dùng navy khung. */
-  --login-art-a: light-dark(#e6eef8, #0b2a4a);
-  --login-art-b: light-dark(#f1f5fa, #0a1626);
-  --login-title: light-dark(#0b3a6f, #eaf0f7); /* sáng 9.7:1 trên #e6eef8 · 11.4:1 trên --card; tối 12.7:1 trên #0b2a4a · 13.0:1 trên --card */
-  --login-art-sub: light-dark(#5b6b7f, #acb9c7); /* sáng 4.7:1 trên #e6eef8 · 5.0:1 trên #f1f5fa; tối 7.3:1 · 9.1:1 */
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --page-max: 1440px;
-  --gutter: clamp(16px, 3vw, 48px);
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --shadow-color: light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.6));
+  --shadow-edge: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.12));
+  --shadow-lift: var(--shadow-card);
+  --spark-fill: color-mix(in srgb, var(--accent) 14%, transparent); /* chỉ trang trí */
+  --tile-icon-bg: color-mix(in srgb, var(--accent) 12%, transparent);
+  --login-art-a: var(--soft);
+  --login-art-b: var(--soft-2);
+  --login-title: var(--ink);
+  --login-art-sub: var(--muted);
 }
 :root[data-theme='light'] {
   color-scheme: light;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --veil: linear-gradient(180deg, rgba(10, 8, 6, 0.45), rgba(10, 8, 6, 0.65));
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px -30px rgba(0, 0, 0, 0.7);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --veil: linear-gradient(180deg, rgba(10, 8, 6, 0.45), rgba(10, 8, 6, 0.65));
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px -30px rgba(0, 0, 0, 0.7);
+  }
 }
 
 * {
@@ -65,12 +102,33 @@
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: var(--font);
-  font-size: 17px;
-  line-height: 1.35;
-  color: var(--label);
-  background: var(--bg);
+  font: 14px/1.4 var(--font);
+  color: var(--ink);
+  background: #d6cdc1; /* màu chờ trong lúc ảnh nền tải */
   -webkit-font-smoothing: antialiased;
+}
+/* Ảnh nền: Unsplash, nguồn ở public/bg/CREDITS.md. Lớp phủ --veil giữ chữ trắng trên kính đọc được. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: url('/bg/wallpaper.webp') center / cover;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--veil);
+  transition: background 0.6s;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* ---------- tiêu đề trang, ô nhóm (FormDialog) ---------- */
@@ -189,11 +247,6 @@ body {
   outline: none;
   box-shadow: 0 0 0 3px var(--ring);
 }
-.content {
-  max-width: var(--page-max);
-  margin: 0 auto;
-  padding: 32px var(--gutter);
-}
 .content p {
   color: var(--secondary);
   margin: 0;
@@ -220,9 +273,6 @@ body {
 }
 
 @media (max-width: 480px) {
-  .content {
-    padding-block: 24px;
-  }
   .content h1 {
     font-size: 28px;
   }
