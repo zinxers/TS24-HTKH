@@ -103,5 +103,9 @@ dialog.confirm p { white-space: pre-line; }
   .ts24-batch.ts24-xl td { display: block; padding: 0; border: 0; }
   .ts24-xl td.c-no::before { content: 'Dòng '; color: var(--secondary); }
   .ts24-xl td.c-kenh, .ts24-xl td.c-khach { color: var(--secondary); }
-  .ts24-xl td.c-nd, .ts24-xl td.c-st, .ts24-xl td.c-khach { grid-column: 1 / -1; white-space: normal; }
+  .ts24-xl td.c-nd, .ts24-xl td.c-st, .ts24-xl td.c-khach, .ts24-xl td.c-email, .ts24-xl td.c-tt { grid-column: 1 / -1; white-space: normal; }
 }
+.ts24-em { min-width: 1400px; }
+.ts24-em col.c-email { width: 220px; }
+.ts24-em col.c-tt { width: 200px; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; white-space: pre-wrap; }
