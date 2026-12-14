@@ -7,9 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ApiError, apiClient } from '../../lib/api-client';
 import { CurrentUserContext, type CurrentUserValue } from '../../lib/current-user';
 import { errorMessage } from '../../lib/errors';
-import { saveSidebar } from '../../lib/sidebar';
 import { Drawer } from './Drawer';
 import { PageSkeleton } from './PageSkeleton';
+import { Rail } from './Rail';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { useMediaQuery } from './useMediaQuery';
@@ -25,14 +25,14 @@ interface AppShellProps {
 }
 
 /** Khung app: lấy người dùng một lần, cấp context, thanh bên | tấm nội dung, ngăn kéo khi màn hẹp. */
-export function AppShell({ initialCollapsed, userMenu, tabs, children }: AppShellProps) {
+// initialCollapsed giữ tới Task 6 (layout còn truyền), không còn tác dụng.
+export function AppShell({ userMenu, tabs, children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
   const narrow = useMediaQuery('(max-width: 767px)');
   const [me, setMe] = useState<CurrentUser | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Xóa cookie cũ trước, nếu không proxy sẽ đưa /login về lại trang này.
@@ -80,10 +80,6 @@ export function AppShell({ initialCollapsed, userMenu, tabs, children }: AppShel
     [me, notice, leave],
   );
 
-  const toggle = () => {
-    setCollapsed(!collapsed);
-    saveSidebar(!collapsed);
-  };
   const retry = () => {
     setLoadError(null);
     load();
@@ -114,7 +110,10 @@ export function AppShell({ initialCollapsed, userMenu, tabs, children }: AppShel
               <Sidebar role={role} collapsed={false} onNavigate={() => setDrawerOpen(false)} userMenu={menu} />
             </Drawer>
           ) : (
-            <Sidebar role={role} collapsed={collapsed} onToggle={toggle} userMenu={menu} />
+            <>
+              <Rail role={role} />
+              {menu /* tạm tới Task 5: TopBar nhận userMenu */}
+            </>
           )}
           <main className="panel">
             <TopBar

@@ -56,11 +56,11 @@ describe('AppShell', () => {
     expect(screen.queryByText('menu')).toBeNull();
   });
 
-  it('me manager: con thấy người dùng, nav có KPI theo team, có userMenu', async () => {
+  it('me manager: con thấy người dùng, rail có mục lead, có userMenu', async () => {
     vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
     shell();
     expect(await screen.findByText('Tên: Trần Thị Quản Lý Một')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'KPI theo team' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Báo cáo tổng hợp' })).toBeInTheDocument();
     expect(screen.getByText('menu')).toBeInTheDocument();
     expect(screen.queryByRole('status')).toBeNull();
   });
@@ -131,17 +131,6 @@ describe('AppShell', () => {
     shell();
     fireEvent.click(await screen.findByRole('button', { name: 'đổi tên' }));
     expect(await screen.findByText('Tên: Tên Mới')).toBeInTheDocument();
-  });
-
-  it('bấm Thu gọn thanh bên: lưu cookie', async () => {
-    vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
-    shell();
-    await screen.findByText(/^Tên:/);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Thu gọn thanh bên' }));
-    });
-    expect(document.cookie).toContain('sidebar=collapsed');
-    expect(screen.getByRole('button', { name: 'Mở rộng thanh bên' })).toBeInTheDocument();
   });
 
   it('đổi trang: thông báo chung bị xóa', async () => {
