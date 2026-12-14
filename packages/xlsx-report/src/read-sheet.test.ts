@@ -75,4 +75,10 @@ describe('readFirstSheet', () => {
     expect(rows[0]).toEqual(['MST', 'Kênh tiếp nhận', 'Nội dung hỗ trợ']);
     expect(rows[1]).toEqual(['MST-VD', 'C', 'Xóa dòng ví dụ này']);
   });
+
+  it('file mẫu Email', () => {
+    const rows = readFirstSheet(readFileSync(new URL('../../../templates/ts24-email-mau.xlsx', import.meta.url)));
+    expect(rows[0]).toEqual(['MST', 'Email', 'Tiêu đề', 'Nội dung email thông báo']);
+    expect(rows[1]).toEqual(['MST-VD', 'email@vi-du.vn', 'Tiêu đề ví dụ', 'Xóa dòng ví dụ này']);
+  });
 });
