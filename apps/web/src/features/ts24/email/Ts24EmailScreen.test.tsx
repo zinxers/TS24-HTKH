@@ -27,7 +27,7 @@ async function setup(rows: Ts24EmailExcelRow[], email: Ts24EmailTemplate | null 
   vi.spyOn(apiClient.ts24, 'settings').mockResolvedValue(settings(email));
   vi.spyOn(apiClient.ts24, 'excelEmail').mockResolvedValue(rows);
   renderWithUser(<Ts24EmailScreen />, ME);
-  if (!email) return;
+  if (!email || !rows.length) return;
   const input = await screen.findByLabelText('Chọn file');
   await waitFor(() => expect(input).toBeEnabled());
   fireEvent.change(input, { target: { files: [new File(['x'], 'a.xlsx')] } });
@@ -54,6 +54,23 @@ describe('Ts24EmailScreen', () => {
     expect(await screen.findByText(/Vui lòng lưu Template Email thông báo \(Ticket Type, Team, Tags\) trước khi gửi email/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sửa template' })).toHaveAttribute('href', '/ts24/settings?tab=email');
     expect(screen.queryByRole('button', { name: /Tạo và gửi/ })).toBeNull();
+  });
+
+  it.each([
+    ['Ticket Type', { ticketType: null }],
+    ['Tags', { tag: null }],
+  ])('template thiếu %s: câu chặn, không có nút gửi', async (_n, miss) => {
+    await setup([], { ...EMAIL, ...miss } as Ts24EmailTemplate);
+    expect(await screen.findByText(/Vui lòng lưu Template Email thông báo/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sửa template' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tạo và gửi/ })).toBeNull();
+  });
+
+  it('Tải file mẫu lỗi hiện thông báo', async () => {
+    await setup([row(2, '1')]);
+    vi.spyOn(apiClient.ts24, 'excelEmailTemplate').mockRejectedValue(new Error('x'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tải file mẫu' }));
+    expect(await screen.findByText('Không tạo được file mẫu, vui lòng thử lại')).toBeInTheDocument();
   });
 
   it('bảng hiện liên hệ; nội dung dài bấm mở và thu', async () => {

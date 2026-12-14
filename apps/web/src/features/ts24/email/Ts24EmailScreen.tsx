@@ -56,7 +56,7 @@ export function Ts24EmailScreen() {
   }, [load]);
 
   const tpl = settings && ts24EffectiveTemplate('email', settings.templates.email, settings.auto);
-  const incomplete = !!tpl && (!settings.templates.email || !tpl.team);
+  const incomplete = !!tpl && !(tpl.ticketType && tpl.team && tpl.tag);
   const ticketType = pickType ?? tpl?.ticketType ?? null;
   const tag = pickTag ?? tpl?.tag ?? null;
   const ready = tpl && ticketType && tag && tpl.team ? ({ ...tpl, ticketType, tag } as ReadyTemplate) : null;
