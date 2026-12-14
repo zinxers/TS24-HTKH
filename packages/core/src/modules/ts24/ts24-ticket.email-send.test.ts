@@ -118,6 +118,16 @@ describe('Ts24TicketService.createEmail', () => {
     expect(r.contactCreated).toBe(true);
   });
 
+  it('MST không có công ty: không tìm lại trong công ty, tạo liên hệ không có parent, lấy MST của kết quả tra', async () => {
+    const t = setup({}, { byVat: [{ ...nva, id: 3, parent_id: false, email: 'x@a.vn' }] });
+    const r = await t.svc.createEmail(actor, input({ email: 'moi@a.vn' }));
+    expect(t.calls.filter((c) => c.key === 'res.partner/search_read')).toHaveLength(1);
+    expect(t.calls.find((c) => c.key === 'res.partner/create')!.args).toEqual([
+      { name: 'moi@a.vn', email: 'moi@a.vn', is_company: false, parent_id: false, vat: '0301' },
+    ]);
+    expect(r.contactCreated).toBe(true);
+  });
+
   it('liên hệ mới nhưng tìm lại trong công ty đã có (dòng trước vừa tạo): dùng lại, không tạo', async () => {
     const t = setup({}, { inCo: [{ ...nva, id: 77, email: 'MOI@a.vn' }] });
     const r = await t.svc.createEmail(actor, input({ email: 'moi@a.vn' }));

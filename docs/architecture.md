@@ -73,7 +73,7 @@ ts24-htkh/
 │  │  ├─ src/components/           Avatar (ảnh đại diện, lùi về chữ cái đầu), ConfirmDialog, useConfirmAction (hỏi xác nhận rồi chạy thao tác ghi), FormDialog, PageHead (tiêu đề trang), Sparkline (SVG tay, không thư viện biểu đồ), Logo, ThemeMenu, shell/ (AppShell, Sidebar, Drawer, TopBar, PageSkeleton)
 │  │  ├─ public/teams/              icon và ảnh team (webp), gán theo shortName ở features/team/team-art.ts
 │  │  ├─ src/features/<nghiệp vụ>/ màn hình + hook: accounts, auth, home, kpi, profile, reports, schedule, team, ts24
-│  │  ├─ src/lib/api-client.ts     nơi duy nhất giao diện gọi API
+│  │  ├─ src/lib/api-client.ts     nơi duy nhất giao diện gọi API (nhóm ts24 ở api-client-ts24.ts, phần fetch chung ở api-request.ts)
 │  │  ├─ src/lib/current-user.tsx  context người dùng hiện tại cho khung app
 │  │  └─ tests/e2e/               (chưa dựng)
 │  └─ desktop/                    @ts24-htkh/desktop — Tauri 2 vỏ mỏng; mới có package.json và README.md, phần dưới (chưa dựng)
