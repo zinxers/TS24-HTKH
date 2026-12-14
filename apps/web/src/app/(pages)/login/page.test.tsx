@@ -5,14 +5,13 @@ import LoginPage from './page';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 
 describe('/login', () => {
-  it('một h1, logo, tên công ty; hình minh họa chỉ để trang trí', () => {
+  it('một h1, đúng một logo (trong form), tên công ty; không còn ảnh minh họa', () => {
     const { container } = render(<LoginPage />);
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Đăng nhập']);
-    // jsdom không áp CSS nên cả logo nửa trái lẫn logo khổ hẹp đều có mặt.
-    expect(screen.getAllByRole('img', { name: 'TS24 Hỗ trợ khách hàng' })).toHaveLength(2);
+    const logos = screen.getAllByRole('img', { name: 'TS24 Hỗ trợ khách hàng' });
+    expect(logos).toHaveLength(1);
+    expect(logos[0]!.closest('form')).not.toBeNull();
     expect(screen.getByText('Công ty Cổ phần TS24 · Phòng Hỗ trợ Khách hàng')).toBeInTheDocument();
-    const art = container.querySelector('img[src="/login-art.png"]');
-    expect(art).toHaveAttribute('alt', '');
-    expect(art?.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(container.querySelector('img[src="/login-art.png"]')).toBeNull();
   });
 });

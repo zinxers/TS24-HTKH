@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { ShieldMark } from '../../components/Logo';
 import { ApiError, apiClient } from '../../lib/api-client';
 
 export function LoginForm() {
@@ -27,6 +28,9 @@ export function LoginForm() {
 
   return (
     <form className="login-card" onSubmit={onSubmit} noValidate>
+      <span className="login-logo" role="img" aria-label="TS24 Hỗ trợ khách hàng">
+        <ShieldMark />
+      </span>
       <h1>Đăng nhập</h1>
       <p className="sub">Báo cáo và KPI của Phòng Hỗ trợ khách hàng.</p>
       <div className="login-field">
@@ -79,7 +83,7 @@ export function LoginForm() {
           <span>{error}</span>
         </div>
       )}
-      <button className="login-submit" type="submit" disabled={pending} aria-busy={pending}>
+      <button className="btn btn-primary btn-lg login-submit" type="submit" disabled={pending} aria-busy={pending}>
         {pending && <span className="spinner" aria-hidden="true" />}
         {pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
       </button>

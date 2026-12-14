@@ -20,6 +20,12 @@ beforeEach(() => {
 });
 
 describe('LoginForm', () => {
+  it('logo khiên ở đầu form, nút gửi là nút chính cỡ lớn', () => {
+    render(<LoginForm />);
+    expect(screen.getByRole('img', { name: 'TS24 Hỗ trợ khách hàng' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Đăng nhập' })).toHaveClass('btn', 'btn-primary', 'btn-lg');
+  });
+
   it('ô nhập có nhãn và autocomplete đúng', () => {
     render(<LoginForm />);
     expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'username');
