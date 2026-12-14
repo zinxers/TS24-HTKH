@@ -20,4 +20,5 @@ export * from './schemas/holiday';
 export * from './ts24/template';
 export * from './ts24/ticket';
 export * from './ts24/sheet';
+export * from './ts24/email';
 export * from './schemas/ts24';
