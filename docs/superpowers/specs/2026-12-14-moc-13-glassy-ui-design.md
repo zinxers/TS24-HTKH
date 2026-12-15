@@ -48,7 +48,7 @@ Giữ nguyên: mọi chức năng, API, quyền, chữ tiếng Việt, luồng x
 | Token | Sáng | Tối (đề xuất) |
 |---|---|---|
 | Ảnh nền | ảnh nội thất ấm + veil `rgba(40,30,20,.08→.22)` | ảnh tối hơn + veil `rgba(10,8,6,.45→.65)` |
-| `--chrome` (AppBar, rail, dock) | `rgba(98,90,82,.30)` blur(30) saturate(1.6) | `rgba(28,24,20,.45)` |
+| `--chrome` (AppBar, rail, dock) | `rgba(98,90,82,.55)` (.30 ở mẫu; nâng lên .55 để chữ trắng đạt tương phản trên vùng ảnh sáng) blur(30) saturate(1.6) | `rgba(28,24,20,.45)` |
 | `--panel` | `rgba(255,255,255,.14)` blur(44) | `rgba(20,18,16,.38)` |
 | `--card` | `rgba(255,255,255,.42)` | `rgba(255,255,255,.08)` |
 | `--edge` viền kính | `1.25px rgba(255,255,255,.55)` | `rgba(255,255,255,.14)` |
@@ -126,7 +126,7 @@ Thông báo/chuông, trợ lý AI trong ô Ctrl+K, biểu đồ mới, đổi s�
 ## Direction contract
 
 - **THESIS:** Bàn làm việc kính mờ ấm trên ảnh nội thất thật: dữ liệu nổi trên kính, điều hướng là các viên pill khói nổi quanh panel; từ chối kiểu admin sidebar xanh đậm + nền trắng phẳng.
-- **OWN-WORLD:** Kính khói `rgba(98,90,82,.3)` cho chrome, kính trắng 14–42% cho nội dung, viền trắng 55% 1.25px, nút đen tuyền pill, chỉ báo trắng tròn có bóng, nhấn teal `#14917f`, vòng focus cam. Bo góc lớn 42/22, chữ Inter 500 khít.
+- **OWN-WORLD:** Kính khói `rgba(98,90,82,.55)` cho chrome, kính trắng 14–42% cho nội dung, viền trắng 55% 1.25px, nút đen tuyền pill, chỉ báo trắng tròn có bóng, nhấn teal `#14917f`, vòng focus cam. Bo góc lớn 42/22, chữ Inter 500 khít.
 - **STORY:** Người dùng mở app thấy lời chào và số KPI kỳ này trên kính, đổi mục bằng rail, đổi trang con bằng dock, gõ Ctrl+K để tới trang bất kỳ, mọi thao tác ghi đều qua hộp kính xác nhận.
 - **FIRST VIEWPORT:** AppBar pill trên cùng; rail trái chồng mép panel; panel kính chiếm hết phần còn lại với H1 44px lời chào, 3 cột card số liệu; dock tab con nổi giữa đáy; hành động chính là nút đen trong card.
 - **FORM:** pinned theo mẫu. seed: none (pinned) "web của dự án giống nhất mẫu trên browser đã mở".

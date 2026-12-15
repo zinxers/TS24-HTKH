@@ -203,6 +203,17 @@
   .round {
     transition: none;
   }
+  /* Hover/bấm: không phóng, không xoay. */
+  .rail a:hover,
+  .ask:active,
+  .round:hover,
+  .round:active,
+  .dialog-x:hover,
+  .btn:active,
+  .text-btn:active,
+  .icon-btn:active {
+    transform: none !important;
+  }
 }
 
 /* ---------- Kính mờ (Mốc 13a): keyframes theo mẫu ---------- */

@@ -43,6 +43,13 @@ describe('motion.css', () => {
     expect(css('shell.css')).not.toMatch(/animation:\s*none\s*!important/);
   });
 
+  it('giảm chuyển động: hover/active không phóng, không xoay', () => {
+    const m = css('motion.css');
+    const rm = m.slice(m.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
+    for (const s of ['.rail a:hover', '.ask:active', '.round:hover', '.round:active', '.dialog-x:hover', '.btn:active']) expect(rm).toContain(s);
+    expect(rm).toMatch(/transform:\s*none/);
+  });
+
   it('không lấn hiệu ứng riêng: hộp thoại, dòng vừa đổi', () => {
     const m = css('motion.css');
     // Độ trễ lần lượt có độ ưu tiên cao hơn dialog[open]: hộp thoại phải đứng ngoài.
