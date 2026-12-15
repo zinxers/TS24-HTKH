@@ -6,7 +6,7 @@
   },
   "app": {
     "security": {
-      "capabilities": ["remote-dev"]
+      "capabilities": ["remote-dev", "local"]
     }
   }
 }

@@ -1,0 +1,5 @@
+{
+  "identifier": "local",
+  "windows": ["main"],
+  "permissions": ["allow-retry"]
+}
