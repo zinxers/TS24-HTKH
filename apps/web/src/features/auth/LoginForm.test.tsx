@@ -78,4 +78,39 @@ describe('LoginForm', () => {
     expect(pw).toHaveAttribute('type', 'password');
     expect(login).not.toHaveBeenCalled();
   });
+
+  it('rê chuột trên thẻ: nghiêng 3D theo con trỏ, rời thẻ thì phẳng lại', () => {
+    const { container } = render(<LoginForm />);
+    const card = container.querySelector('.login-card') as HTMLElement;
+    card.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}) });
+    expect(card).not.toHaveAttribute('data-tilt');
+    fireEvent.pointerEnter(card, { pointerType: 'mouse' });
+    // Khung đo lúc vào thẻ; thẻ nghiêng làm khung đổi thì không được tính lại (tránh vòng lặp rung).
+    card.getBoundingClientRect = () => ({ left: 50, top: 50, width: 10, height: 10, right: 60, bottom: 60, x: 50, y: 50, toJSON: () => ({}) });
+    fireEvent.pointerMove(card, { clientX: 0, clientY: 0 });
+    expect(card).toHaveAttribute('data-tilt');
+    expect(card.style.getPropertyValue('--rx')).toBe('6deg');
+    expect(card.style.getPropertyValue('--ry')).toBe('-6deg');
+    fireEvent.pointerLeave(card);
+    expect(card).not.toHaveAttribute('data-tilt');
+  });
+
+  it('người dùng giảm chuyển động: không nghiêng', () => {
+    const mm = vi.spyOn(window, 'matchMedia').mockImplementation(
+      (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
+    );
+    const { container } = render(<LoginForm />);
+    const card = container.querySelector('.login-card') as HTMLElement;
+    fireEvent.pointerEnter(card, { pointerType: 'mouse' });
+    fireEvent.pointerMove(card, { clientX: 0, clientY: 0 });
+    expect(card.style.getPropertyValue('--rx')).toBe('');
+    expect(card).not.toHaveAttribute('data-tilt');
+    mm.mockRestore();
+  });
+
+  it('viền sáng chạy quanh và vệt sáng lướt qua: lớp trang trí ẩn với trình đọc', () => {
+    const { container } = render(<LoginForm />);
+    expect(container.querySelector('.login-rim')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('.login-sheen')).toHaveAttribute('aria-hidden', 'true');
+  });
 });

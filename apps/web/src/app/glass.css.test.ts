@@ -22,3 +22,20 @@ describe('kính mờ', () => {
     for (const r of sticky) expect(r).not.toContain('var(--card)');
   });
 });
+
+describe('đăng nhập chuyển động', () => {
+  const l = css('login.css');
+  it('viền sáng xoay bằng @property góc, mảnh kính trôi, vệt sáng lướt một lần', () => {
+    expect(l).toMatch(/@property --rim-angle/);
+    expect(l).toMatch(/\.login-rim[^{]*\{[^}]*animation:[^;]*rimSpin[^;]*10s[^;]*infinite/);
+    expect(l).toMatch(/\.login-shard\.tl[^{]*\{[^}]*animation:[^;]*shardFloat/);
+    expect(l).toMatch(/\.login-sheen::before[^{]*\{[^}]*animation:[^;]*sheenSweep[^;]*1\.5s/);
+    // chỉ dựng lớp 3D khi đang rê chuột, thẻ phẳng không nhòe chữ
+    expect(l).toMatch(/\.login-card\[data-tilt\][^{]*\{[^}]*perspective\(1200px\) rotateX\(var\(--rx/);
+  });
+  it('giảm chuyển động: tắt viền xoay, trôi, vệt sáng và nghiêng', () => {
+    const rm = l.slice(l.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
+    for (const s of ['.login-rim', '.login-shard.tl', '.login-shard.br', '.login-sheen::before']) expect(rm).toContain(s);
+    expect(rm).toMatch(/animation:\s*none/);
+  });
+});

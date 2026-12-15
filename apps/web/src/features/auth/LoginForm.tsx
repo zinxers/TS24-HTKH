@@ -1,9 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { ShieldMark } from '../../components/Logo';
 import { ApiError, apiClient } from '../../lib/api-client';
+import { tiltFor } from './tilt';
 
 const ic = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -28,8 +29,32 @@ export function LoginForm() {
     }
   }
 
+  // Nghiêng 3D theo con trỏ, chỉ với chuột và khi không giảm chuyển động. Khung đo một lần lúc vào thẻ:
+  // đo lại khi thẻ đang nghiêng thì góc tự nuôi góc, thẻ rung ở mép.
+  const tiltBox = useRef<DOMRect | null>(null);
+  function onTiltStart(e: PointerEvent<HTMLFormElement>) {
+    const off = e.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    tiltBox.current = off ? null : e.currentTarget.getBoundingClientRect();
+  }
+  function onTilt(e: PointerEvent<HTMLFormElement>) {
+    if (!tiltBox.current) return;
+    const { rx, ry } = tiltFor(e.clientX, e.clientY, tiltBox.current);
+    const card = e.currentTarget;
+    card.dataset.tilt = '';
+    card.style.setProperty('--rx', `${rx}deg`);
+    card.style.setProperty('--ry', `${ry}deg`);
+  }
+  function onTiltEnd(e: PointerEvent<HTMLFormElement>) {
+    tiltBox.current = null;
+    delete e.currentTarget.dataset.tilt;
+  }
+
   return (
-    <form className="login-card" onSubmit={onSubmit} noValidate>
+    <form className="login-card" onSubmit={onSubmit} onPointerEnter={onTiltStart} onPointerMove={onTilt} onPointerLeave={onTiltEnd} onPointerCancel={onTiltEnd} noValidate>
+      {/* Viền sáng chạy quanh, vệt sáng lướt một lần khi vào trang (chỉ trang trí). */}
+      <span className="login-rim" aria-hidden="true" />
+      <span className="login-rim glow" aria-hidden="true" />
+      <span className="login-sheen" aria-hidden="true" />
       {/* Mảnh kính nằm ở hai góc vát (chỉ trang trí). */}
       <span className="login-shard tl" aria-hidden="true" />
       <span className="login-shard br" aria-hidden="true" />
