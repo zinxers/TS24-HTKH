@@ -15,15 +15,23 @@ fn open_external(url: &Url) {
 
 fn open_main(app: &AppHandle, start: WebviewUrl) -> tauri::Result<()> {
     let nav_web = web_url();
+    // `tauri dev` phục vụ frontendDist ở server riêng (127.0.0.1:1430): đó là origin local của app.
+    // Bản build không có devUrl nên giá trị này là None.
+    let dev = app.config().build.dev_url.clone();
     WebviewWindowBuilder::new(app, "main", start)
         .title("TS24-HTKH")
         .inner_size(1440.0, 900.0)
         .min_inner_size(1024.0, 640.0)
-        .on_navigation(move |url| match classify(url, &nav_web) {
-            Nav::Allow => true,
-            Nav::External => {
-                open_external(url);
-                false
+        .on_navigation(move |url| {
+            if dev.as_ref().is_some_and(|d| d.origin() == url.origin()) {
+                return true;
+            }
+            match classify(url, &nav_web) {
+                Nav::Allow => true,
+                Nav::External => {
+                    open_external(url);
+                    false
+                }
             }
         })
         .on_new_window(|url, _features| {
@@ -67,4 +75,15 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("không chạy được app TS24-HTKH");
+}
+
+#[cfg(test)]
+mod tests {
+    // devUrl biến localhost:3000 thành origin local: remote-dev không khớp, web dev gọi được `retry`.
+    #[test]
+    fn cau_hinh_dev_khong_co_dev_url() {
+        let dev = include_str!("../tauri.dev.conf.json");
+        assert!(!dev.contains("devUrl"));
+        assert!(dev.contains(r#""capabilities": ["remote-dev", "local"]"#));
+    }
 }
