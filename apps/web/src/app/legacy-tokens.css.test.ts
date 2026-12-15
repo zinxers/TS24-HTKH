@@ -14,7 +14,7 @@ const LEGACY = [
   '--shadow-edge', '--shadow-lift', '--spark-fill', '--tile-icon-bg', '--login-art-a', '--login-art-b',
   '--login-title', '--login-art-sub',
 ];
-const CLEAN = ['controls.css', 'home.css', 'kpi.css'];
+const CLEAN = ['controls.css', 'home.css', 'kpi.css', 'team.css'];
 
 /** Khối khai báo của rule đầu tiên có đúng selector `sel`. */
 const rule = (text: string, sel: string) => {
@@ -40,6 +40,10 @@ describe('bộ bề mặt chung', () => {
 
   it('chip chọn bằng aria-selected dùng --solid', () => {
     expect(css('controls.css')).toMatch(/\.chip\[aria-selected='true'\][^{]*\{[^}]*var\(--solid\)/);
+  });
+
+  it('team.css không tự tô chip chọn', () => {
+    expect(css('team.css')).not.toContain(".tabs .chip[aria-selected");
   });
 
   it('nút đỏ dùng --red-strong', () => {
