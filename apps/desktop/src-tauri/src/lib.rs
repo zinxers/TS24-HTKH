@@ -13,6 +13,11 @@ fn open_external(url: &Url) {
     }
 }
 
+/// Origin của devUrl chỉ được tin ở bản debug: devUrl lọt vào tauri.conf.json cũng không nới điều hướng của bản release.
+fn is_dev_origin(dev: Option<&Url>, url: &Url, debug: bool) -> bool {
+    debug && dev.is_some_and(|d| d.origin() == url.origin())
+}
+
 fn open_main(app: &AppHandle, start: WebviewUrl) -> tauri::Result<()> {
     let nav_web = web_url();
     // `tauri dev` phục vụ frontendDist ở server riêng (127.0.0.1:1430): đó là origin local của app.
@@ -23,7 +28,7 @@ fn open_main(app: &AppHandle, start: WebviewUrl) -> tauri::Result<()> {
         .inner_size(1440.0, 900.0)
         .min_inner_size(1024.0, 640.0)
         .on_navigation(move |url| {
-            if dev.as_ref().is_some_and(|d| d.origin() == url.origin()) {
+            if is_dev_origin(dev.as_ref(), url, cfg!(debug_assertions)) {
                 return true;
             }
             match classify(url, &nav_web) {
@@ -79,6 +84,18 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    use super::is_dev_origin;
+    use url::Url;
+
+    #[test]
+    fn dev_origin_chi_o_ban_debug() {
+        let dev = Url::parse("http://127.0.0.1:1430/").unwrap();
+        let page = Url::parse("http://127.0.0.1:1430/offline.html").unwrap();
+        assert!(is_dev_origin(Some(&dev), &page, true));
+        assert!(!is_dev_origin(Some(&dev), &page, false));
+        assert!(!is_dev_origin(None, &page, true));
+    }
+
     // devUrl biến localhost:3000 thành origin local: remote-dev không khớp, web dev gọi được `retry`.
     #[test]
     fn cau_hinh_dev_khong_co_dev_url() {

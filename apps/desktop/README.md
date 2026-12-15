@@ -12,10 +12,10 @@ Rust (stable), MSVC build tools, WebView2 (có sẵn trên Windows 11).
 
 ```
 pnpm turbo dev --filter=@ts24-htkh/web          # terminal 1: web ở http://localhost:3000
-pnpm --filter @ts24-htkh/desktop dev            # terminal 2: cửa sổ Tauri
+pnpm --filter @ts24-htkh/desktop dev:desktop    # terminal 2: cửa sổ Tauri
 ```
 
-Script `dev` chạy `tauri dev --config src-tauri/tauri.dev.conf.json` (capability `remote-dev` + `local`, không `devUrl`). `tauri dev` trần không có cấu hình này chỉ nhận capability của bản release, nên hộp thoại lưu file bị từ chối. Đừng chạy `pnpm dev` hay `turbo dev` không có `--filter`: lệnh đó cũng khởi động `tauri dev`.
+Script `dev:desktop` chạy `tauri dev --config src-tauri/tauri.dev.conf.json` (capability `remote-dev` + `local`, không `devUrl`). `tauri dev` trần không có cấu hình này chỉ nhận capability của bản release, nên hộp thoại lưu file bị từ chối. Script cố ý không tên `dev` để `pnpm dev` / `turbo dev` ở gốc không khởi động `tauri dev` (máy không có Rust sẽ hủy luôn web dev server). `tauri build --debug` trỏ `localhost:3000` nhưng chỉ có capability của bản release, nên lưu file bị từ chối: dùng `dev:desktop` khi phát triển.
 
 ## Cấu trúc
 

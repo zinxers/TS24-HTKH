@@ -38,7 +38,7 @@ Hệ thống cũ phải **tiếp tục chạy bình thường** cho tới khi TS
 | Cài đặt | `pnpm install` (CI: `pnpm install --frozen-lockfile`) |
 | Chạy DB local | `pnpm supabase start` (dữ liệu giả từ `supabase/seed.sql`) |
 | Chạy web | `pnpm turbo dev --filter=@ts24-htkh/web` → http://localhost:3000 |
-| Chạy desktop | `pnpm --filter @ts24-htkh/desktop dev` (cần web local chạy trước; Rust + MSVC + WebView2) |
+| Chạy desktop | `pnpm --filter @ts24-htkh/desktop dev:desktop` (cần web local chạy trước; Rust + MSVC + WebView2) |
 | Kiểm tra toàn repo | `pnpm turbo lint typecheck test` |
 | Chỉ phần bị ảnh hưởng | `pnpm turbo lint typecheck test --filter=...[origin/main]` |
 | Kiểm ranh giới lớp | `pnpm depcruise` |

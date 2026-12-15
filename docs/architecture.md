@@ -36,7 +36,7 @@ flowchart TB
 Package dùng chung:
 - `packages/shared`: logic thuần (kỳ, quý, tuần lịch), hằng số, schema zod. Không IO, không phụ thuộc package nào.
 - `packages/xlsx-report`: điền mẫu WR/MR/QR, đối soát, lịch làm việc bằng sửa XML ô.
-- `packages/platform`: interface `Platform` (lưu file, thông báo, mở link) + `WebPlatform`, `TauriPlatform`, chọn lúc chạy bằng `getPlatform()`.
+- `packages/platform`: interface `Platform` (hiện chỉ `saveFile`: lưu file) + `WebPlatform`, `TauriPlatform`, chọn lúc chạy bằng `getPlatform()`.
 - `packages/config`: tsconfig, eslint, prettier.
 
 ## 2. Quy tắc phụ thuộc
@@ -149,7 +149,7 @@ Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.
 
 | Môi trường | Web | Desktop | Database |
 |---|---|---|---|
-| Local | `turbo dev` | `pnpm --filter @ts24-htkh/desktop dev` → web local | `supabase start` |
+| Local | `turbo dev` | `pnpm --filter @ts24-htkh/desktop dev:desktop` → web local | `supabase start` |
 | Preview | Vercel Preview (mỗi PR) | — | Supabase staging |
 | Staging | Vercel (`main`) | bản beta trỏ staging (chưa dựng) | Supabase staging |
 | Production (chưa dựng) | Vercel Production | bản stable trỏ production | Supabase production |

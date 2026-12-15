@@ -49,8 +49,11 @@ jobs:
         with:
           fetch-depth: 0
       - id: diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ] && ! git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^(apps/desktop|packages/platform)/'; then
+          if [ "$EVENT_NAME" = "pull_request" ] && ! git diff --name-only "origin/$BASE_REF...HEAD" | grep -qE '^(apps/desktop|packages/platform)/'; then
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -60,6 +63,7 @@ jobs:
     needs: desktop-changes
     if: needs.desktop-changes.outputs.run == 'true'
     runs-on: windows-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/desktop/src-tauri
