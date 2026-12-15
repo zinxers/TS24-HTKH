@@ -20,7 +20,7 @@
   --ink: light-dark(#161412, #f5f1ec); /* trên --glass-strong: 17.3:1 · 14.5:1 */
   --ink-2: light-dark(#2f2b27, #e4ddd4);
   --muted: light-dark(#4b4640, #b9b0a5); /* trên --glass-strong: 8.8:1 · 7.6:1 */
-  --faint: light-dark(#6f685f, #9a9187); /* 5.2:1 · 5.3:1: chỉ chữ phụ */
+  --faint: light-dark(#5f5850, #9a9187); /* chữ phụ. Sáng: 4.8:1 trên --card đặt trên --panel trên nền đen (#6f685f cũ chỉ 3.8:1) · tối 5.3:1 */
   --line: light-dark(rgba(40, 30, 20, 0.08), rgba(255, 255, 255, 0.08));
   --line-2: light-dark(rgba(40, 30, 20, 0.12), rgba(255, 255, 255, 0.14));
   --solid: light-dark(#181818, #f5f1ec); /* nút chính */
@@ -32,6 +32,8 @@
   --green-bg: light-dark(#e5f6eb, rgba(35, 161, 91, 0.18));
   --red: light-dark(#e5484d, #ff8a8d);
   --red-bg: light-dark(#fde9e9, rgba(229, 72, 77, 0.18));
+  --red-strong: light-dark(#c62f35, #ff8a8d); /* nền nút đỏ, chữ xóa trong menu */
+  --on-red: light-dark(#ffffff, #3a0a0f); /* trên --red-strong: 5.4:1 · 7.5:1 */
   --amber: light-dark(#b98500, #f5c842);
   --amber-bg: light-dark(#fdf4d6, rgba(240, 180, 0, 0.16));
   --veil: linear-gradient(180deg, rgba(40, 30, 20, 0.14), rgba(40, 30, 20, 0.28));
@@ -136,7 +138,7 @@ body::after {
 .content h1 {
   font-size: 34px;
   line-height: 1.12;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.4px;
   margin: 0 0 6px;
 }
