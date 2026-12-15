@@ -13,6 +13,7 @@ coverage/
 
 # Tauri / Rust
 apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/schemas/
 
 # Supabase local
 supabase/.branches/

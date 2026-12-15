@@ -70,7 +70,7 @@ export function Ts24EmailScreen() {
     setSampleError(null);
     try {
       const { blob, fileName } = await apiClient.ts24.excelEmailTemplate();
-      saveBlob(blob, fileName);
+      await saveBlob(blob, fileName);
     } catch {
       setSampleError(SAMPLE_ERROR);
     }

@@ -11,7 +11,7 @@ Phần ghi **(chưa dựng)** là thiết kế đích, code chưa có. Dựng xo
 flowchart TB
   subgraph FE["Frontend"]
     WEB["Web: Next.js trên trình duyệt<br/>apps/web/src/app/(pages)"]
-    DESK["Desktop Windows: Tauri 2 vỏ mỏng (chưa dựng)<br/>apps/desktop (mở URL web)"]
+    DESK["Desktop Windows: Tauri 2 vỏ mỏng<br/>apps/desktop (mở URL web)"]
   end
   API["API: /api/v1 (Route Handlers)<br/>apps/web/src/app/api/v1"]
   BE["Backend: Service · Policy<br/>packages/core"]
@@ -36,7 +36,7 @@ flowchart TB
 Package dùng chung:
 - `packages/shared`: logic thuần (kỳ, quý, tuần lịch), hằng số, schema zod. Không IO, không phụ thuộc package nào.
 - `packages/xlsx-report`: điền mẫu WR/MR/QR, đối soát, lịch làm việc bằng sửa XML ô.
-- `packages/platform`: interface `Platform` (lưu file, thông báo, mở link) + `WebPlatform`, `TauriPlatform` (chưa dựng, package mới có khung rỗng).
+- `packages/platform`: interface `Platform` (hiện chỉ `saveFile`: lưu file) + `WebPlatform`, `TauriPlatform`, chọn lúc chạy bằng `getPlatform()`.
 - `packages/config`: tsconfig, eslint, prettier.
 
 ## 2. Quy tắc phụ thuộc
@@ -77,14 +77,14 @@ ts24-htkh/
 │  │  ├─ src/lib/api-client.ts     nơi duy nhất giao diện gọi API (nhóm ts24 ở api-client-ts24.ts, phần fetch chung ở api-request.ts)
 │  │  ├─ src/lib/current-user.tsx  context người dùng hiện tại cho khung app
 │  │  └─ tests/e2e/               (chưa dựng)
-│  └─ desktop/                    @ts24-htkh/desktop — Tauri 2 vỏ mỏng; mới có package.json và README.md, phần dưới (chưa dựng)
-│     ├─ src/offline.html
-│     ├─ src-tauri/  (src/lib.rs, tauri.conf.json, tauri.store.conf.json, capabilities/remote.json, icons/)
-│     └─ packaging/msix/
+│  └─ desktop/                    @ts24-htkh/desktop — Tauri 2 vỏ mỏng (Mốc 14a)
+│     ├─ src/offline.html, offline.js
+│     ├─ src-tauri/  (src/{main,lib,nav,reach}.rs, build.rs, capabilities/{remote,remote-dev,local}.json, tauri.conf.json, tauri.dev.conf.json, permissions/, icons/); tauri.store.conf.json (chưa dựng, Mốc 14b)
+│     └─ packaging/msix/  (chưa dựng, Mốc 14b)
 ├─ packages/
 │  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, avatars, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy; schedule: ScheduleService, SchedulePolicy; holidays: HolidayService, HolidayPolicy; ts24: Ts24SessionService, Ts24TemplateService, Ts24TicketService, Ts24Policy), container.ts; integrations/ts24/ (OdooClient, session-crypto)
 │  ├─ db/  storage/  xlsx-report/  shared/  config/
-│  └─ platform/                   khung rỗng (chưa dựng)
+│  └─ platform/                   Platform, webPlatform, tauriPlatform, getPlatform
 ├─ tools/
 │  ├─ sheets-migration/           ETL một lần Google Sheet → PostgreSQL (chỉ đọc Sheet) (chưa dựng)
 │  ├─ set-password/               CLI đặt mật khẩu khẩn cấp; đường chính là trang /accounts (runbooks/dat-mat-khau.md)
@@ -93,7 +93,7 @@ ts24-htkh/
 ├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, doi-soat.xlsx, lich-lam-viec.xlsx, ke-hoach-nam.xlsx, ts24-ticket-mau.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
 ├─ docs/                          architecture.md, adr/, specs/, superpowers/ (specs/, plans/ theo mốc), runbooks/, GLOSSARY.md
 ├─ .claude/rules/                 quy tắc cho Claude Code theo vùng code
-├─ .github/workflows/             ci.yml; deploy.yml, release-desktop.yml, backup.yml (chưa dựng). Ruleset: .github/rulesets/
+├─ .github/workflows/             ci.yml (job `check`, job `desktop` Windows chỉ khi đổi `apps/desktop`/`packages/platform`); deploy.yml, release-desktop.yml, backup.yml (chưa dựng). Ruleset: .github/rulesets/
 ├─ tests/                         test luật depcruise và phụ thuộc workspace
 ├─ .dependency-cruiser.cjs  pnpm-workspace.yaml  turbo.json  package.json  .env.example
 └─ CLAUDE.md
@@ -134,6 +134,8 @@ Khung app kính mờ (Mốc 13a, `docs/superpowers/specs/2026-12-14-moc-13-glass
 
 Trang nghiệp vụ kính (Mốc 13b, plan `docs/superpowers/plans/2026-12-15-moc-13b-glassy-pages.md`, mẫu `docs/superpowers/specs/2026-12-15-moc-13b-pages-mockup.html`): chỉ CSS trang (`apps/web/src/app/*.css`) theo "bộ bề mặt" ghi ở `apps/web/DESIGN.md` (card, bảng, ô nhập, cảnh báo, trạng thái dòng), không thêm class vào TSX; chip chọn `aria-pressed`/`aria-selected` và nút đỏ (`--red-strong`, `--on-red`) ở `controls.css`. Token cũ Mốc 8 đã xóa; `src/app/legacy-tokens.css.test.ts` chặn dùng lại. Ảnh chụp: `docs/superpowers/specs/moc-13-shots/13b/`. Tauri: chưa kiểm.
 
+Desktop Windows (Mốc 14a, `docs/superpowers/specs/2026-12-15-moc-14a-desktop-tauri-design.md`, ADR-0003): `apps/desktop` là vỏ Tauri 2 mở web, không đóng gói giao diện (bản release mở `https://ts24-htkh.vercel.app/`, bản debug `http://localhost:3000`). Rust: `src-tauri/src/lib.rs` (cửa sổ `main`, `on_navigation`/`on_new_window` chặn điều hướng lạ, `open_external` chỉ `http`/`https`/`mailto`, lệnh `retry`), `nav.rs` (`web_url`, `classify`), `reach.rs` (kiểm mạng lúc mở bằng ureq + SChannel, 5 giây; lên thì mở web, xuống thì `src/offline.html`). Capability tách theo môi trường: `remote.json` (release, chỉ origin Vercel), `remote-dev.json` (chỉ `http://localhost:3000/*`), `local.json` (trang local, chỉ `allow-retry`); `tauri.conf.json` nạp `remote`+`local`, `tauri.dev.conf.json` nạp `remote-dev`+`local` và không có `devUrl`. JS của web chỉ có `dialog:allow-save` và `fs:allow-write-file`. `packages/platform`: `Platform.saveFile`, `webPlatform`, `tauriPlatform`, `getPlatform()`; `apps/web` `saveBlob` đi qua `getPlatform().saveFile` (đường tải file duy nhất đổi, giao diện giữ nguyên). CI: job `desktop` (`windows-latest`: fmt, clippy, test, build) chỉ chạy khi PR đổi `apps/desktop/**` hoặc `packages/platform/**`, không bắt buộc. Chưa dựng (Mốc 14b): đóng gói MSIX (`packaging/msix/`), `tauri.store.conf.json`, `release-desktop.yml`, ký, updater.
+
 Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.md`): token, keyframes và quy tắc giảm chuyển động gom ở `apps/web/src/app/motion.css` (nạp cuối). Vào trang: `AppShell` gắn `.content` theo đường dẫn với class `view-enter`; danh sách, biểu đồ, dòng báo gắn bằng bộ chọn CSS. Nút đang chạy dùng `components/BusyLabel.tsx` (vòng xoay + "Đang …", nút tự đặt `aria-busy`). Keyframes theo mẫu kính mờ (`rise`, `cardIn`, `rowIn`, `wordIn`, `popIn`, `railRise`, `dockIn`, `modalIn`, `toastIn`, `fade`); `PageHead` tách tiêu đề thành từng từ (`span.w`). Giảm chuyển động: chỉ mờ dần 200ms. Thư viện `motion` chỉ dùng cho chỉ báo trượt của rail/dock (`layoutId`) và toast thông báo chung trượt ra.
 
 ## 4. Luồng một request: nhân viên gửi báo cáo KPI
@@ -147,7 +149,7 @@ Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.
 
 | Môi trường | Web | Desktop | Database |
 |---|---|---|---|
-| Local | `turbo dev` | `tauri dev` → web local (chưa dựng) | `supabase start` |
+| Local | `turbo dev` | `pnpm --filter @ts24-htkh/desktop dev:desktop` → web local | `supabase start` |
 | Preview | Vercel Preview (mỗi PR) | — | Supabase staging |
 | Staging | Vercel (`main`) | bản beta trỏ staging (chưa dựng) | Supabase staging |
 | Production (chưa dựng) | Vercel Production | bản stable trỏ production | Supabase production |

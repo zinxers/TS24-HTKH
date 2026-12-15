@@ -7,7 +7,7 @@ paths:
 # Desktop Windows (Tauri 2 vỏ mỏng)
 
 - Cửa sổ mở URL web theo môi trường; **không đóng gói giao diện** vào app. Đổi giao diện chỉ cần deploy web.
-- Quyền plugin tối thiểu (hộp thoại lưu file, ghi file người dùng chọn, thông báo, mở link ngoài, khay hệ thống), chỉ cho đúng tên miền web, khai báo trong `src-tauri/capabilities/remote.json`. Thêm quyền: hỏi người dùng trước.
+- Quyền plugin tối thiểu cho JS của web: `dialog:allow-save`, `fs:allow-write-file`, chỉ đúng tên miền web. Capability tách theo môi trường: `remote.json` (release, chỉ `https://ts24-htkh.vercel.app/*`), `remote-dev.json` (chỉ `http://localhost:3000/*`, nạp bằng `tauri.dev.conf.json`), `local.json` (trang local của app, chỉ `allow-retry`). Mở link ngoài do Rust gọi, không cấp cho JS. Thêm quyền (thông báo, khay hệ thống…): hỏi người dùng trước.
 - Lệnh Rust tự viết chỉ khi plugin không đáp ứng; kiểm tra mọi tham số đầu vào.
 - Bật CSP; tắt DevTools ở bản release; điều hướng sang tên miền khác thì mở bằng trình duyệt ngoài.
 - Không có secret trong file cài; không nối thẳng DB; log không ghi cookie, mật khẩu, dữ liệu khách hàng.

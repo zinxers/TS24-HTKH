@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeDevCommand": ""
+  },
+  "app": {
+    "security": {
+      "capabilities": ["remote-dev", "local"]
+    }
+  }
+}

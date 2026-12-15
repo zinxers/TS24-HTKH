@@ -63,7 +63,7 @@ export function ReconcilePanel({ onUnauthorized }: { onUnauthorized: () => void 
     setDownloading(true);
     apiClient.reports
       .reconcileFile({ from: range.start, to: range.end })
-      .then(({ blob, fileName }) => mounted.current && saveBlob(blob, fileName))
+      .then(({ blob, fileName }) => (mounted.current ? saveBlob(blob, fileName) : undefined))
       .catch(fail)
       .finally(() => mounted.current && setDownloading(false));
   };
