@@ -52,6 +52,14 @@ describe('bộ bề mặt chung', () => {
     expect(css('team.css')).not.toContain(".tabs .chip[aria-selected");
   });
 
+  // .content p (globals.css) tô chữ --muted và mạnh hơn selector một class: khối cảnh báo là <p> phải có tiền tố .content.
+  it.each([
+    ['reports.css', '.content .rc-warn {'],
+    ['ts24.css', '.content .ts24-warn {'],
+  ])('%s: khối cảnh báo dạng <p> thắng .content p', (file, sel) => {
+    expect(css(file)).toContain(sel);
+  });
+
   it('nút đỏ dùng --red-strong', () => {
     const r = rule(css('controls.css'), '.btn-danger');
     expect(r).toContain('var(--red-strong)');

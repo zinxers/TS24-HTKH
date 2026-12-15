@@ -19,7 +19,7 @@
   --glass-strong: light-dark(rgba(250, 248, 245, 0.94), rgba(36, 32, 28, 0.92)); /* hộp thoại, menu, tooltip */
   --ink: light-dark(#161412, #f5f1ec); /* trên --glass-strong: 17.3:1 · 14.5:1 */
   --ink-2: light-dark(#2f2b27, #e4ddd4);
-  --muted: light-dark(#4b4640, #b9b0a5); /* trên --glass-strong: 8.8:1 · 7.6:1 */
+  --muted: light-dark(#4b4640, #cac2b8); /* trên --glass-strong: 8.8:1 · 9.0:1. Tối đo trên --card vùng nền sáng nhất ≥ 4.9:1 (#b9b0a5 cũ 3.9:1) */
   --faint: light-dark(#5f5850, #9a9187); /* chữ phụ. Sáng: 4.8:1 trên --card đặt trên --panel trên nền đen (#6f685f cũ chỉ 3.8:1) · tối 5.3:1 */
   --line: light-dark(rgba(40, 30, 20, 0.08), rgba(255, 255, 255, 0.08));
   --line-2: light-dark(rgba(40, 30, 20, 0.12), rgba(255, 255, 255, 0.14));
@@ -48,7 +48,7 @@
   --logo-word: light-dark(#0b3a6f, #ffffff);
   --logo-sub: light-dark(#0e7c70, #9fe7dc);
   --font: var(--font-inter), -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --link: light-dark(#0e7c70, #3fc2ad); /* link chữ: 5.1:1 trên trắng · 7.4:1 trên #241f1c */
+  --link: light-dark(#0b6b61, #3fc2ad); /* link chữ: 6.4:1 trên trắng, đo trên --card ≥ 5.2:1 (#0e7c70 cũ 4.2:1) · tối 6.8:1 */
   --avatar-bg: #3dd6c0; /* ảnh đại diện chữ cái: cùng màu ở sáng/tối */
   --on-avatar: #0b2a4a; /* 8.0:1 */
 }
