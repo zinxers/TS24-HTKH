@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -14,7 +14,8 @@ const LEGACY = [
   '--shadow-edge', '--shadow-lift', '--spark-fill', '--tile-icon-bg', '--login-art-a', '--login-art-b',
   '--login-title', '--login-art-sub',
 ];
-const CLEAN = ['controls.css', 'home.css', 'kpi.css', 'team.css', 'reports.css', 'schedule.css', 'accounts.css', 'ts24.css'];
+// Mốc 13b xong: mọi file CSS trong app/ đều sạch.
+const CLEAN = readdirSync(dir).filter((f) => f.endsWith('.css'));
 
 /** Khối khai báo của rule đầu tiên có đúng selector `sel`. */
 const rule = (text: string, sel: string) => {
@@ -27,6 +28,11 @@ describe('token cũ', () => {
     const text = css(name);
     const used = LEGACY.filter((t) => new RegExp(`var\\(${t}[,)]`).test(text));
     expect(used).toEqual([]);
+  });
+
+  it('globals.css không khai báo token cũ', () => {
+    const text = css('globals.css');
+    expect(LEGACY.filter((t) => text.includes(`  ${t}:`))).toEqual([]);
   });
 });
 

@@ -17,12 +17,12 @@
 .dock a[aria-current] .badge { background: #141414; color: #fff; }
 
 /* khung chờ: tiêu đề + 4 thẻ + 1 bảng */
-.sk { display: block; border-radius: 10px; background: linear-gradient(100deg, var(--skeleton) 30%, var(--skeleton-hi) 50%, var(--skeleton) 70%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
+.sk { display: block; border-radius: 10px; background: linear-gradient(100deg, var(--line-2) 30%, var(--line) 50%, var(--line-2) 70%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .sk-title { width: 280px; max-width: 60%; height: 34px; margin-bottom: 24px; }
 .sk-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
 .sk-cards .sk { height: 96px; border-radius: 16px; }
-.sk-tbl { display: grid; gap: 14px; padding: 16px 20px; background: var(--card); border: 1px solid var(--separator); border-radius: 16px; }
+.sk-tbl { display: grid; gap: 14px; padding: 16px 20px; background: var(--card); border: 1.25px solid var(--edge); border-radius: 22px; }
 .sk-tbl .sk { height: 18px; }
 
 /* ---------- Rail điều hướng (Mốc 13a, mẫu 2026-12-14): viên thuốc kính khói, tâm nằm trên mép trái panel ---------- */
