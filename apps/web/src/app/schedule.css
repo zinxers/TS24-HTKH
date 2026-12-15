@@ -2,28 +2,35 @@
 .sch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
 .sch-mon { display: flex; align-items: center; gap: 4px; }
 .sch-mon-label { min-width: 116px; text-align: center; font-weight: 600; font-size: 16px; }
-.sch-chip { padding: 4px 10px; border-radius: 999px; font-size: 13px; background: var(--fill); color: var(--secondary); }
-.sch-chip.changed, .sch-chip.draft { background: var(--danger-bg); color: var(--danger); }
-.sch-chip.published { color: var(--success); }
+/* Chip trạng thái: cỡ .chip (32px, bo 9px), chữ --ink trên nền trạng thái. */
+.sch-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 500; background: var(--fill); color: var(--ink-2); }
+.sch-chip.changed, .sch-chip.draft { background: var(--red-bg); color: var(--ink); }
+.sch-chip.published { background: var(--green-bg); color: var(--ink); }
 .sch-sp { flex: 1; }
 .sch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.sch-warn { border: 1px solid var(--danger); background: var(--danger-bg); border-radius: 12px; padding: 10px 14px; margin: 0 0 16px; font-size: 14px; }
+.sch-warn { border-left: 3px solid var(--red); background: var(--red-bg); color: var(--ink); border-radius: 16px; padding: 12px 14px; margin: 0 0 16px; font-size: 14px; }
 .sch-warn p { margin: 0 0 4px; }
-.sch-warn b { color: var(--danger); }
+.sch-warn b { color: var(--ink); font-weight: 600; }
 .sch-warn ul { margin: 0; padding-left: 18px; }
-.sch-warn .text-btn { display: inline; padding: 2px 0; text-align: left; color: var(--label); text-decoration: underline dotted; }
-.sch-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }
-.sch-table {
+.sch-warn .text-btn { display: inline; padding: 2px 0; text-align: left; color: var(--ink); text-decoration: underline dotted; }
+/* Bộ bề mặt 13b: card kính. */
+.sch-wrap,
+.hol-card { border: 1.25px solid var(--edge); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
+.sch-wrap { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* Màu ca: khai báo ở .sch-main (chứa cả bảng và chú giải). Chữ ca trên nền ca: PM 6.8 · 8.1, OFF 4.6 · 6.9, lễ 6.1 · 7.7 (sáng · tối). */
+.sch-main {
   --sch-pm: light-dark(#fff4d6, #4a3a12); --sch-pm-t: light-dark(#7a4b00, #ffd88a);
   --sch-off: light-dark(#e7ecf2, #24405f); --sch-off-t: light-dark(#5b6b7f, #c5d2e2);
-  --sch-peak: light-dark(#b45309, #fbbf24);
+  --sch-peak: light-dark(#92400e, #fbbf24); /* chữ "cao điểm" trên card: 4.9:1 · 9.0:1 (#b45309 cũ 3.6:1) */
   --sch-hol: light-dark(#e8f5ec, #163d2a); --sch-hol-t: light-dark(#16683a, #8be0ad);
+}
+.sch-table {
   border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; min-width: var(--sch-min); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums;
 }
-.sch-table th, .sch-table td { padding: 6px 6px; border-bottom: 0.5px solid var(--separator); border-right: 0.5px solid var(--separator); text-align: center; overflow: hidden; text-overflow: ellipsis; }
-.sch-table thead th { color: var(--secondary); font-size: 12px; font-weight: 600; white-space: normal; background: var(--card); }
-.sch-table thead tr.grp th { color: var(--label); }
-.sch-table .nm { position: sticky; left: 0; z-index: 1; background: var(--card-solid); text-align: left; box-shadow: 1px 0 0 var(--separator); }
+.sch-table th, .sch-table td { padding: 6px 6px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.sch-table thead th { color: var(--muted); font-size: 12px; font-weight: 500; white-space: normal; background: var(--card); }
+.sch-table thead tr.grp th { color: var(--ink); }
+.sch-table .nm { position: sticky; left: 0; z-index: 1; background: var(--card-solid); text-align: left; box-shadow: 1px 0 0 var(--line-2); }
 .sch-table tbody th.nm { font-weight: 400; }
 .sch-table tr.mgr th.nm { font-weight: 600; }
 .sch-table tr.team td { background: linear-gradient(var(--fill), var(--fill)), var(--card); font-weight: 600; text-align: left; overflow: visible; }
@@ -31,32 +38,32 @@
 .sch-table td.p { background: var(--sch-pm); color: var(--sch-pm-t); font-weight: 600; }
 .sch-table td.o { background: var(--sch-off); color: var(--sch-off-t); font-weight: 600; }
 .sch-table td.h { background: var(--sch-hol); color: var(--sch-hol-t); font-weight: 600; }
-.sch-table td.bad { box-shadow: inset 0 0 0 2px var(--danger); }
+.sch-table td.bad { box-shadow: inset 0 0 0 2px var(--red); }
 .sch-table td button { all: unset; display: block; width: 100%; cursor: pointer; border-radius: 4px; }
 .sch-table td button:hover, .sch-table td button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sch-table th:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .sch-table .pk { display: block; color: var(--sch-peak); font-size: 11px; font-weight: 600; }
 .sch-table .hl { display: block; color: var(--sch-hol-t); font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sch-table tfoot td, .sch-table tfoot th { font-weight: 600; color: var(--secondary); background: linear-gradient(var(--fill), var(--fill)), var(--card); }
-.sch-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 13px; color: var(--secondary); }
-.sch-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; border: 1px solid var(--separator); background: var(--card); }
-.sch-legend i.p { background: light-dark(#fff4d6, #4a3a12); }
-.sch-legend i.o { background: light-dark(#e7ecf2, #24405f); }
-.sch-legend i.h { background: light-dark(#e8f5ec, #163d2a); }
+.sch-table tfoot td, .sch-table tfoot th { font-weight: 600; color: var(--muted); background: linear-gradient(var(--fill), var(--fill)), var(--card); }
+.sch-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.sch-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; border: 1px solid var(--line-2); background: var(--card); }
+.sch-legend i.p { background: var(--sch-pm); }
+.sch-legend i.o { background: var(--sch-off); }
+.sch-legend i.h { background: var(--sch-hol); }
 /* Mốc 10b: dòng "Tuần này" (trang chủ, /schedule) và khung "Ngày nghỉ lễ". */
-.week-line { margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--separator); border-left: 4px solid var(--accent); font-size: 14px; }
-.week-line b { color: var(--accent); }
+.week-line { margin: 0 0 16px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 1.25px solid var(--edge); border-left: 4px solid var(--accent); box-shadow: var(--shadow-card); font-size: 14px; }
+.week-line b { color: var(--ink); font-weight: 600; }
 .sch-layout { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .sch-main { flex: 3 1 560px; min-width: 0; }
-.hol-card { flex: 1 1 280px; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); padding: 12px 14px; font-size: 14px; }
+.hol-card { flex: 1 1 280px; padding: 14px 16px; font-size: 14px; }
 .hol-head { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
 .hol-head h2 { flex: 1; margin: 0; font-size: 15px; }
 .hol-card .btn { min-height: 0; height: 30px; padding: 0 12px; font-size: 13px; }
 .hol-card ul { list-style: none; margin: 0; padding: 0; }
-.hol-card li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 0.5px solid var(--separator); }
+.hol-card li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
 .hol-card li span { flex: 1; }
-.hol-empty { margin: 0; color: var(--secondary); }
-.sch-empty { padding: 24px 0; color: var(--secondary); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.hol-empty { margin: 0; color: var(--muted); }
+.sch-empty { padding: 24px 0; color: var(--muted); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .sch-empty p { margin: 0; }
 @media (max-width: 767px) {
   .sch-bar { gap: 8px; }

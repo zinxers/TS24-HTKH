@@ -14,7 +14,7 @@ const LEGACY = [
   '--shadow-edge', '--shadow-lift', '--spark-fill', '--tile-icon-bg', '--login-art-a', '--login-art-b',
   '--login-title', '--login-art-sub',
 ];
-const CLEAN = ['controls.css', 'home.css', 'kpi.css', 'team.css'];
+const CLEAN = ['controls.css', 'home.css', 'kpi.css', 'team.css', 'reports.css', 'schedule.css'];
 
 /** Khối khai báo của rule đầu tiên có đúng selector `sel`. */
 const rule = (text: string, sel: string) => {
