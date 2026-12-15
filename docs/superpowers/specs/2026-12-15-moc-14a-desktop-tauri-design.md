@@ -66,9 +66,13 @@ apps/desktop/
 
 - URL: bản build trỏ `https://ts24-htkh.vercel.app/`; `tauri dev` trỏ `http://localhost:3000`
   (file cấu hình riêng cho dev, ví dụ `tauri.dev.conf.json` gộp bằng `--config`). Không đọc URL từ biến người dùng sửa được lúc chạy.
-- Điều hướng (`lib.rs`, `on_navigation`): cho phép đúng origin URL web; origin khác → mở trình duyệt ngoài
+- Cửa sổ chính tạo bằng `WebviewWindowBuilder` trong `lib.rs` (không khai `windows` trong `tauri.conf.json`), vì cửa sổ khai trong config không gắn được `on_navigation`.
+- Điều hướng (`on_navigation`): cho phép origin URL web của môi trường đang chạy và origin nội bộ của app
+  (`tauri://localhost`, `http://tauri.localhost`, để `offline.html` nạp được); origin khác → mở trình duyệt ngoài
   (crate `tauri-plugin-opener` gọi từ Rust, không cấp quyền opener cho JS), chặn trong cửa sổ.
-- Offline: không tải được trang chính (lỗi điều hướng) → hiện `offline.html` đóng gói trong app.
+- Cửa sổ mới (`target="_blank"`, `window.open`): `on_new_window` (Tauri ≥ 2.4) → mở trình duyệt ngoài, không mở cửa sổ con. *(Quyết định của Claude.)*
+- Offline: lúc mở app, Rust kiểm HTTP tới URL web (timeout ngắn) trước khi nạp; lỗi → nạp `offline.html`, nút "Thử lại" kiểm lại rồi chuyển tới URL web.
+  Mất mạng giữa phiên: chấp nhận trang lỗi mặc định của WebView2, không móc `NavigationCompleted` (đỡ nhiều Rust khó test). *(Quyết định của Claude, nâng cấp sau nếu người dùng thấy phiền.)*
 - Cửa sổ: kích thước mặc định 1440×900, tối thiểu 1024×640; nhớ vị trí/kích thước (`tauri-plugin-window-state`, chỉ phía Rust).
 - Bảo mật: CSP trong `tauri.conf.json` cho phần đóng gói (`offline.html`); DevTools chỉ ở debug build
   (mặc định của Tauri 2, không bật feature `devtools`).
@@ -78,13 +82,15 @@ apps/desktop/
 ```json
 {
   "identifier": "remote",
-  "remote": { "urls": ["https://ts24-htkh.vercel.app/*", "http://localhost:3000/*"] },
+  "remote": { "urls": ["https://ts24-htkh.vercel.app/*"] },
   "windows": ["main"],
   "permissions": ["dialog:allow-save", "fs:allow-write-file"]
 }
 ```
 
-- `http://localhost:3000/*` chỉ có trong cấu hình dev, không nằm trong bản release.
+- Tauri nạp mọi file trong `capabilities/`, nên bản dev dùng file riêng `capabilities/remote-dev.json` (cùng quyền, URL `http://localhost:3000/*`)
+  và chọn file bằng `app.security.capabilities`: `tauri.conf.json` chỉ liệt kê `remote`, `tauri.dev.conf.json` liệt kê `remote-dev`.
+  Bản release không được cấp quyền cho `localhost`; plan có bước kiểm điều này.
 - `fs:allow-write-file` chỉ ghi được đường dẫn người dùng vừa chọn ở hộp thoại lưu (scope fs rỗng; dialog thêm đường dẫn đã chọn vào scope). Builder kiểm lại hành vi này trên Tauri bản đang dùng; nếu dialog không tự mở scope thì dừng và hỏi người dùng (phương án thay: lệnh Rust `save_file`).
 
 ### `packages/platform`
@@ -100,7 +106,9 @@ export function getPlatform(): Platform; // '__TAURI_INTERNALS__' in window ? ta
 
 - Dependencies: `@tauri-apps/plugin-dialog`, `@tauri-apps/plugin-fs`. Không import package nghiệp vụ (depcruise đã có luật).
 - Bỏ `PACKAGE_NAME` khung rỗng.
-- Web: `apps/web/src/features/reports/saveBlob.ts` gọi `getPlatform().saveFile(...)`; giữ tên hàm để 6 chỗ gọi không đổi.
+- Web: `apps/web/src/features/reports/saveBlob.ts` gọi `getPlatform().saveFile(...)` và trả `Promise<void>`.
+  6 chỗ gọi `await` (hoặc trả về trong chuỗi `.then`) để lỗi ghi file đi vào nhánh `catch` sẵn có của từng màn hình.
+  Người dùng bấm Hủy: không báo gì (các màn hình hiện không báo "đã tải"). *(Quyết định của Claude.)*
   `apps/web/package.json` thêm `@ts24-htkh/platform: workspace:*`.
 - Interface chỉ có `saveFile`. Thông báo, mở link thêm khi có nhu cầu.
 
@@ -121,7 +129,9 @@ Không tạo file cài, không cần secret.
 
 - `packages/platform`: test `getPlatform` chọn đúng bản; `tauriPlatform.saveFile` gọi `save` rồi `writeFile` (mock), Hủy thì không ghi.
 - `saveBlob`: test hiện có vẫn đạt.
-- Rust: test đơn vị cho hàm quyết định origin được phép (cùng origin / khác origin / `http` vs `https`).
+- Rust: test đơn vị cho hàm quyết định origin được phép (cùng origin / khác origin / origin nội bộ / `http` vs `https`).
+- Lưu ý cho sau này: web hiện không có CSP; nếu thêm CSP cho web thì phải cho phép `ipc:` và `http://ipc.localhost`, nếu không app mất quyền native.
+- `@tauri-apps/plugin-dialog`, `@tauri-apps/plugin-fs` khớp phiên bản với crate Rust tương ứng.
 - Tay: `tauri dev` trên Windows 11: đăng nhập, tải WR, link ngoài, rút mạng → offline → thử lại. Ảnh chụp cửa sổ app cho người dùng duyệt.
 - Chưa kiểm: Windows 10, bản build release cài trên máy khác (thuộc 14b).
 
