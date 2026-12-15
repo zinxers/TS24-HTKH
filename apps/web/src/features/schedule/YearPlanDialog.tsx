@@ -43,7 +43,7 @@ export function YearPlanDialog({ onClose, onAuthLost }: { onClose: () => void; o
     setError(null);
     try {
       const { blob, fileName } = await apiClient.schedule.yearPlanFile(year);
-      saveBlob(blob, fileName);
+      await saveBlob(blob, fileName);
       onClose();
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) onAuthLost();

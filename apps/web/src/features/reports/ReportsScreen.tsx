@@ -131,7 +131,7 @@ export function ReportsScreen() {
 
   const saveFile = async () => {
     const { blob, fileName } = await apiClient.reports.file(type, period.start);
-    saveBlob(blob, fileName);
+    await saveBlob(blob, fileName);
   };
 
   const onDownload = () => {

@@ -48,7 +48,7 @@ describe('ScheduleScreen đang sửa ô', () => {
   });
   describe('Tải Excel', () => {
     const mockFile = () => {
-      vi.spyOn(save, 'saveBlob').mockImplementation(() => {});
+      vi.spyOn(save, 'saveBlob').mockResolvedValue(undefined);
       return vi
         .spyOn(apiClient.schedule, 'file')
         .mockResolvedValue({ blob: new Blob(['x']), fileName: 'lich.xlsx' });

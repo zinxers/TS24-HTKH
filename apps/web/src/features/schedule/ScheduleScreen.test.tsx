@@ -267,12 +267,21 @@ describe('ScheduleScreen', () => {
       const file = vi
         .spyOn(apiClient.schedule, 'yearPlanFile')
         .mockResolvedValue({ blob: new Blob(['x']), fileName: 'Ke-hoach-lich-lam-viec-2027.xlsx' });
-      const saved = vi.spyOn(save, 'saveBlob').mockImplementation(() => {});
+      const saved = vi.spyOn(save, 'saveBlob').mockResolvedValue(undefined);
       const d = await open();
       fireEvent.click(d.getByRole('button', { name: 'Tải Excel' }));
       await waitFor(() => expect(screen.queryByRole('heading', { name: 'Kế hoạch năm' })).toBeNull());
       expect(file).toHaveBeenCalledWith(2027);
       expect(saved).toHaveBeenCalledWith(expect.any(Blob), 'Ke-hoach-lich-lam-viec-2027.xlsx');
+    });
+
+    it('ghi file lỗi: hiện lỗi, hộp thoại còn mở', async () => {
+      vi.spyOn(apiClient.schedule, 'yearPlanFile').mockResolvedValue({ blob: new Blob(['x']), fileName: 'k.xlsx' });
+      vi.spyOn(save, 'saveBlob').mockRejectedValue(new Error('Không ghi được file'));
+      const d = await open();
+      fireEvent.click(d.getByRole('button', { name: 'Tải Excel' }));
+      expect(await d.findByRole('alert')).toHaveTextContent('Không ghi được file');
+      expect(screen.getByRole('heading', { name: 'Kế hoạch năm' })).toBeTruthy();
     });
 
     it('lỗi 403: hiện lỗi, hộp thoại còn mở', async () => {

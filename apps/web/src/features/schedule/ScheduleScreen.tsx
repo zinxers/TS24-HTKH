@@ -154,7 +154,7 @@ export function ScheduleScreen() {
         month,
         drafting ? 'draft' : 'published',
       );
-      saveBlob(blob, fileName);
+      await saveBlob(blob, fileName);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) void leave();
       else actions.setError(errorMessage(e));
