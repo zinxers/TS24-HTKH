@@ -43,7 +43,7 @@ export function Ts24CloseScreen() {
 
   return (
     <>
-      <PageHead group="TS24 Helpdesk" title="Đóng ticket" desc="Đóng ticket TS24 bạn đã tạo từ web" />
+      <PageHead title="Đóng ticket" desc="Đóng ticket TS24 bạn đã tạo từ web" />
       {t.loadError && <p role="alert" className="banner-error">{t.loadError}</p>}
       <p className="ts24-note">
         Ticket bạn tạo từ web và chưa đóng. <b>Thêm lại dòng nháp</b> đưa lại dòng nháp của ticket vào Báo cáo (đúng số dòng lúc tạo) khi dòng nháp bị mất.

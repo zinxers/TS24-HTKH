@@ -97,4 +97,15 @@ describe('ConfirmDialog', () => {
     setup({ open: false });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('nút × Đóng gọi onCancel; bận thì khóa', () => {
+    const { onCancel } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('nút × Đóng khóa khi busy', () => {
+    setup({ busy: true });
+    expect(screen.getByRole('button', { name: 'Đóng' })).toBeDisabled();
+  });
 });

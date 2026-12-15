@@ -20,6 +20,26 @@ beforeEach(() => {
 });
 
 describe('LoginForm', () => {
+  it('thẻ kính góc vát: logo, tiêu đề hai màu, mảnh kính trang trí ẩn với trình đọc', () => {
+    const { container } = render(<LoginForm />);
+    expect(screen.getByRole('img', { name: 'TS24 Hỗ trợ khách hàng' })).toBeInTheDocument();
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1).toHaveTextContent(/^Đăng nhập$/);
+    expect(h1.querySelector('.accent')).toHaveTextContent('nhập');
+    const shards = container.querySelectorAll('.login-shard');
+    expect(shards).toHaveLength(2);
+    for (const s of shards) expect(s).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('button', { name: 'Đăng nhập' })).toHaveClass('login-submit');
+  });
+
+  it('ô nhập có biểu tượng trang trí, nút hiện mật khẩu là biểu tượng con mắt', () => {
+    const { container } = render(<LoginForm />);
+    expect(container.querySelectorAll('.login-input > svg[aria-hidden="true"]')).toHaveLength(2);
+    const eye = screen.getByRole('button', { name: 'Hiện mật khẩu' });
+    expect(eye.textContent).toBe('');
+    expect(eye.querySelector('svg')).not.toBeNull();
+  });
+
   it('ô nhập có nhãn và autocomplete đúng', () => {
     render(<LoginForm />);
     expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'username');
@@ -57,5 +77,40 @@ describe('LoginForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ẩn mật khẩu' }));
     expect(pw).toHaveAttribute('type', 'password');
     expect(login).not.toHaveBeenCalled();
+  });
+
+  it('rê chuột trên thẻ: nghiêng 3D theo con trỏ, rời thẻ thì phẳng lại', () => {
+    const { container } = render(<LoginForm />);
+    const card = container.querySelector('.login-card') as HTMLElement;
+    card.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}) });
+    expect(card).not.toHaveAttribute('data-tilt');
+    fireEvent.pointerEnter(card, { pointerType: 'mouse' });
+    // Khung đo lúc vào thẻ; thẻ nghiêng làm khung đổi thì không được tính lại (tránh vòng lặp rung).
+    card.getBoundingClientRect = () => ({ left: 50, top: 50, width: 10, height: 10, right: 60, bottom: 60, x: 50, y: 50, toJSON: () => ({}) });
+    fireEvent.pointerMove(card, { clientX: 0, clientY: 0 });
+    expect(card).toHaveAttribute('data-tilt');
+    expect(card.style.getPropertyValue('--rx')).toBe('6deg');
+    expect(card.style.getPropertyValue('--ry')).toBe('-6deg');
+    fireEvent.pointerLeave(card);
+    expect(card).not.toHaveAttribute('data-tilt');
+  });
+
+  it('người dùng giảm chuyển động: không nghiêng', () => {
+    const mm = vi.spyOn(window, 'matchMedia').mockImplementation(
+      (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
+    );
+    const { container } = render(<LoginForm />);
+    const card = container.querySelector('.login-card') as HTMLElement;
+    fireEvent.pointerEnter(card, { pointerType: 'mouse' });
+    fireEvent.pointerMove(card, { clientX: 0, clientY: 0 });
+    expect(card.style.getPropertyValue('--rx')).toBe('');
+    expect(card).not.toHaveAttribute('data-tilt');
+    mm.mockRestore();
+  });
+
+  it('viền sáng chạy quanh và vệt sáng lướt qua: lớp trang trí ẩn với trình đọc', () => {
+    const { container } = render(<LoginForm />);
+    expect(container.querySelector('.login-rim')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('.login-sheen')).toHaveAttribute('aria-hidden', 'true');
   });
 });

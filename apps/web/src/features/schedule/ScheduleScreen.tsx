@@ -235,7 +235,7 @@ export function ScheduleScreen() {
   return (
     <>
       <PageHead
-        group="Vận hành"
+       
         title="Lịch làm việc"
         desc="Lịch trực thứ Bảy và OFF chiều theo tuần."
       >

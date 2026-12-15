@@ -29,7 +29,7 @@
 .rc-table { border-collapse: separate; border-spacing: 0; font-size: 14px; table-layout: fixed; width: 100%; min-width: 1196px; font-variant-numeric: tabular-nums; }
 .rc-table col.c-name { width: 220px; } .rc-table col.c-tot { width: 64px; } .rc-table col.c-k { width: 72px; } .rc-table col.c-kpi { width: 120px; }
 .rc-table th, .rc-table td { padding: 8px 10px; border-top: 0.5px solid var(--separator); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rc-table th:first-child, .rc-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; box-shadow: 1px 0 0 var(--separator); }
+.rc-table th:first-child, .rc-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--card-solid); z-index: 1; box-shadow: 1px 0 0 var(--separator); }
 .rc-table thead th { border-top: 0; color: var(--secondary); font-size: 12px; font-weight: 600; white-space: normal; vertical-align: bottom; }
 .rc-table thead tr.grp th { text-align: left; color: var(--label); }
 .rc-table thead tr.grp th.g { border-bottom: 2px solid var(--accent); }

@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Avatar } from '../../components/Avatar';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { greeting } from '../../components/shell/greeting';
 import { usePopover } from '../../components/usePopover';
 import { apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
@@ -15,7 +16,7 @@ import { ProfileDialog } from './ProfileDialog';
 
 const WIDTH = 260;
 
-/** Avatar + họ tên (thu gọn: chỉ avatar) trong chân thanh bên; mở menu Ảnh đại diện / Sửa họ tên / Đăng xuất. Người dùng lấy từ context. */
+/** Avatar + lời chào + họ tên ở đầu AppBar; mở menu Ảnh đại diện / Sửa họ tên / Đăng xuất. Người dùng lấy từ context. */
 export function UserMenu() {
   const { me: user, setMe, setNotice } = useCurrentUser();
   const { pos, container, triggerRef, menuRef, open, toggle, close, onKeyDown } = usePopover(WIDTH);
@@ -35,20 +36,17 @@ export function UserMenu() {
     <>
       <button
         ref={triggerRef}
-        className="who-btn"
+        className="hello"
         type="button"
         aria-label={`Tài khoản ${user.fullName}`}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
       >
-        <Avatar userId={user.id} fullName={user.fullName} avatarKey={user.avatarKey} size={36} />
-        <span className="who-text">
-          <span className="name">{user.fullName}</span>
-          <span className="role">{ROLE_LABEL[user.role]}</span>
-        </span>
-        <span className="caret" aria-hidden="true">
-          ▾
+        <Avatar userId={user.id} fullName={user.fullName} avatarKey={user.avatarKey} size={54} />
+        <span className="hello-text">
+          <small>{greeting(new Date())}</small>
+          <b>{user.fullName}</b>
         </span>
       </button>
       {pos &&

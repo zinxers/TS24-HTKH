@@ -24,6 +24,24 @@ beforeEach(() => vi.restoreAllMocks());
 afterEach(() => Object.defineProperty(window, 'location', { value: realLocation, configurable: true }));
 
 describe('UserMenu', () => {
+  describe('nút trên AppBar', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-14T01:00:00Z')); // 08:00 giờ Việt Nam
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('lời chào theo giờ + họ tên, không có vai trò, không caret', () => {
+      renderWithUser(<UserMenu />, USER);
+      const btn = screen.getByRole('button', { name: 'Tài khoản Lê Văn Một A' });
+      expect(btn).toHaveClass('hello');
+      expect(btn).toHaveTextContent('Chào buổi sáng');
+      expect(btn).toHaveTextContent('Lê Văn Một A');
+      expect(btn).not.toHaveTextContent('Nhân Viên');
+      expect(btn).not.toHaveTextContent('▾');
+    });
+  });
+
   it('có ảnh: nút tài khoản hiện ảnh của mình, tên truy cập không đổi', () => {
     renderWithUser(<UserMenu />, { ...USER, avatarKey: 'k1' });
     const btn = screen.getByRole('button', { name: 'Tài khoản Lê Văn Một A' });

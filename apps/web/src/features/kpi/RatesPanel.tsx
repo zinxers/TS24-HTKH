@@ -55,7 +55,7 @@ export function RatesPanel() {
 
   return (
     <>
-      <PageHead group="KPI" title="Đơn giá" desc="Mỗi phiên bản áp dụng từ ngày hiệu lực.">
+      <PageHead title="Đơn giá" desc="Mỗi phiên bản áp dụng từ ngày hiệu lực.">
         <Link className="btn btn-secondary" href="/kpi/mine">
           KPI của tôi
         </Link>

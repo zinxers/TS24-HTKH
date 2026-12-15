@@ -1,0 +1,259 @@
+---
+name: TS24-HTKH
+description: Khung app kính mờ ấm trên ảnh nền nội thất, chữ Inter, một điểm nhấn teal.
+colors:
+  ink: "#161412"
+  ink-dark: "#f5f1ec"
+  muted: "#4b4640"
+  muted-dark: "#b9b0a5"
+  faint: "#6f685f"
+  faint-dark: "#9a9187"
+  accent: "#14917f"
+  accent-dark: "#3fc2ad"
+  focus: "#ef6537"
+  focus-dark: "#f68b5f"
+  solid: "#181818"
+  solid-dark: "#f5f1ec"
+  on-solid: "#ffffff"
+  on-solid-dark: "#161412"
+  green: "#23a15b"
+  red: "#e5484d"
+  amber: "#b98500"
+  card-solid: "#efeae3"
+  card-solid-dark: "#2a2622"
+  chrome: "rgba(98, 90, 82, 0.55)"
+  chrome-dark: "rgba(28, 24, 20, 0.45)"
+  panel: "rgba(255, 255, 255, 0.72)"
+  panel-dark: "rgba(20, 18, 16, 0.38)"
+  glass-strong: "rgba(250, 248, 245, 0.94)"
+  glass-strong-dark: "rgba(36, 32, 28, 0.92)"
+typography:
+  title:
+    fontFamily: "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "34px"
+    fontWeight: 700
+    lineHeight: 1.12
+    letterSpacing: "-0.4px"
+  body:
+    fontFamily: "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.4
+  control:
+    fontFamily: "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "15px"
+    fontWeight: 500
+  small:
+    fontFamily: "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "13px"
+    fontWeight: 500
+rounded:
+  chip: "9px"
+  popover: "14px"
+  toast: "18px"
+  dialog: "24px"
+  panel: "42px"
+  pill: "999px"
+spacing:
+  shell-gap: "18px"
+  panel-pad: "38px"
+  rail-w: "68px"
+components:
+  button-primary:
+    backgroundColor: "{colors.solid}"
+    textColor: "{colors.on-solid}"
+    rounded: "{rounded.pill}"
+    height: "44px"
+    padding: "0 18px"
+  button-secondary:
+    backgroundColor: "#f3f3f3"
+    textColor: "#2f2b27"
+    rounded: "{rounded.pill}"
+    height: "44px"
+    padding: "0 18px"
+  button-danger:
+    backgroundColor: "{colors.red}"
+    textColor: "#ffffff"
+    rounded: "{rounded.pill}"
+    height: "44px"
+  chip:
+    backgroundColor: "rgba(255, 255, 255, 0.42)"
+    textColor: "#2f2b27"
+    rounded: "{rounded.chip}"
+    height: "32px"
+    padding: "0 12px"
+  chip-selected:
+    backgroundColor: "{colors.solid}"
+    textColor: "{colors.on-solid}"
+  dialog:
+    backgroundColor: "{colors.glass-strong}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.dialog}"
+    padding: "22px"
+  popover:
+    backgroundColor: "{colors.glass-strong}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.popover}"
+    padding: "5px"
+  panel:
+    backgroundColor: "{colors.panel}"
+    rounded: "{rounded.panel}"
+    padding: "38px 38px 46px 72px"
+  topbar:
+    backgroundColor: "{colors.chrome}"
+    textColor: "#ffffff"
+    rounded: "{rounded.pill}"
+    height: "62px"
+---
+
+# Design System: TS24-HTKH
+
+> Phạm vi: chỉ khung app Mốc 13a (token, panel, rail, AppBar, dock, bảng lệnh, nút, chip, popover, thông báo, hộp thoại, đăng nhập). **Chưa làm trang bên trong: đó là Mốc 13b.** Các trang còn dùng kiểu Mốc 8 qua tên token cũ (alias) và sẽ đổi ở 13b; chưa ghi chúng là quy tắc.
+
+## Overview
+
+**Creative North Star: "Cửa sổ kính mờ"**
+
+App là một tấm kính mờ ấm đặt trên ảnh nền bàn làm việc tối (`public/bg/wallpaper.webp`, phủ lớp `--veil`). Nội dung nằm trên một panel kính lớn; rail, AppBar và dock là các viên thuốc kính khói chữ trắng nổi quanh panel. Màu giữ trung tính ấm, một điểm nhấn teal; nút chính là nền đặc gần đen (sáng) hoặc kem (tối). Mẫu được duyệt: `docs/superpowers/specs/2026-12-14-moc-13-glassy-ui-mockup.html`; chỉ lấy phong cách, mã tự viết.
+
+Mật độ vừa, chữ 14px cho nội dung, điều khiển 44px. Mọi màu khai báo một lần bằng `light-dark()`; sáng, tối, theo hệ thống đều dùng cùng token.
+
+**Key Characteristics:**
+- Kính = lớp `::before` có `backdrop-filter`, nội dung nằm trên, không lọc chữ.
+- Chrome (rail, AppBar, dock) là kính khói chữ trắng; panel là kính sáng chữ tối.
+- Viên thuốc cho điều khiển và chrome, bo lớn cho vùng chứa.
+- Không nhãn kicker phía trên h1.
+
+## Colors
+
+Trung tính ấm (nâu khói, kem) với một teal; cam chỉ cho vòng focus.
+
+### Primary
+- **Teal điểm nhấn** (`accent` #14917f sáng / #3fc2ad tối): trạng thái đang chọn, link, vòng xoay. Chữ trắng trên teal sáng chỉ 3.9:1, chỉ dùng cho chữ đậm hoặc UI.
+- **Cam focus** (`focus` #ef6537 / #f68b5f): chỉ vòng `:focus-visible` 2px offset 2px. 3.2:1 trên trắng, đạt ngưỡng 3:1 của UI.
+
+### Neutral
+- **Mực ấm** (`ink` #161412 / #f5f1ec): chữ chính. 17.3:1 và 14.5:1 trên `--glass-strong`.
+- **Chữ phụ** (`muted` #4b4640 / #b9b0a5): 8.8:1 và 7.6:1 trên `--glass-strong`.
+- **Chữ mờ** (`faint` #6f685f / #9a9187): 5.2 và 5.3:1, chỉ chữ phụ.
+- **Nút đặc** (`solid` #181818 / #f5f1ec, chữ `on-solid`): nút chính và chip đang chọn.
+- **Nền đặc cho ô dính** (`card-solid` #efeae3 / #2a2622): ô cột dính trong bảng, để chữ cuộn ngang không hiện xuyên.
+- **Kính khói chrome** (`chrome`): AppBar, rail, dock; chữ trắng.
+- **Kính panel** (`panel`): nền panel nội dung.
+- **Kính đậm** (`glass-strong`): hộp thoại, menu, tooltip, bảng lệnh.
+- Trạng thái: `green` #23a15b, `red` #e5484d, `amber` #b98500, mỗi màu có nền `-bg` nhạt. Chữ đỏ và xanh lá trên nền sáng chỉ 3.9 và 3.3:1: luôn đi kèm icon hoặc nền.
+
+### Named Rules
+**The Alpha Budget Rule.** Alpha kính do độ tương phản chữ quyết định, không do thẩm mỹ. `--panel` sáng .72 để `--muted` đạt ≥5.3:1 trên ảnh nền tối (đo 2026-12-15); `--chrome` sáng .55 để chữ trắng trên AppBar đọc được; `--glass-strong` .94 sáng / .92 tối. Không giảm alpha khi chưa đo lại.
+**The Solid Sticky Rule.** Ô dính trong bảng dùng `--card-solid`, không dùng kính.
+**The One Orange Rule.** Cam chỉ xuất hiện ở vòng focus.
+
+## Typography
+
+**Font:** Inter (qua `next/font/google`, subset latin + vietnamese, trọng số 400/500/600), dự phòng `-apple-system, 'Segoe UI', Roboto, sans-serif`. Một họ cho mọi vai trò.
+
+**Character:** sạch, trung tính, dấu tiếng Việt đầy đủ; hệ thống không dùng chữ trang trí.
+
+### Hierarchy
+- **Tiêu đề trang** (700, 34px, 1.12, -0.4px): `.content h1`, từng từ vào trang bằng `wordIn`.
+- **Nội dung** (400, 14px, 1.4): `body`.
+- **Điều khiển** (500, 15px): nút, mục dock. Nút lớn 17px.
+- **Nhỏ** (500, 13px): chip, tooltip rail.
+- **Huy hiệu** (600, 12px, số tabular).
+
+### Named Rules
+**The No Kicker Rule.** Không đặt nhãn nhỏ (kicker, eyebrow) phía trên h1. Nhãn nhóm ở trang chủ là nợ của 13b, không phải mẫu để lặp lại.
+
+## Layout
+
+`.shell` rộng `min(100% - 2*clamp(16px, 6vw, 140px), 1720px)`, đệm `18px 0 120px`, gap 18px; cả trang cuộn. Thứ tự: AppBar (cao 62px, lùi trái nửa `--rail-w` = 68px), `.frame` gồm rail (tâm trên mép trái panel, top 52px) và panel (đệm `38px 38px 46px 72px`, min-height 70vh), dock cố định giữa đáy (bottom 22px), thông báo ở `.toasts`.
+Dưới 768px: rail thành hàng cố định ở đáy, dock nằm dưới AppBar. Dock là tab con của mục đang mở. Ảnh chụp 1920/1440/375, sáng/tối: `docs/superpowers/specs/moc-13-shots/13a/`.
+Đệm trong panel còn kiểu Mốc 8 ở trang bên trong; xem ghi chú 13b.
+
+## Elevation & Depth
+
+Độ sâu đến từ kính chồng lớp: ảnh nền, lớp phủ `--veil`, kính mờ, rồi vòng viền sáng 1.25px (`--edge`). Bóng chỉ để nhấc vật nổi lên khỏi nền.
+
+### Shadow Vocabulary
+- **Kính** (`--shadow-glass`: `0 30px 70px -34px rgba(40,28,16,.5)`): panel, rail, AppBar, dock.
+- **Thẻ** (`--shadow-card`: inset sáng 1px + `0 18px 40px -30px`): thẻ trong panel.
+- **Nổi** (`--shadow-pop`: `0 30px 70px -22px rgba(30,22,14,.42), 0 4px 14px -6px rgba(30,22,14,.12)`): hộp thoại, menu, tooltip, toast.
+- **Chấm chỉ báo** (`--dot`: `0 8px 20px -8px rgba(0,0,0,.35)`): chỉ báo trắng của rail và dock.
+- **Làm mờ**: `--blur` = `blur(30px) saturate(1.6)`; panel dùng `blur(44px) saturate(1.5)`.
+
+### Named Rules
+**The Before-Layer Rule.** Kính là `::before` (`inset:0; z-index:-1; border-radius:inherit`) mang `background`, `backdrop-filter`, viền và bóng; phần tử cha `isolation: isolate`. Chỉ viết `backdrop-filter`, **không viết tay `-webkit-backdrop-filter`**: Lightningcss gộp cặp thành chỉ bản có tiền tố và Chrome bỏ blur. Test `src/app/glass.css.test.ts` canh điều này.
+**The Opaque Fallback Rule.** `prefers-reduced-transparency: reduce` bỏ `backdrop-filter` và đổi sang nền đặc `light-dark()` (rail, AppBar, dock `#5f5850`/`#1c1814`; panel `#ebe5dd`/`#1e1a17`; bảng lệnh, tooltip `#faf8f5`/`#241f1c`), cả hộp thoại, popover, toast, đăng nhập.
+
+## Shapes
+
+Hai họ hình: viên thuốc (999px) cho nút, chip rail/dock/AppBar; góc lớn cho vùng chứa: panel 42px, hộp thoại 24px, toast 18px, popover 14px, thẻ skeleton 16px. Chip lọc 9px, nút ⋯ 8px. Viền kính 1.25px `--edge`. Biểu tượng rail là hình tròn 50px.
+
+## Components
+
+### Buttons
+- **Shape:** viên thuốc, cao 44px (lớn 48px), đệm ngang 18px, chữ 15px/500.
+- **Primary:** nền `--solid`, chữ `--on-solid`; hover nhấc 1px kèm bóng; nhấn co 0.97.
+- **Secondary:** nền `--btn-soft`, chữ `--ink-2`; hover `--soft-2`.
+- **Danger:** nền `--red`, chữ `--on-danger`.
+- **Disabled:** opacity .55. Giảm chuyển động bỏ transition và co/nhấc.
+
+### Chips
+- Cao 32px, bo 9px, viền 1.25px `--line-2`, nền `--card`. Chọn (`aria-pressed=true`): nền `--solid`, chữ `--on-solid`, không viền.
+
+### Popover / Menu
+- Rộng 200px, bo 14px, nền `--glass-strong`, blur, `--shadow-pop`, vào bằng `pop-in` 160ms.
+
+### Toast
+- Rộng 340px, bo 18px, nền #181818 84% pha trong, chữ trắng, vào bằng `toastIn` 0.5s spring.
+
+### Dialog
+- Rộng `min(520px, 100vw - 32px)`, đệm 22px, bo 24px, nền `--glass-strong`, `--shadow-pop`; nền sau mờ `blur(6px)`. Nút × tròn (`DialogClose`).
+
+### Navigation
+- **Rail:** viên thuốc dọc, nút tròn 50px, chữ trắng; mục đang chọn là chấm trắng `rail-ind` (trượt bằng `layoutId`), mục chọn chữ tối. Hover phóng 1.06 spring; tooltip `.tip` kính đậm bên phải.
+- **AppBar:** `UserMenu` (avatar + lời chào), bảng lệnh Ctrl+K, `ThemeMenu`; kính khói chữ trắng.
+- **Dock:** viên thuốc, mục cao 40px, chữ 15px/500 trắng, đang chọn là nền trắng chữ #141414; huy hiệu 20px.
+- **Nguồn chung:** `components/shell/nav.ts` cho rail, dock và bảng lệnh.
+
+### Motion
+Đường cong `--ease` `cubic-bezier(0.22,1,0.36,1)`, `--spring` `cubic-bezier(0.34,1.56,0.64,1)`. Keyframes: `rise`, `cardIn`, `rowIn`, `wordIn`, `popIn`, `railRise`, `dockIn`, `modalIn`, `toastIn`, `fade`. `prefers-reduced-motion: reduce` đổi vào trang, thẻ, dòng, chữ tiêu đề, rail, dock, toast, đăng nhập thành mờ dần 200ms, bỏ hover phóng/xoay và transition của nút, chip; vòng xoay quay chậm 2.4s.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** dựng kính bằng `::before` + `backdrop-filter`, cha `isolation: isolate`.
+- **Do** dùng token (`--panel`, `--chrome`, `--glass-strong`, `--card-solid`), không viết rgba tay trong trang.
+- **Do** dùng `--card-solid` cho ô dính; đo lại tương phản khi đổi alpha.
+- **Do** để vòng focus cam 2px offset 2px thấy rõ trên mọi kính.
+- **Do** viết mọi chữ giao diện bằng tiếng Việt có dấu.
+
+### Don't:
+- **Don't** viết tay `-webkit-backdrop-filter`.
+- **Don't** đặt nhãn kicker phía trên h1.
+- **Don't** dùng `--danger`/`--success` sáng làm chữ đơn lẻ (3.9 và 3.3:1); đi kèm icon hoặc nền.
+- **Don't** thêm hover phóng/xoay mà không tắt trong `prefers-reduced-motion`.
+- **Don't** coi kiểu trang bên trong hiện tại (Mốc 8, alias token cũ) là chuẩn; chờ 13b.
+
+## Ghi chú thực trạng (không chuẩn hóa)
+
+- Trang bên trong chưa restyle (13b); alias token cũ (`--bg`, `--group`, `--label`, `--danger`, `--shell`, ...) còn tới 13b.
+- Nhãn nhóm ở trang chủ là nợ 13b.
+- `.content h1` dùng trọng số 700 trong khi Inter chỉ nạp 400/500/600, nên trình duyệt tự làm đậm; sửa ở 13b.
+- `--avatar-bg` #3dd6c0 là giá trị gõ tay, ngoài token kính.
+
+## Trang đăng nhập (2026-12-15)
+
+Trang đăng nhập là cảnh tối cố định, không theo giao diện sáng/tối (`color-scheme: dark` trên `.login-page`), dựa theo mẫu "glassy login v3" của CodeXr UI; số đo lấy từ mẫu, CSS và component tự viết.
+
+- Thẻ kính tối 580px, padding 30/42/26, `blur(22px) saturate(1.4)`, viền `rgba(200,232,255,.24)`, ánh xanh mờ ở đỉnh.
+- Góc trên trái và dưới phải vát 64px (`corner-shape: bevel`, 44px ở ≤767px); trong mỗi góc vát có một mảnh kính tam giác trang trí (`.login-shard`, `aria-hidden`). Trình duyệt chưa hỗ trợ `corner-shape` giữ góc tròn 24px và ẩn mảnh kính.
+- Tiêu đề Space Grotesk 700 32px, chữ thứ hai màu xanh trời `#7dd3fc`. Ô nhập 44px, có icon thư/ổ khóa, nút con mắt hiện mật khẩu.
+- Nút gửi là màu nhấn riêng của trang này: gradient xanh trời `#7dd3fc → #0ea5e9`, chữ `#04121c`, bóng xanh. Không dùng màu này trong khung app (khung app giữ teal).
+- Chuyển động (đo từ mẫu, tự viết):
+  - Viền sáng chạy quanh thẻ: dải `conic-gradient` quay theo `@property --rim-angle` (10s, lặp mãi), chỉ hiện trên viền nhờ `mask-composite: exclude`, kèm một lớp quầng nhòe.
+  - Vệt sáng lướt chéo qua thẻ một lần khi vào trang (1.5s).
+  - Hai mảnh kính trôi ±3px (6s, qua lại).
+  - Thẻ nghiêng 3D theo con trỏ chuột, tối đa 6° mỗi trục, `perspective(1200px)`. Chỉ áp khi đang rê chuột (`[data-tilt]`); khung thẻ đo một lần lúc con trỏ vào.
+  - Nút gửi nhấc 2px khi rê chuột.
+  - Giảm chuyển động: tắt tất cả các chuyển động trên.

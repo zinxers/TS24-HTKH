@@ -79,7 +79,7 @@ export function TeamKpiScreen() {
 
   return (
     <>
-      <PageHead group="KPI" title="KPI theo team" desc="Kết quả từng thành viên theo kỳ." />
+      <PageHead title="KPI theo team" desc="Kết quả từng thành viên theo kỳ." />
 
       {showTabs && (
         <div className="team-cards" role="tablist" aria-label="Chọn team" onKeyDown={onTabKey}>

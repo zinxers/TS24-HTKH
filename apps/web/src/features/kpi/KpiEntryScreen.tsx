@@ -56,7 +56,7 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
 
   return (
     <>
-      <PageHead group="KPI" title="Báo cáo KPI" desc="Nhập ticket đã xử lý và gửi báo cáo." count={`${n} dòng nháp · tự lưu trên máy này`}>
+      <PageHead title="Báo cáo KPI" desc="Nhập ticket đã xử lý và gửi báo cáo." count={`${n} dòng nháp · tự lưu trên máy này`}>
         <Link className="btn btn-secondary" href="/kpi/mine">
           KPI của tôi
         </Link>

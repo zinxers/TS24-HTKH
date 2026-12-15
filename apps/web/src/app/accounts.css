@@ -11,12 +11,6 @@
 .page-head h1 {
   margin: 0;
 }
-.page-head .group-label {
-  margin: 0;
-  color: var(--link);
-  font-size: 13px;
-  font-weight: 600;
-}
 .page-head .desc {
   margin: 4px 0 0;
   color: var(--secondary);

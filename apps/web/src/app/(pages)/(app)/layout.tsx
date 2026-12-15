@@ -1,14 +1,11 @@
-import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { AppShell } from '../../../components/shell/AppShell';
-import { Ts24Tabs } from '../../../features/ts24/Ts24Tabs';
 import { UserMenu } from '../../../features/profile/UserMenu';
-import { SIDEBAR_COOKIE, parseSidebar } from '../../../lib/sidebar';
+import { Ts24OpenBadge } from '../../../features/ts24/Ts24OpenBadge';
 
-export default async function AppLayout({ children }: { children: ReactNode }) {
-  const collapsed = parseSidebar((await cookies()).get(SIDEBAR_COOKIE)?.value);
+export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <AppShell initialCollapsed={collapsed} userMenu={<UserMenu />} tabs={<Ts24Tabs />}>
+    <AppShell userMenu={<UserMenu />} badges={{ '/ts24/close': <Ts24OpenBadge /> }}>
       {children}
     </AppShell>
   );

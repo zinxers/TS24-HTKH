@@ -1,11 +1,10 @@
-/* Chuyển động chung toàn web (Mốc 7): nút đổi màu mượt khi rê chuột (vào trang: AppShell, Mốc 8a).
-   Nhấn vẫn đổi tức thì (controls.css). Giảm chuyển động: tắt hết. */
+/* Chuyển động chung toàn web theo mẫu kính mờ (Mốc 13a, mẫu 2026-12-14). Vào trang: AppShell gắn lại .content theo đường dẫn.
+   Giảm chuyển động: chỉ còn mờ dần ngắn, không trượt, không nhòe. */
 :root {
   --ease-reveal: cubic-bezier(0.28, 0.11, 0.32, 1);
-  /* Nhịp chung (spec 2026-12-08): app dùng hằng ngày, tổng trễ lần lượt ≤ 200ms */
-  --t-rise: 450ms;
-  --rise-y: 20px;
-  --t-stagger: 50ms;
+  --t-rise: 700ms;
+  --rise-y: 12px;
+  --t-stagger: 60ms;
   --t-chart: 600ms;
   --t-base: 220ms;
   --t-exit: 150ms;
@@ -16,10 +15,11 @@
   from {
     opacity: 0;
     transform: translateY(var(--rise-y));
+    filter: blur(6px);
   }
 }
 .view-enter > * {
-  animation: rise var(--t-rise) var(--ease-reveal) backwards;
+  animation: rise var(--t-rise) var(--ease) backwards;
 }
 /* Hộp thoại có hiệu ứng mở/đóng riêng (dialogs.css): không để độ trễ lần lượt lấn vào. */
 .view-enter > :not(dialog):nth-child(2) {
@@ -32,32 +32,74 @@
   animation-delay: calc(var(--t-stagger) * 3);
 }
 
-/* Danh sách hiện khi có dữ liệu: thẻ, dòng bảng chỉ đọc nổi lên lần lượt. Dòng có key ổn định nên tải lại không chạy lại.
-   Không áp cho bảng đang nhập (entry, lịch) và bảng TS24: thêm dòng không được trễ. */
+/* Danh sách hiện khi có dữ liệu: thẻ nổi lên (cardIn, so le 60ms tới thẻ 6), dòng bảng chỉ đọc mở dần (rowIn, so le 30ms tới dòng 12).
+   Dòng có key ổn định nên tải lại không chạy lại. Không áp cho bảng đang nhập (entry, lịch) và bảng TS24: thêm dòng không được trễ. */
 :is(.stat-row, .team-cards) > *,
-.home-stats > :not(.sk),
-:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr {
-  animation: rise var(--t-rise) var(--ease-reveal) backwards;
+.home-stats > :not(.sk) {
+  animation: cardIn 0.75s var(--ease) backwards;
 }
 :is(.stat-row, .team-cards) > :nth-child(2),
-.home-stats > :not(.sk):nth-child(2),
-:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(2) {
-  animation-delay: var(--t-stagger);
+.home-stats > :not(.sk):nth-child(2) {
+  animation-delay: 60ms;
 }
 :is(.stat-row, .team-cards) > :nth-child(3),
-.home-stats > :not(.sk):nth-child(3),
-:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(3) {
-  animation-delay: calc(var(--t-stagger) * 2);
+.home-stats > :not(.sk):nth-child(3) {
+  animation-delay: 120ms;
 }
 :is(.stat-row, .team-cards) > :nth-child(4),
-.home-stats > :not(.sk):nth-child(4),
-:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(4) {
-  animation-delay: calc(var(--t-stagger) * 3);
+.home-stats > :not(.sk):nth-child(4) {
+  animation-delay: 180ms;
 }
-:is(.stat-row, .team-cards) > :nth-child(n + 5),
-.home-stats > :not(.sk):nth-child(n + 5),
-:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(n + 5) {
-  animation-delay: calc(var(--t-stagger) * 4);
+:is(.stat-row, .team-cards) > :nth-child(5),
+.home-stats > :not(.sk):nth-child(5) {
+  animation-delay: 240ms;
+}
+:is(.stat-row, .team-cards) > :nth-child(6),
+.home-stats > :not(.sk):nth-child(6) {
+  animation-delay: 300ms;
+}
+:is(.stat-row, .team-cards) > :nth-child(n + 7),
+.home-stats > :not(.sk):nth-child(n + 7) {
+  animation-delay: 360ms;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr {
+  animation: rowIn 0.6s var(--ease) backwards;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(2) {
+  animation-delay: 30ms;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(3) {
+  animation-delay: 60ms;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(4) {
+  animation-delay: 90ms;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(5) {
+  animation-delay: 120ms;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(6) {
+  animation-delay: 150ms;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(7) {
+  animation-delay: 180ms;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(8) {
+  animation-delay: 210ms;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(9) {
+  animation-delay: 240ms;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(10) {
+  animation-delay: 270ms;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(11) {
+  animation-delay: 300ms;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(12) {
+  animation-delay: 330ms;
+}
+:is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr:nth-child(n + 13) {
+  animation-delay: 360ms;
 }
 /* Dòng vừa khóa/mở (accounts.css) chớp màu: bộ chọn bảng ở trên mạnh hơn nên gắn lại. */
 .accounts-table > tbody > tr.flash {
@@ -100,23 +142,18 @@
   animation: banner-in var(--t-base) var(--ease-out) backwards;
 }
 
-.btn,
-.chip,
+/* .btn, .chip có transition riêng ở controls.css (nhấc, co khi nhấn). */
 .text-btn,
 .icon-btn,
-.menu-row,
-.who-btn {
+.menu-row {
   transition:
     background-color 200ms var(--ease-reveal),
     color 200ms var(--ease-reveal),
     box-shadow 200ms var(--ease-reveal);
 }
-.btn:active,
-.chip:active,
 .text-btn:active,
 .icon-btn:active,
-.menu-row:active,
-.who-btn:active {
+.menu-row:active {
   transition: none;
 }
 
@@ -127,10 +164,20 @@
     --rise-y: 0px;
     --t-rise: 200ms;
   }
+  /* Vào trang, thẻ, dòng, chữ tiêu đề, khung: chỉ mờ dần, không trượt, không nhòe, không trễ. */
   .view-enter > *,
   :is(.stat-row, .team-cards) > *,
   .home-stats > :not(.sk),
-  :is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr {
+  :is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table, .accounts-table, .sent-table) > tbody > tr,
+  .page-head h1 .w,
+  .rail,
+  .rail-logo svg,
+  .dock,
+  .hello .avatar,
+  .round,
+  .toast,
+  .login-card {
+    animation: fade 200ms ease backwards !important;
     animation-delay: 0ms !important;
   }
   .spark .line {
@@ -151,7 +198,116 @@
   .text-btn,
   .icon-btn,
   .menu-row,
-  .who-btn {
+  .hello,
+  .ask,
+  .round {
     transition: none;
+  }
+  /* Hover/bấm: không phóng, không xoay. */
+  .rail a:hover,
+  .ask:active,
+  .round:hover,
+  .round:active,
+  .dialog-x:hover,
+  .btn:active,
+  .text-btn:active,
+  .icon-btn:active {
+    transform: none !important;
+  }
+}
+
+/* ---------- Kính mờ (Mốc 13a): keyframes theo mẫu ---------- */
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.975);
+  }
+}
+@keyframes tileIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+}
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wordIn {
+  from {
+    opacity: 0;
+    transform: translateY(70%) rotate(2deg);
+    filter: blur(10px);
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes railRise {
+  from {
+    opacity: 0;
+    transform: translateX(-18px) scaleY(0.92);
+  }
+}
+@keyframes dockIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 24px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.94);
+  }
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+}
+
+/* Tiêu đề trang: từng từ trượt lên (PageHead đặt độ trễ 60ms/từ). */
+.page-head h1 .w {
+  display: inline-block;
+  animation: wordIn 0.9s var(--ease) backwards;
+}
+.rail {
+  animation: railRise 0.9s var(--ease) 0.3s backwards;
+}
+.rail-logo svg {
+  animation: popIn 0.6s var(--spring) 0.4s backwards;
+}
+.dock {
+  animation: dockIn 0.8s var(--ease) 0.6s backwards;
+}
+.hello .avatar {
+  animation: popIn 0.6s var(--spring) 0.15s backwards;
+}
+.round {
+  animation: popIn 0.6s var(--spring) 0.5s backwards;
+}
+@media (max-width: 767px) {
+  /* Rail thành hàng đáy, dock nằm trong luồng trang: không trượt ngang. */
+  .rail {
+    animation-name: fade;
+  }
+  .dock {
+    animation: none;
   }
 }

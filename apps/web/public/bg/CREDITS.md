@@ -1,0 +1,4 @@
+# Nguồn ảnh nền
+
+- `wallpaper.webp`: ảnh "Apple Office" (bàn làm việc tối, laptop, cà phê) do người dùng cung cấp từ thư mục mẫu `TEMPLATES/TS24-HTKH/Wallpaper-icon/Apple Office.png`, đổi sang WebP 1536×1024, chất lượng 0,8, ngày 2026-12-15. Nguồn gốc và giấy phép gốc: chưa ghi nhận, cần người dùng xác nhận trước khi dùng chính thức.
+- Ảnh trước (đến 2026-12-14): ảnh của Sherzod Gulomov trên Unsplash (https://unsplash.com/photos/a-living-room-with-a-couch-chair-and-table-P0q_HK_-GGM), Unsplash License; còn trong lịch sử git.

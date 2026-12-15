@@ -1,39 +1,34 @@
 'use client';
 
-import { toVnDate, type CurrentUser } from '@ts24-htkh/shared';
+import type { CurrentUser } from '@ts24-htkh/shared';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { CurrentUserContext, type CurrentUserValue } from '../../lib/current-user';
 import { errorMessage } from '../../lib/errors';
-import { saveSidebar } from '../../lib/sidebar';
-import { Drawer } from './Drawer';
 import { PageSkeleton } from './PageSkeleton';
-import { Sidebar } from './Sidebar';
+import { activeSection } from './nav';
+import { Rail } from './Rail';
+import { SubDock } from './SubDock';
 import { TopBar } from './TopBar';
-import { useMediaQuery } from './useMediaQuery';
 
 // --t-exit 150ms, --ease-in của bản cũ.
 const NOTICE_EXIT = { opacity: 0, y: -6, transition: { duration: 0.15, ease: [0.4, 0, 1, 1] } } as const;
 
 interface AppShellProps {
-  initialCollapsed: boolean;
-  tabs?: ReactNode; // nhóm nút AppBar của mục TS24, chỉ hiện ở /ts24/*
   userMenu: ReactNode; // dùng useCurrentUser(): chỉ render khi đã có `me`
+  badges?: Record<string, ReactNode>; // số trên tab dock theo href (lớp app/ truyền vào, components/ không import features/)
   children: ReactNode;
 }
 
-/** Khung app: lấy người dùng một lần, cấp context, thanh bên | tấm nội dung, ngăn kéo khi màn hẹp. */
-export function AppShell({ initialCollapsed, userMenu, tabs, children }: AppShellProps) {
+/** Khung app kính mờ: lấy người dùng một lần, cấp context; AppBar, rail | panel, dock tab con, thông báo dạng toast. Cả trang cuộn. */
+export function AppShell({ userMenu, badges, children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const narrow = useMediaQuery('(max-width: 767px)');
   const [me, setMe] = useState<CurrentUser | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [collapsed, setCollapsed] = useState(initialCollapsed);
-  const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Xóa cookie cũ trước, nếu không proxy sẽ đưa /login về lại trang này.
   const leave = useCallback(async () => {
@@ -70,20 +65,11 @@ export function AppShell({ initialCollapsed, userMenu, tabs, children }: AppShel
   // Thông báo chung chỉ có nghĩa ở trang đã sinh ra nó.
   useEffect(() => setNotice(null), [pathname]);
 
-  // Màn rộng ra thì bỏ trạng thái mở, để hẹp lại ngăn kéo không tự mở.
-  useEffect(() => {
-    if (!narrow) setDrawerOpen(false);
-  }, [narrow]);
-
   const value = useMemo<CurrentUserValue | null>(
     () => (me ? { me, setMe, notice, setNotice, leave } : null),
     [me, notice, leave],
   );
 
-  const toggle = () => {
-    setCollapsed(!collapsed);
-    saveSidebar(!collapsed);
-  };
   const retry = () => {
     setLoadError(null);
     load();
@@ -105,37 +91,45 @@ export function AppShell({ initialCollapsed, userMenu, tabs, children }: AppShel
     );
   else body = notice ? null : <PageSkeleton />;
 
+  const section = me ? activeSection(pathname) : null;
+
   return (
     <MotionConfig reducedMotion="user">
       <CurrentUserContext.Provider value={value}>
-        <div className="app">
-          {narrow ? (
-            <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)}>
-              <Sidebar role={role} collapsed={false} onNavigate={() => setDrawerOpen(false)} userMenu={menu} />
-            </Drawer>
-          ) : (
-            <Sidebar role={role} collapsed={collapsed} onToggle={toggle} userMenu={menu} />
-          )}
-          <main className="panel">
-            <TopBar
-              today={toVnDate(new Date())}
-              onMenu={narrow ? () => setDrawerOpen(true) : undefined}
-              menuOpen={drawerOpen}
-              tabs={pathname.startsWith('/ts24') ? tabs : undefined}
-            />
-            {/* Chỉ phần này có transform; TopBar, thanh bên ở ngoài để menu position:fixed đo đúng. */}
-            <div key={pathname} className="content wide view-enter">
-              {/* Vào: CSS .banner-error (motion.css). Ra: motion, vì CSS không chạy được khi phần tử bị gỡ. */}
-              <AnimatePresence initial={false}>
-                {notice && (
-                  <motion.p key="notice" data-notice role="alert" className="banner-error" exit={NOTICE_EXIT}>
-                    {notice}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-              {body}
-            </div>
-          </main>
+        <div className="shell">
+          <TopBar role={role} userMenu={menu} />
+          {/* Một dock duy nhất: desktop cố định giữa đáy, màn hẹp nằm ngay dưới AppBar. */}
+          {me && section && <SubDock section={section} role={me.role} badges={badges} />}
+          <div className="frame">
+            <Rail role={role} />
+            <main className="panel">
+              {/* Chỉ phần này có transform; AppBar, rail ở ngoài để menu position:fixed đo đúng. */}
+              <div key={pathname} className="content wide view-enter">
+                {body}
+              </div>
+            </main>
+          </div>
+          <div className="toasts">
+            {/* Vào: CSS toastIn. Ra: motion, vì CSS không chạy được khi phần tử bị gỡ. */}
+            <AnimatePresence initial={false}>
+              {notice && (
+                <motion.div key="notice" data-notice role="alert" className="toast" exit={NOTICE_EXIT}>
+                  <span className="ti" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 8v5M12 16.5v.5" />
+                      <circle cx="12" cy="12" r="9" />
+                    </svg>
+                  </span>
+                  <p className="msg">{notice}</p>
+                  <button type="button" aria-label="Đóng thông báo" onClick={() => setNotice(null)}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </CurrentUserContext.Provider>
     </MotionConfig>

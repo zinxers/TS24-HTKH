@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { animateOut } from './animate-out';
 import { BusyLabel } from './BusyLabel';
+import { DialogClose } from './DialogClose';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -91,6 +92,7 @@ function OpenDialog({
           <BusyLabel busy={!!busy} label={confirmLabel} busyLabel="Đang xử lý…" />
         </button>
       </div>
+      <DialogClose onClick={onCancel} disabled={busy || !open} />
     </dialog>
   );
 }

@@ -13,7 +13,7 @@ export interface AvatarProps {
   userId: string;
   fullName: string;
   avatarKey: string | null;
-  size: 28 | 36 | 40 | 96;
+  size: 28 | 36 | 40 | 54 | 96;
 }
 
 /** Ảnh đại diện trang trí (họ tên luôn hiện bên cạnh). Không có ảnh, đang tải hay tải lỗi: chữ cái đầu. */
