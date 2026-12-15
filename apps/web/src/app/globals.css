@@ -147,7 +147,9 @@ body::after {
   color: var(--muted);
   opacity: 0.8;
 }
-.error {
+/* .content .error: hộp thoại render trong .content, phải thắng .content p (chữ --muted, margin 0). */
+.error,
+.content .error {
   display: flex;
   gap: 8px;
   align-items: flex-start;
