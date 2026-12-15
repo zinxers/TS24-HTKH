@@ -29,8 +29,8 @@ const manageable: Record<keyof typeof actors, string[]> = {
   M2: ['SB'],
   S: [],
 };
-/** account.update chỉ đổi họ tên: Trưởng phòng sửa được cả chính mình. */
-const updatable: Record<keyof typeof actors, string[]> = { ...manageable, H: ['H', ...manageable.H] };
+/** account.update: chỉ Trưởng phòng sửa (kể cả họ tên chính mình); Quản lý, Nhân viên không sửa ai. */
+const updatable: Record<keyof typeof actors, string[]> = { H: ['H', ...manageable.H], M: [], M2: [], S: [] };
 
 const cases: [AccountAction, string, string, boolean][] = [];
 for (const action of ['account.lock', 'account.unlock', 'account.delete', 'account.set_password'] as const) {
@@ -53,7 +53,7 @@ describe('can: không cần đích', () => {
   it.each([
     ['account.list', { H: true, M: true, M2: true, S: false }],
     ['account.transfer_head', { H: true, M: false, M2: false, S: false }],
-    ['profile.update', { H: true, M: true, M2: true, S: true }],
+    ['profile.update', { H: true, M: false, M2: false, S: false }],
   ] as const)('%s', (action, expected) => {
     for (const [a, ok] of Object.entries(expected)) {
       expect(can(actors[a as keyof typeof actors], action)).toBe(ok);
@@ -80,7 +80,7 @@ describe('can: đổi vai trò, team', () => {
   it('Quản lý không nâng staff thành manager, không chuyển team', () => {
     expect(can(M, 'account.update', SA, { role: 'manager' })).toBe(false);
     expect(can(M, 'account.update', SA, { teamId: B })).toBe(false);
-    expect(can(M, 'account.update', SA, { role: 'staff', teamId: A })).toBe(true);
+    expect(can(M, 'account.update', SA, { role: 'staff', teamId: A })).toBe(false);
   });
 
   it('Trưởng phòng sửa chính mình chỉ được họ tên', () => {

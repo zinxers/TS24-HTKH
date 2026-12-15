@@ -254,11 +254,16 @@ describe('ghi audit_log và xóa phiên', () => {
   });
 
   it('update chỉ họ tên: detail chỉ trường đổi, không xóa phiên', async () => {
-    await service.update(actor('M'), 'SA', { fullName: 'Tên mới' });
+    await service.update(actor('H'), 'SA', { fullName: 'Tên mới' });
     expect(fake.audits).toEqual([
-      { actorId: 'M', action: 'account.update', targetId: 'SA', detail: { fullName: { from: 'Tên SA', to: 'Tên mới' } } },
+      { actorId: 'H', action: 'account.update', targetId: 'SA', detail: { fullName: { from: 'Tên SA', to: 'Tên mới' } } },
     ]);
     expect(fake.deletedSessions).toEqual([]);
+  });
+
+  it('Quản lý đổi họ tên Nhân viên team mình → ForbiddenError, không đổi gì', async () => {
+    await expect(service.update(actor('M'), 'SA', { fullName: 'Tên mới' })).rejects.toBeInstanceOf(ForbiddenError);
+    expect(fake.audits).toEqual([]);
   });
 
   it.each([
@@ -305,13 +310,18 @@ describe('ghi audit_log và xóa phiên', () => {
   });
 
   it('updateProfile: audit profile.update, trả CurrentUser mới', async () => {
-    await expect(service.updateProfile(actor('S'), 'Tên tôi')).resolves.toEqual({
-      ...actor('S'),
+    await expect(service.updateProfile(actor('H'), 'Tên tôi')).resolves.toEqual({
+      ...actor('H'),
       fullName: 'Tên tôi',
     });
     expect(fake.audits).toEqual([
-      { actorId: 'S', action: 'profile.update', targetId: 'S', detail: { fullName: { from: 'Tên S', to: 'Tên tôi' } } },
+      { actorId: 'H', action: 'profile.update', targetId: 'H', detail: { fullName: { from: 'Tên H', to: 'Tên tôi' } } },
     ]);
+  });
+
+  it.each(['M', 'S'])('updateProfile của %s → ForbiddenError, không đổi gì', async (a) => {
+    await expect(service.updateProfile(actor(a), 'Tên tôi')).rejects.toBeInstanceOf(ForbiddenError);
+    expect(fake.audits).toEqual([]);
   });
 });
 

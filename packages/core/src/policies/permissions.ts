@@ -41,7 +41,7 @@ export function can(
 ): boolean {
   switch (action) {
     case 'profile.update':
-      return true;
+      return actor.role === 'head';
     case 'account.list':
       return actor.role !== 'staff';
     case 'account.transfer_head':
@@ -59,8 +59,8 @@ export function can(
     const roleChanged = change.role !== undefined && change.role !== target.role;
     const teamChanged = change.teamId !== undefined && change.teamId !== target.teamId;
     if (change.role === 'head' && roleChanged) return false;
-    if (actor.role === 'head') return target.id !== actor.id || (!roleChanged && !teamChanged);
-    return isOwnStaff(actor, target) && !roleChanged && !teamChanged;
+    // Chỉ Trưởng phòng sửa tài khoản (họ tên, vai trò, team); Quản lý, Nhân viên không đổi tên ai.
+    return actor.role === 'head' && (target.id !== actor.id || (!roleChanged && !teamChanged));
   }
 
   // lock, unlock, delete, set_password: không ai tác động chính mình hay Trưởng phòng.
