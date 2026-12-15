@@ -44,7 +44,7 @@ export default function Page() {
 
       <WeekLine />
 
-      <h2 className="home-sec" id="home-stats-h">
+      <h2 className="home-sec visually-hidden" id="home-stats-h">
         Số liệu
       </h2>
       <section className="home-stats" aria-labelledby="home-stats-h" aria-busy={loading}>
@@ -62,7 +62,7 @@ export default function Page() {
         {cards?.map((c) => <StatCardView key={c.key} card={c} />)}
       </section>
 
-      <h2 className="home-sec" id="home-links-h">
+      <h2 className="home-sec visually-hidden" id="home-links-h">
         Lối tắt
       </h2>
       <nav className="home-links" aria-labelledby="home-links-h">

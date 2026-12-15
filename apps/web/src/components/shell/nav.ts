@@ -25,11 +25,6 @@ export function navFor(role: Role): NavItem[] {
   return NAV_ITEMS.filter((i) => !i.lead || role !== 'staff');
 }
 
-export function isActive(href: string, pathname: string): boolean {
-  const p = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
-  return href === '/ts24' ? p.startsWith('/ts24') : p === href;
-}
-
 /** Khung kính mờ (Mốc 13a): mục chính trên rail, tab con trên dock. lead như NavItem. */
 export interface NavTab {
   href: string;

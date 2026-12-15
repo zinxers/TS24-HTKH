@@ -54,6 +54,13 @@ describe('trang /: lối tắt theo vai trò', () => {
   });
 });
 
+describe('trang /: nhãn nhóm', () => {
+  it.each(['Số liệu', 'Lối tắt'])('%s vẫn là heading cho screen reader nhưng ẩn mắt', (name) => {
+    as('staff');
+    expect(screen.getByRole('heading', { level: 2, name })).toHaveClass('visually-hidden');
+  });
+});
+
 describe('trang /: thẻ số liệu theo vai trò', () => {
   it.each([
     ['staff', ['Ticket kỳ tháng của tôi', 'Hôm nay', 'KPI tạm tính kỳ tháng']],
