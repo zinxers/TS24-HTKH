@@ -91,7 +91,7 @@ describe('AccountsScreen: quyền gợi ý', () => {
 
   it('Quản lý: không có nút ⋯ ở dòng của mình, không có Bàn giao', async () => {
     setup(M, [M, SA]);
-    expect(await screen.findByRole('button', { name: 'Thao tác cho Nhân Viên A' })).toBeInTheDocument();
+    expect(await menuItems('Nhân Viên A')).not.toContain('Sửa…');
     expect(screen.queryByRole('button', { name: 'Thao tác cho Quản Lý' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Bàn giao Trưởng phòng' })).not.toBeInTheDocument();
   });

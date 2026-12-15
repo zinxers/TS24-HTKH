@@ -63,7 +63,6 @@ export function AccountsScreen() {
 
   const head = me.role === 'head';
   const ownStaff = (a: AccountView) => me.role === 'manager' && a.role === 'staff' && a.teamId === me.teamId;
-  const canEdit = (a: AccountView) => head || ownStaff(a);
   const canManage = (a: AccountView) => a.id !== me.id && a.role !== 'head' && (head || ownStaff(a));
   const common = { error: action.error, busy: action.busy, onCancel: () => setForm(null) };
   const banner = form ? null : action.error;
@@ -111,7 +110,7 @@ export function AccountsScreen() {
             {accounts.map((a) => {
               const locked = a.status === 'locked';
               const items: RowMenuItem[] = [];
-              if (canEdit(a)) items.push({ label: 'Sửa…', onSelect: () => setForm({ kind: 'edit', account: a }) });
+              if (head) items.push({ label: 'Sửa…', onSelect: () => setForm({ kind: 'edit', account: a }) });
               if (canManage(a)) {
                 items.push(
                   { label: 'Đặt mật khẩu…', onSelect: () => setForm({ kind: 'password', account: a }) },

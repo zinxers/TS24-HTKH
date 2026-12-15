@@ -173,6 +173,7 @@ export class AccountService {
   }
 
   async updateProfile(actor: CurrentUser, fullName: string): Promise<CurrentUser> {
+    AccountPolicy.assert(actor, 'profile.update');
     return this.deps.uow.transaction(async ({ users, audit }) => {
       const me = await users.findByIdForUpdate(actor.id);
       if (!me) throw new NotFoundError(MSG_NOT_FOUND);
