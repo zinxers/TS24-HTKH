@@ -280,7 +280,7 @@ describe('ScheduleScreen', () => {
       vi.spyOn(save, 'saveBlob').mockRejectedValue(new Error('Không ghi được file'));
       const d = await open();
       fireEvent.click(d.getByRole('button', { name: 'Tải Excel' }));
-      expect(await d.findByRole('alert')).toHaveTextContent('Không ghi được file');
+      expect(await d.findByRole('alert')).toHaveTextContent('Lỗi hệ thống, vui lòng thử lại');
       expect(screen.getByRole('heading', { name: 'Kế hoạch năm' })).toBeTruthy();
     });
 
