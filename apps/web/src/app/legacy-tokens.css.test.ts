@@ -69,6 +69,11 @@ describe('bộ bề mặt chung', () => {
     expect(css('globals.css')).toMatch(/\.error,\s*\.content \.error \{[^}]*color: var\(--ink\)/);
   });
 
+  // --green sáng trên kính chỉ 2.3:1 (đo 2026-12-15), dưới 3:1 cho ký hiệu.
+  it('kpi.css: dấu ✓ "Vừa gửi" không dùng --green', () => {
+    expect(rule(css('kpi.css'), '.sent-row .tick')).not.toContain('var(--green)');
+  });
+
   // Review 13b: ô dính (sticky) phải đặc cả ở dòng tổng và khi hover, kẻo chữ cuộn ngang hiện xuyên.
   it('dòng tổng đối soát: ô dính nền đặc', () => {
     expect(rule(css('reports.css'), '.rc-table tr.sum td')).toContain('var(--card-solid)');
