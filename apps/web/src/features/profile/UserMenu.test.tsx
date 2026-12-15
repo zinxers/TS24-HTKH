@@ -10,6 +10,8 @@ vi.mock('./resize-image', () => ({ resizeAvatar: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 
 const USER = { id: 'u1', email: 'nhan.vien.1a@example.com', fullName: 'Lê Văn Một A', role: 'staff' as const, teamId: 't1', avatarKey: null };
+/** Chỉ Trưởng phòng được đổi họ tên. */
+const HEAD = { ...USER, role: 'head' as const, teamId: null };
 const realLocation = window.location;
 
 function rename(to: string) {
@@ -49,9 +51,9 @@ describe('UserMenu', () => {
   });
 
   it('đổi tên thành công: setMe với tên mới và nút hiện tên mới', async () => {
-    const updated = { ...USER, fullName: 'Tên Mới' };
+    const updated = { ...HEAD, fullName: 'Tên Mới' };
     vi.spyOn(apiClient.me, 'updateProfile').mockResolvedValue(updated);
-    const { value } = renderWithUser(<UserMenu />, USER);
+    const { value } = renderWithUser(<UserMenu />, HEAD);
     rename('Tên Mới');
     expect(await screen.findByRole('button', { name: 'Tài khoản Tên Mới' })).toBeInTheDocument();
     expect(value.setMe).toHaveBeenCalledWith(updated);
@@ -61,7 +63,7 @@ describe('UserMenu', () => {
     const reload = vi.fn();
     Object.defineProperty(window, 'location', { value: { ...realLocation, reload }, configurable: true });
     vi.spyOn(apiClient.me, 'updateProfile').mockRejectedValue(new ApiError('AUTH', 401, 'hết hạn'));
-    renderWithUser(<UserMenu />, USER);
+    renderWithUser(<UserMenu />, HEAD);
     rename('Tên Mới');
     await waitFor(() => expect(reload).toHaveBeenCalled());
   });
@@ -111,10 +113,16 @@ describe('UserMenu: ảnh đại diện', () => {
     URL.revokeObjectURL = () => {};
   });
 
-  it('mục "Ảnh đại diện" nằm trên "Sửa họ tên"', () => {
-    renderWithUser(<UserMenu />, USER);
+  it('Trưởng phòng: mục "Ảnh đại diện" nằm trên "Sửa họ tên"', () => {
+    renderWithUser(<UserMenu />, HEAD);
     fireEvent.click(screen.getByRole('button', { name: /^Tài khoản / }));
     expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Ảnh đại diện', 'Sửa họ tên', 'Đăng xuất']);
+  });
+
+  it.each(['staff', 'manager'] as const)('%s: không có mục "Sửa họ tên"', (role) => {
+    renderWithUser(<UserMenu />, { ...USER, role });
+    fireEvent.click(screen.getByRole('button', { name: /^Tài khoản / }));
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Ảnh đại diện', 'Đăng xuất']);
   });
 
   it('lưu: xác nhận rồi mới gọi API, setMe, đóng hộp', async () => {
@@ -143,7 +151,7 @@ describe('UserMenu: ảnh đại diện', () => {
 
   it.each(['Ảnh đại diện', 'Sửa họ tên'])('lỗi API: hiện trong hộp, giữ ảnh đã chọn; mở "%s" sau đó không còn lỗi cũ', async (next) => {
     vi.spyOn(apiClient.me, 'setAvatar').mockRejectedValue(new ApiError('INTERNAL', 500, 'Lỗi máy chủ'));
-    const { value } = renderWithUser(<UserMenu />, USER);
+    const { value } = renderWithUser(<UserMenu />, HEAD);
     const dialog = await pickAndSave();
     confirm('Lưu');
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Lỗi máy chủ');

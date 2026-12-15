@@ -63,12 +63,14 @@ Theo `canManageAccount`, `canDeleteAccount`, `teamScope` của hệ thống cũ.
 |---|---|---|---|
 | `account.list` | tất cả | chính mình + `staff` team mình | không |
 | `account.create` | mọi vai trò trừ `head` | chỉ `staff` team mình | không |
-| `account.update` (họ tên, vai trò, team) | mọi đích; không đổi vai trò của chính mình; không gán `head` | đích là `staff` team mình; không đổi vai trò, không đổi team | không |
+| `account.update` (họ tên, vai trò, team) | mọi đích; không đổi vai trò của chính mình; không gán `head` | không (từ 2026-12-15) | không |
 | `account.lock` / `account.unlock` | mọi đích trừ chính mình | đích là `staff` team mình | không |
 | `account.delete` (xóa mềm) | mọi đích trừ chính mình | đích là `staff` team mình | không |
 | `account.set_password` | mọi đích trừ chính mình | đích là `staff` team mình | không |
 | `account.transfer_head` | có (chỉ Trưởng phòng hiện tại) | không | không |
-| `profile.update` (họ tên của mình) | có | có | có |
+| `profile.update` (họ tên của mình) | có | không (từ 2026-12-15) | không (từ 2026-12-15) |
+
+- Từ 2026-12-15 chỉ Trưởng phòng đổi họ tên (của mình và mọi người); Quản lý, Nhân viên không tự đổi tên, Quản lý không đổi tên Nhân viên team mình.
 
 - Đích là Trưởng phòng: không ai khóa, xóa được (DB cũng chặn). Trưởng phòng sửa chính mình chỉ được đổi họ tên; gửi `role`/`teamId` cho chính mình → 403 (DB cũng chặn qua `app_user_role_team_check`).
 - Quản lý tạo hoặc sửa với `teamId` khác team mình → 403.

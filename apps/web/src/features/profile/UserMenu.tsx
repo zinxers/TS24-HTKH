@@ -61,9 +61,11 @@ export function UserMenu() {
                 <button role="menuitem" type="button" onClick={() => openDialog('avatar')}>
                   Ảnh đại diện
                 </button>
-                <button role="menuitem" type="button" onClick={() => openDialog('name')}>
-                  Sửa họ tên
-                </button>
+                {user.role === 'head' && (
+                  <button role="menuitem" type="button" onClick={() => openDialog('name')}>
+                    Sửa họ tên
+                  </button>
+                )}
                 <LogoutButton
                   role="menuitem"
                   className=""
