@@ -1,0 +1,6 @@
+{
+  "identifier": "remote-dev",
+  "remote": { "urls": ["http://localhost:3000/*"] },
+  "windows": ["main"],
+  "permissions": ["dialog:allow-save", "fs:allow-write-file"]
+}

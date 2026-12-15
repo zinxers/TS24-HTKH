@@ -1,0 +1,6 @@
+{
+  "identifier": "remote",
+  "remote": { "urls": ["https://ts24-htkh.vercel.app/*"] },
+  "windows": ["main"],
+  "permissions": ["dialog:allow-save", "fs:allow-write-file"]
+}
