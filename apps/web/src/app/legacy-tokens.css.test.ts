@@ -60,6 +60,10 @@ describe('bộ bề mặt chung', () => {
     expect(css(file)).toContain(sel);
   });
 
+  it('schedule.css: chữ <p> trong cảnh báo lịch là --ink, thắng .content p', () => {
+    expect(rule(css('schedule.css'), '.content .sch-warn p')).toContain('color: var(--ink)');
+  });
+
   // Review 13b: ô dính (sticky) phải đặc cả ở dòng tổng và khi hover, kẻo chữ cuộn ngang hiện xuyên.
   it('dòng tổng đối soát: ô dính nền đặc', () => {
     expect(rule(css('reports.css'), '.rc-table tr.sum td')).toContain('var(--card-solid)');
