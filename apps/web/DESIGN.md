@@ -5,8 +5,8 @@ colors:
   ink: "#161412"
   ink-dark: "#f5f1ec"
   muted: "#4b4640"
-  muted-dark: "#b9b0a5"
-  faint: "#6f685f"
+  muted-dark: "#cac2b8"
+  faint: "#5f5850"
   faint-dark: "#9a9187"
   accent: "#14917f"
   accent-dark: "#3fc2ad"
@@ -18,6 +18,10 @@ colors:
   on-solid-dark: "#161412"
   green: "#23a15b"
   red: "#e5484d"
+  red-strong: "#c62f35"
+  red-strong-dark: "#ff8a8d"
+  link: "#0b6b61"
+  link-dark: "#3fc2ad"
   amber: "#b98500"
   card-solid: "#efeae3"
   card-solid-dark: "#2a2622"
@@ -108,7 +112,7 @@ components:
 
 # Design System: TS24-HTKH
 
-> Phạm vi: chỉ khung app Mốc 13a (token, panel, rail, AppBar, dock, bảng lệnh, nút, chip, popover, thông báo, hộp thoại, đăng nhập). **Chưa làm trang bên trong: đó là Mốc 13b.** Các trang còn dùng kiểu Mốc 8 qua tên token cũ (alias) và sẽ đổi ở 13b; chưa ghi chúng là quy tắc.
+> Phạm vi: khung app Mốc 13a (token, panel, rail, AppBar, dock, bảng lệnh, nút, chip, popover, thông báo, hộp thoại, đăng nhập) và trang nghiệp vụ Mốc 13b (bộ bề mặt trang). Token cũ Mốc 8 đã bỏ hẳn; test `src/app/legacy-tokens.css.test.ts` chặn dùng lại.
 
 ## Overview
 
@@ -134,14 +138,16 @@ Trung tính ấm (nâu khói, kem) với một teal; cam chỉ cho vòng focus.
 
 ### Neutral
 - **Mực ấm** (`ink` #161412 / #f5f1ec): chữ chính. 17.3:1 và 14.5:1 trên `--glass-strong`.
-- **Chữ phụ** (`muted` #4b4640 / #b9b0a5): 8.8:1 và 7.6:1 trên `--glass-strong`.
-- **Chữ mờ** (`faint` #6f685f / #9a9187): 5.2 và 5.3:1, chỉ chữ phụ.
+- **Chữ phụ** (`muted` #4b4640 / #cac2b8): 8.8:1 và 9.0:1 trên `--glass-strong`; đo trên `--card` trong panel ≥ 5.2:1 sáng, ≥ 4.8:1 tối ở vùng ảnh nền sáng nhất.
+- **Chữ mờ** (`faint` #5f5850 / #9a9187): ≥ 4.8:1 trên `--card` trong panel (tính), chỉ chữ phụ.
+- **Link** (`link` #0b6b61 / #3fc2ad): đo trên `--card` 5.3:1 sáng, 6.8:1 tối.
 - **Nút đặc** (`solid` #181818 / #f5f1ec, chữ `on-solid`): nút chính và chip đang chọn.
 - **Nền đặc cho ô dính** (`card-solid` #efeae3 / #2a2622): ô cột dính trong bảng, để chữ cuộn ngang không hiện xuyên.
 - **Kính khói chrome** (`chrome`): AppBar, rail, dock; chữ trắng.
 - **Kính panel** (`panel`): nền panel nội dung.
 - **Kính đậm** (`glass-strong`): hộp thoại, menu, tooltip, bảng lệnh.
-- Trạng thái: `green` #23a15b, `red` #e5484d, `amber` #b98500, mỗi màu có nền `-bg` nhạt. Chữ đỏ và xanh lá trên nền sáng chỉ 3.9 và 3.3:1: luôn đi kèm icon hoặc nền.
+- Trạng thái: `green` #23a15b, `red` #e5484d, `amber` #b98500, mỗi màu có nền `-bg` nhạt. Chữ đỏ và xanh lá trên nền sáng chỉ 3.9 và 3.3:1, nên **không làm chữ**: chữ trạng thái là `--ink` trên nền `-bg`, màu chỉ ở chấm, icon, viền trái 3px.
+- **Đỏ đậm** (`red-strong` #c62f35 / #ff8a8d, chữ `on-red` #fff / #3a0a0f, 5.4 và 7.5:1): nền nút đỏ; chữ mục xóa trong menu (5.1:1 trên `--glass-strong`).
 
 ### Named Rules
 **The Alpha Budget Rule.** Alpha kính do độ tương phản chữ quyết định, không do thẩm mỹ. `--panel` sáng .72 để `--muted` đạt ≥5.3:1 trên ảnh nền tối (đo 2026-12-15); `--chrome` sáng .55 để chữ trắng trên AppBar đọc được; `--glass-strong` .94 sáng / .92 tối. Không giảm alpha khi chưa đo lại.
@@ -155,20 +161,20 @@ Trung tính ấm (nâu khói, kem) với một teal; cam chỉ cho vòng focus.
 **Character:** sạch, trung tính, dấu tiếng Việt đầy đủ; hệ thống không dùng chữ trang trí.
 
 ### Hierarchy
-- **Tiêu đề trang** (700, 34px, 1.12, -0.4px): `.content h1`, từng từ vào trang bằng `wordIn`.
+- **Tiêu đề trang** (600, 34px, 1.12, -0.4px): `.content h1`, từng từ vào trang bằng `wordIn`.
 - **Nội dung** (400, 14px, 1.4): `body`.
 - **Điều khiển** (500, 15px): nút, mục dock. Nút lớn 17px.
 - **Nhỏ** (500, 13px): chip, tooltip rail.
 - **Huy hiệu** (600, 12px, số tabular).
 
 ### Named Rules
-**The No Kicker Rule.** Không đặt nhãn nhỏ (kicker, eyebrow) phía trên h1. Nhãn nhóm ở trang chủ là nợ của 13b, không phải mẫu để lặp lại.
+**The No Kicker Rule.** Không đặt nhãn nhỏ (kicker, eyebrow) phía trên h1. Nhãn nhóm trang chủ (`Số liệu`, `Lối tắt`) chỉ cho screen reader (`visually-hidden`).
 
 ## Layout
 
 `.shell` rộng `min(100% - 2*clamp(16px, 6vw, 140px), 1720px)`, đệm `18px 0 120px`, gap 18px; cả trang cuộn. Thứ tự: AppBar (cao 62px, lùi trái nửa `--rail-w` = 68px), `.frame` gồm rail (tâm trên mép trái panel, top 52px) và panel (đệm `38px 38px 46px 72px`, min-height 70vh), dock cố định giữa đáy (bottom 22px), thông báo ở `.toasts`.
 Dưới 768px: rail thành hàng cố định ở đáy, dock nằm dưới AppBar. Dock là tab con của mục đang mở. Ảnh chụp 1920/1440/375, sáng/tối: `docs/superpowers/specs/moc-13-shots/13a/`.
-Đệm trong panel còn kiểu Mốc 8 ở trang bên trong; xem ghi chú 13b.
+Ảnh 13 trang nghiệp vụ (1440/375, sáng/tối, cả trang chủ của `staff`): `docs/superpowers/specs/moc-13-shots/13b/`; mẫu duyệt `docs/superpowers/specs/2026-12-15-moc-13b-pages-mockup.html`.
 
 ## Elevation & Depth
 
@@ -195,11 +201,21 @@ Hai họ hình: viên thuốc (999px) cho nút, chip rail/dock/AppBar; góc lớ
 - **Shape:** viên thuốc, cao 44px (lớn 48px), đệm ngang 18px, chữ 15px/500.
 - **Primary:** nền `--solid`, chữ `--on-solid`; hover nhấc 1px kèm bóng; nhấn co 0.97.
 - **Secondary:** nền `--btn-soft`, chữ `--ink-2`; hover `--soft-2`.
-- **Danger:** nền `--red`, chữ `--on-danger`.
+- **Danger:** nền `--red-strong`, chữ `--on-red`.
 - **Disabled:** opacity .55. Giảm chuyển động bỏ transition và co/nhấc.
 
 ### Chips
-- Cao 32px, bo 9px, viền 1.25px `--line-2`, nền `--card`. Chọn (`aria-pressed=true`): nền `--solid`, chữ `--on-solid`, không viền.
+- Cao 32px, bo 9px, viền 1.25px `--line-2`, nền `--card`. Chọn (`aria-pressed=true` hoặc `aria-selected=true`): nền `--solid`, chữ `--on-solid`, không viền.
+
+### Bộ bề mặt trang (Mốc 13b)
+Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có thành rule nhóm.
+- **Card:** nền `--card`, viền 1.25px `--edge`, bo 22px, `--shadow-card`; không blur. Khối lồng trong (ghi chú, cảnh báo, vùng thả, thẻ dòng 375px): bo 16px.
+- **Bảng:** `th` 13px/500 `--muted`; viền dòng 1px `--line`; hover `--soft`; ô dính `--card-solid`; khung cuộn có `position: relative` để `.visually-hidden` trong bảng không thoát vùng cuộn.
+- **Ô nhập riêng trang** (`.kin`, `.nf`, `.ts24-card input`): cao 40px, bo 12px, viền 1.25px `--line-2`, nền `--soft`; focus viền `--ink-2` + vòng 4px cam 35%.
+- **Cảnh báo, lỗi:** nền `--red-bg`/`--amber-bg`, chữ `--ink`, viền trái 3px màu trạng thái, bo 16px. Khối là `<p>` phải có tiền tố `.content` để thắng `.content p`.
+- **Trạng thái dòng** (TS24, lỗi ô KPI, tăng/giảm): chữ `--ink`, chấm/mũi tên/dấu ! mang màu; dòng lỗi nền `--red-bg`, chưa chắc nền `--amber-bg`.
+- **Vùng thả file:** viền 1.25px nét đứt `--line-2`, nền `--soft`, bo 16px.
+- **Màu ca lịch** (`--sch-*`, khai báo ở `.sch-main`): giữ hex riêng, chữ ca trên nền ca ≥ 4.6:1.
 
 ### Popover / Menu
 - Rộng 200px, bo 14px, nền `--glass-strong`, blur, `--shadow-pop`, vào bằng `pop-in` 160ms.
@@ -231,15 +247,14 @@ Hai họ hình: viên thuốc (999px) cho nút, chip rail/dock/AppBar; góc lớ
 ### Don't:
 - **Don't** viết tay `-webkit-backdrop-filter`.
 - **Don't** đặt nhãn kicker phía trên h1.
-- **Don't** dùng `--danger`/`--success` sáng làm chữ đơn lẻ (3.9 và 3.3:1); đi kèm icon hoặc nền.
+- **Don't** dùng `--red`/`--green`/`--amber` làm chữ thường (3.9, 3.3, ~3:1 trên nền sáng); chữ `--ink`, màu ở chấm hoặc icon.
 - **Don't** thêm hover phóng/xoay mà không tắt trong `prefers-reduced-motion`.
-- **Don't** coi kiểu trang bên trong hiện tại (Mốc 8, alias token cũ) là chuẩn; chờ 13b.
+- **Don't** dùng lại tên token Mốc 8 (`--label`, `--secondary`, `--danger`...): test chặn.
 
 ## Ghi chú thực trạng (không chuẩn hóa)
 
-- Trang bên trong chưa restyle (13b); alias token cũ (`--bg`, `--group`, `--label`, `--danger`, `--shell`, ...) còn tới 13b.
-- Nhãn nhóm ở trang chủ là nợ 13b.
-- `.content h1` dùng trọng số 700 trong khi Inter chỉ nạp 400/500/600, nên trình duyệt tự làm đậm; sửa ở 13b.
+- Đo tương phản 2026-12-15 (Playwright, nền lấy mẫu dưới chữ, phân vị 10/50/90, 1440px): `--muted` sáng 5.2–8.1, tối 4.8–10.4; `--link` 5.3 / 6.8; chữ `--ink` trên `--red-bg`/`--amber-bg` sáng 15.8–16.7, tối 7.2–14.8. Tauri: chưa kiểm.
+- `.menu`/`.menu-row` (accounts.css) không còn TSX nào dùng.
 - `--avatar-bg` #3dd6c0 là giá trị gõ tay, ngoài token kính.
 
 ## Trang đăng nhập (2026-12-15)

@@ -19,8 +19,8 @@
   --glass-strong: light-dark(rgba(250, 248, 245, 0.94), rgba(36, 32, 28, 0.92)); /* hộp thoại, menu, tooltip */
   --ink: light-dark(#161412, #f5f1ec); /* trên --glass-strong: 17.3:1 · 14.5:1 */
   --ink-2: light-dark(#2f2b27, #e4ddd4);
-  --muted: light-dark(#4b4640, #b9b0a5); /* trên --glass-strong: 8.8:1 · 7.6:1 */
-  --faint: light-dark(#6f685f, #9a9187); /* 5.2:1 · 5.3:1: chỉ chữ phụ */
+  --muted: light-dark(#4b4640, #cac2b8); /* trên --glass-strong: 8.8:1 · 9.0:1. Tối đo trên --card vùng nền sáng nhất ≥ 4.9:1 (#b9b0a5 cũ 3.9:1) */
+  --faint: light-dark(#5f5850, #9a9187); /* chữ phụ. Sáng: 4.8:1 trên --card đặt trên --panel trên nền đen (#6f685f cũ chỉ 3.8:1) · tối 5.3:1 */
   --line: light-dark(rgba(40, 30, 20, 0.08), rgba(255, 255, 255, 0.08));
   --line-2: light-dark(rgba(40, 30, 20, 0.12), rgba(255, 255, 255, 0.14));
   --solid: light-dark(#181818, #f5f1ec); /* nút chính */
@@ -32,6 +32,8 @@
   --green-bg: light-dark(#e5f6eb, rgba(35, 161, 91, 0.18));
   --red: light-dark(#e5484d, #ff8a8d);
   --red-bg: light-dark(#fde9e9, rgba(229, 72, 77, 0.18));
+  --red-strong: light-dark(#c62f35, #ff8a8d); /* nền nút đỏ, chữ xóa trong menu */
+  --on-red: light-dark(#ffffff, #3a0a0f); /* trên --red-strong: 5.4:1 · 7.5:1 */
   --amber: light-dark(#b98500, #f5c842);
   --amber-bg: light-dark(#fdf4d6, rgba(240, 180, 0, 0.16));
   --veil: linear-gradient(180deg, rgba(40, 30, 20, 0.14), rgba(40, 30, 20, 0.28));
@@ -46,40 +48,9 @@
   --logo-word: light-dark(#0b3a6f, #ffffff);
   --logo-sub: light-dark(#0e7c70, #9fe7dc);
   --font: var(--font-inter), -apple-system, 'Segoe UI', Roboto, sans-serif;
-
-  /* Tên token cũ (Mốc 8) giữ làm alias để CSS các trang chưa sửa vẫn chạy tới Mốc 13b. */
-  --bg: var(--soft); /* nền ô nhập */
-  --group: var(--soft-2);
-  --label: var(--ink);
-  --secondary: var(--muted);
-  --separator: var(--line-2);
-  --accent-hover: color-mix(in srgb, var(--accent) 85%, #000);
-  --on-accent: light-dark(#ffffff, #0b2a4a); /* sáng chỉ 3.9:1 trên teal mới (đủ cho chữ đậm/UI); 13b đổi chip chọn sang --solid · tối 6.6:1 */
-  --link: light-dark(#0e7c70, #3fc2ad); /* link chữ: 5.1:1 trên trắng · 7.4:1 trên #241f1c */
-  --ring: color-mix(in srgb, var(--focus) 35%, transparent);
-  --danger: var(--red); /* chữ trên trắng 3.9:1 (chỉ dùng kèm icon/nền) · trên #241f1c 7.2:1 */
-  --on-danger: light-dark(#ffffff, #3a0a0f);
-  --danger-bg: var(--red-bg);
-  --success: var(--green); /* chữ trên trắng 3.3:1 (chỉ dùng kèm icon/nền); tối 8.7:1 */
-  --shell: var(--chrome);
-  --on-shell: #ffffff;
-  --on-shell-muted: rgba(255, 255, 255, 0.75);
-  --shell-hover: var(--chrome-hover);
-  --shell-focus: var(--focus);
-  --row-hover: var(--soft);
-  --skeleton: var(--line-2); /* chỉ trang trí, không cần 3:1 */
-  --skeleton-hi: var(--line);
-  --avatar-bg: #3dd6c0;
+  --link: light-dark(#0b6b61, #3fc2ad); /* link chữ: 6.4:1 trên trắng, đo trên --card ≥ 5.2:1 (#0e7c70 cũ 4.2:1) · tối 6.8:1 */
+  --avatar-bg: #3dd6c0; /* ảnh đại diện chữ cái: cùng màu ở sáng/tối */
   --on-avatar: #0b2a4a; /* 8.0:1 */
-  --shadow-color: light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.6));
-  --shadow-edge: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.12));
-  --shadow-lift: var(--shadow-card);
-  --spark-fill: color-mix(in srgb, var(--accent) 14%, transparent); /* chỉ trang trí */
-  --tile-icon-bg: color-mix(in srgb, var(--accent) 12%, transparent);
-  --login-art-a: var(--soft);
-  --login-art-b: var(--soft-2);
-  --login-title: var(--ink);
-  --login-art-sub: var(--muted);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -136,17 +107,17 @@ body::after {
 .content h1 {
   font-size: 34px;
   line-height: 1.12;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.4px;
   margin: 0 0 6px;
 }
 .group {
-  background: var(--group);
+  background: var(--soft-2);
   border-radius: 12px;
   overflow: hidden;
 }
 .group:not(:has(.avatar-pick)):focus-within {
-  box-shadow: 0 0 0 4px var(--ring);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 35%, transparent);
 }
 .field {
   display: flex;
@@ -155,7 +126,7 @@ body::after {
   padding: 0 16px;
 }
 .field + .field {
-  border-top: 0.5px solid var(--separator);
+  border-top: 0.5px solid var(--line-2);
   margin-left: 16px;
   padding-left: 0;
 }
@@ -169,11 +140,11 @@ body::after {
   border: 0;
   background: transparent;
   font: inherit;
-  color: var(--label);
+  color: var(--ink);
   outline: none;
 }
 .field input::placeholder {
-  color: var(--secondary);
+  color: var(--muted);
   opacity: 0.8;
 }
 .error {
@@ -182,9 +153,10 @@ body::after {
   align-items: flex-start;
   margin: 12px 0 0;
   padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--danger-bg);
-  color: var(--danger);
+  border-left: 3px solid var(--red);
+  border-radius: 16px;
+  background: var(--red-bg);
+  color: var(--ink);
   font-size: 15px;
 }
 .error svg {
@@ -242,14 +214,14 @@ body::after {
   cursor: pointer;
 }
 .text-btn:hover {
-  background: var(--separator);
+  background: var(--line-2);
 }
 .text-btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 35%, transparent);
 }
 .content p {
-  color: var(--secondary);
+  color: var(--muted);
   margin: 0;
 }
 .load-error {
@@ -259,7 +231,8 @@ body::after {
   flex-wrap: wrap;
 }
 .load-error p {
-  color: var(--danger);
+  color: var(--ink);
+  font-weight: 500;
 }
 .load-error .text-btn {
   margin-left: -12px;
@@ -267,9 +240,10 @@ body::after {
 .content .banner-error {
   margin: 0 0 16px;
   padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--danger-bg);
-  color: var(--danger);
+  border-left: 3px solid var(--red);
+  border-radius: 16px;
+  background: var(--red-bg);
+  color: var(--ink);
   font-size: 15px;
 }
 

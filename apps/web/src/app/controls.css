@@ -64,8 +64,8 @@
   background: var(--soft-2);
 }
 .btn-danger {
-  background: var(--red);
-  color: var(--on-danger);
+  background: var(--red-strong);
+  color: var(--on-red);
 }
 .btn-danger:hover:not([disabled]) {
   transform: translateY(-1px);
@@ -91,7 +91,8 @@
 .chip:hover {
   background: var(--soft-2);
 }
-.chip[aria-pressed='true'] {
+.chip[aria-pressed='true'],
+.chip[aria-selected='true'] {
   border-color: transparent;
   background: var(--solid);
   color: var(--on-solid);
@@ -106,7 +107,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--secondary);
+  color: var(--muted);
   font: inherit;
   font-size: 20px;
   line-height: 1;
@@ -115,11 +116,11 @@
 .icon-btn:hover,
 .icon-btn[aria-expanded='true'] {
   background: var(--fill-strong);
-  color: var(--label);
+  color: var(--ink);
 }
 .icon-btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 35%, transparent);
 }
 
 /* ---------- Menu kéo xuống ---------- */
@@ -160,7 +161,7 @@
 }
 .popover .destructive {
   margin-top: 11px;
-  color: var(--danger);
+  color: var(--red-strong); /* chữ: 5.1:1 trên --glass-strong sáng */
 }
 .popover .destructive::before {
   content: '';
@@ -168,7 +169,7 @@
   top: -6px;
   left: 10px;
   right: 10px;
-  border-top: 0.5px solid var(--separator);
+  border-top: 0.5px solid var(--line-2);
 }
 .popover .destructive:hover,
 .popover .destructive:focus-visible {
@@ -208,11 +209,11 @@
     height: 56px;
     padding: 0;
     border-radius: 0;
-    color: var(--accent);
+    color: var(--ink);
     font-size: 20px;
   }
   .popover .items button + button {
-    border-top: 0.5px solid var(--separator);
+    border-top: 0.5px solid var(--line-2);
   }
   .popover .destructive {
     margin-top: 0;
@@ -223,12 +224,12 @@
   .popover button:hover,
   .popover button:focus-visible {
     background: var(--fill);
-    color: var(--accent);
+    color: var(--ink);
   }
   .popover .destructive:hover,
   .popover .destructive:focus-visible {
     background: var(--fill);
-    color: var(--danger);
+    color: var(--red-strong); /* chữ: 5.1:1 trên --glass-strong sáng */
   }
   .popover .cancel {
     display: flex;
@@ -292,14 +293,14 @@
 .popover.user .meta {
   padding: 8px 10px 10px;
   margin-bottom: 5px;
-  border-bottom: 0.5px solid var(--separator);
-  color: var(--secondary);
+  border-bottom: 0.5px solid var(--line-2);
+  color: var(--muted);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 .popover.user .meta b {
   display: block;
-  color: var(--label);
+  color: var(--ink);
   font-size: 15px;
 }
 @media (max-width: 640px) {

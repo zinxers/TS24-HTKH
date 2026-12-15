@@ -75,7 +75,7 @@ dialog.form-dialog .group {
   border: 0;
   background: transparent;
   font: inherit;
-  color: var(--label);
+  color: var(--ink);
   outline: none;
 }
 .form-dialog .field label {
@@ -83,12 +83,12 @@ dialog.form-dialog .group {
 }
 .form-dialog .hint {
   margin: 8px 16px 0;
-  color: var(--secondary);
+  color: var(--muted);
   font-size: 13px;
 }
 .avatar-pick { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 20px 16px; }
 .avatar-pick .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.avatar-pick .remove { background: var(--danger-bg); color: var(--danger); }
+.avatar-pick .remove { background: var(--red-bg); color: var(--ink); }
 
 /* Vào modalIn .45s lò xo; đóng .18s mờ + trượt xuống (class .closing do animateOut gắn). */
 dialog[open] {
@@ -153,7 +153,7 @@ dialog.confirm .recalc-opt { display: flex; gap: 10px; align-items: flex-start; 
 dialog.confirm .recalc-opt[data-disabled] { opacity: 0.5; cursor: default; }
 dialog.confirm .recalc-opt input { margin: 3px 0 0; }
 dialog.confirm .recalc-opt b { display: block; font-size: 14px; }
-dialog.confirm .recalc-opt small { display: block; color: var(--secondary); font-size: 13px; }
+dialog.confirm .recalc-opt small { display: block; color: var(--muted); font-size: 13px; }
 
 /* Giảm trong suốt: bỏ blur, nền đặc hơn. */
 @media (prefers-reduced-transparency: reduce) {
