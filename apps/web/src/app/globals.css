@@ -9,7 +9,7 @@
   --chrome: light-dark(rgba(98, 90, 82, 0.55), rgba(28, 24, 20, 0.45)); /* AppBar, rail, dock: chữ trắng */
   --chrome-hover: rgba(255, 255, 255, 0.2);
   --chrome-inset: light-dark(rgba(70, 64, 58, 0.26), rgba(0, 0, 0, 0.25));
-  --panel: light-dark(rgba(255, 255, 255, 0.3), rgba(20, 18, 16, 0.38)); /* sáng .3: chữ --muted trên vùng ảnh sáng nhất ≥4.5:1 */
+  --panel: light-dark(rgba(255, 255, 255, 0.72), rgba(20, 18, 16, 0.38)); /* sáng .72 trên ảnh nền tối: chữ --muted ≥4.5:1 */
   --card: light-dark(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.08));
   --card-solid: light-dark(#efeae3, #2a2622); /* cột dính trong bảng: đặc để chữ cuộn ngang không hiện xuyên */
   --soft: light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1));
@@ -105,10 +105,10 @@ body {
   min-height: 100vh;
   font: 14px/1.4 var(--font);
   color: var(--ink);
-  background: #d6cdc1; /* màu chờ trong lúc ảnh nền tải */
+  background: #1c1c1d; /* màu chờ trong lúc ảnh nền tải (gần màu bàn tối của ảnh) */
   -webkit-font-smoothing: antialiased;
 }
-/* Ảnh nền: Unsplash, nguồn ở public/bg/CREDITS.md. Lớp phủ --veil giữ chữ trắng trên kính đọc được. */
+/* Ảnh nền: nguồn ở public/bg/CREDITS.md. Lớp phủ --veil giữ chữ trắng trên kính đọc được. */
 body::before {
   content: '';
   position: fixed;

@@ -23,7 +23,7 @@ colors:
   card-solid-dark: "#2a2622"
   chrome: "rgba(98, 90, 82, 0.55)"
   chrome-dark: "rgba(28, 24, 20, 0.45)"
-  panel: "rgba(255, 255, 255, 0.3)"
+  panel: "rgba(255, 255, 255, 0.72)"
   panel-dark: "rgba(20, 18, 16, 0.38)"
   glass-strong: "rgba(250, 248, 245, 0.94)"
   glass-strong-dark: "rgba(36, 32, 28, 0.92)"
@@ -114,7 +114,7 @@ components:
 
 **Creative North Star: "Cửa sổ kính mờ"**
 
-App là một tấm kính mờ ấm đặt trên ảnh nền nội thất (`public/bg/wallpaper.webp`, phủ lớp `--veil`). Nội dung nằm trên một panel kính lớn; rail, AppBar và dock là các viên thuốc kính khói chữ trắng nổi quanh panel. Màu giữ trung tính ấm, một điểm nhấn teal; nút chính là nền đặc gần đen (sáng) hoặc kem (tối). Mẫu được duyệt: `docs/superpowers/specs/2026-12-14-moc-13-glassy-ui-mockup.html`; chỉ lấy phong cách, mã tự viết.
+App là một tấm kính mờ ấm đặt trên ảnh nền bàn làm việc tối (`public/bg/wallpaper.webp`, phủ lớp `--veil`). Nội dung nằm trên một panel kính lớn; rail, AppBar và dock là các viên thuốc kính khói chữ trắng nổi quanh panel. Màu giữ trung tính ấm, một điểm nhấn teal; nút chính là nền đặc gần đen (sáng) hoặc kem (tối). Mẫu được duyệt: `docs/superpowers/specs/2026-12-14-moc-13-glassy-ui-mockup.html`; chỉ lấy phong cách, mã tự viết.
 
 Mật độ vừa, chữ 14px cho nội dung, điều khiển 44px. Mọi màu khai báo một lần bằng `light-dark()`; sáng, tối, theo hệ thống đều dùng cùng token.
 
@@ -144,7 +144,7 @@ Trung tính ấm (nâu khói, kem) với một teal; cam chỉ cho vòng focus.
 - Trạng thái: `green` #23a15b, `red` #e5484d, `amber` #b98500, mỗi màu có nền `-bg` nhạt. Chữ đỏ và xanh lá trên nền sáng chỉ 3.9 và 3.3:1: luôn đi kèm icon hoặc nền.
 
 ### Named Rules
-**The Alpha Budget Rule.** Alpha kính do độ tương phản chữ quyết định, không do thẩm mỹ. `--panel` sáng .3 để `--muted` đạt ≥5.0:1 trên vùng ảnh sáng nhất; `--chrome` sáng .55 để chữ trắng trên AppBar đọc được; `--glass-strong` .94 sáng / .92 tối. Không giảm alpha khi chưa đo lại.
+**The Alpha Budget Rule.** Alpha kính do độ tương phản chữ quyết định, không do thẩm mỹ. `--panel` sáng .72 để `--muted` đạt ≥5.3:1 trên ảnh nền tối (đo 2026-12-15); `--chrome` sáng .55 để chữ trắng trên AppBar đọc được; `--glass-strong` .94 sáng / .92 tối. Không giảm alpha khi chưa đo lại.
 **The Solid Sticky Rule.** Ô dính trong bảng dùng `--card-solid`, không dùng kính.
 **The One Orange Rule.** Cam chỉ xuất hiện ở vòng focus.
 
@@ -241,3 +241,12 @@ Hai họ hình: viên thuốc (999px) cho nút, chip rail/dock/AppBar; góc lớ
 - Nhãn nhóm ở trang chủ là nợ 13b.
 - `.content h1` dùng trọng số 700 trong khi Inter chỉ nạp 400/500/600, nên trình duyệt tự làm đậm; sửa ở 13b.
 - `--avatar-bg` #3dd6c0 là giá trị gõ tay, ngoài token kính.
+
+## Trang đăng nhập (2026-12-15)
+
+Trang đăng nhập là cảnh tối cố định, không theo giao diện sáng/tối (`color-scheme: dark` trên `.login-page`), dựa theo mẫu "glassy login v3" của CodeXr UI; số đo lấy từ mẫu, CSS và component tự viết.
+
+- Thẻ kính tối 580px, padding 30/42/26, `blur(22px) saturate(1.4)`, viền `rgba(200,232,255,.24)`, ánh xanh mờ ở đỉnh.
+- Góc trên trái và dưới phải vát 64px (`corner-shape: bevel`, 44px ở ≤640px); trong mỗi góc vát có một mảnh kính tam giác trang trí (`.login-shard`, `aria-hidden`). Trình duyệt chưa hỗ trợ `corner-shape` giữ góc tròn 24px và ẩn mảnh kính.
+- Tiêu đề Space Grotesk 700 32px, chữ thứ hai màu xanh trời `#7dd3fc`. Ô nhập 44px, có icon thư/ổ khóa, nút con mắt hiện mật khẩu.
+- Nút gửi là màu nhấn riêng của trang này: gradient xanh trời `#7dd3fc → #0ea5e9`, chữ `#04121c`, bóng xanh. Không dùng màu này trong khung app (khung app giữ teal).

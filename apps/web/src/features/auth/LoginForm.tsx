@@ -5,6 +5,8 @@ import { useState, type FormEvent } from 'react';
 import { ShieldMark } from '../../components/Logo';
 import { ApiError, apiClient } from '../../lib/api-client';
 
+const ic = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -28,14 +30,25 @@ export function LoginForm() {
 
   return (
     <form className="login-card" onSubmit={onSubmit} noValidate>
-      <span className="login-logo" role="img" aria-label="TS24 Hỗ trợ khách hàng">
-        <ShieldMark />
-      </span>
-      <h1>Đăng nhập</h1>
+      {/* Mảnh kính nằm ở hai góc vát (chỉ trang trí). */}
+      <span className="login-shard tl" aria-hidden="true" />
+      <span className="login-shard br" aria-hidden="true" />
+      <div className="login-head">
+        <span className="login-logo" role="img" aria-label="TS24 Hỗ trợ khách hàng">
+          <ShieldMark />
+        </span>
+        <h1>
+          Đăng <span className="accent">nhập</span>
+        </h1>
+      </div>
       <p className="sub">Báo cáo và KPI của Phòng Hỗ trợ khách hàng.</p>
       <div className="login-field">
         <label htmlFor="email">Email</label>
         <div className="login-input">
+          <svg {...ic} aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2.5" />
+            <path d="m4 7 8 6 8-6" />
+          </svg>
           <input
             id="email"
             type="email"
@@ -51,6 +64,10 @@ export function LoginForm() {
       <div className="login-field">
         <label htmlFor="password">Mật khẩu</label>
         <div className="login-input">
+          <svg {...ic} aria-hidden="true">
+            <rect x="5" y="11" width="14" height="10" rx="2.5" />
+            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+          </svg>
           <input
             id="password"
             type={shown ? 'text' : 'password'}
@@ -69,7 +86,11 @@ export function LoginForm() {
             disabled={pending}
             onClick={() => setShown((v) => !v)}
           >
-            {shown ? 'Ẩn' : 'Hiện'}
+            <svg {...ic} aria-hidden="true">
+              <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              {shown && <path d="M4 4l16 16" />}
+            </svg>
           </button>
         </div>
       </div>
@@ -83,12 +104,19 @@ export function LoginForm() {
           <span>{error}</span>
         </div>
       )}
-      <button className="btn btn-primary btn-lg login-submit" type="submit" disabled={pending} aria-busy={pending}>
+      <button className="login-submit" type="submit" disabled={pending} aria-busy={pending}>
         {pending && <span className="spinner" aria-hidden="true" />}
         {pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
+        {!pending && (
+          <svg {...ic} aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        )}
       </button>
       <div className="login-note">
-        <p>Quên mật khẩu? Nhờ Trưởng phòng hoặc Quản lý team đặt lại.</p>
+        <p>
+          Quên mật khẩu? <b>Nhờ Trưởng phòng hoặc Quản lý team đặt lại.</b>
+        </p>
         <p>Nhập sai 10 lần thì phải chờ 15 phút mới thử lại được.</p>
       </div>
     </form>

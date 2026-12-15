@@ -20,10 +20,24 @@ beforeEach(() => {
 });
 
 describe('LoginForm', () => {
-  it('logo khiên ở đầu form, nút gửi là nút chính cỡ lớn', () => {
-    render(<LoginForm />);
+  it('thẻ kính góc vát: logo, tiêu đề hai màu, mảnh kính trang trí ẩn với trình đọc', () => {
+    const { container } = render(<LoginForm />);
     expect(screen.getByRole('img', { name: 'TS24 Hỗ trợ khách hàng' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Đăng nhập' })).toHaveClass('btn', 'btn-primary', 'btn-lg');
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1).toHaveTextContent(/^Đăng nhập$/);
+    expect(h1.querySelector('.accent')).toHaveTextContent('nhập');
+    const shards = container.querySelectorAll('.login-shard');
+    expect(shards).toHaveLength(2);
+    for (const s of shards) expect(s).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('button', { name: 'Đăng nhập' })).toHaveClass('login-submit');
+  });
+
+  it('ô nhập có biểu tượng trang trí, nút hiện mật khẩu là biểu tượng con mắt', () => {
+    const { container } = render(<LoginForm />);
+    expect(container.querySelectorAll('.login-input > svg[aria-hidden="true"]')).toHaveLength(2);
+    const eye = screen.getByRole('button', { name: 'Hiện mật khẩu' });
+    expect(eye.textContent).toBe('');
+    expect(eye.querySelector('svg')).not.toBeNull();
   });
 
   it('ô nhập có nhãn và autocomplete đúng', () => {
