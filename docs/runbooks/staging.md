@@ -10,7 +10,7 @@ Dành cho người vận hành. Staging chỉ chứa **dữ liệu giả**; khô
 | Kết nối của app | role `ts24_app` qua Supavisor transaction pooler: `aws-1-ap-southeast-1.pooler.supabase.com:6543`, user `ts24_app.uakaccibucgboyhbzyzt` |
 | Vercel project | `ts24-htkh` (team `zinxers`), nối repo `zinxers/TS24-HTKH`, Root Directory `apps/web`, Framework Next.js, function `sin1` |
 | URL | `https://ts24-htkh-staging.vercel.app` và `https://ts24-htkh.vercel.app`: cả hai là domain của project, luôn trỏ bản deploy production mới nhất (`main`). Không gắn alias tay (`vercel alias set`): alias tay đứng yên ở một bản deploy cũ |
-| Bảo vệ | Vercel Authentication bật cho domain `*.vercel.app`: phải đăng nhập Vercel bằng tài khoản trong team mới mở được |
+| Bảo vệ | Vercel Authentication đã tắt từ 2026-12-15 (người dùng tắt; kiểm bằng `curl -I https://ts24-htkh.vercel.app/` trả 307 về `/login`, không về vercel.com). Site chỉ còn mật khẩu của app |
 
 Host `db.<ref>.supabase.co` (kết nối trực tiếp) chỉ có IPv6, Vercel không gọi được: luôn dùng pooler. Client DB đã đặt `prepare: false` và `max_pipeline: 1` cho transaction mode (Supavisor trước 2.10 treo khi nhận truy vấn gửi dồn).
 
