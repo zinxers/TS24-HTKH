@@ -88,8 +88,10 @@
   border-radius: 12px;
   background: var(--l-field);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
-  transition: border-color 0.2s, box-shadow 0.2s;
+  overflow: hidden; /* nền autofill vuông không lòi ra góc bo */
+  transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
+.login-input:has(input:disabled) { opacity: 0.6; }
 .login-input:focus-within {
   border-color: rgba(125, 211, 252, 0.7);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3), 0 0 0 4px rgba(56, 189, 248, 0.2);
@@ -172,7 +174,7 @@
 .login-note b { color: var(--l-sky); font-weight: 600; }
 .login-foot { margin: 0; color: rgba(255, 255, 255, 0.72); font-size: 13px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .login-page { padding-top: 28px; }
   .login-card { --l-cut: 44px; padding: 24px 20px 20px; }
   .login-head { padding-left: 18px; }

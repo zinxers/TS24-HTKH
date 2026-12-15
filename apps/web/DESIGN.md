@@ -247,6 +247,6 @@ Hai họ hình: viên thuốc (999px) cho nút, chip rail/dock/AppBar; góc lớ
 Trang đăng nhập là cảnh tối cố định, không theo giao diện sáng/tối (`color-scheme: dark` trên `.login-page`), dựa theo mẫu "glassy login v3" của CodeXr UI; số đo lấy từ mẫu, CSS và component tự viết.
 
 - Thẻ kính tối 580px, padding 30/42/26, `blur(22px) saturate(1.4)`, viền `rgba(200,232,255,.24)`, ánh xanh mờ ở đỉnh.
-- Góc trên trái và dưới phải vát 64px (`corner-shape: bevel`, 44px ở ≤640px); trong mỗi góc vát có một mảnh kính tam giác trang trí (`.login-shard`, `aria-hidden`). Trình duyệt chưa hỗ trợ `corner-shape` giữ góc tròn 24px và ẩn mảnh kính.
+- Góc trên trái và dưới phải vát 64px (`corner-shape: bevel`, 44px ở ≤767px); trong mỗi góc vát có một mảnh kính tam giác trang trí (`.login-shard`, `aria-hidden`). Trình duyệt chưa hỗ trợ `corner-shape` giữ góc tròn 24px và ẩn mảnh kính.
 - Tiêu đề Space Grotesk 700 32px, chữ thứ hai màu xanh trời `#7dd3fc`. Ô nhập 44px, có icon thư/ổ khóa, nút con mắt hiện mật khẩu.
 - Nút gửi là màu nhấn riêng của trang này: gradient xanh trời `#7dd3fc → #0ea5e9`, chữ `#04121c`, bóng xanh. Không dùng màu này trong khung app (khung app giữ teal).
