@@ -30,6 +30,20 @@ describe('token cũ', () => {
     expect(used).toEqual([]);
   });
 
+  // Class không còn TSX nào dùng (RowMenu dùng .popover/.items).
+  it.each(CLEAN)('%s không còn rule .field-err, .menu, .menu-row', (name) => {
+    expect(css(name)).not.toMatch(/\.(field-err|menu-row|menu)\b(?!-)/);
+  });
+
+  // Style inline trong .tsx (style={{ color: 'var(--label)' }}, fill="var(--…)") cũng không được dùng token cũ.
+  const SRC = join(dir, '..');
+  const TSX = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx'));
+  it('quét được file .tsx', () => expect(TSX.length).toBeGreaterThan(50));
+  it.each(TSX)('%s không dùng token cũ', (name) => {
+    const text = readFileSync(join(SRC, name), 'utf8');
+    expect(LEGACY.filter((t) => new RegExp(`var\\(${t}[,)]`).test(text))).toEqual([]);
+  });
+
   it('globals.css không khai báo token cũ', () => {
     const text = css('globals.css');
     expect(LEGACY.filter((t) => text.includes(`  ${t}:`))).toEqual([]);
@@ -58,6 +72,20 @@ describe('bộ bề mặt chung', () => {
     ['ts24.css', '.content .ts24-warn {'],
   ])('%s: khối cảnh báo dạng <p> thắng .content p', (file, sel) => {
     expect(css(file)).toContain(sel);
+  });
+
+  it('schedule.css: chữ <p> trong cảnh báo lịch là --ink, thắng .content p', () => {
+    expect(rule(css('schedule.css'), '.content .sch-warn p')).toContain('color: var(--ink)');
+  });
+
+  // FormDialog render trong .content (AccountsScreen…), nên <p class="error"> cũng bị .content p đè.
+  it('globals.css: .error thắng .content p', () => {
+    expect(css('globals.css')).toMatch(/\.error,\s*\.content \.error \{[^}]*color: var\(--ink\)/);
+  });
+
+  // --green sáng trên kính chỉ 2.3:1 (đo 2026-12-15), dưới 3:1 cho ký hiệu.
+  it('kpi.css: dấu ✓ "Vừa gửi" không dùng --green', () => {
+    expect(rule(css('kpi.css'), '.sent-row .tick')).not.toContain('var(--green)');
   });
 
   // Review 13b: ô dính (sticky) phải đặc cả ở dòng tổng và khi hover, kẻo chữ cuộn ngang hiện xuyên.

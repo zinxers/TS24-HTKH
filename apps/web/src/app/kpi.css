@@ -30,7 +30,7 @@ textarea.kin { height: 40px; padding: 9px 12px; resize: vertical; line-height: 1
 .stat { border: 1.25px solid var(--edge); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
 .sent-row { display: grid; grid-template-columns: 24px 1fr auto; gap: 2px 10px; align-items: baseline; padding: 12px 16px; }
 .sent-row + .sent-row { border-top: 1px solid var(--line); margin-left: 16px; padding-left: 0; }
-.sent-row .tick { color: var(--green); font-weight: 600; }
+.sent-row .tick { color: var(--ink); font-weight: 600; } /* --green sáng chỉ 2.3:1 trên kính */
 .sent-row .main { font-size: 15px; }
 .sent-row .meta { grid-column: 2 / 4; color: var(--muted); font-size: 13px; }
 .sent-row .when { color: var(--muted); font-size: 13px; }
@@ -67,7 +67,6 @@ textarea.kin { height: 40px; padding: 9px 12px; resize: vertical; line-height: 1
 .field .unit { padding-right: 16px; color: var(--muted); font-size: 15px; }
 .form-dialog .field input.amt { text-align: right; }
 .form-dialog .group-cap { margin: 14px 16px 6px; color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
-.field-err { margin: 6px 16px 0; color: var(--red-strong); font-size: 13px; }
 .form-dialog .group + .group { margin-top: 0; }
 
 

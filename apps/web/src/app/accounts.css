@@ -132,48 +132,6 @@ tr.flash {
   }
 }
 
-/* ---------- Trang chủ: danh sách thao tác ---------- */
-.menu {
-  margin-top: 24px;
-}
-.menu-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 52px;
-  padding: 0 16px;
-  border: 0;
-  background: transparent;
-  color: var(--link);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-.menu-row:hover {
-  background: var(--fill);
-}
-.menu-row:first-child {
-  border-radius: 16px 16px 0 0;
-}
-.menu-row:last-child {
-  border-radius: 0 0 16px 16px;
-}
-.menu-row:only-child {
-  border-radius: 16px;
-}
-.menu-row + .menu-row {
-  border-top: 1px solid var(--line);
-}
-.menu-row:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--focus) 35%, transparent);
-}
-.menu-row .chev {
-  color: var(--muted);
-}
-
 /* ---------- Màn hẹp ≤ 640px: bảng → danh sách nhóm kiểu iOS ---------- */
 @media (max-width: 640px) {
   .page-actions {

@@ -9,7 +9,7 @@
 .sch-sp { flex: 1; }
 .sch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sch-warn { border-left: 3px solid var(--red); background: var(--red-bg); color: var(--ink); border-radius: 16px; padding: 12px 14px; margin: 0 0 16px; font-size: 14px; }
-.sch-warn p { margin: 0 0 4px; }
+.content .sch-warn p { margin: 0 0 4px; color: var(--ink); }
 .sch-warn b { color: var(--ink); font-weight: 600; }
 .sch-warn ul { margin: 0; padding-left: 18px; }
 .sch-warn .text-btn { display: inline; padding: 2px 0; text-align: left; color: var(--ink); text-decoration: underline dotted; }

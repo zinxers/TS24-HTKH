@@ -144,16 +144,14 @@
 
 /* .btn, .chip có transition riêng ở controls.css (nhấc, co khi nhấn). */
 .text-btn,
-.icon-btn,
-.menu-row {
+.icon-btn {
   transition:
     background-color 200ms var(--ease-reveal),
     color 200ms var(--ease-reveal),
     box-shadow 200ms var(--ease-reveal);
 }
 .text-btn:active,
-.icon-btn:active,
-.menu-row:active {
+.icon-btn:active {
   transition: none;
 }
 
@@ -197,7 +195,6 @@
   .chip,
   .text-btn,
   .icon-btn,
-  .menu-row,
   .hello,
   .ask,
   .round {
