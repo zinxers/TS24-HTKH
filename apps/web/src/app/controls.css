@@ -209,7 +209,7 @@
     height: 56px;
     padding: 0;
     border-radius: 0;
-    color: var(--accent);
+    color: var(--ink);
     font-size: 20px;
   }
   .popover .items button + button {
@@ -224,7 +224,7 @@
   .popover button:hover,
   .popover button:focus-visible {
     background: var(--fill);
-    color: var(--accent);
+    color: var(--ink);
   }
   .popover .destructive:hover,
   .popover .destructive:focus-visible {

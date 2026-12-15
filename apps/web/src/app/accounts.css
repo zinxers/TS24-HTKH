@@ -49,10 +49,13 @@
   transition: background-color 200ms;
 }
 @media (hover: hover) {
-  :is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table) tbody tr:not(.grp, .team, .sum, .rate):hover,
+  :is(.team-table, .sum-table, .rate-table, .rep-table, .rc-table) tbody tr:not(.grp, .team, .sum, .rate):hover {
+    background-color: var(--soft);
+  }
+  /* Ô dính: --soft trong suốt, phủ lên nền đặc để chữ cuộn ngang không hiện xuyên. */
   .team-table tbody tr:hover .name,
   .rc-table tbody tr:not(.team, .sum, .rate):hover td:first-child {
-    background-color: var(--soft);
+    background: linear-gradient(var(--soft), var(--soft)), var(--card-solid);
   }
 }
 /* ≤ 640px hai bảng này thành danh sách thụt lề, nền hover sẽ tràn góc khung. */

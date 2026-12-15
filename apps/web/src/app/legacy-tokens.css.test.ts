@@ -60,6 +60,24 @@ describe('bộ bề mặt chung', () => {
     expect(css(file)).toContain(sel);
   });
 
+  // Review 13b: ô dính (sticky) phải đặc cả ở dòng tổng và khi hover, kẻo chữ cuộn ngang hiện xuyên.
+  it('dòng tổng đối soát: ô dính nền đặc', () => {
+    expect(rule(css('reports.css'), '.rc-table tr.sum td')).toContain('var(--card-solid)');
+  });
+
+  it('hover hàng: ô dính (tên team, cột đầu đối soát) nền đặc', () => {
+    const text = css('accounts.css');
+    const i = text.indexOf('.team-table tbody tr:hover .name');
+    expect(i).toBeGreaterThan(-1);
+    expect(text.slice(i, text.indexOf('}', i))).toContain('var(--card-solid)');
+  });
+
+  it('action sheet ≤640px: chữ mục thường không dùng teal (--accent ~3.6:1)', () => {
+    const text = css('controls.css');
+    const sheet = text.slice(text.indexOf('@media (max-width: 640px)'));
+    expect(sheet.slice(0, sheet.indexOf('@media (prefers-reduced-motion'))).not.toMatch(/\.popover button[^{]*\{[^}]*color: var\(--accent\)/);
+  });
+
   it('nút đỏ dùng --red-strong', () => {
     const r = rule(css('controls.css'), '.btn-danger');
     expect(r).toContain('var(--red-strong)');
