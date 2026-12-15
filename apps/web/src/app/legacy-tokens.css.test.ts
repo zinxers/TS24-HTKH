@@ -35,6 +35,15 @@ describe('token cũ', () => {
     expect(css(name)).not.toMatch(/\.(field-err|menu-row|menu)\b(?!-)/);
   });
 
+  // Style inline trong .tsx (style={{ color: 'var(--label)' }}, fill="var(--…)") cũng không được dùng token cũ.
+  const SRC = join(dir, '..');
+  const TSX = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx'));
+  it('quét được file .tsx', () => expect(TSX.length).toBeGreaterThan(50));
+  it.each(TSX)('%s không dùng token cũ', (name) => {
+    const text = readFileSync(join(SRC, name), 'utf8');
+    expect(LEGACY.filter((t) => new RegExp(`var\\(${t}[,)]`).test(text))).toEqual([]);
+  });
+
   it('globals.css không khai báo token cũ', () => {
     const text = css('globals.css');
     expect(LEGACY.filter((t) => text.includes(`  ${t}:`))).toEqual([]);
