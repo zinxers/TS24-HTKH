@@ -14,7 +14,12 @@
   "devDependencies": {
     "@ts24-htkh/config": "workspace:*",
     "eslint": "^10.15.0",
+    "jsdom": "^31.0.1",
     "typescript": "~6.0.3",
     "vitest": "^5.1.0"
+  },
+  "dependencies": {
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0"
   }
 }
