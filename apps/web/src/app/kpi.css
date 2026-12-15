@@ -67,7 +67,6 @@ textarea.kin { height: 40px; padding: 9px 12px; resize: vertical; line-height: 1
 .field .unit { padding-right: 16px; color: var(--muted); font-size: 15px; }
 .form-dialog .field input.amt { text-align: right; }
 .form-dialog .group-cap { margin: 14px 16px 6px; color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
-.field-err { margin: 6px 16px 0; color: var(--red-strong); font-size: 13px; }
 .form-dialog .group + .group { margin-top: 0; }
 
 

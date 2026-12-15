@@ -30,6 +30,11 @@ describe('token cũ', () => {
     expect(used).toEqual([]);
   });
 
+  // Class không còn TSX nào dùng (RowMenu dùng .popover/.items).
+  it.each(CLEAN)('%s không còn rule .field-err, .menu, .menu-row', (name) => {
+    expect(css(name)).not.toMatch(/\.(field-err|menu-row|menu)\b(?!-)/);
+  });
+
   it('globals.css không khai báo token cũ', () => {
     const text = css('globals.css');
     expect(LEGACY.filter((t) => text.includes(`  ${t}:`))).toEqual([]);
