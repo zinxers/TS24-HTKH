@@ -31,7 +31,11 @@ export function parseSheetDate(s: string): IsoDate | null {
   if (m) return ymd(Number(m[1]), Number(m[2]), Number(m[3]));
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
   if (m) return ymd(Number(m[3]), Number(m[2]), Number(m[1]));
-  if (/^\d+$/.test(t)) return new Date(Date.UTC(1899, 11, 30) + Number(t) * 86_400_000).toISOString().slice(0, 10) as IsoDate;
+  if (/^\d+$/.test(t)) {
+    const d = new Date(Date.UTC(1899, 11, 30) + Number(t) * 86_400_000);
+    const y = d.getUTCFullYear();
+    return Number.isNaN(y) || y < 1900 || y > 2100 ? null : (d.toISOString().slice(0, 10) as IsoDate);
+  }
   return null;
 }
 

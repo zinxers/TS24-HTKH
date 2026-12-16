@@ -21,6 +21,10 @@ describe('parseSheetDate', () => {
     expect(parseSheetDate('46267')).toBe('2026-09-02');
     expect(parseSheetDate('x')).toBeNull();
   });
+  it('serial vô lý trả null, không ném lỗi', () => {
+    expect(parseSheetDate('99999999999999')).toBeNull();
+    expect(parseSheetDate('20260902')).toBeNull();
+  });
 });
 
 describe('unquote', () => {
