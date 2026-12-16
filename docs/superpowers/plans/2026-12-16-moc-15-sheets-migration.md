@@ -59,7 +59,7 @@ tools/sheets-migration/
 packages/xlsx-report/src/read-sheet.ts   + readSheets
 packages/core/src/index.ts               + export Argon2PasswordHasher
 .dependency-cruiser.cjs                  + luật tools/*
-docs/runbooks/chep-du-lieu-sheet.md, docs/adr/0014-tools-doc-xlsx-report.md, docs/architecture.md
+docs/runbooks/chep-du-lieu-sheet.md, docs/adr/0015-tools-doc-xlsx-report.md, docs/architecture.md
 ```
 
 ---
@@ -332,7 +332,7 @@ docs/runbooks/chep-du-lieu-sheet.md, docs/adr/0014-tools-doc-xlsx-report.md, doc
 ### Task 10: Tài liệu, chạy thử trên file thật, kiểm toàn repo
 
 **Files:**
-- Create: `docs/runbooks/chep-du-lieu-sheet.md`, `docs/adr/0014-tools-doc-xlsx-report.md` (số ADR kế tiếp; kiểm `docs/adr/` trước)
+- Create: `docs/runbooks/chep-du-lieu-sheet.md`, `docs/adr/0015-tools-doc-xlsx-report.md` (số ADR kế tiếp; kiểm `docs/adr/` trước)
 - Modify: `tools/sheets-migration/README.md`, `docs/architecture.md`, `.env.example` (thêm dòng `MIGRATION_DATABASE_URL=`), spec Mốc 15 (trạng thái "đã làm")
 
 - [ ] **Step 1: Viết tài liệu**
