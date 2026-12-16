@@ -5,6 +5,14 @@ use tauri_plugin_updater::UpdaterExt;
 
 const CHECK_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// Tải treo không được giữ cửa sổ ở trang "đang cập nhật" mãi.
+const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// Chạy `fut` tối đa `limit`; quá giờ trả `None`.
+async fn within<F: std::future::Future>(limit: Duration, fut: F) -> Option<F::Output> {
+    tokio::time::timeout(limit, fut).await.ok()
+}
+
 #[derive(Debug, PartialEq)]
 pub enum Next {
     Continue,
@@ -37,19 +45,28 @@ pub async fn run_update(app: &AppHandle, window: &WebviewWindow) {
         return;
     }
     let Ok(updater) = app.updater() else { return };
-    let found = match tokio::time::timeout(CHECK_TIMEOUT, updater.check()).await {
-        Ok(Ok(update)) => Ok(update),
+    let checked = match within(CHECK_TIMEOUT, updater.check()).await {
+        Some(Ok(update)) => Ok(update),
         _ => Err(()),
     };
-    let update = found.ok().flatten();
-    if decide(Ok(update.as_ref().map(|u| u.version.clone()))) == Next::Continue {
+    if decide(
+        checked
+            .as_ref()
+            .map(|u| u.as_ref().map(|u| u.version.clone()))
+            .map_err(|_| ()),
+    ) == Next::Continue
+    {
         return;
     }
-    let Some(update) = update else { return };
+    let Ok(Some(update)) = checked else { return };
     show(window, &update.version);
     eprintln!("cập nhật lên {}", update.version);
-    // Cài lỗi (mạng, chữ ký sai) cũng đi tiếp: hàm trả về, app mở web như thường.
-    let _ = update.download_and_install(|_, _| {}, || {}).await;
+    // Cài lỗi (mạng, chữ ký sai) hoặc treo quá giờ cũng đi tiếp: app mở web như thường.
+    let _ = within(
+        DOWNLOAD_TIMEOUT,
+        update.download_and_install(|_, _| {}, || {}),
+    )
+    .await;
 }
 
 #[cfg(test)]
@@ -67,6 +84,16 @@ mod tests {
     #[test]
     fn loi_hoac_het_gio_thi_di_tiep() {
         assert_eq!(decide(Err(())), Next::Continue);
+    }
+    #[tokio::test(start_paused = true)]
+    async fn tai_treo_thi_bi_cat_va_di_tiep() {
+        assert!(DOWNLOAD_TIMEOUT <= Duration::from_secs(600));
+        let r = within(DOWNLOAD_TIMEOUT, std::future::pending::<()>()).await;
+        assert!(r.is_none());
+    }
+    #[tokio::test(start_paused = true)]
+    async fn tai_xong_kip_gio_thi_lay_ket_qua() {
+        assert_eq!(within(DOWNLOAD_TIMEOUT, async { 7 }).await, Some(7));
     }
     #[test]
     fn chi_nhan_chuoi_phien_ban() {
