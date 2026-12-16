@@ -16,6 +16,7 @@ function fill() {
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  localStorage.clear();
   replace.mockReset();
 });
 
@@ -52,7 +53,7 @@ describe('LoginForm', () => {
     const login = vi.spyOn(apiClient.auth, 'login').mockReturnValue(new Promise((r) => (resolve = r)));
     render(<LoginForm />);
     fill();
-    expect(login).toHaveBeenCalledWith({ email: 'a@b.vn', password: 'matkhau' });
+    expect(login).toHaveBeenCalledWith({ email: 'a@b.vn', password: 'matkhau', remember: false });
     expect(await screen.findByRole('button', { name: /Đang đăng nhập/ })).toBeDisabled();
     resolve(USER);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
@@ -112,5 +113,56 @@ describe('LoginForm', () => {
     const { container } = render(<LoginForm />);
     expect(container.querySelector('.login-rim')).toHaveAttribute('aria-hidden', 'true');
     expect(container.querySelector('.login-sheen')).toHaveAttribute('aria-hidden', 'true');
+  });
+});
+
+describe('LoginForm: ghi nhớ đăng nhập', () => {
+  const KEY = 'ts24-htkh:login-remember';
+  const box = () => screen.getByRole('checkbox', { name: /Ghi nhớ đăng nhập trên máy này/ });
+
+  it('có ô tick và dòng nhắc, mặc định không tick', () => {
+    render(<LoginForm />);
+    expect(box()).not.toBeChecked();
+    expect(screen.getByText('Giữ đăng nhập tới 30 ngày. Không chọn khi dùng máy chung.')).toBeInTheDocument();
+  });
+
+  it('tick rồi gửi: remember true, nhớ lựa chọn', async () => {
+    const login = vi.spyOn(apiClient.auth, 'login').mockResolvedValue(USER);
+    render(<LoginForm />);
+    fireEvent.click(box());
+    fill();
+    expect(login).toHaveBeenCalledWith({ email: 'a@b.vn', password: 'matkhau', remember: true });
+    expect(localStorage.getItem(KEY)).toBe('1');
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+  });
+
+  it('lần trước đã tick: mở trang thấy ô đã tick; bỏ tick thì lưu 0', async () => {
+    localStorage.setItem(KEY, '1');
+    render(<LoginForm />);
+    await waitFor(() => expect(box()).toBeChecked());
+    fireEvent.click(box());
+    expect(localStorage.getItem(KEY)).toBe('0');
+  });
+
+  it('localStorage lỗi: vẫn hiện và gửi được', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('chặn');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('chặn');
+    });
+    const login = vi.spyOn(apiClient.auth, 'login').mockResolvedValue(USER);
+    render(<LoginForm />);
+    fireEvent.click(box());
+    fill();
+    expect(login).toHaveBeenCalledWith({ email: 'a@b.vn', password: 'matkhau', remember: true });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+  });
+
+  it('đang gửi thì ô tick bị khóa', async () => {
+    vi.spyOn(apiClient.auth, 'login').mockReturnValue(new Promise(() => {}));
+    render(<LoginForm />);
+    fill();
+    await waitFor(() => expect(box()).toBeDisabled());
   });
 });

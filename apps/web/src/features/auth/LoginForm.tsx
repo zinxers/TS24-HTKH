@@ -1,12 +1,15 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { ShieldMark } from '../../components/Logo';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { tiltFor } from './tilt';
 
 const ic = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+// Chỉ nhớ lựa chọn ô tick (đúng/sai), không lưu email hay mật khẩu (ADR-0014).
+const REMEMBER_KEY = 'ts24-htkh:login-remember';
 
 export function LoginForm() {
   const router = useRouter();
@@ -15,13 +18,32 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [shown, setShown] = useState(false);
+  const [remember, setRemember] = useState(false);
+
+  // Đọc sau khi mount để HTML server và client khớp nhau. localStorage bị chặn thì bỏ qua.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(REMEMBER_KEY) === '1') setRemember(true);
+    } catch {
+      /* không đọc được thì để mặc định */
+    }
+  }, []);
+
+  function onRememberChange(checked: boolean) {
+    setRemember(checked);
+    try {
+      localStorage.setItem(REMEMBER_KEY, checked ? '1' : '0');
+    } catch {
+      /* không lưu được thì thôi */
+    }
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setPending(true);
     setError(null);
     try {
-      await apiClient.auth.login({ email, password });
+      await apiClient.auth.login({ email, password, remember });
       router.replace('/');
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Lỗi hệ thống, vui lòng thử lại');
@@ -119,6 +141,13 @@ export function LoginForm() {
           </button>
         </div>
       </div>
+      <label className="login-remember">
+        <input type="checkbox" checked={remember} disabled={pending} onChange={(e) => onRememberChange(e.target.checked)} />
+        <span>
+          Ghi nhớ đăng nhập trên máy này
+          <small>Giữ đăng nhập tới 30 ngày. Không chọn khi dùng máy chung.</small>
+        </span>
+      </label>
       {error && (
         <div className="login-error" role="alert">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
