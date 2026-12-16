@@ -23,7 +23,7 @@ describe('release-desktop.yml', () => {
   it('dùng tauri-action, secret ký, chỉ job có contents: write', () => {
     expect(text).toContain('tauri-apps/tauri-action');
     expect(text).toContain('secrets.TAURI_SIGNING_PRIVATE_KEY');
-    expect(block('permissions')).not.toContain('write');
+    expect(text).toMatch(/^permissions: \{\}$/m);
     expect(text).toMatch(/^ {4}permissions:\n {6}contents: write$/m);
   });
 });
