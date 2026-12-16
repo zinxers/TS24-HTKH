@@ -3,6 +3,8 @@ mod reach;
 mod update;
 
 use nav::{classify, offline_url, web_url, Nav};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
@@ -64,26 +66,35 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .invoke_handler(tauri::generate_handler![retry])
-        .on_window_event(|window, event| {
-            // Đóng cửa sổ (nút X, Alt+F4) phải được xác nhận: tránh tắt lầm khi đang nhập báo cáo hoặc chạy lô ticket.
-            // destroy() không phát lại CloseRequested nên không hỏi hai lần.
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
-                let w = window.clone();
-                window
-                    .dialog()
-                    .message("Thoát TS24-HTKH? Dữ liệu chưa gửi trên màn hình sẽ mất.")
-                    .title("Xác nhận thoát")
-                    .kind(MessageDialogKind::Warning)
-                    .buttons(MessageDialogButtons::OkCancelCustom(
-                        "Thoát".into(),
-                        "Ở lại".into(),
-                    ))
-                    .show(move |quit| {
-                        if quit {
-                            let _ = w.destroy();
-                        }
-                    });
+        .on_window_event({
+            // Đang mở hộp thoại thì bỏ qua lệnh đóng tiếp theo: không chồng nhiều hộp.
+            let asking = Arc::new(AtomicBool::new(false));
+            move |window, event| {
+                // Đóng cửa sổ (nút X, Alt+F4) phải được xác nhận: tránh tắt lầm khi đang nhập báo cáo hoặc chạy lô ticket.
+                // destroy() không phát lại CloseRequested nên không hỏi hai lần.
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    if asking.swap(true, Ordering::SeqCst) {
+                        return;
+                    }
+                    let w = window.clone();
+                    let asking = asking.clone();
+                    window
+                        .dialog()
+                        .message("Thoát TS24-HTKH? Dữ liệu chưa gửi (nếu có) sẽ mất.")
+                        .title("Xác nhận thoát")
+                        .kind(MessageDialogKind::Warning)
+                        .buttons(MessageDialogButtons::OkCancelCustom(
+                            "Thoát".into(),
+                            "Ở lại".into(),
+                        ))
+                        .show(move |quit| {
+                            asking.store(false, Ordering::SeqCst);
+                            if quit {
+                                let _ = w.destroy();
+                            }
+                        });
+                }
             }
         })
         .setup(|app| {
