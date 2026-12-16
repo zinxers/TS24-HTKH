@@ -111,6 +111,7 @@ alter table public.user_session add column remember boolean not null default fal
 - **Lựa chọn được nhớ**: người đã tick một lần thì lần sau ô tick đã chọn sẵn trên máy đó. Người khác đăng nhập trên cùng máy sẽ thấy ô đã tick. Chấp nhận vì người dùng chọn "nhớ lựa chọn lần trước"; dòng nhắc vẫn hiện.
 - **Cookie lộ**: cookie sống lâu hơn nên token bị lấy cắp dùng được lâu hơn (tối đa 30 ngày thay vì tới khi đóng trình duyệt). Giữ `HttpOnly` (JS không đọc được), `Secure`, `SameSite=Lax`; DB chỉ lưu HMAC của token; Trưởng phòng/Quản lý khóa tài khoản là cắt ngay.
 - Thời hạn do server quyết: cookie chỉ mang token, cờ `remember` nằm trong DB. Sửa `Max-Age` cookie phía client không kéo dài được phiên DB.
+- **Hạn 30 ngày chỉ chặn trong code** (`AuthService`), không chặn trong SQL, vì repository không chứa luật nghiệp vụ. Nếu bản web cũ và bản mới cùng chạy trên một DB **và** cùng tên miền cookie, bản cũ có thể gia hạn phiên ghi nhớ theo 6 giờ vượt quá 30 ngày. Hiện không xảy ra: Preview và staging dùng chung DB nhưng khác tên miền. Khi dựng production phải giữ điều kiện này.
 - Không đổi CSP, capabilities Tauri, quyền DB.
 
 ## 7. Kiểm thử

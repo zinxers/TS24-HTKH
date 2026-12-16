@@ -62,6 +62,7 @@ export class AuthService {
     // Kiểm chặn lần nữa, nguyên tử với việc xóa đếm: chặn có thể vừa được đặt trong lúc verify.
     if (!(await users.clearFailedLoginsUnlessBlocked(cred.id))) throw new AuthError(MSG_BLOCKED);
     await sessions.deleteExpiredByUser(cred.id);
+    // Lúc tạo, hạn tối đa tính từ đồng hồ app; về sau tính từ created_at của DB. Hai đồng hồ lệch vài giây: chấp nhận.
     const token = newToken();
     await sessions.create(cred.id, hashToken(token, this.deps.sessionSecret), expiryFrom(now, remember, now), remember);
     return { token, user: toCurrentUser(row) };
