@@ -59,6 +59,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .invoke_handler(tauri::generate_handler![retry])
         .setup(|app| {
@@ -102,5 +103,39 @@ mod tests {
         let dev = include_str!("../tauri.dev.conf.json");
         assert!(!dev.contains("devUrl"));
         assert!(dev.contains(r#""capabilities": ["remote-dev", "local"]"#));
+    }
+
+    #[test]
+    fn cau_hinh_ban_cai_va_updater() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(conf["bundle"]["active"], true);
+        assert_eq!(conf["bundle"]["targets"], serde_json::json!(["nsis"]));
+        assert_eq!(conf["bundle"]["createUpdaterArtifacts"], true);
+        assert_eq!(
+            conf["bundle"]["windows"]["nsis"]["installMode"],
+            "currentUser"
+        );
+        let up = &conf["plugins"]["updater"];
+        assert_eq!(
+            up["endpoints"],
+            serde_json::json!([
+                "https://github.com/zinxers/TS24-HTKH/releases/latest/download/latest.json"
+            ])
+        );
+        assert_eq!(up["windows"]["installMode"], "passive");
+        assert!(up["pubkey"].as_str().is_some_and(|k| k.len() > 40));
+        assert_eq!(conf["version"], "0.0.0");
+    }
+
+    #[test]
+    fn capability_khong_cap_quyen_updater_cho_js() {
+        for c in [
+            include_str!("../capabilities/remote.json"),
+            include_str!("../capabilities/remote-dev.json"),
+            include_str!("../capabilities/local.json"),
+        ] {
+            assert!(!c.contains("updater:") && !c.contains("process:"));
+        }
     }
 }
