@@ -36,6 +36,12 @@
 
 ### Task 0: Khóa ký updater (người dùng làm)
 
+**Đã xong (2026-12-16):** người dùng đã tạo khóa và đặt cả hai Secrets. Khóa công khai cho `plugins.updater.pubkey`:
+
+```
+dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENFRjlDN0FDQUNGMzc2NTAKUldSUWR2T3NyTWY1enFVSVlOZW1yNmlncVljcysyR3hOY2EydjdqMDRPTXY3VjV4K2w2SWhhMU8K
+```
+
 Không code. Dừng, nhờ người dùng:
 
 - [ ] **Step 1:** Người dùng chạy `pnpm --filter @ts24-htkh/desktop tauri signer generate -w "$HOME/.tauri/ts24-htkh.key"`, tự đặt mật khẩu.
