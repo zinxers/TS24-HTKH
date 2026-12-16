@@ -15,7 +15,8 @@ paths:
 - `packages/platform`: interface `Platform` + `WebPlatform` + `TauriPlatform`; chọn bản theo môi trường chạy lúc khởi động.
 
 ## Ký code và phát hành
-- Mặc định: Microsoft Store, Private audience; đóng gói MSIX (winapp CLI), nộp gói chưa ký để Microsoft ký; bản Store tắt updater Tauri (`tauri.store.conf.json`).
-- Dự phòng: chứng chỉ ký code từ CA nội bộ công ty (Root CA cài qua GPO/Intune); MSI/NSIS + updater Tauri có chữ ký.
-- Khóa ký chỉ ở GitHub Secrets hoặc thiết bị phần cứng; không commit, không gửi qua chat/email.
-- Kiểm tra tay trên Windows 10 và 11 trước khi phát hành. Không phát hành khi người dùng chưa yêu cầu.
+- Bản cài NSIS `currentUser` (không admin) + updater Tauri; không ký code (Authenticode), không MSIX/Store, không MSI (ADR-0013).
+- Updater chỉ gọi từ Rust; không cấp quyền `updater:*`/`process:*` cho JS trong capability. Lỗi cập nhật không chặn mở app; bản debug không kiểm cập nhật.
+- Phát hành bằng tag `desktop-vX.Y.Z` (tách tag mốc `v*`), workflow `release-desktop.yml`, đăng GitHub Release công khai: hỏi người dùng trước khi đẩy tag. Không xóa Release mới nhất.
+- Khóa ký updater (minisign) chỉ ở GitHub Secrets và bản sao của người dùng; không commit, không gửi qua chat/email. Khóa công khai nằm trong `tauri.conf.json`.
+- Kiểm tay trên Windows trước khi phát hành. Không phát hành khi người dùng chưa yêu cầu. Quy trình: `docs/runbooks/phat-hanh-desktop.md`.
