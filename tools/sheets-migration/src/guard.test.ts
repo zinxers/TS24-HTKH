@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { assertAllowedHost } from './guard';
+
+const STAGING = 'db.uakaccibucgboyhbzyzt.supabase.co';
+
+describe('assertAllowedHost', () => {
+  it('local trả host:port', () => {
+    expect(assertAllowedHost('postgresql://postgres:x@127.0.0.1:54322/postgres')).toBe('127.0.0.1:54322');
+  });
+  it('host lạ thì từ chối', () => {
+    expect(() => assertAllowedHost('postgresql://postgres:x@db.example.com:5432/postgres'))
+      .toThrow('MIGRATION_DATABASE_URL không trỏ local hoặc staging: từ chối chạy');
+  });
+  it('staging qua transaction pooler 6543 thì từ chối', () => {
+    expect(() => assertAllowedHost(`postgresql://postgres:x@${STAGING}:6543/postgres`))
+      .toThrow('Không chạy qua transaction pooler (6543): dùng cổng session hoặc direct');
+  });
+  it('staging cổng 5432 được chạy', () => {
+    expect(assertAllowedHost(`postgresql://postgres:x@${STAGING}:5432/postgres`)).toBe(`${STAGING}:5432`);
+  });
+});

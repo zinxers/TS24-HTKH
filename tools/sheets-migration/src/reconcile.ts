@@ -1,4 +1,4 @@
-import { runningMonthPeriod, toVnDate, weekPeriod } from '@ts24-htkh/shared';
+import { runningMonthPeriod, toVnDate, weekPeriod, type IsoDate } from '@ts24-htkh/shared';
 import type { Model } from './model';
 
 export interface Figures { counts: Record<string, number>; kpiTotals: Record<string, number> }
@@ -16,12 +16,16 @@ export function sheetFigures(model: Model): Figures {
   for (const r of model.kpi) {
     const day = toVnDate(new Date(r.createdAt));
     const rate = model.rates.filter((x) => x.kenh === r.kenh && x.effectiveFrom <= day).sort((x, y) => (x.effectiveFrom < y.effectiveFrom ? 1 : -1))[0];
-    const amount = rate?.amount ?? 0;
-    for (const key of [`${r.email}|M|${runningMonthPeriod(day).start}`, `${r.email}|W|${weekPeriod(day).start}`]) {
-      kpiTotals[key] = (kpiTotals[key] ?? 0) + amount;
-    }
+    addKpiTotal(kpiTotals, r.email, day, rate?.amount ?? 0);
   }
   return { counts, kpiTotals };
+}
+
+/** Cộng tiền một dòng KPI vào kỳ tháng và kỳ tuần TS24; dùng chung cho phía Sheet và phía DB. */
+export function addKpiTotal(kpiTotals: Record<string, number>, email: string, day: IsoDate, amount: number): void {
+  for (const key of [`${email}|M|${runningMonthPeriod(day).start}`, `${email}|W|${weekPeriod(day).start}`]) {
+    kpiTotals[key] = (kpiTotals[key] ?? 0) + amount;
+  }
 }
 
 export function diffFigures(sheet: Figures, db: Figures): { key: string; sheet: number; db: number }[] {
