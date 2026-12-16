@@ -23,3 +23,12 @@ describe('mapReportNotes', () => {
     expect(rejects.map((r) => r.row)).toEqual([5, 6]);
   });
 });
+
+describe('mapReportNotes phạm vi team', () => {
+  it('team nhận cả mục tóm tắt; Cả phòng vẫn từ chối mục chỉ của team', () => {
+    const { notes, rejects } = mapReportNotes([[...HEADERS.WEEKLY], row('Team A', 'sla', '95%'), row('Team A', 'slaTeam', '90%'), row('Cả phòng', 'slaTeam', 'x')], TODAY);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ reportType: 'WR', teamName: 'Team A', fields: { sla: '95%', slaTeam: '90%' } });
+    expect(rejects.map((r) => r.row)).toEqual([4]);
+  });
+});

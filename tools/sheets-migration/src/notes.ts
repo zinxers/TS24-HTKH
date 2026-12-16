@@ -1,4 +1,4 @@
-import { DEPT_SCOPE, REPORT_FIELDS, reportPeriods, type IsoDate, type ReportType } from '@ts24-htkh/shared';
+import { DEPT_SCOPE, REPORT_FIELDS, reportFieldsFor, reportPeriods, type IsoDate, type ReportType } from '@ts24-htkh/shared';
 import { checkHeader, dataRows, normEmail, parseVnTimestamp, unquote } from './cells';
 import { HEADERS, type NoteIn, type Reject } from './model';
 
@@ -15,11 +15,11 @@ export function mapReportNotes(matrix: string[][] | undefined, today: IsoDate): 
     const dept = c(0) === DEPT_LABEL;
     const key = c(1);
     const type = TYPES.find((t) => REPORT_FIELDS[t].summary.concat(REPORT_FIELDS[t].team).some((f) => f.key === key));
-    const part = type && REPORT_FIELDS[type][dept ? 'summary' : 'team'].some((f) => f.key === key);
+    const part = type && reportFieldsFor(type, dept ? DEPT_SCOPE : c(0)).some((f) => f.key === key);
     const at = parseVnTimestamp(c(4));
     const reason = !c(0) ? 'Phạm vi trống'
       : !type ? 'Mục không thuộc báo cáo nào'
-        : !part ? `Mục không thuộc phần ${dept ? DEPT_SCOPE : 'team'}`
+        : !part ? `Mục không thuộc phạm vi này`
           : !at ? 'Thời điểm không đọc được'
             : null;
     if (reason || !type || !at) { rejects.push({ tab: 'BAO_CAO_TUAN', row, reason: reason ?? '' }); continue; }
