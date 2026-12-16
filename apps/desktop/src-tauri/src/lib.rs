@@ -80,7 +80,14 @@ pub fn run() {
                 let target = if reach::check(&web).await {
                     web
                 } else {
-                    offline_url(handle.config().build.dev_url.as_ref())
+                    offline_url(
+                        handle
+                            .config()
+                            .build
+                            .dev_url
+                            .as_ref()
+                            .filter(|_| cfg!(debug_assertions)),
+                    )
                 };
                 let _ = window.navigate(target);
             });
