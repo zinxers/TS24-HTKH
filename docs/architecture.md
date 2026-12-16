@@ -78,9 +78,8 @@ ts24-htkh/
 │  │  ├─ src/lib/current-user.tsx  context người dùng hiện tại cho khung app
 │  │  └─ tests/e2e/               (chưa dựng)
 │  └─ desktop/                    @ts24-htkh/desktop — Tauri 2 vỏ mỏng (Mốc 14a)
-│     ├─ src/offline.html, offline.js
-│     ├─ src-tauri/  (src/{main,lib,nav,reach}.rs, build.rs, capabilities/{remote,remote-dev,local}.json, tauri.conf.json, tauri.dev.conf.json, permissions/, icons/); tauri.store.conf.json (chưa dựng, Mốc 14b)
-│     └─ packaging/msix/  (chưa dựng, Mốc 14b)
+│     ├─ src/offline.html, offline.js, updating.html
+│     └─ src-tauri/  (src/{main,lib,nav,reach,update}.rs, build.rs, capabilities/{remote,remote-dev,local}.json, tauri.conf.json, tauri.dev.conf.json, permissions/, icons/)
 ├─ packages/
 │  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, avatars, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy; schedule: ScheduleService, SchedulePolicy; holidays: HolidayService, HolidayPolicy; ts24: Ts24SessionService, Ts24TemplateService, Ts24TicketService, Ts24Policy), container.ts; integrations/ts24/ (OdooClient, session-crypto)
 │  ├─ db/  storage/  xlsx-report/  shared/  config/
@@ -93,7 +92,7 @@ ts24-htkh/
 ├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, doi-soat.xlsx, lich-lam-viec.xlsx, ke-hoach-nam.xlsx, ts24-ticket-mau.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
 ├─ docs/                          architecture.md, adr/, specs/, superpowers/ (specs/, plans/ theo mốc), runbooks/, GLOSSARY.md
 ├─ .claude/rules/                 quy tắc cho Claude Code theo vùng code
-├─ .github/workflows/             ci.yml (job `check`, job `desktop` Windows chỉ khi đổi `apps/desktop`/`packages/platform`); deploy.yml, release-desktop.yml, backup.yml (chưa dựng). Ruleset: .github/rulesets/
+├─ .github/workflows/             ci.yml (job `check`, job `desktop` Windows chỉ khi đổi `apps/desktop`/`packages/platform`); release-desktop.yml (tag `desktop-v*`); deploy.yml, backup.yml (chưa dựng). Ruleset: .github/rulesets/
 ├─ tests/                         test luật depcruise và phụ thuộc workspace
 ├─ .dependency-cruiser.cjs  pnpm-workspace.yaml  turbo.json  package.json  .env.example
 └─ CLAUDE.md
@@ -134,7 +133,9 @@ Khung app kính mờ (Mốc 13a, `docs/superpowers/specs/2026-12-14-moc-13-glass
 
 Trang nghiệp vụ kính (Mốc 13b, plan `docs/superpowers/plans/2026-12-15-moc-13b-glassy-pages.md`, mẫu `docs/superpowers/specs/2026-12-15-moc-13b-pages-mockup.html`): chỉ CSS trang (`apps/web/src/app/*.css`) theo "bộ bề mặt" ghi ở `apps/web/DESIGN.md` (card, bảng, ô nhập, cảnh báo, trạng thái dòng), không thêm class vào TSX; chip chọn `aria-pressed`/`aria-selected` và nút đỏ (`--red-strong`, `--on-red`) ở `controls.css`. Token cũ Mốc 8 đã xóa; `src/app/legacy-tokens.css.test.ts` chặn dùng lại. Ảnh chụp: `docs/superpowers/specs/moc-13-shots/13b/`. Tauri: chưa kiểm.
 
-Desktop Windows (Mốc 14a, `docs/superpowers/specs/2026-12-15-moc-14a-desktop-tauri-design.md`, ADR-0003): `apps/desktop` là vỏ Tauri 2 mở web, không đóng gói giao diện (bản release mở `https://ts24-htkh.vercel.app/`, bản debug `http://localhost:3000`). Rust: `src-tauri/src/lib.rs` (cửa sổ `main`, `on_navigation`/`on_new_window` chặn điều hướng lạ, `open_external` chỉ `http`/`https`/`mailto`, lệnh `retry`), `nav.rs` (`web_url`, `classify`), `reach.rs` (kiểm mạng lúc mở bằng ureq + SChannel, 5 giây; lên thì mở web, xuống thì `src/offline.html`). Capability tách theo môi trường: `remote.json` (release, chỉ origin Vercel), `remote-dev.json` (chỉ `http://localhost:3000/*`), `local.json` (trang local, chỉ `allow-retry`); `tauri.conf.json` nạp `remote`+`local`, `tauri.dev.conf.json` nạp `remote-dev`+`local` và không có `devUrl`. JS của web chỉ có `dialog:allow-save` và `fs:allow-write-file`. `packages/platform`: `Platform.saveFile`, `webPlatform`, `tauriPlatform`, `getPlatform()`; `apps/web` `saveBlob` đi qua `getPlatform().saveFile` (đường tải file duy nhất đổi, giao diện giữ nguyên). CI: job `desktop` (`windows-latest`: fmt, clippy, test, build) chỉ chạy khi PR đổi `apps/desktop/**` hoặc `packages/platform/**`, không bắt buộc. Chưa dựng (Mốc 14b): đóng gói MSIX (`packaging/msix/`), `tauri.store.conf.json`, `release-desktop.yml`, ký, updater.
+Desktop Windows (Mốc 14a, `docs/superpowers/specs/2026-12-15-moc-14a-desktop-tauri-design.md`, ADR-0003): `apps/desktop` là vỏ Tauri 2 mở web, không đóng gói giao diện (bản release mở `https://ts24-htkh.vercel.app/`, bản debug `http://localhost:3000`). Rust: `src-tauri/src/lib.rs` (cửa sổ `main`, `on_navigation`/`on_new_window` chặn điều hướng lạ, `open_external` chỉ `http`/`https`/`mailto`, lệnh `retry`), `nav.rs` (`web_url`, `classify`), `reach.rs` (kiểm mạng lúc mở bằng ureq + SChannel, 5 giây; lên thì mở web, xuống thì `src/offline.html`). Capability tách theo môi trường: `remote.json` (release, chỉ origin Vercel), `remote-dev.json` (chỉ `http://localhost:3000/*`), `local.json` (trang local, chỉ `allow-retry`); `tauri.conf.json` nạp `remote`+`local`, `tauri.dev.conf.json` nạp `remote-dev`+`local` và không có `devUrl`. JS của web chỉ có `dialog:allow-save` và `fs:allow-write-file`. `packages/platform`: `Platform.saveFile`, `webPlatform`, `tauriPlatform`, `getPlatform()`; `apps/web` `saveBlob` đi qua `getPlatform().saveFile` (đường tải file duy nhất đổi, giao diện giữ nguyên). CI: job `desktop` (`windows-latest`: fmt, clippy, test, build) chỉ chạy khi PR đổi `apps/desktop/**` hoặc `packages/platform/**`, không bắt buộc.
+
+Phát hành desktop (Mốc 14b, `docs/superpowers/specs/2026-12-16-moc-14b-desktop-release-design.md`, ADR-0013): bản cài NSIS `currentUser` (không admin), không ký code, không MSIX/Store. Tự cập nhật bằng `tauri-plugin-updater` chỉ gọi từ Rust (`src-tauri/src/update.rs`: `decide`, `run_update`, hết giờ 5 giây, lỗi không chặn mở app, bản debug bỏ qua); cửa sổ mở trên `src/updating.html`, rồi cập nhật, rồi `reach::check`, rồi mở web hoặc `offline.html`. JS của web không có quyền `updater`/`process`. `.github/workflows/release-desktop.yml` build khi đẩy tag `desktop-vX.Y.Z`, ký gói cập nhật bằng khóa minisign (GitHub Secrets), đăng GitHub Release kèm `latest.json` (endpoint `releases/latest/download/latest.json`). Tag phát hành desktop tách khỏi tag mốc `v*`. Vận hành: `docs/runbooks/phat-hanh-desktop.md`. Chưa kiểm trên máy thật: SmartScreen với bản updater tải, tự mở lại sau cài passive, Windows 10.
 
 Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.md`): token, keyframes và quy tắc giảm chuyển động gom ở `apps/web/src/app/motion.css` (nạp cuối). Vào trang: `AppShell` gắn `.content` theo đường dẫn với class `view-enter`; danh sách, biểu đồ, dòng báo gắn bằng bộ chọn CSS. Nút đang chạy dùng `components/BusyLabel.tsx` (vòng xoay + "Đang …", nút tự đặt `aria-busy`). Keyframes theo mẫu kính mờ (`rise`, `cardIn`, `rowIn`, `wordIn`, `popIn`, `railRise`, `dockIn`, `modalIn`, `toastIn`, `fade`); `PageHead` tách tiêu đề thành từng từ (`span.w`). Giảm chuyển động: chỉ mờ dần 200ms. Thư viện `motion` chỉ dùng cho chỉ báo trượt của rail/dock (`layoutId`) và toast thông báo chung trượt ra.
 
@@ -151,7 +152,7 @@ Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.
 |---|---|---|---|
 | Local | `turbo dev` | `pnpm --filter @ts24-htkh/desktop dev:desktop` → web local | `supabase start` |
 | Preview | Vercel Preview (mỗi PR) | — | Supabase staging |
-| Staging | Vercel (`main`) | bản beta trỏ staging (chưa dựng) | Supabase staging |
-| Production (chưa dựng) | Vercel Production | bản stable trỏ production | Supabase production |
+| Staging | Vercel (`main`) | bản cài NSIS mở `https://ts24-htkh.vercel.app/` (chính là staging), một kênh qua GitHub Releases, tag `desktop-vX.Y.Z` | Supabase staging |
+| Production (chưa dựng) | Vercel Production | chưa dựng (chưa có bản desktop trỏ production) | Supabase production |
 
 Cấu hình và cách vận hành staging: `docs/runbooks/staging.md`.

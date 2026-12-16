@@ -1,6 +1,6 @@
 # ADR-0004: Ký code app desktop bằng phương án miễn phí
 
-- Ngày: 2026-11-17 · Trạng thái: Đã chấp nhận
+- Ngày: 2026-11-17 · Trạng thái: Bị thay thế bởi ADR-0013
 
 ## Bối cảnh
 Windows cảnh báo SmartScreen với file cài không ký. Azure Artifact Signing chỉ nhận tổ chức ở Mỹ, Canada, EU, Anh; chứng chỉ OV thương mại tốn phí hằng năm.

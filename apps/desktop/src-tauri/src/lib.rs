@@ -1,9 +1,10 @@
 mod nav;
 mod reach;
+mod update;
 
-use nav::{classify, web_url, Nav};
+use nav::{classify, offline_url, web_url, Nav};
 use tauri::webview::NewWindowResponse;
-use tauri::{AppHandle, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use url::Url;
 
 /// Mở link ngoài bằng trình duyệt mặc định. Chỉ http(s), mailto: không giao scheme lạ cho Windows.
@@ -59,22 +60,36 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .invoke_handler(tauri::generate_handler![retry])
         .setup(|app| {
             let handle = app.handle().clone();
-            // Kiểm mạng (tối đa 5 s) ngoài luồng UI rồi mới dựng cửa sổ.
+            // Mở trên updating.html, kiểm cập nhật (5 s), kiểm mạng (5 s) rồi mới chuyển trang; ngoài luồng UI.
             tauri::async_runtime::spawn(async move {
-                let web = web_url();
-                let start = if reach::check(&web).await {
-                    WebviewUrl::External(web)
-                } else {
-                    WebviewUrl::App("offline.html".into())
-                };
-                if let Err(e) = open_main(&handle, start) {
+                if let Err(e) = open_main(&handle, WebviewUrl::App("updating.html".into())) {
                     eprintln!("không mở được cửa sổ: {e}");
                     handle.exit(1);
+                    return;
                 }
+                let Some(window) = handle.get_webview_window("main") else {
+                    return;
+                };
+                update::run_update(&handle, &window).await;
+                let web = web_url();
+                let target = if reach::check(&web).await {
+                    web
+                } else {
+                    offline_url(
+                        handle
+                            .config()
+                            .build
+                            .dev_url
+                            .as_ref()
+                            .filter(|_| cfg!(debug_assertions)),
+                    )
+                };
+                let _ = window.navigate(target);
             });
             Ok(())
         })
@@ -102,5 +117,39 @@ mod tests {
         let dev = include_str!("../tauri.dev.conf.json");
         assert!(!dev.contains("devUrl"));
         assert!(dev.contains(r#""capabilities": ["remote-dev", "local"]"#));
+    }
+
+    #[test]
+    fn cau_hinh_ban_cai_va_updater() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(conf["bundle"]["active"], true);
+        assert_eq!(conf["bundle"]["targets"], serde_json::json!(["nsis"]));
+        assert_eq!(conf["bundle"]["createUpdaterArtifacts"], true);
+        assert_eq!(
+            conf["bundle"]["windows"]["nsis"]["installMode"],
+            "currentUser"
+        );
+        let up = &conf["plugins"]["updater"];
+        assert_eq!(
+            up["endpoints"],
+            serde_json::json!([
+                "https://github.com/zinxers/TS24-HTKH/releases/latest/download/latest.json"
+            ])
+        );
+        assert_eq!(up["windows"]["installMode"], "passive");
+        assert!(up["pubkey"].as_str().is_some_and(|k| k.len() > 40));
+        assert_eq!(conf["version"], "0.0.0");
+    }
+
+    #[test]
+    fn capability_khong_cap_quyen_updater_cho_js() {
+        for c in [
+            include_str!("../capabilities/remote.json"),
+            include_str!("../capabilities/remote-dev.json"),
+            include_str!("../capabilities/local.json"),
+        ] {
+            assert!(!c.contains("updater:") && !c.contains("process:"));
+        }
     }
 }
