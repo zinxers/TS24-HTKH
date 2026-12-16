@@ -9,6 +9,9 @@ export const MAX_LOGIN_FAILS = 10;
 export const LOGIN_BLOCK_SECONDS = 900;
 export const SESSION_IDLE_SECONDS = 21600;
 export const SESSION_REFRESH_AFTER_SECONDS = 300;
+// Ghi nhớ đăng nhập (ADR-0014): hết sau 7 ngày không dùng, tối đa 30 ngày từ lúc đăng nhập.
+export const REMEMBER_IDLE_SECONDS = 604800;
+export const REMEMBER_MAX_SECONDS = 2592000;
 
 const MSG_WRONG = 'Email hoặc mật khẩu không đúng';
 const MSG_BLOCKED = 'Nhập sai quá nhiều lần, vui lòng thử lại sau 15 phút';
@@ -31,7 +34,7 @@ export class AuthService {
     this.now = deps.now ?? (() => new Date());
   }
 
-  async login(email: string, password: string): Promise<LoginResult> {
+  async login(email: string, password: string, remember = false): Promise<LoginResult> {
     const { users, sessions, hasher } = this.deps;
     const cred = await users.findCredentialsByEmail(email);
     if (!cred) {
@@ -60,7 +63,7 @@ export class AuthService {
     if (!(await users.clearFailedLoginsUnlessBlocked(cred.id))) throw new AuthError(MSG_BLOCKED);
     await sessions.deleteExpiredByUser(cred.id);
     const token = newToken();
-    await sessions.create(cred.id, hashToken(token, this.deps.sessionSecret), this.expiryFrom(now));
+    await sessions.create(cred.id, hashToken(token, this.deps.sessionSecret), expiryFrom(now, remember, now), remember);
     return { token, user: toCurrentUser(row) };
   }
 
@@ -76,11 +79,14 @@ export class AuthService {
       throw new AuthError(MSG_LOCKED);
     }
 
-    // Lần gia hạn trước = expires_at - 6h; chỉ ghi DB khi đã quá 5 phút.
+    // Lần gia hạn trước = expires_at - idle; chỉ ghi DB khi đã quá 5 phút và hạn mới xa hơn
+    // (phiên ghi nhớ đã chạm hạn tối đa thì thôi ghi).
     const now = this.now();
-    const lastRefresh = Date.parse(found.expiresAt) - SESSION_IDLE_SECONDS * 1000;
-    if (now.getTime() - lastRefresh > SESSION_REFRESH_AFTER_SECONDS * 1000) {
-      await sessions.extend(found.sessionId, this.expiryFrom(now));
+    const expiresAt = Date.parse(found.expiresAt);
+    const lastRefresh = expiresAt - idleSeconds(found.remember) * 1000;
+    const next = expiryFrom(now, found.remember, new Date(found.createdAt));
+    if (now.getTime() - lastRefresh > SESSION_REFRESH_AFTER_SECONDS * 1000 && next.getTime() > expiresAt) {
+      await sessions.extend(found.sessionId, next);
     }
     return toCurrentUser(found.user);
   }
@@ -102,8 +108,13 @@ export class AuthService {
       await sessions.deleteByUser(user.id);
     });
   }
+}
 
-  private expiryFrom(now: Date): Date {
-    return new Date(now.getTime() + SESSION_IDLE_SECONDS * 1000);
-  }
+function idleSeconds(remember: boolean): number {
+  return remember ? REMEMBER_IDLE_SECONDS : SESSION_IDLE_SECONDS;
+}
+
+function expiryFrom(now: Date, remember: boolean, createdAt: Date): Date {
+  const idle = now.getTime() + idleSeconds(remember) * 1000;
+  return new Date(remember ? Math.min(idle, createdAt.getTime() + REMEMBER_MAX_SECONDS * 1000) : idle);
 }

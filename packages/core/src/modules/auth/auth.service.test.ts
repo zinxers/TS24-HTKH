@@ -8,6 +8,7 @@ import { hashToken } from './session-token';
 const SECRET = 's'.repeat(32);
 const NOW = new Date('2026-11-18T03:00:00.000Z');
 const IDLE_MS = 21600_000;
+const DAY = 86400_000;
 const CORRECT = 'matkhau-dung';
 
 const MSG_WRONG = 'Email hoặc mật khẩu không đúng';
@@ -32,6 +33,8 @@ interface FakeSession {
   userId: string;
   tokenHash: string;
   expiresAt: Date;
+  createdAt: Date;
+  remember: boolean;
 }
 
 /** Hasher giả: hash = 'h:' + mật khẩu; ghi lại mọi lần verify. */
@@ -95,13 +98,13 @@ class Fake {
   } as UserStore;
 
   readonly sessionStore: SessionStore = {
-    create: async (userId, tokenHash, expiresAt) => {
-      this.sessions.push({ id: `s${this.sessions.length + 1}`, userId, tokenHash, expiresAt });
+    create: async (userId, tokenHash, expiresAt, remember) => {
+      this.sessions.push({ id: `s${this.sessions.length + 1}`, userId, tokenHash, expiresAt, createdAt: this.now, remember });
     },
     findActiveWithUser: async (tokenHash) => {
       const s = this.sessions.find((x) => x.tokenHash === tokenHash && x.expiresAt > this.now);
       const u = s && this.users.find((x) => x.id === s.userId);
-      return s && u ? { sessionId: s.id, expiresAt: s.expiresAt.toISOString(), user: this.row(u) } : null;
+      return s && u ? { sessionId: s.id, expiresAt: s.expiresAt.toISOString(), createdAt: s.createdAt.toISOString(), remember: s.remember, user: this.row(u) } : null;
     },
     extend: async (sessionId, expiresAt) => {
       this.calls.push(`extend:${sessionId}:${expiresAt.toISOString()}`);
@@ -292,6 +295,41 @@ describe('authenticate', () => {
     session.expiresAt = new Date(NOW.getTime() + IDLE_MS - 301_000);
     await service.authenticate(token);
     expect(fake.calls).toContain(`extend:${session.id}:${new Date(NOW.getTime() + IDLE_MS).toISOString()}`);
+  });
+
+  it('login không cờ: remember false, hạn now + 6h', async () => {
+    await service.login(user().email, CORRECT);
+    expect(fake.sessions[0]!.remember).toBe(false);
+    expect(fake.sessions[0]!.expiresAt.getTime()).toBe(NOW.getTime() + IDLE_MS);
+  });
+
+  it('login có ghi nhớ: remember true, hạn now + 7 ngày', async () => {
+    await service.login(user().email, CORRECT, true);
+    expect(fake.sessions[0]!.remember).toBe(true);
+    expect(fake.sessions[0]!.expiresAt.getTime()).toBe(NOW.getTime() + 7 * DAY);
+  });
+
+  it('phiên ghi nhớ: quá 5 phút thì gia hạn tới now + 7 ngày', async () => {
+    const { token } = await service.login(user().email, CORRECT, true);
+    fake.now = new Date(NOW.getTime() + 6 * 60_000);
+    await service.authenticate(token);
+    expect(fake.calls).toContain(`extend:s1:${new Date(fake.now.getTime() + 7 * DAY).toISOString()}`);
+  });
+
+  it('phiên ghi nhớ: gia hạn không vượt created_at + 30 ngày', async () => {
+    const { token } = await service.login(user().email, CORRECT, true);
+    fake.sessions[0]!.expiresAt = new Date(NOW.getTime() + 26 * DAY);
+    fake.now = new Date(NOW.getTime() + 25 * DAY);
+    await service.authenticate(token);
+    expect(fake.calls).toContain(`extend:s1:${new Date(NOW.getTime() + 30 * DAY).toISOString()}`);
+  });
+
+  it('phiên ghi nhớ đã chạm hạn tối đa: không extend', async () => {
+    const { token } = await service.login(user().email, CORRECT, true);
+    fake.sessions[0]!.expiresAt = new Date(NOW.getTime() + 30 * DAY);
+    fake.now = new Date(NOW.getTime() + 29 * DAY);
+    await service.authenticate(token);
+    expect(fake.calls.some((c) => c.startsWith('extend:'))).toBe(false);
   });
 });
 
