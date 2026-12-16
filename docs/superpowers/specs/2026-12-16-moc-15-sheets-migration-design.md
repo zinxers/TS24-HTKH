@@ -1,6 +1,6 @@
 # Mốc 15: chép dữ liệu Google Sheet sang TS24-HTKH (sheets-migration)
 
-- Ngày: 2026-12-16 · Trạng thái: đã duyệt 2026-12-16
+- Ngày: 2026-12-16 · Trạng thái: đã duyệt 2026-12-16 · đã làm 2026-12-16 (chưa chạy thật lên staging)
 - Nguồn: ADR-0005 (bước 2 lộ trình), `.claude/rules/database.md` mục sheets-migration.
 
 ## 1. Mục đích

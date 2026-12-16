@@ -1,0 +1,65 @@
+# Runbook: chép dữ liệu Google Sheet sang TS24-HTKH
+
+Dành cho người vận hành. Nguồn: spec `docs/superpowers/specs/2026-12-16-moc-15-sheets-migration-design.md`, ADR-0005, ADR-0015. Công cụ: `tools/sheets-migration`.
+
+Công cụ đọc file `.xlsx` tải từ Sheet `HTKH-KPI-data`, **xóa sạch dữ liệu DB (trừ bảng `team`)**, chép lại toàn bộ trong một transaction và đối chiếu. Lệch hay lỗi ở bất kỳ bước nào thì hoàn tác, DB giữ nguyên. Có dòng bị từ chối thì không ghi gì.
+
+Không chép: `LICH_LAM_VIEC`, Template TS24, phiên TS24, phiên đăng nhập.
+
+## 1. Tải Sheet
+
+1. Mở Sheet `HTKH-KPI-data` → Tệp → Tải xuống → Microsoft Excel (.xlsx).
+2. Lưu **ngoài repo** (vd `D:\Downloads\AI\PROJECTS\TS24-HTKH\HTKH-KPI-data.xlsx`). File có dữ liệu cá nhân và mật khẩu: không commit, không gửi qua chat.
+
+Sheet chỉ được đọc. Không sửa Sheet để "cho chạy được"; có dòng lỗi thì sửa ở hệ thống cũ rồi tải lại.
+
+## 2. Đặt `MIGRATION_DATABASE_URL`
+
+Ghi vào `apps/web/.env.local` (đã gitignore, lệnh tự nạp; biến đặt sẵn trong phiên PowerShell được ưu tiên hơn file). Không commit, không đưa vào log hay chat.
+
+- **Local:** `postgresql://postgres:postgres@127.0.0.1:54322/postgres`.
+- **Staging:** Supabase → Connect → chuỗi **Direct connection**, role `postgres`: host `db.<ref>.supabase.co`, cổng `5432`.
+  - Công cụ chỉ nhận host `localhost`, `127.0.0.1` hoặc host chứa project ref staging, và từ chối trước khi kết nối nếu khác.
+  - **Không dùng session pooler** (`*.pooler.supabase.com`): project ref nằm ở tên đăng nhập chứ không ở host, nên bị từ chối.
+  - **Không dùng cổng 6543** (transaction pooler): bị từ chối.
+
+## 3. Chạy thử (không ghi)
+
+```powershell
+pnpm --filter @ts24-htkh/sheets-migration start "D:\Downloads\AI\PROJECTS\TS24-HTKH\HTKH-KPI-data.xlsx" --dry-run
+```
+
+Chạy thử không kết nối DB. Đọc báo cáo:
+
+- `Đọc <tab>: N dòng`: số dòng dữ liệu từng tab. So với Sheet (lần chạy thử 2026-12-16: `USER` 21, `KPI` 28069, `NHAT_KY` 31898, `NGAY_NGHI` 1, `BAO_CAO_TUAN` 95, `TICKET_TS24` 15229, `DON_GIA` 0 → dùng 11 đơn giá mặc định).
+- `Sẽ ghi <bảng>: N`: số dòng sẽ ghi, số tài khoản theo vai trò và trạng thái.
+- `Tài khoản giữ chỗ: N`: email có ở KPI/nhật ký/ticket nhưng không có ở `USER`; tạo tài khoản khóa, không mật khẩu.
+- `<TAB> dòng N: lý do`: dòng bị từ chối. Có dòng này thì mã thoát 1 và chạy thật cũng không ghi gì. Sửa ở hệ thống cũ, tải lại file, chạy thử lại.
+
+Báo cáo không in email, họ tên, mật khẩu hay nội dung. Mã thoát 0 và không có dòng từ chối mới chạy thật.
+
+## 4. Chạy thật
+
+**Xóa dữ liệu không hoàn tác** (mọi bảng `public` trừ `team`). Lên staging chỉ chạy khi người dùng duyệt ở đúng bước này.
+
+```powershell
+pnpm --filter @ts24-htkh/sheets-migration start "D:\Downloads\AI\PROJECTS\TS24-HTKH\HTKH-KPI-data.xlsx"
+```
+
+- `Cơ sở dữ liệu: <host>:<cổng>`: kiểm đúng DB định chép trước khi đợi.
+- `Đối chiếu lệch 0: đã chép xong.`, mã thoát 0: xong.
+- Bảng `mục | Sheet | DB` rồi `Đối chiếu lệch: đã hoàn tác, DB giữ nguyên.`, mã thoát 1: không ghi gì; gửi bảng lệch (không có email, người ghi `#n`) cho người phát triển.
+- `Lỗi: ...`, mã thoát 1: DB giữ nguyên.
+
+## 5. Sau khi chạy thật
+
+1. Xóa sạch bucket `avatars` trên Supabase (Storage → `avatars` → chọn hết → Delete). Ảnh cũ gắn `userId` cũ thành mồ côi và là dữ liệu cá nhân.
+2. Báo mọi người: mọi phiên đăng nhập đã mất, đăng nhập lại bằng mật khẩu ở hệ thống cũ; tự thiết lập lại Template và phiên TS24 ở `/ts24/settings`.
+3. Lịch làm việc trên staging đã mất: Trưởng phòng tạo lại lịch ở `/schedule`.
+4. Kiểm:
+   - Một tài khoản đăng nhập được bằng mật khẩu cũ.
+   - Số KPI tháng hiện tại của vài người khớp hệ thống cũ.
+
+## 6. Ghi chú cho người phát triển
+
+`pnpm --filter @ts24-htkh/sheets-migration test:db` chạy công cụ thật trên DB local nên xóa dữ liệu giả của `supabase/seed.sql`. Sau đó `pnpm --filter @ts24-htkh/db test:db` sẽ lỗi tới khi chạy `pnpm supabase db reset` (chỉ local).
