@@ -55,6 +55,8 @@ describe('luật depcruise chặn import sai lớp', () => {
     ['packages/shared/src/a.ts', 'core', true, 'shared-khong-phu-thuoc'],
     ['packages/platform/src/a.ts', 'shared', false, 'platform-khong-phu-thuoc'],
     ['packages/core/src/a.ts', 'platform', false, 'core-chi-goi-tang-duoi'],
+    ['tools/sheets-migration/src/a.ts', 'platform', false, 'tools-chi-import-cho-phep'],
+    ['tools/sheets-migration/src/a.ts', 'storage', false, 'tools-chi-import-cho-phep'],
   ] as const)('%s → %s (type=%s) bị %s', (from, to, typeOnly, rule) => {
     expect(violations(from, to, typeOnly)).toContain(rule);
   });
@@ -70,6 +72,10 @@ describe('luật depcruise cho phép import đúng lớp', () => {
     ['packages/core/src/a.ts', 'xlsx-report'],
     ['packages/db/src/a.ts', 'shared'],
     ['packages/storage/src/a.ts', 'shared'],
+    ['tools/sheets-migration/src/a.ts', 'core'],
+    ['tools/sheets-migration/src/a.ts', 'db'],
+    ['tools/sheets-migration/src/a.ts', 'shared'],
+    ['tools/sheets-migration/src/a.ts', 'xlsx-report'],
   ] as const)('%s → %s hợp lệ', (from, to) => {
     expect(violations(from, to)).toEqual([]);
   });

@@ -47,6 +47,11 @@ module.exports = {
       to: { path: 'node_modules/(react|react-dom|next)/' },
     },
     {
+      name: 'tools-chi-import-cho-phep', severity: 'error',
+      comment: 'Công cụ vận hành chỉ dùng core, db, shared, xlsx-report',
+      from: { path: '^tools/' }, to: { path: '^packages/(?!(core|db|shared|xlsx-report)/)' },
+    },
+    {
       name: 'desktop-khong-nghiep-vu', severity: 'error',
       comment: 'Vỏ Tauri không import package nghiệp vụ',
       from: { path: '^apps/desktop/' }, to: { path: '^packages/(core|db|storage|xlsx-report|shared)/' },
