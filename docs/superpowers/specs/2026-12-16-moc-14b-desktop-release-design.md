@@ -63,7 +63,7 @@ Bản cập nhật do updater tải nên dự kiến không bị cảnh báo [c�
 ### Phía Rust (`apps/desktop/src-tauri`)
 
 - Thêm `tauri-plugin-updater` (và `tauri-plugin-process` nếu cần restart), gọi **chỉ từ Rust**. Không thêm quyền updater/process vào `remote.json`, `remote-dev.json`, `local.json`.
-- Luồng khởi động trong `setup`: kiểm cập nhật (giới hạn thời gian, gợi ý 5 s cho bước kiểm; bước tải không giới hạn cứng nhưng lỗi thì bỏ qua) → rồi mới `reach::check` như 14a.
+- Luồng khởi động trong `setup`: kiểm cập nhật (giới hạn thời gian, gợi ý 5 s cho bước kiểm; bước tải cũng có giới hạn thời gian dài (300 s) và lỗi hoặc quá giờ thì bỏ qua, để tải treo không bao giờ chặn mở app) → rồi mới `reach::check` như 14a.
   Tách phần quyết định ("có cập nhật không, đi tiếp hay cài") thành hàm thuần để test, giống `reach::is_up`, `nav::classify`.
 - Trang `src/updating.html` (+ JS nhỏ nếu cần hiện phiên bản): local, cùng CSP và kiểu với `offline.html`. Rust đẩy trạng thái bằng `window.eval`/event hoặc mở URL kèm query; builder chọn cách không cần cấp quyền mới cho JS.
 - Thứ tự khởi động mới (quyết định của Claude): tạo cửa sổ `main` ngay trên `updating.html` → kiểm cập nhật → kiểm mạng → `navigate` sang web hoặc `offline.html`. Builder được tái cấu trúc `open_main`, giữ nguyên `on_navigation`, `on_new_window`, `is_dev_origin` và plugin `window_state`.

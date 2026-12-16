@@ -52,6 +52,8 @@ pnpm --filter @ts24-htkh/desktop tauri build
 
 Kết quả: `apps/desktop/src-tauri/target/release/bundle/nsis/TS24-HTKH_0.0.0_x64-setup.exe` và `.sig`. Phiên bản trong repo giữ `0.0.0`; bản phát hành do workflow ghi đè phiên bản trong runner.
 
+Bản build local có phiên bản `0.0.0`, nên lần mở đầu app sẽ tự cập nhật lên GitHub Release mới nhất (đúng thiết kế, không phải lỗi).
+
 ## Kiểm
 
 ```

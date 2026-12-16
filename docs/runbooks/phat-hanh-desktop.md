@@ -20,7 +20,7 @@ Repo → Settings → Secrets and variables → Actions: `TAURI_SIGNING_PRIVATE_
 5. Kiểm Release có đủ: `*-setup.exe`, `*-setup.exe.sig`, `latest.json` (phiên bản đúng).
 6. Kiểm tay trên Windows: cài bản trước, mở app, thấy cập nhật lên bản mới rồi vào web.
 
-`workflow_dispatch` chỉ build thử, không đăng Release.
+`workflow_dispatch` chỉ build thử, không đăng Release; vẫn cần hai Secrets khóa ký updater để tạo artifact ký. Chạy một lần trước tag `desktop-v` đầu tiên để xác nhận build chạy được mà không tạo Release.
 
 ## 4. Quy tắc
 - Không xóa Release mới nhất (`releases/latest` phải luôn là Release desktop).

@@ -79,7 +79,7 @@ ts24-htkh/
 │  │  └─ tests/e2e/               (chưa dựng)
 │  └─ desktop/                    @ts24-htkh/desktop — Tauri 2 vỏ mỏng (Mốc 14a)
 │     ├─ src/offline.html, offline.js, updating.html
-│     ├─ src-tauri/  (src/{main,lib,nav,reach,update}.rs, build.rs, capabilities/{remote,remote-dev,local}.json, tauri.conf.json, tauri.dev.conf.json, permissions/, icons/)
+│     └─ src-tauri/  (src/{main,lib,nav,reach,update}.rs, build.rs, capabilities/{remote,remote-dev,local}.json, tauri.conf.json, tauri.dev.conf.json, permissions/, icons/)
 ├─ packages/
 │  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, avatars, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy; schedule: ScheduleService, SchedulePolicy; holidays: HolidayService, HolidayPolicy; ts24: Ts24SessionService, Ts24TemplateService, Ts24TicketService, Ts24Policy), container.ts; integrations/ts24/ (OdooClient, session-crypto)
 │  ├─ db/  storage/  xlsx-report/  shared/  config/
@@ -152,7 +152,7 @@ Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.
 |---|---|---|---|
 | Local | `turbo dev` | `pnpm --filter @ts24-htkh/desktop dev:desktop` → web local | `supabase start` |
 | Preview | Vercel Preview (mỗi PR) | — | Supabase staging |
-| Staging | Vercel (`main`) | bản beta trỏ staging (chưa dựng) | Supabase staging |
-| Production (chưa dựng) | Vercel Production | bản stable trỏ production | Supabase production |
+| Staging | Vercel (`main`) | bản cài NSIS mở `https://ts24-htkh.vercel.app/` (chính là staging), một kênh qua GitHub Releases, tag `desktop-vX.Y.Z` | Supabase staging |
+| Production (chưa dựng) | Vercel Production | chưa dựng (chưa có bản desktop trỏ production) | Supabase production |
 
 Cấu hình và cách vận hành staging: `docs/runbooks/staging.md`.
