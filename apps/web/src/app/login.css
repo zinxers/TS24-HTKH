@@ -200,13 +200,14 @@
 .login-reveal:hover:not(:disabled) { background: rgba(224, 242, 254, 0.08); color: var(--l-text); }
 
 /* Ô tick ghi nhớ đăng nhập (ADR-0014): checkbox gốc tô màu xanh trời. */
-.login-remember { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; cursor: pointer; }
+.login-remember { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; }
 .login-remember input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--l-sky); cursor: pointer; }
 .login-remember input:focus-visible { outline: 2px solid var(--l-sky); outline-offset: 2px; }
 .login-remember span { display: grid; gap: 2px; font-size: 13px; color: var(--l-text); }
 .login-remember small { font-size: 12px; color: var(--l-faint); }
+.login-remember label { cursor: pointer; }
 .login-remember:has(input:disabled) { opacity: 0.6; cursor: default; }
-.login-remember:has(input:disabled) input { cursor: default; }
+.login-remember:has(input:disabled) :is(input, label) { cursor: default; }
 
 .login-error {
   display: flex;

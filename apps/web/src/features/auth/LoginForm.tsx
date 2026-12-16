@@ -21,6 +21,7 @@ export function LoginForm() {
   const [remember, setRemember] = useState(false);
 
   // Đọc sau khi mount để HTML server và client khớp nhau. localStorage bị chặn thì bỏ qua.
+  // Bấm gửi trước khi đọc xong thì gửi remember = false: hướng an toàn, chấp nhận.
   useEffect(() => {
     try {
       if (localStorage.getItem(REMEMBER_KEY) === '1') setRemember(true);
@@ -141,13 +142,21 @@ export function LoginForm() {
           </button>
         </div>
       </div>
-      <label className="login-remember">
-        <input type="checkbox" checked={remember} disabled={pending} onChange={(e) => onRememberChange(e.target.checked)} />
+      {/* Dòng nhắc là mô tả (aria-describedby), không nằm trong tên ô tick để trình đọc màn hình đọc gọn. */}
+      <div className="login-remember">
+        <input
+          id="remember"
+          type="checkbox"
+          aria-describedby="remember-hint"
+          checked={remember}
+          disabled={pending}
+          onChange={(e) => onRememberChange(e.target.checked)}
+        />
         <span>
-          Ghi nhớ đăng nhập trên máy này
-          <small>Giữ đăng nhập tới 30 ngày. Không chọn khi dùng máy chung.</small>
+          <label htmlFor="remember">Ghi nhớ đăng nhập trên máy này</label>
+          <small id="remember-hint">Giữ đăng nhập tới 30 ngày. Không chọn khi dùng máy chung.</small>
         </span>
-      </label>
+      </div>
       {error && (
         <div className="login-error" role="alert">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">

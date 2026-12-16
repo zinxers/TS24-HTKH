@@ -120,10 +120,11 @@ describe('LoginForm: ghi nhớ đăng nhập', () => {
   const KEY = 'ts24-htkh:login-remember';
   const box = () => screen.getByRole('checkbox', { name: /Ghi nhớ đăng nhập trên máy này/ });
 
-  it('có ô tick và dòng nhắc, mặc định không tick', () => {
+  it('có ô tick, tên ngắn, dòng nhắc là mô tả; mặc định không tick', () => {
     render(<LoginForm />);
     expect(box()).not.toBeChecked();
-    expect(screen.getByText('Giữ đăng nhập tới 30 ngày. Không chọn khi dùng máy chung.')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Ghi nhớ đăng nhập trên máy này' })).toBe(box());
+    expect(box()).toHaveAccessibleDescription('Giữ đăng nhập tới 30 ngày. Không chọn khi dùng máy chung.');
   });
 
   it('tick rồi gửi: remember true, nhớ lựa chọn', async () => {
