@@ -1,7 +1,7 @@
 # ADR-0008: Đăng nhập email + mật khẩu tự quản, phiên trong DB
 
 - Ngày: 2026-11-18
-- Trạng thái: Đã chấp nhận
+- Trạng thái: Đã chấp nhận; một phần được sửa bởi ADR-0014 (ghi nhớ đăng nhập: cookie `Max-Age` và hạn tối đa khi người dùng tick)
 - Người quyết định: Trưởng phòng HTKH
 
 ## Bối cảnh

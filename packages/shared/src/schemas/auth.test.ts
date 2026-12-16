@@ -3,7 +3,16 @@ import { schemas } from './auth';
 
 describe('schemas.login', () => {
   it('cắt khoảng trắng email', () => {
-    expect(schemas.login.parse({ email: '  a@b.vn ', password: 'x' })).toEqual({ email: 'a@b.vn', password: 'x' });
+    expect(schemas.login.parse({ email: '  a@b.vn ', password: 'x' })).toEqual({ email: 'a@b.vn', password: 'x', remember: false });
+  });
+
+  it('remember mặc định false, nhận boolean', () => {
+    expect(schemas.login.parse({ email: 'a@b.vn', password: 'x' }).remember).toBe(false);
+    expect(schemas.login.parse({ email: 'a@b.vn', password: 'x', remember: true }).remember).toBe(true);
+  });
+
+  it.each(['true', 1, null])('remember sai kiểu %j bị từ chối', (remember) => {
+    expect(schemas.login.safeParse({ email: 'a@b.vn', password: 'x', remember }).success).toBe(false);
   });
 
   it.each([

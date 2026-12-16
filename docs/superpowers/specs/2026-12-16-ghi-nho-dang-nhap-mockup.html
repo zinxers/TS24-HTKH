@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mẫu: Ghi nhớ đăng nhập</title>
+<!-- Mẫu tĩnh: dùng login.css thật của web, chỉ thêm dòng ô tick (.login-remember). -->
+<link rel="stylesheet" href="../../../apps/web/src/app/login.css" />
+<style>
+  :root { --ease: cubic-bezier(0.22, 1, 0.36, 1); --font: 'Inter', 'Segoe UI', system-ui, sans-serif; --font-display: 'Space Grotesk', 'Segoe UI', sans-serif; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+  @keyframes fade { from { opacity: 0; } }
+  html, body { margin: 0; font-family: var(--font); }
+  body {
+    background: linear-gradient(180deg, rgba(10, 8, 6, 0.45), rgba(10, 8, 6, 0.65)), url('../../../apps/web/public/bg/wallpaper.webp') center / cover fixed;
+  }
+
+  /* --- Phần mới --- */
+  .login-remember { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; cursor: pointer; }
+  .login-remember input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--l-sky); cursor: pointer; }
+  .login-remember input:focus-visible { outline: 2px solid var(--l-sky); outline-offset: 2px; }
+  .login-remember span { display: grid; gap: 2px; font-size: 13px; color: var(--l-text); }
+  .login-remember small { font-size: 12px; color: var(--l-faint); }
+</style>
+</head>
+<body>
+<main class="login-page">
+  <form class="login-card" onsubmit="return false">
+    <span class="login-rim" aria-hidden="true"></span>
+    <span class="login-rim glow" aria-hidden="true"></span>
+    <span class="login-sheen" aria-hidden="true"></span>
+    <span class="login-shard tl" aria-hidden="true"></span>
+    <span class="login-shard br" aria-hidden="true"></span>
+    <div class="login-head">
+      <span class="login-logo" aria-hidden="true">
+        <svg viewBox="0 0 30 36"><path d="M15 1 28 6v11c0 9-6 15-13 18C8 32 2 26 2 17V6Z" fill="#38bdf8" opacity=".85"/></svg>
+      </span>
+      <h1>Đăng <span class="accent">nhập</span></h1>
+    </div>
+    <p class="sub">Báo cáo và KPI của Phòng Hỗ trợ khách hàng.</p>
+    <div class="login-field">
+      <label for="email">Email</label>
+      <div class="login-input"><input id="email" type="email" placeholder="ten@ts24corp.com" value="nhanvien@ts24corp.com" /></div>
+    </div>
+    <div class="login-field">
+      <label for="password">Mật khẩu</label>
+      <div class="login-input"><input id="password" type="password" value="matkhau-mau" /></div>
+    </div>
+
+    <label class="login-remember">
+      <input type="checkbox" id="remember" checked />
+      <span>
+        Ghi nhớ đăng nhập trên máy này
+        <small>Giữ đăng nhập tới 30 ngày. Không chọn khi dùng máy chung.</small>
+      </span>
+    </label>
+
+    <button class="login-submit" type="submit">Đăng nhập</button>
+    <div class="login-note">
+      <p>Quên mật khẩu? <b>Nhờ Trưởng phòng hoặc Quản lý team đặt lại.</b></p>
+      <p>Nhập sai 10 lần thì phải chờ 15 phút mới thử lại được.</p>
+    </div>
+  </form>
+  <p class="login-foot">Công ty Cổ phần TS24 · Phòng Hỗ trợ Khách hàng</p>
+</main>
+</body>
+</html>

@@ -5,7 +5,7 @@ export const PACKAGE_NAME = '@ts24-htkh/core';
 export * from './errors';
 export { getEnv, type Env } from './config/env';
 export { getContainer, type Container } from './container';
-export { AuthService } from './modules/auth/auth.service';
+export { AuthService, REMEMBER_MAX_SECONDS } from './modules/auth/auth.service';
 export { AccountService } from './modules/accounts/account.service';
 export { AvatarService } from './modules/avatars/avatar.service';
 export { KpiReportService } from './modules/kpi/kpi-report.service';

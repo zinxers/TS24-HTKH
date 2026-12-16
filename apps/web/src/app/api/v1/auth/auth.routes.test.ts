@@ -55,10 +55,33 @@ describe('POST /auth/login', () => {
     const text = await res.text();
     expect(JSON.parse(text)).toEqual({ user: USER });
     expect(text).not.toContain(TOKEN);
-    expect(service.login).toHaveBeenCalledWith('a@b.vn', 'x');
+    expect(service.login).toHaveBeenCalledWith('a@b.vn', 'x', false);
     const cookie = jar.get(COOKIE)!;
     expect(cookie.value).toBe(TOKEN);
     expect(cookie.options).toEqual({ httpOnly: true, secure: true, sameSite: 'lax', path: '/' });
+    expect(cookie.options.maxAge).toBeUndefined();
+  });
+
+  it('ghi nhớ → service nhận true, cookie Max-Age 30 ngày', async () => {
+    service.login.mockResolvedValue({ token: TOKEN, user: USER });
+    const res = await login.POST(post({ email: 'a@b.vn', password: 'x', remember: true }));
+    expect(res.status).toBe(200);
+    expect(service.login).toHaveBeenCalledWith('a@b.vn', 'x', true);
+    expect(jar.get(COOKIE)!.options).toEqual({ httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 2592000 });
+  });
+
+  it('remember sai kiểu → 400', async () => {
+    const res = await login.POST(post({ email: 'a@b.vn', password: 'x', remember: 'true' }));
+    expect(res.status).toBe(400);
+    expect(service.login).not.toHaveBeenCalled();
+  });
+
+  it('đăng xuất xóa được cookie ghi nhớ', async () => {
+    service.login.mockResolvedValue({ token: TOKEN, user: USER });
+    await login.POST(post({ email: 'a@b.vn', password: 'x', remember: true }));
+    service.logout.mockResolvedValue(undefined);
+    await logout.POST();
+    expect(jar.get(COOKIE)).toEqual({ value: '', options: { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 } });
   });
 
   it('thiếu mật khẩu → 400', async () => {

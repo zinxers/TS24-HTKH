@@ -9,9 +9,9 @@ export function POST(req: Request): Promise<Response> {
     const body: unknown = await req.json().catch(() => {
       throw new ValidationError('Dữ liệu không hợp lệ');
     });
-    const { email, password } = schemas.login.parse(body);
-    const { token, user } = await getContainer().authService.login(email, password);
-    await setSessionCookie(token);
+    const { email, password, remember } = schemas.login.parse(body);
+    const { token, user } = await getContainer().authService.login(email, password, remember);
+    await setSessionCookie(token, remember);
     return Response.json({ user });
   });
 }
