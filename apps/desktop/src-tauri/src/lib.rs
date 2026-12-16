@@ -2,7 +2,7 @@ mod nav;
 mod reach;
 mod update;
 
-use nav::{classify, web_url, Nav};
+use nav::{classify, offline_url, web_url, Nav};
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use url::Url;
@@ -77,13 +77,12 @@ pub fn run() {
                 };
                 update::run_update(&handle, &window).await;
                 let web = web_url();
-                if reach::check(&web).await {
-                    let _ = window.navigate(web);
-                } else if let Some(offline) =
-                    window.url().ok().and_then(|u| u.join("offline.html").ok())
-                {
-                    let _ = window.navigate(offline);
-                }
+                let target = if reach::check(&web).await {
+                    web
+                } else {
+                    offline_url(handle.config().build.dev_url.as_ref())
+                };
+                let _ = window.navigate(target);
             });
             Ok(())
         })

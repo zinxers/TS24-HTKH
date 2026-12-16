@@ -10,6 +10,17 @@ pub fn web_url() -> Url {
     Url::parse(raw).expect("URL web hằng số luôn hợp lệ")
 }
 
+/// Trang offline local. Dựng cố định, không lấy từ `window.url()`: khi mất mạng hai bước kiểm lỗi ngay,
+/// lúc đó cửa sổ có thể chưa nạp xong `updating.html` (URL còn `about:blank`).
+/// `dev`: origin `tauri dev` phục vụ frontendDist; bản build dùng origin Windows `http://tauri.localhost`.
+pub fn offline_url(dev: Option<&Url>) -> Url {
+    let base = dev
+        .cloned()
+        .unwrap_or_else(|| Url::parse("http://tauri.localhost/").expect("URL hằng số luôn hợp lệ"));
+    base.join("offline.html")
+        .expect("đường dẫn tương đối hằng số luôn hợp lệ")
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Nav {
     Allow,
@@ -66,5 +77,17 @@ mod tests {
         assert_eq!(check("http://ts24-htkh.vercel.app/"), Nav::External);
         assert_eq!(check("https://vercel.com/sso-api?url=x"), Nav::External);
         assert_eq!(check("https://web.ts24.com.vn/odoo"), Nav::External);
+    }
+
+    #[test]
+    fn trang_offline_khong_phu_thuoc_trang_dang_nap() {
+        let release = offline_url(None);
+        assert_eq!(release.as_str(), "http://tauri.localhost/offline.html");
+        assert_eq!(classify(&release, &web()), Nav::Allow);
+        let dev = Url::parse("http://127.0.0.1:1430/").unwrap();
+        assert_eq!(
+            offline_url(Some(&dev)).as_str(),
+            "http://127.0.0.1:1430/offline.html"
+        );
     }
 }
