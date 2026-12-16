@@ -1,6 +1,6 @@
 # Mốc 15: chép dữ liệu Google Sheet sang TS24-HTKH (sheets-migration)
 
-- Ngày: 2026-12-16 · Trạng thái: chờ duyệt bản cuối
+- Ngày: 2026-12-16 · Trạng thái: đã duyệt 2026-12-16
 - Nguồn: ADR-0005 (bước 2 lộ trình), `.claude/rules/database.md` mục sheets-migration.
 
 ## 1. Mục đích
@@ -93,7 +93,7 @@ Kiểm dòng tiêu đề từng tab đúng như `HTKH-KPI/app/src/Config.js` (`U
 | `KPI` → `kpi_report` | `created_at` = Timestamp hiểu theo `Asia/Ho_Chi_Minh`; `user_id` theo email; `full_name`, `team_id` lấy từ dòng KPI (họ tên, team lúc gửi), không lấy từ `USER`; `row_id` = Row ID; kiểm lại bằng `checkKpiRow` của `shared`. |
 | (không có `DON_GIA`) → `kpi_rate` | chèn lại 11 đơn giá mặc định `2000-01-01` như migration `20261119012818`. Nếu sau này có tab `DON_GIA`: mỗi dòng × 11 kênh → `effective_from`, `amount`, `created_by` theo email người đổi. |
 | `NGAY_NGHI` → `holiday` | ngày, tên; `created_by` theo email người thêm; `created_at` = Thời điểm. |
-| `BAO_CAO_TUAN` → `report_note` | loại báo cáo suy từ khóa trường theo định nghĩa trong `packages/shared/src/report.ts` (WR/MR/QR); `team_id` theo phạm vi ("Cả phòng" → null); `period_start` = đầu kỳ **hiện tại lúc chạy công cụ** của loại báo cáo đó (tuần/tháng/quý TS24, tính bằng `shared`), để báo cáo hiện ra như hệ thống cũ (bản cũ không lưu kỳ, luôn hiện bản mới nhất; người dùng quyết 2026-12-16); các trường cùng (loại, kỳ, team) gom vào một `fields` jsonb; `updated_by`, `updated_by_name` theo người sửa; `updated_at` = thời điểm sửa mới nhất. |
+| `BAO_CAO_TUAN` → `report_note` | loại báo cáo suy từ khóa trường theo định nghĩa trong `packages/shared/src/report.ts` (WR/MR/QR); `team_id` theo phạm vi ("Cả phòng" → null); `period_start` = kỳ mà màn hình Báo cáo mở mặc định lúc chạy công cụ (`reportPeriods(type, today)[1]`, kỳ vừa xong đang viết báo cáo) của loại báo cáo đó (tuần/tháng/quý TS24, tính bằng `shared`), để báo cáo hiện ra như hệ thống cũ (bản cũ không lưu kỳ, luôn hiện bản mới nhất; người dùng quyết 2026-12-16); các trường cùng (loại, kỳ, team) gom vào một `fields` jsonb; `updated_by`, `updated_by_name` theo người sửa; `updated_at` = thời điểm sửa mới nhất. |
 | `TICKET_TS24` → `ts24_ticket` | `user_id` theo email; `odoo_id`, `name` (mã ticket), `title`, `noi_dung`, `created_at`, `closed_at`; `status`: `Đã tạo` → `created`, `Đã đóng` → `closed`; `kind`: `Email` → `email`, `Ticket` hoặc trống (dòng 13 cột đời đầu) → `image` (bản cũ không phân biệt ảnh/Excel); `kenh`: kênh dòng 1 bắt đầu bằng `PI` → `PI`, còn lại (gồm dòng Email, kênh trống) → `C` như `Ts24.js` của bản cũ. Giá trị khác các giá trị trên là dòng bị từ chối. `mst` không có cột riêng: lấy từ tiêu đề theo đúng cách hệ thống cũ dựng tiêu đề, không lấy được thì `''`. `draft` = null (ticket cũ không có dòng nháp đầy đủ). |
 | `NHAT_KY` → `audit_log` | `actor_id` theo email người thực hiện; `created_at` = Thời điểm; thao tác có tương đương thì dùng mã mới (`account.create`, `account.delete`, `holiday.add`, `ts24.mail_send`…), thao tác không có tương đương (`Tạo ticket TS24`, `Đóng ticket TS24`, `Tự đổi mật khẩu`…) ghi `action = 'legacy'`, `detail = {thaoTac, taiKhoan, chiTiet}` nguyên văn; `target_id` khi cột Tài khoản là email có trong `USER`. |
 
