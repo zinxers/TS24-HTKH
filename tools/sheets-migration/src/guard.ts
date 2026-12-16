@@ -3,7 +3,13 @@ const STAGING_REF = 'uakaccibucgboyhbzyzt';
 
 /** Chỉ cho chạy vào DB local hoặc staging, không qua transaction pooler. Trả `host:port` để in (không lộ mật khẩu). */
 export function assertAllowedHost(url: string): string {
-  const u = new URL(url);
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    // Lỗi gốc của Node giữ nguyên URL (có mật khẩu) trong `.input`: không ném lại nó.
+    throw new Error('MIGRATION_DATABASE_URL không phải URL hợp lệ');
+  }
   if (!LOCAL_HOSTS.has(u.hostname) && !u.hostname.includes(STAGING_REF)) {
     throw new Error('MIGRATION_DATABASE_URL không trỏ local hoặc staging: từ chối chạy');
   }

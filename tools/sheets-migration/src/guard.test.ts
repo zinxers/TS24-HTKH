@@ -18,4 +18,11 @@ describe('assertAllowedHost', () => {
   it('staging cổng 5432 được chạy', () => {
     expect(assertAllowedHost(`postgresql://postgres:x@${STAGING}:5432/postgres`)).toBe(`${STAGING}:5432`);
   });
+  it('URL hỏng thì báo lỗi không chứa URL hay mật khẩu', () => {
+    let err: unknown;
+    try { assertAllowedHost('postgresql://postgres:Sup3rSecret@[bad/postgres'); } catch (e) { err = e; }
+    expect(err).toBeInstanceOf(Error);
+    expect(JSON.stringify(err, Object.getOwnPropertyNames(err))).not.toContain('Sup3rSecret');
+    expect((err as Error).message).toBe('MIGRATION_DATABASE_URL không phải URL hợp lệ');
+  });
 });
