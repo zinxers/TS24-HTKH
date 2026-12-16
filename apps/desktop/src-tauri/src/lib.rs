@@ -1,9 +1,10 @@
 mod nav;
 mod reach;
+mod update;
 
 use nav::{classify, web_url, Nav};
 use tauri::webview::NewWindowResponse;
-use tauri::{AppHandle, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use url::Url;
 
 /// Mở link ngoài bằng trình duyệt mặc định. Chỉ http(s), mailto: không giao scheme lạ cho Windows.
@@ -64,17 +65,24 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![retry])
         .setup(|app| {
             let handle = app.handle().clone();
-            // Kiểm mạng (tối đa 5 s) ngoài luồng UI rồi mới dựng cửa sổ.
+            // Mở trên updating.html, kiểm cập nhật (5 s), kiểm mạng (5 s) rồi mới chuyển trang; ngoài luồng UI.
             tauri::async_runtime::spawn(async move {
-                let web = web_url();
-                let start = if reach::check(&web).await {
-                    WebviewUrl::External(web)
-                } else {
-                    WebviewUrl::App("offline.html".into())
-                };
-                if let Err(e) = open_main(&handle, start) {
+                if let Err(e) = open_main(&handle, WebviewUrl::App("updating.html".into())) {
                     eprintln!("không mở được cửa sổ: {e}");
                     handle.exit(1);
+                    return;
+                }
+                let Some(window) = handle.get_webview_window("main") else {
+                    return;
+                };
+                update::run_update(&handle, &window).await;
+                let web = web_url();
+                if reach::check(&web).await {
+                    let _ = window.navigate(web);
+                } else if let Some(offline) =
+                    window.url().ok().and_then(|u| u.join("offline.html").ok())
+                {
+                    let _ = window.navigate(offline);
                 }
             });
             Ok(())
