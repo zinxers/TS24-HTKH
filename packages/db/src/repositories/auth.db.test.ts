@@ -123,7 +123,7 @@ describe('SessionRepository', () => {
     await inRollback(appSql(), async (tx) => {
       const id = await idOf(tx, 'quan.ly.2@example.com');
       const sessions = new SessionRepository(tx);
-      await sessions.create(id, 'hash-1', future());
+      await sessions.create(id, 'hash-1', future(), false);
       const found = await sessions.findActiveWithUser('hash-1');
       expect(found?.user.email).toBe('quan.ly.2@example.com');
       expect(found?.user).not.toHaveProperty('password_hash');
@@ -137,7 +137,7 @@ describe('SessionRepository', () => {
       const id = await idOf(tx, 'quan.ly.2@example.com');
       const key = '11111111-1111-4111-8111-111111111111';
       const sessions = new SessionRepository(tx);
-      await sessions.create(id, 'hash-anh', future());
+      await sessions.create(id, 'hash-anh', future(), false);
       expect((await sessions.findActiveWithUser('hash-anh'))?.user.avatar_key).toBeNull();
       await tx`update app_user set avatar_key = ${key} where id = ${id}`;
       expect((await sessions.findActiveWithUser('hash-anh'))?.user.avatar_key).toBe(key);
@@ -148,11 +148,32 @@ describe('SessionRepository', () => {
     await inRollback(appSql(), async (tx) => {
       const id = await idOf(tx, 'quan.ly.3@example.com');
       const sessions = new SessionRepository(tx);
-      await sessions.create(id, 'het-han', new Date(Date.now() - 1000));
+      await sessions.create(id, 'het-han', new Date(Date.now() - 1000), false);
       expect(await sessions.findActiveWithUser('het-han')).toBeNull();
-      await sessions.create(id, 'con-han', future());
+      await sessions.create(id, 'con-han', future(), false);
       await tx`update app_user set deleted_at = now() where id = ${id}`;
       expect(await sessions.findActiveWithUser('con-han')).toBeNull();
+    });
+  });
+
+  it('create lưu remember; findActiveWithUser trả remember, createdAt', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const id = await idOf(tx, 'quan.ly.2@example.com');
+      const sessions = new SessionRepository(tx);
+      await sessions.create(id, 'nho-1', future(), true);
+      const nho = await sessions.findActiveWithUser('nho-1');
+      expect(nho?.remember).toBe(true);
+      expect(Math.abs(inSeconds(nho!.createdAt))).toBeLessThan(5);
+      await sessions.create(id, 'khong-nho', future(), false);
+      expect((await sessions.findActiveWithUser('khong-nho'))?.remember).toBe(false);
+    });
+  });
+
+  it('dòng insert không có cột remember (bản web cũ) mặc định false', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const id = await idOf(tx, 'quan.ly.2@example.com');
+      await tx`insert into user_session (user_id, token_hash, expires_at) values (${id}, 'web-cu', ${future()})`;
+      expect((await new SessionRepository(tx).findActiveWithUser('web-cu'))?.remember).toBe(false);
     });
   });
 
@@ -160,7 +181,7 @@ describe('SessionRepository', () => {
     await inRollback(appSql(), async (tx) => {
       const id = await idOf(tx, 'nhan.vien.3a@example.com');
       const sessions = new SessionRepository(tx);
-      await sessions.create(id, 'gia-han', future());
+      await sessions.create(id, 'gia-han', future(), false);
       const s = await sessions.findActiveWithUser('gia-han');
       await sessions.extend(s!.sessionId, new Date(Date.now() + 7200_000));
       expect(Math.abs(inSeconds((await sessions.findActiveWithUser('gia-han'))!.expiresAt) - 7200)).toBeLessThan(5);
@@ -174,9 +195,9 @@ describe('SessionRepository', () => {
       const count = async () =>
         (await tx<{ n: number }[]>`select count(*)::int as n from user_session where user_id = ${id}`)[0]!.n;
 
-      await sessions.create(id, 'a', future());
-      await sessions.create(id, 'b', future());
-      await sessions.create(id, 'c', new Date(Date.now() - 1000));
+      await sessions.create(id, 'a', future(), false);
+      await sessions.create(id, 'b', future(), false);
+      await sessions.create(id, 'c', new Date(Date.now() - 1000), false);
       await sessions.deleteExpiredByUser(id);
       expect(await count()).toBe(2);
       await sessions.deleteByTokenHash('a');
