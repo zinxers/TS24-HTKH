@@ -20,9 +20,11 @@ export async function teamIds(tx: Sql, model: Model): Promise<Map<string, string
 /** Chèn toàn bộ Model; giữ nguyên created_at/updated_at từ Sheet. Chạy trong transaction của runMigration. */
 export async function insertAll(tx: Sql, model: Model, hashes: Map<string, string | null>, teams: Map<string, string>): Promise<void> {
   const team = (name: string | null) => (name ? teams.get(name)! : null);
+  // Giữ chỗ không có team (role staff bắt buộc team): team sort_order nhỏ nhất (spec).
+  const [fallback] = await tx<{ id: string }[]>`select id from team order by sort_order limit 1`;
   const users = await tx<{ id: string; email: string }[]>`
     insert into app_user ${tx(model.users.map((u) => ({
-      email: u.email, full_name: u.fullName, role: u.role, team_id: team(u.teamName), status: u.status,
+      email: u.email, full_name: u.fullName, role: u.role, team_id: u.placeholder && !u.teamName ? fallback?.id ?? null : team(u.teamName), status: u.status,
       password_hash: hashes.get(u.email) ?? null, failed_login_count: u.failedLoginCount,
     })))} returning id, email`;
   const ids = new Map(users.map((u) => [u.email, u.id]));

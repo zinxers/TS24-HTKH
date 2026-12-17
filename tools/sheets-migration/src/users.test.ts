@@ -55,16 +55,24 @@ describe('addPlaceholders', () => {
     { email: 'x@example.com', fullName: 'Mới', teamName: 'Team B', at: '2026-02-01T00:00:00.000Z' },
   ];
   it('sinh giữ chỗ từ mục mới nhất', () => {
-    const r = addPlaceholders([], seen, 'Team A');
+    const r = addPlaceholders([], seen);
     expect(r).toHaveLength(1);
     expect(r[0]).toMatchObject({ email: 'x@example.com', fullName: 'Mới', teamName: 'Team B', role: 'staff', status: 'locked', password: null, placeholder: true });
   });
-  it('team null lấy firstTeam', () => {
-    const r = addPlaceholders([], [{ ...seen[0]!, email: ' Y@Example.com ' }], 'Team A');
-    expect(r[0]).toMatchObject({ email: 'y@example.com', teamName: 'Team A' });
+  it('mục mới nhất không có team thì lấy team của mục mới nhất có team', () => {
+    const r = addPlaceholders([], [
+      { ...seen[1]!, at: '2026-01-01T00:00:00.000Z' },
+      { ...seen[0]!, fullName: 'Mới nhất', at: '2026-03-01T00:00:00.000Z' },
+      { email: 'x@example.com', fullName: '', teamName: null, at: '' },
+    ]);
+    expect(r[0]).toMatchObject({ fullName: 'Mới nhất', teamName: 'Team B' });
+  });
+  it('không mục nào có team thì teamName null (khi ghi lấy team sort_order nhỏ nhất)', () => {
+    const r = addPlaceholders([], [{ ...seen[0]!, email: ' Y@Example.com ' }]);
+    expect(r[0]).toMatchObject({ email: 'y@example.com', teamName: null });
   });
   it('email đã có không sinh giữ chỗ', () => {
     const u = mapUsers(sheet(['x@example.com', 'Trưởng phòng', 'X', '', '', 'Hoạt động', ''])).users;
-    expect(addPlaceholders(u, [{ ...seen[0]!, email: 'X@Example.com' }], 'Team A')).toEqual(u);
+    expect(addPlaceholders(u, [{ ...seen[0]!, email: 'X@Example.com' }])).toEqual(u);
   });
 });

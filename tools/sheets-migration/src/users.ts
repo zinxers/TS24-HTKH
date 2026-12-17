@@ -33,20 +33,23 @@ export function mapUsers(matrix: string[][]): { users: UserIn[]; rejects: Reject
   return { users, rejects };
 }
 
+/** Team null = không dòng nào có team: khi ghi DB lấy team sort_order nhỏ nhất (write-insert). */
 export function addPlaceholders(
   users: UserIn[],
   seen: { email: string; fullName: string; teamName: string | null; at: string }[],
-  firstTeam: string,
 ): UserIn[] {
   const have = new Set(users.map((u) => normEmail(u.email)));
   const latest = new Map<string, (typeof seen)[number]>();
+  const latestTeam = new Map<string, (typeof seen)[number]>();
   for (const s of seen) {
     const e = normEmail(s.email);
     if (have.has(e)) continue;
     const prev = latest.get(e);
     if (!prev || s.at > prev.at) latest.set(e, s);
+    const prevTeam = latestTeam.get(e);
+    if (s.teamName && (!prevTeam || s.at > prevTeam.at)) latestTeam.set(e, s);
   }
   return [...users, ...[...latest].map(([email, s]): UserIn => ({
-    email, fullName: s.fullName, role: 'staff', teamName: s.teamName ?? firstTeam, status: 'locked', password: null, failedLoginCount: 0, placeholder: true,
+    email, fullName: s.fullName, role: 'staff', teamName: latestTeam.get(email)?.teamName ?? null, status: 'locked', password: null, failedLoginCount: 0, placeholder: true,
   }))];
 }

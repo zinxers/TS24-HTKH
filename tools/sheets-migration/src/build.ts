@@ -10,7 +10,7 @@ import { addPlaceholders, mapUsers } from './users';
 
 type Seen = { email: string; fullName: string; teamName: string | null; at: string };
 
-export function buildModel(sheets: Record<string, string[][]>, today: IsoDate, firstTeam: string): Model {
+export function buildModel(sheets: Record<string, string[][]>, today: IsoDate): Model {
   const userSheet = sheets[TAB.USER];
   const kpiSheet = sheets[TAB.KPI];
   if (!userSheet || !kpiSheet) throw new Error('Thiếu tab USER/KPI');
@@ -34,7 +34,7 @@ export function buildModel(sheets: Record<string, string[][]>, today: IsoDate, f
     ...t.tickets.flatMap((r) => other(r.email)),
     ...a.audit.flatMap((r) => [...other(r.actorEmail), ...other(r.targetEmail)]),
   ];
-  const users = addPlaceholders(u.users, seen.map((s) => ({ ...s, fullName: s.fullName.trim() || s.email })), firstTeam);
+  const users = addPlaceholders(u.users, seen.map((s) => ({ ...s, fullName: s.fullName.trim() || s.email })));
 
   // Ghi chú chỉ có họ tên người sửa (Weekly.js lưu tên): tra trong users, không thấy hoặc trùng tên thì từ chối.
   for (const note of n.notes) {

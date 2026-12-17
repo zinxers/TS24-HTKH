@@ -5,9 +5,8 @@ import { createSql } from '@ts24-htkh/db';
 import { toVnDate, type IsoDate } from '@ts24-htkh/shared';
 import { readSheets } from '@ts24-htkh/xlsx-report';
 import { buildModel } from './build';
-import { dataRows } from './cells';
 import { assertAllowedHost } from './guard';
-import { TAB, type Model } from './model';
+import type { Model } from './model';
 import { sheetFigures } from './reconcile';
 import { runMigration } from './write';
 
@@ -51,8 +50,7 @@ export async function run(args: string[], io: Io): Promise<number> {
   let model: Model;
   try {
     const sheets = readSheets(io.readFile(file));
-    const firstTeam = dataRows(sheets[TAB.USER] ?? []).map((r) => r.cells[3]?.trim()).find((n) => !!n) ?? '';
-    model = buildModel(sheets, io.today(), firstTeam);
+    model = buildModel(sheets, io.today());
   } catch (e) {
     return fail(io, e);
   }

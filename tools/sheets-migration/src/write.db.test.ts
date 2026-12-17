@@ -80,6 +80,17 @@ describe('runMigration', () => {
     expect(await counts()).toEqual(EXPECTED);
   });
 
+  it('giữ chỗ không có team: gán team sort_order nhỏ nhất, không phải team đầu tab USER', async () => {
+    const m = fixture();
+    // Team đầu tab USER là team sort_order 2; team sort_order 1 chỉ có trong DB.
+    m.users[1]!.teamName = 'Bảo hiểm xã hội và Quản lý nhân sự';
+    m.users.push({ email: 'c@example.com', fullName: 'c@example.com', role: 'staff', teamName: null, status: 'locked', password: null, failedLoginCount: 0, placeholder: true });
+    expect(await runMigration(sql, m, hasher)).toEqual({ ok: true, diff: [] });
+    const [c] = await sql<{ sort_order: number }[]>`
+      select t.sort_order from app_user u join team t on t.id = u.team_id where u.email = 'c@example.com'`;
+    expect(c!.sort_order).toBe(1);
+  });
+
   it('Model còn dòng bị từ chối: ném lỗi, DB không đổi', async () => {
     await runMigration(sql, fixture(), hasher);
     const bad = fixture();
