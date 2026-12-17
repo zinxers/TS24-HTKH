@@ -91,8 +91,9 @@ ts24-htkh/
 ├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, doi-soat.xlsx, lich-lam-viec.xlsx, ke-hoach-nam.xlsx, ts24-ticket-mau.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
 ├─ docs/                          architecture.md, adr/, specs/, superpowers/ (specs/, plans/ theo mốc), runbooks/, GLOSSARY.md
 ├─ .claude/rules/                 quy tắc cho Claude Code theo vùng code
-├─ .github/workflows/             ci.yml (job `check`, job `desktop` Windows chỉ khi đổi `apps/desktop`/`packages/platform`); release-desktop.yml (tag `desktop-v*`); deploy.yml, backup.yml (chưa dựng). Ruleset: .github/rulesets/
+├─ .github/workflows/             ci.yml (job `check`, job `desktop` Windows chỉ khi đổi `apps/desktop`/`packages/platform`); release-desktop.yml (tag `desktop-v*`); backup.yml (sao lưu DB production hằng ngày, ADR-0017). Không có deploy.yml: Vercel tự deploy `main`. Ruleset: .github/rulesets/
 ├─ tests/                         test luật depcruise và phụ thuộc workspace
+├─ scripts/                       backup-db.sh (pg_dump → mã hóa gpg, backup.yml gọi)
 ├─ .dependency-cruiser.cjs  pnpm-workspace.yaml  turbo.json  package.json  .env.example
 └─ CLAUDE.md
 ```
@@ -152,8 +153,9 @@ Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.
 | Môi trường | Web | Desktop | Database |
 |---|---|---|---|
 | Local | `turbo dev` | `pnpm --filter @ts24-htkh/desktop dev:desktop` → web local | `supabase start` |
-| Preview | Vercel Preview (mỗi PR) | — | Supabase staging |
-| Staging | Vercel (`main`) | bản cài NSIS mở `https://ts24-htkh.vercel.app/` (chính là staging), một kênh qua GitHub Releases, tag `desktop-vX.Y.Z` | Supabase staging |
-| Production (chưa dựng) | Vercel Production | chưa dựng (chưa có bản desktop trỏ production) | Supabase production |
+| Preview | Vercel Preview (mỗi PR) | — | **dùng chung DB production** (chỉ xem, không thử ghi) |
+| Production (từ 2026-12-17, ADR-0017) | Vercel `ts24-htkh` (`main`), `https://ts24-htkh.vercel.app` | bản cài NSIS mở URL production, một kênh qua GitHub Releases, tag `desktop-vX.Y.Z` | Supabase `ts24-htkh-staging` (ref `uakaccibucgboyhbzyzt`, tên giữ từ khi còn là staging); sao lưu `backup.yml` |
 
-Cấu hình và cách vận hành staging: `docs/runbooks/staging.md`.
+Không có môi trường staging riêng. Preview của PR dùng chung DB production: migration theo expand → contract (thêm trước khi push nhánh, bỏ sau khi merge), không thử thao tác ghi trên Preview, thử ghi bằng local.
+
+Cấu hình và cách vận hành production: `docs/runbooks/production.md`. Khôi phục từ bản sao lưu: `docs/runbooks/khoi-phuc-backup.md`.

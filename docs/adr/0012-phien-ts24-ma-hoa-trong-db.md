@@ -15,7 +15,7 @@ Mốc 11 nối app với TS24 (Odoo 15) để tạo ticket từ ảnh. Mỗi nh�
 - Phiên mất theo tài khoản bị khóa hoặc xóa. Lệnh cũ gặp `TS24_AUTH` chỉ xóa phiên nếu đúng phiên nó đã dùng (`deleteIfMatches`), không xóa phiên mới vừa đăng nhập lại.
 
 ## Hệ quả
-- Thêm 3 biến server `TS24_URL`, `TS24_DB`, `TS24_SESSION_KEY` (xem `docs/runbooks/staging.md`); thiếu biến chỉ route TS24 lỗi.
+- Thêm 3 biến server `TS24_URL`, `TS24_DB`, `TS24_SESSION_KEY` (xem `docs/runbooks/production.md`); thiếu biến chỉ route TS24 lỗi.
 - Phiên sống qua nhiều instance serverless và qua lần deploy; hết hạn do Odoo quyết định (trả `TS24_AUTH`, người dùng đăng nhập lại).
 - Lộ riêng DB chưa lộ phiên (cần thêm khóa); lộ cả DB lẫn khóa thì dùng được các phiên còn hiệu lực. Chấp nhận, đổi khóa là cách thu hồi.
 - Cập nhật `docs/architecture.md`. `.dependency-cruiser.cjs` không đổi. Nhắc cập nhật Whiteboard.

@@ -12,14 +12,14 @@ Dành cho người vận hành. Quyết định nền: ADR-0008, ADR-0009.
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ```
 
-- Mỗi môi trường (local, staging, production) một giá trị riêng, ít nhất 32 byte.
-- Local: ghi vào `apps/web/.env.local` (đã gitignore). Staging/production: biến môi trường Vercel, GitHub Secrets. Không bao giờ đưa vào repo, log hay chat.
+- Mỗi môi trường (local, production) một giá trị riêng, ít nhất 32 byte.
+- Local: ghi vào `apps/web/.env.local` (đã gitignore). Production: biến môi trường Vercel, GitHub Secrets. Không bao giờ đưa vào repo, log hay chat.
 - Web và `tools/set-password` phải dùng **cùng** giá trị của môi trường đó.
 - **Đổi `SESSION_SECRET` = đăng xuất mọi người.** Chỉ đổi khi nghi lộ, và báo trước cho nhân viên.
 
 ## 2. Đặt (hoặc đặt lại) mật khẩu cho một tài khoản
 
-1. Staging/production: đặt `DATABASE_URL` (role `ts24_app` của môi trường đó) và `SESSION_SECRET` trong phiên PowerShell. Local: bỏ qua, lệnh tự nạp `apps/web/.env.local` (biến đặt sẵn trong phiên được ưu tiên hơn file).
+1. Production: đặt `DATABASE_URL` (role `ts24_app` của môi trường đó) và `SESSION_SECRET` trong phiên PowerShell. Local: bỏ qua, lệnh tự nạp `apps/web/.env.local` (biến đặt sẵn trong phiên được ưu tiên hơn file).
 
 2. Chạy lệnh **trong PowerShell hoặc cmd** (Git Bash không ẩn được ký tự nên lệnh từ chối), nhập mật khẩu hai lần (không hiện ký tự):
 
@@ -33,7 +33,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
 - Mật khẩu 8–128 ký tự. Không truyền mật khẩu trên dòng lệnh (lệnh từ chối).
 - Gửi mật khẩu cho nhân viên qua kênh riêng, không gửi kèm email đăng nhập trong cùng tin.
-- Staging/production: chỉ chạy khi Trưởng phòng yêu cầu.
+- Production: chỉ chạy khi Trưởng phòng yêu cầu.
 
 ## 3. Tài khoản bị tạm chặn
 

@@ -22,14 +22,18 @@ Claude là chuyên gia hỗ trợ làm việc cùng người dùng. Người dù
 
 ## Quan hệ với hệ thống cũ HTKH-KPI (bắt buộc)
 
-Hệ thống cũ phải **tiếp tục chạy bình thường** cho tới khi TS24-HTKH được nghiệm thu (xem `docs/adr/0005-chay-song-song-he-thong-cu.md`).
+Hệ thống cũ **đã dừng 2026-12-17**; TS24-HTKH chạy production (ADR-0017). Repo cũ và Sheet giữ **chỉ đọc ít nhất 1 kỳ** (tới hết 2027-01-15) để tra cứu.
 
-- **Không sửa, không commit, không `clasp push`, không deploy repo cũ** (`D:\Downloads\AI\HTKH-KPI`) từ dự án này. Sửa lỗi bản cũ làm trong repo cũ.
+- **Không sửa, không commit, không `clasp push`, không deploy repo cũ** (`D:\Downloads\AI\HTKH-KPI`) từ dự án này.
 - Repo cũ chỉ để **tham khảo**: quy tắc nghiệp vụ, test (`app/tests/*.test.js`), mẫu xlsx. Chuyển quy tắc sang thì chuyển kèm test và ghi nguồn trong `docs/specs/`.
 - Google Sheet `HTKH-KPI-data` không bao giờ ghi. Dữ liệu đã chép xong (Mốc 15); `tools/sheets-migration` đã xóa (ADR-0016).
 - Không dùng chung tài khoản dịch vụ, khóa hay secret giữa hai hệ thống.
 - Tên miền, tên app, tên package dùng `ts24-htkh`, không dùng lại `htkh-kpi`.
-- Chép dữ liệu thật, chạy song song, chuyển hẳn: chỉ làm khi người dùng yêu cầu.
+
+## Production (bắt buộc)
+
+- Chỉ có một môi trường deploy: production (Supabase ref `uakaccibucgboyhbzyzt`, Vercel `ts24-htkh`), vận hành theo `docs/runbooks/production.md`. **Preview của PR dùng chung DB production**: không thử thao tác ghi trên Preview; migration theo expand → contract.
+- Sao lưu hằng ngày bằng `backup.yml`; khôi phục theo `docs/runbooks/khoi-phuc-backup.md`. Không commit hay để bản `.dump` chưa mã hóa ngoài thư mục tạm.
 
 ## Lệnh (chạy ở thư mục gốc)
 
@@ -85,7 +89,7 @@ Hệ thống cũ phải **tiếp tục chạy bình thường** cho tới khi TS
 - Trước khi sửa code: `git status` sạch. Mỗi thay đổi một nhánh `feat/...`, `fix/...`, `chore/...`.
 - Conventional Commits, scope là package: `feat(core): soft delete tài khoản`.
 - Không push thẳng `main`; mọi thay đổi qua PR, CI đạt, ít nhất 0 review.
-- **Tag theo mốc, không theo PR:** sau khi mốc merge vào `main`, CI xanh và staging chạy ổn, đề xuất gắn annotated tag (`git tag -a`) lên merge commit, message ghi tên mốc (vd `Mốc 7b: ảnh đại diện`). Chỉ gắn cho bản đã nghiệm thu; PR docs/chore lẻ không tag. SemVer: xong mốc `v0.N.0`, sửa lỗi sau mốc `v0.N.1`, chuyển hẳn từ hệ thống cũ `v1.0.0`. Chỉ push tag khi người dùng đồng ý. Lưu ý: `ci-cd.md` định nghĩa tag `v*` kích hoạt deploy production (workflow chưa dựng); khi dựng `deploy.yml` phải đổi trigger cho khỏi bắn production theo tag mốc. Tag phát hành desktop `desktop-vX.Y.Z` tách khỏi tag mốc `v*`; đẩy tag `desktop-v*` đăng GitHub Release công khai, cần người dùng đồng ý (`docs/runbooks/phat-hanh-desktop.md`).
+- **Tag theo mốc, không theo PR:** sau khi mốc merge vào `main`, CI xanh và production chạy ổn, đề xuất gắn annotated tag (`git tag -a`) lên merge commit, message ghi tên mốc (vd `Mốc 7b: ảnh đại diện`). Chỉ gắn cho bản đã nghiệm thu; PR docs/chore lẻ không tag. SemVer: xong mốc `v0.N.0`, sửa lỗi sau mốc `v0.N.1`, chuyển hẳn từ hệ thống cũ `v1.0.0`. Chỉ push tag khi người dùng đồng ý. Tag mốc `v*` không kích hoạt workflow nào (không có `deploy.yml`: Vercel tự deploy `main`, ADR-0017). Tag phát hành desktop `desktop-vX.Y.Z` tách khỏi tag mốc `v*`; đẩy tag `desktop-v*` đăng GitHub Release công khai, cần người dùng đồng ý (`docs/runbooks/phat-hanh-desktop.md`).
 - Commit `pnpm-lock.yaml` cùng thay đổi dependency. Không commit `.env*` (trừ `.env.example`), dữ liệu thật, file backup, `src-tauri/target/`.
 - Kiểu xuống dòng LF.
 
@@ -97,7 +101,7 @@ Hệ thống cũ phải **tiếp tục chạy bình thường** cho tới khi TS
 4. Có thay đổi server/phân quyền: có test cho tài khoản bị chặn và tài khoản được phép.
 5. Có thay đổi `apps/desktop` hoặc `packages/platform`: chạy thử `tauri dev` trên Windows.
 6. Có ít nhất một lượt review (subagent reviewer hoặc `/code-review`) trước khi báo xong.
-7. Báo rõ cái chưa kiểm tra được (vd chưa chạy trên staging, chưa thử Windows 10).
+7. Báo rõ cái chưa kiểm tra được (vd chưa chạy trên production, chưa thử Windows 10).
 8. Báo cáo, recap và câu hỏi gửi người dùng viết bằng tiếng Việt.
 
 ## Thực thi plan của một mốc

@@ -18,7 +18,7 @@ paths:
 
 ## Workflows
 - `ci.yml` (mọi PR): `pnpm install --frozen-lockfile` → `turbo lint typecheck test --filter=...[origin/main]` → `supabase db reset` + test integration → `pnpm depcruise` → `pnpm check:rls` → build web → gitleaks. Job Windows chỉ khi `apps/desktop` hoặc `packages/platform` đổi.
-- `deploy.yml`: merge `main` → migration staging → Vercel staging → smoke test. Tag `v*` → chờ duyệt → backup → migration production → Vercel production → smoke test.
+- Không có `deploy.yml` (ADR-0017): Vercel tự deploy `main`; migration chạy tay theo `docs/runbooks/production.md`. Tag mốc `v*` không kích hoạt workflow nào.
 - `release-desktop.yml` (tag `desktop-vX.Y.Z`, `windows-latest`): `cargo test` → `tauri build` NSIS → ký gói cập nhật (minisign) → GitHub Release kèm `latest.json`. Không ký code, không Store/MSIX. Tag mốc `v*` không kích hoạt.
-- `backup.yml`: `pg_dump` hằng đêm, mã hóa, lưu nơi khác (7 ngày, 4 tuần, 12 tháng); hằng tháng `tools/backup-verify`.
-- Secret chỉ đọc từ GitHub Secrets/Environments; job production dùng environment có người duyệt.
+- `backup.yml` (02:00 giờ Việt Nam + `workflow_dispatch`): `scripts/backup-db.sh` → `pg_dump` 17 qua session pooler, role `ts24_backup` chỉ đọc → mã hóa gpg → artifact 30 ngày. Repo public: chỉ đẩy file đã mã hóa; secret chỉ qua `env`, không `echo`. Lớp lưu nơi khác (4 tuần, 12 tháng) và `tools/backup-verify` chưa làm.
+- Secret chỉ đọc từ GitHub Secrets/Environments.
