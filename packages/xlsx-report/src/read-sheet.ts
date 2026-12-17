@@ -57,13 +57,16 @@ function openBook(bytes: Uint8Array): Book {
   return { text, workbook, rels, shared, pads: zeroPads(text('xl/styles.xml')) };
 }
 
-function sheetByRid(book: Book, rid: string): string[][] {
+/** null khi đích không nằm trong worksheets/ (chartsheet...): không có dữ liệu ô để đọc. */
+function sheetByRid(book: Book, rid: string): string[][] | null {
   const target = [...book.rels.matchAll(/<Relationship\b[^>]*>/g)]
     .map((m) => m[0])
     .find((tag) => new RegExp(`\\bId="${rid}"`).test(tag))
     ?.match(/\bTarget="([^"]+)"/)?.[1];
   if (!target) throw new Error('Không tìm thấy sheet');
-  const xml = book.text(target.startsWith('/') ? target.slice(1) : `xl/${target}`);
+  const path = target.startsWith('/') ? target.slice(1) : `xl/${target}`;
+  if (!path.startsWith('xl/worksheets/')) return null;
+  const xml = book.text(path);
   if (!xml) throw new Error('Không tìm thấy sheet');
   return parseSheet(xml, book.shared, book.pads);
 }
@@ -73,7 +76,9 @@ export function readFirstSheet(bytes: Uint8Array): string[][] {
   const book = openBook(bytes);
   const rid = /<sheet\b[^>]*\br:id="([^"]+)"/.exec(book.workbook)?.[1];
   if (!rid) throw new Error('Không có sheet');
-  return sheetByRid(book, rid);
+  const rows = sheetByRid(book, rid);
+  if (!rows) throw new Error('Không tìm thấy sheet');
+  return rows;
 }
 
 /** Đọc mọi sheet của xlsx, khóa là tên tab; mỗi giá trị là ma trận như `readFirstSheet`. */
@@ -83,8 +88,10 @@ export function readSheets(bytes: Uint8Array): Record<string, string[][]> {
   for (const m of book.workbook.matchAll(/<sheet\b[^>]*>/g)) {
     const name = /\bname="([^"]*)"/.exec(m[0])?.[1];
     const rid = /\br:id="([^"]+)"/.exec(m[0])?.[1];
-    if (name === undefined || !rid) continue;
-    out[unescapeXml(name)] = sheetByRid(book, rid);
+    if (name === undefined) continue;
+    if (!rid) throw new Error(`Tab "${unescapeXml(name)}" không có liên kết tới sheet`);
+    const rows = sheetByRid(book, rid);
+    if (rows) out[unescapeXml(name)] = rows;
   }
   return out;
 }

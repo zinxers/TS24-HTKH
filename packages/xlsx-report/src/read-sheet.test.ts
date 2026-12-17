@@ -102,4 +102,25 @@ describe('readSheets', () => {
     expect(all['KPI & Co']).toEqual([['k', '7']]);
     expect(readFirstSheet(bytes)).toEqual([['u']]);
   });
+
+  const book = (sheets: string, rels: string, extra: Record<string, string> = {}) => zipSync({
+    'xl/workbook.xml': strToU8(`<workbook ${SS} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets}</sheets></workbook>`),
+    'xl/_rels/workbook.xml.rels': strToU8(`<Relationships>${rels}</Relationships>`),
+    'xl/worksheets/sheet1.xml': strToU8(`<worksheet ${SS}><sheetData><row r="1"><c r="A1"><v>1</v></c></row></sheetData></worksheet>`),
+    ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, strToU8(v)])),
+  });
+  const rel = (id: string, target: string) => `<Relationship Id="${id}" Type="x" Target="${target}"/>`;
+
+  it('tab không có r:id thì báo lỗi nêu tên tab', () => {
+    const bytes = book('<sheet name="A" sheetId="1" r:id="rId1"/><sheet name="Hỏng" sheetId="2"/>', rel('rId1', 'worksheets/sheet1.xml'));
+    expect(() => readSheets(bytes)).toThrow('Hỏng');
+  });
+
+  it('chartsheet (không nằm trong worksheets/) thì bỏ qua', () => {
+    const bytes = book(
+      '<sheet name="A" sheetId="1" r:id="rId1"/><sheet name="Biểu đồ" sheetId="2" r:id="rId2"/>',
+      rel('rId1', 'worksheets/sheet1.xml') + rel('rId2', 'chartsheets/sheet1.xml'),
+    );
+    expect(Object.keys(readSheets(bytes))).toEqual(['A']);
+  });
 });
