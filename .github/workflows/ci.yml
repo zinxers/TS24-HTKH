@@ -37,6 +37,7 @@ jobs:
       - run: pnpm --filter @ts24-htkh/db gen:types
       - run: git diff --exit-code packages/db/src/types.generated.ts
       - run: pnpm --filter @ts24-htkh/db test:db
+      - run: pnpm --filter @ts24-htkh/sheets-migration test:db
       - run: pnpm check:rls
 
   # Job riêng, không nằm trong `needs` của `check` và không phải check bắt buộc: PR không đổi desktop thì chạy xong ngay.

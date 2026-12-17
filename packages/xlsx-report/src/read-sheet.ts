@@ -38,8 +38,9 @@ function zeroPads(styles: string | undefined): number[] {
   return [...xfs.matchAll(/<xf\b[^>]*>/g)].map((m) => pad.get(/\bnumFmtId="(\d+)"/.exec(m[0])?.[1] ?? '') ?? 0);
 }
 
-/** Đọc sheet đầu của xlsx thành ma trận chuỗi (dòng 1 = index 0, cột A = index 0, ô thiếu = ''). */
-export function readFirstSheet(bytes: Uint8Array): string[][] {
+type Book = { text: (name: string) => string | undefined; workbook: string; rels: string; shared: string[]; pads: number[] };
+
+function openBook(bytes: Uint8Array): Book {
   // chỉ giải nén phần cần đọc; mục nào khai báo > 50 MB là từ chối (chống zip bomb)
   const files = unzipSync(bytes, {
     filter: (f) => {
@@ -48,24 +49,54 @@ export function readFirstSheet(bytes: Uint8Array): string[][] {
     },
   });
   const text = (name: string): string | undefined => (files[name] ? strFromU8(files[name]) : undefined);
-
   const workbook = text('xl/workbook.xml');
   const rels = text('xl/_rels/workbook.xml.rels');
   if (!workbook || !rels) throw new Error('Không phải file xlsx');
-  const rid = /<sheet\b[^>]*\br:id="([^"]+)"/.exec(workbook)?.[1];
-  if (!rid) throw new Error('Không có sheet');
-  const target = [...rels.matchAll(/<Relationship\b[^>]*>/g)]
+  const sst = text('xl/sharedStrings.xml');
+  const shared = sst ? [...sst.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((m) => joinText(m[1]!)) : [];
+  return { text, workbook, rels, shared, pads: zeroPads(text('xl/styles.xml')) };
+}
+
+/** null khi đích không nằm trong worksheets/ (chartsheet...): không có dữ liệu ô để đọc. */
+function sheetByRid(book: Book, rid: string): string[][] | null {
+  const target = [...book.rels.matchAll(/<Relationship\b[^>]*>/g)]
     .map((m) => m[0])
     .find((tag) => new RegExp(`\\bId="${rid}"`).test(tag))
     ?.match(/\bTarget="([^"]+)"/)?.[1];
   if (!target) throw new Error('Không tìm thấy sheet');
-  const sheet = text(target.startsWith('/') ? target.slice(1) : `xl/${target}`);
-  if (!sheet) throw new Error('Không tìm thấy sheet');
+  const path = target.startsWith('/') ? target.slice(1) : `xl/${target}`;
+  if (!path.startsWith('xl/worksheets/')) return null;
+  const xml = book.text(path);
+  if (!xml) throw new Error('Không tìm thấy sheet');
+  return parseSheet(xml, book.shared, book.pads);
+}
 
-  const sst = text('xl/sharedStrings.xml');
-  const shared = sst ? [...sst.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((m) => joinText(m[1]!)) : [];
+/** Đọc sheet đầu của xlsx thành ma trận chuỗi (dòng 1 = index 0, cột A = index 0, ô thiếu = ''). */
+export function readFirstSheet(bytes: Uint8Array): string[][] {
+  const book = openBook(bytes);
+  const rid = /<sheet\b[^>]*\br:id="([^"]+)"/.exec(book.workbook)?.[1];
+  if (!rid) throw new Error('Không có sheet');
+  const rows = sheetByRid(book, rid);
+  if (!rows) throw new Error('Không tìm thấy sheet');
+  return rows;
+}
 
-  const pads = zeroPads(text('xl/styles.xml'));
+/** Đọc mọi sheet của xlsx, khóa là tên tab; mỗi giá trị là ma trận như `readFirstSheet`. */
+export function readSheets(bytes: Uint8Array): Record<string, string[][]> {
+  const book = openBook(bytes);
+  const out: Record<string, string[][]> = {};
+  for (const m of book.workbook.matchAll(/<sheet\b[^>]*>/g)) {
+    const name = /\bname="([^"]*)"/.exec(m[0])?.[1];
+    const rid = /\br:id="([^"]+)"/.exec(m[0])?.[1];
+    if (name === undefined) continue;
+    if (!rid) throw new Error(`Tab "${unescapeXml(name)}" không có liên kết tới sheet`);
+    const rows = sheetByRid(book, rid);
+    if (rows) out[unescapeXml(name)] = rows;
+  }
+  return out;
+}
+
+function parseSheet(sheet: string, shared: string[], pads: number[]): string[][] {
   const rows: string[][] = [];
   for (const m of sheet.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
     const attrs = m[1]!;
