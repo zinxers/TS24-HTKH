@@ -24,4 +24,14 @@ describe('useLoginPrompt', () => {
     act(() => result.current.done(false));
     expect(await c).toBe(false);
   });
+
+  it('rời trang khi hộp đăng nhập đang mở: lời hỏi kết thúc với false, không treo', async () => {
+    const { result, unmount } = renderHook(() => useLoginPrompt());
+    let a!: Promise<boolean>;
+    act(() => {
+      a = result.current.ask();
+    });
+    unmount();
+    expect(await a).toBe(false);
+  });
 });
