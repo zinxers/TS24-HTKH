@@ -198,13 +198,13 @@ mod tests {
         }
     }
 
-    /// Thuộc tính `on*=` (sau khoảng trắng) hoặc URL `javascript:`: CSP không 'unsafe-inline' sẽ chặn.
+    /// Thuộc tính `on*=` (sau khoảng trắng, dấu nháy hay `/`) hoặc URL `javascript:`: CSP không 'unsafe-inline' sẽ chặn.
     fn has_inline_js(page: &str) -> bool {
         let p = page.to_ascii_lowercase();
         let b = p.as_bytes();
         p.contains("javascript:")
             || p.match_indices("on").any(|(i, _)| {
-                if i == 0 || !b[i - 1].is_ascii_whitespace() {
+                if i == 0 || !(b[i - 1].is_ascii_whitespace() || b"\"'/".contains(&b[i - 1])) {
                     return false;
                 }
                 let rest = &p[i + 2..];
@@ -221,6 +221,8 @@ mod tests {
         assert!(has_inline_js(r#"<button onkeydown="x()">"#));
         assert!(has_inline_js("<body\n  onload = 'x()'>"));
         assert!(has_inline_js(r#"<a href="javascript:x()">"#));
+        assert!(has_inline_js(r#"<a x="b"onclick="x()">"#));
+        assert!(has_inline_js("<a/onclick=x()>"));
         assert!(!has_inline_js(
             r#"<span class="online" data-x="on">Đang tải</span>"#
         ));
