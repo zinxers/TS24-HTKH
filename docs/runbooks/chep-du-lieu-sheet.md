@@ -27,11 +27,12 @@ Lệnh tự nạp `apps/web/.env.local` (đã gitignore); biến đặt sẵn tr
 Chuỗi kết nối:
 
 - **Local:** `postgresql://postgres:postgres@127.0.0.1:54322/postgres`.
-- **Staging:** Supabase → Connect → chuỗi **Direct connection**, role `postgres`: host `db.<ref>.supabase.co`, cổng `5432`.
-  - Công cụ chỉ nhận đúng host `localhost`, `127.0.0.1` hoặc `db.<ref staging>.supabase.co`, và từ chối trước khi kết nối nếu khác.
-  - Host direct mặc định chỉ có IPv6. Máy không có IPv6 thì kết nối lỗi: dừng lại, hỏi người phát triển. Không nới kiểm tra host, không đổi sang pooler.
-  - **Không dùng session pooler** (`*.pooler.supabase.com`): không phải host direct nên bị từ chối.
+- **Staging:** Supabase → Connect, role `postgres`, một trong hai:
+  - **Direct connection:** host `db.<ref>.supabase.co`, cổng `5432`. Host này chỉ có IPv6; máy không có IPv6 thì dùng session pooler.
+  - **Session pooler** (IPv4): host `aws-1-ap-southeast-1.pooler.supabase.com`, cổng `5432`, user `postgres.<ref>`. Session pooler giữ một kết nối cho cả lần chạy, transaction và hoàn tác chạy như direct.
+  - Công cụ chỉ nhận đúng host `localhost`, `127.0.0.1`, `db.<ref staging>.supabase.co`, hoặc host session pooler trên kèm đúng user `postgres.<ref staging>` (host pooler dùng chung nhiều project). Khác thì từ chối trước khi kết nối.
   - **Không dùng cổng 6543** (transaction pooler): bị từ chối.
+  - URL có `?` (tham số) hay `#` bị từ chối. Mật khẩu có ký tự đặc biệt thì mã hóa trong URL (vd `#` thành `%23`).
 
 ## 3. Chạy thử (không ghi)
 
