@@ -10,6 +10,7 @@ export function mapReportNotes(matrix: string[][] | undefined, today: IsoDate): 
   if (!matrix || matrix.length === 0) return { notes: [], rejects };
   checkHeader('BAO_CAO_TUAN', matrix[0] ?? [], HEADERS.WEEKLY);
   const groups = new Map<string, NoteIn>();
+  const fieldAt = new Map<string, string>();
   for (const { row, cells } of dataRows(matrix)) {
     const c = (i: number) => (cells[i] ?? '').trim();
     const dept = c(0) === DEPT_LABEL;
@@ -26,10 +27,14 @@ export function mapReportNotes(matrix: string[][] | undefined, today: IsoDate): 
     const gk = `${type}|${dept ? '' : c(0)}`;
     let g = groups.get(gk);
     if (!g) {
-      g = { reportType: type, periodStart: reportPeriods(type, today)[1]!.start, teamName: dept ? null : c(0), fields: {}, byEmail: '', byName: '', updatedAt: '', sheetFieldCount: 0 };
+      g = { reportType: type, periodStart: reportPeriods(type, today)[1]!.start, teamName: dept ? null : c(0), fields: {}, byEmail: '', byName: '', byRow: 0, updatedAt: '', sheetFieldCount: 0 };
       groups.set(gk, g);
     }
-    g.fields[key] = unquote(cells[2] ?? '');
+    // Cùng mục nhiều dòng: giữ giá trị có thời điểm mới nhất, khớp với người sửa bên dưới.
+    if (at >= (fieldAt.get(`${gk}|${key}`) ?? '')) {
+      fieldAt.set(`${gk}|${key}`, at);
+      g.fields[key] = unquote(cells[2] ?? '');
+    }
     g.sheetFieldCount += 1;
     if (at >= g.updatedAt) {
       // Weekly.js lưu actor.name (họ tên); chứa '@' thì coi là email, còn lại là họ tên (Task 7 tra theo tên).
@@ -37,6 +42,7 @@ export function mapReportNotes(matrix: string[][] | undefined, today: IsoDate): 
       g.updatedAt = at;
       g.byEmail = who.includes('@') ? normEmail(who) : '';
       g.byName = who.includes('@') ? '' : who;
+      g.byRow = row;
     }
   }
   return { notes: [...groups.values()], rejects };

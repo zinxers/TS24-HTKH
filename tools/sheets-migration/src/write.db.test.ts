@@ -41,7 +41,7 @@ function fixture(): Model {
     kpi: [kpi('abcdefgh-1', '2026-12-15T16:59:59.000Z'), kpi('abcdefgh-2', '2026-12-15T17:00:01.000Z'), kpi('abcdefgh-3', '2026-12-01T03:00:00.000Z')],
     rates: KENH.map((kenh) => ({ effectiveFrom: '2000-01-01' as IsoDate, kenh, amount: DEFAULT_KPI_RATES[kenh], byEmail: null })),
     holidays: [{ day: '2026-01-01' as IsoDate, name: 'Tết Dương lịch', byEmail: 'a@example.com', createdAt: '2025-12-01T03:00:00.000Z' }],
-    notes: [{ reportType: 'WR', periodStart: '2026-12-05' as IsoDate, teamName: TEAM, fields: { vanDe: 'x', deXuat: 'y' }, byEmail: 'a@example.com', byName: 'A', updatedAt: '2026-12-10T03:00:00.000Z', sheetFieldCount: 2 }],
+    notes: [{ reportType: 'WR', periodStart: '2026-12-05' as IsoDate, teamName: TEAM, fields: { vanDe: 'x', deXuat: 'y' }, byEmail: 'a@example.com', byName: 'A', byRow: 2, updatedAt: '2026-12-10T03:00:00.000Z', sheetFieldCount: 2 }],
     tickets: [{ email: 'b@example.com', odooId: 101, name: 'Công ty X', mst: '0100000000', kenh: 'C', title: 't', noiDung: 'n', kind: 'image', status: 'closed', createdAt: '2026-12-10T03:00:00.000Z', closedAt: '2026-12-11T03:00:00.000Z' }],
     audit: [
       { actorEmail: 'a@example.com', action: 'account.lock', targetEmail: 'b@example.com', detail: { chiTiet: 'x' }, createdAt: '2026-12-10T03:00:00.000Z' },

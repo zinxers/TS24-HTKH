@@ -24,6 +24,17 @@ describe('mapReportNotes', () => {
   });
 });
 
+describe('mapReportNotes cùng mục nhiều dòng', () => {
+  it('giá trị và người sửa cùng lấy theo thời điểm mới nhất, không theo thứ tự dòng', () => {
+    const { notes } = mapReportNotes([
+      [...HEADERS.WEEKLY],
+      row('Cả phòng', 'sla', 'mới', 'Người Mới', '03/12/2026 8:00:00'),
+      row('Cả phòng', 'sla', 'cũ', 'Người Cũ', '01/12/2026 8:00:00'),
+    ], TODAY);
+    expect(notes[0]).toMatchObject({ fields: { sla: 'mới' }, byName: 'Người Mới', byRow: 2, sheetFieldCount: 2 });
+  });
+});
+
 describe('mapReportNotes phạm vi team', () => {
   it('team nhận cả mục tóm tắt; Cả phòng vẫn từ chối mục chỉ của team', () => {
     const { notes, rejects } = mapReportNotes([[...HEADERS.WEEKLY], row('Team A', 'sla', '95%'), row('Team A', 'slaTeam', '90%'), row('Cả phòng', 'slaTeam', 'x')], TODAY);

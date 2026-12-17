@@ -41,7 +41,7 @@ export function buildModel(sheets: Record<string, string[][]>, today: IsoDate): 
     if (note.byEmail) continue;
     const found = users.filter((x) => x.fullName === note.byName);
     if (note.byName && found.length === 1) note.byEmail = found[0]!.email;
-    else rejects.push({ tab: TAB.WEEKLY, row: 0, reason: `Không xác định được người sửa ghi chú ${note.reportType}${note.teamName ? ` của team ${note.teamName}` : ''}` });
+    else rejects.push({ tab: TAB.WEEKLY, row: note.byRow, reason: `Không xác định được người sửa ghi chú ${note.reportType}${note.teamName ? ` của team ${note.teamName}` : ''}` });
   }
 
   const sheetRows = Object.fromEntries(Object.values(TAB).map((tab) => [tab, sheets[tab] ? dataRows(sheets[tab]).length : 0]));

@@ -32,6 +32,25 @@ describe('buildModel', () => {
   it('thiếu tab KPI thì ném lỗi', () => {
     expect(() => buildModel({ USER: sheets([]).USER }, '2026-12-16' as IsoDate)).toThrow('Thiếu tab USER/KPI');
   });
+  const withNote = (who: string, users: string[][]) => ({
+    ...sheets([]),
+    USER: [...sheets([]).USER, ...users],
+    BAO_CAO_TUAN: [[...HEADERS.WEEKLY], ['Cả phòng', 'sla', 'x', who, '01/12/2026 8:00:00']],
+  });
+  const staff = (email: string, name: string) => [email, 'Nhân Viên', name, 'Team A', '', 'Hoạt động', '0'];
+  it('người sửa ghi chú: họ tên duy nhất thì lấy email người đó', () => {
+    const m = buildModel(withNote('Trần B', [staff('b@example.com', 'Trần B')]), '2026-12-16' as IsoDate);
+    expect(m.rejects).toEqual([]);
+    expect(m.notes[0]).toMatchObject({ byEmail: 'b@example.com', byName: 'Trần B' });
+  });
+  it('người sửa ghi chú: họ tên không có thì từ chối, nêu đúng dòng Sheet', () => {
+    const m = buildModel(withNote('Không Ai', [staff('b@example.com', 'Trần B')]), '2026-12-16' as IsoDate);
+    expect(m.rejects).toEqual([{ tab: 'BAO_CAO_TUAN', row: 2, reason: 'Không xác định được người sửa ghi chú WR' }]);
+  });
+  it('người sửa ghi chú: họ tên trùng hai tài khoản thì từ chối', () => {
+    const m = buildModel(withNote('Trần B', [staff('b@example.com', 'Trần B'), staff('c@example.com', 'Trần B')]), '2026-12-16' as IsoDate);
+    expect(m.rejects).toEqual([{ tab: 'BAO_CAO_TUAN', row: 2, reason: 'Không xác định được người sửa ghi chú WR' }]);
+  });
   it('ghi chú chỉ có họ tên không tra được thì reject', () => {
     const s = { ...sheets([]), BAO_CAO_TUAN: [[...HEADERS.WEEKLY], ['Cả phòng', ...(['x'] as string[])]] };
     // mục lạ -> reject từ mapReportNotes; chỉ cần có reject được gom
