@@ -122,4 +122,5 @@ Vận hành:
 - Lỗi: GitHub gửi email cho chủ repo. Xem log run, chạy lại bằng tay.
 - GitHub tự tắt workflow `schedule` của repo public sau 60 ngày repo không có commit (sẽ báo qua email). Bật lại: Actions → Backup → Enable workflow.
 - Thử khôi phục vào local mỗi tháng (`khoi-phuc-backup.md` mục 3).
+- Gói free: Supabase tạm dừng project sau khoảng 7 ngày không có hoạt động (vd kỳ nghỉ Tết). [Chưa kiểm] lượt `pg_dump` hằng ngày có được tính là hoạt động không. Bị dừng thì app và sao lưu đều lỗi: bật lại ở Supabase Dashboard → project → Restore.
 - Không sao lưu: file Storage (`avatars`), cấu hình Supabase/Vercel, biến môi trường.

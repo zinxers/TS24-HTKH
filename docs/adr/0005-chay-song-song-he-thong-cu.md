@@ -20,5 +20,6 @@ TS24-HTKH là dự án mới hoàn toàn, repo riêng. Repo cũ không bị sử
 
 ## Kết quả (2026-12-17)
 - Bước 1, 2 đã làm (Mốc 15, đối chiếu lệch 0, tag `v0.15.0`).
-- Bước 3 (chạy song song trọn 1 kỳ) bỏ qua theo quyết định người dùng; chuyển hẳn 2026-12-17 (ADR-0017).
+- Bước 3 (chạy song song trọn 1 kỳ) bỏ qua theo quyết định người dùng.
+- Bước 4: chuyển hẳn 2026-12-17 (không chờ ngày 16), xem ADR-0017.
 - Bước 5: repo cũ và Sheet giữ chỉ đọc tới hết 2027-01-15.

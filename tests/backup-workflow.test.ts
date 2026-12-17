@@ -42,6 +42,8 @@ describe('backup.yml', () => {
     expect(wf).toMatch(/^ {10}path: .*\.gpg\S*$/m);
     expect(wf).toMatch(/^ {10}retention-days: 30$/m);
     expect(wf).toMatch(/^ {10}if-no-files-found: error$/m);
+    // Script lỗi thì bước upload bị bỏ qua: không đẩy file .gpg dở.
+    expect(wf).not.toMatch(/if: (always\(\)|failure\(\)|\$\{\{ *always)/);
   });
 });
 
@@ -60,6 +62,7 @@ describe('scripts/backup-db.sh', () => {
     expect(sh).toContain('pg_restore --list');
     expect(sh).toMatch(/gpg [^\n]*--symmetric[^\n]*--cipher-algo AES256[^\n]*--passphrase-fd 0/);
     expect(sh).toMatch(/\brm -f "\$plain"/);
+    expect(sh).toContain("trap 'rm -f \"$plain\"' EXIT");
     expect(sh.indexOf('pg_restore --list')).toBeLessThan(sh.indexOf('gpg --batch'));
   });
   it('không đặt bí mật trong dòng lệnh', () => {
