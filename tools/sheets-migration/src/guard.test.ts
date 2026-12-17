@@ -11,6 +11,12 @@ describe('assertAllowedHost', () => {
     expect(() => assertAllowedHost('postgresql://postgres:x@db.example.com:5432/postgres'))
       .toThrow('MIGRATION_DATABASE_URL không trỏ local hoặc staging: từ chối chạy');
   });
+  it('host giả chứa mã staging thì từ chối', () => {
+    for (const h of ['uakaccibucgboyhbzyzt.evil.example', 'db.uakaccibucgboyhbzyzt.supabase.co.evil.example', 'aws-0-ap-southeast-1.pooler.supabase.com']) {
+      expect(() => assertAllowedHost(`postgresql://postgres.uakaccibucgboyhbzyzt:x@${h}:5432/postgres`))
+        .toThrow('MIGRATION_DATABASE_URL không trỏ local hoặc staging: từ chối chạy');
+    }
+  });
   it('staging qua transaction pooler 6543 thì từ chối', () => {
     expect(() => assertAllowedHost(`postgresql://postgres:x@${STAGING}:6543/postgres`))
       .toThrow('Không chạy qua transaction pooler (6543): dùng cổng session hoặc direct');
