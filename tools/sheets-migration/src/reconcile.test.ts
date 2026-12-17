@@ -22,12 +22,33 @@ describe('sheetFigures', () => {
 });
 
 describe('buildModel', () => {
-  it('KPI của email lạ thêm giữ chỗ khóa; đếm dòng', () => {
-    const r = kpiRow('15/12/2026 10:00:00', 'abcdefgh-1'); r[1] = 'old@example.com'; r[4] = '';
-    const m = buildModel(sheets([r]), '2026-12-16' as IsoDate);
-    expect(m.users.find((u) => u.email === 'old@example.com')).toMatchObject({ placeholder: true, status: 'locked', teamName: null });
+  const NOW = '2026-12-16' as IsoDate;
+  it('KPI của email không có trong USER: reject nêu dòng Sheet, không sinh tài khoản', () => {
+    const r = kpiRow('15/12/2026 10:00:00', 'abcdefgh-1'); r[1] = 'old@example.com';
+    const m = buildModel(sheets([r]), NOW);
+    expect(m.users.map((u) => u.email)).toEqual(['a@example.com']);
+    expect(m.kpi).toEqual([]);
+    expect(m.rejects).toEqual([{ tab: 'KPI', row: 2, reason: 'Email không có trong tab USER' }]);
     expect(m.sheetRows.KPI).toBe(1);
     expect(m.sheetRows.NHAT_KY).toBe(0);
+  });
+  it('NHẬT KÝ: tài khoản đích không có trong USER thì targetEmail null, giữ chi tiết; người thực hiện lạ thì reject', () => {
+    const log = (actor: string, target: string) => ['16/12/2026 8:00:00', actor, 'Xóa tài khoản', target, 'ct'];
+    const m = buildModel({ ...sheets([]), NHAT_KY: [[...HEADERS.LOG], log('a@example.com', 'old@example.com'), log('old@example.com', 'a@example.com')] }, NOW);
+    expect(m.audit).toHaveLength(1);
+    expect(m.audit[0]).toMatchObject({ actorEmail: 'a@example.com', targetEmail: null, detail: { thaoTac: 'Xóa tài khoản', taiKhoan: 'old@example.com', chiTiet: 'ct' } });
+    expect(m.rejects).toEqual([{ tab: 'NHAT_KY', row: 3, reason: 'Email không có trong tab USER' }]);
+  });
+  it('TICKET_TS24, NGAY_NGHI, BAO_CAO_TUAN: email lạ thì reject đúng dòng; DON_GIA: người đổi lạ thì byEmail null', () => {
+    const tk = ['16/12/2026 8:00:00', 'old@example.com', 'X', '101', 'MA', 'tt', 'nd', '', 'C', '', '', 'Đã tạo', '', 'Ticket', ''];
+    const hol = ['2026-09-02', 'Lễ', 'old@example.com', '01/09/2026 8:00:00'];
+    const note = ['Cả phòng', 'sla', 'x', 'old@example.com', '01/12/2026 8:00:00'];
+    const rate = ['2026-09-16', ...HEADERS.RATES.slice(1, 12).map(() => '700'), 'old@example.com', '01/09/2026 8:00:00'];
+    const m = buildModel({ ...sheets([]), TICKET_TS24: [[...HEADERS.TS24], tk], NGAY_NGHI: [[...HEADERS.HOLIDAYS], hol], BAO_CAO_TUAN: [[...HEADERS.WEEKLY], note], DON_GIA: [[...HEADERS.RATES], rate] }, NOW);
+    expect(m.rejects.map((r) => `${r.tab}:${r.row}`).sort()).toEqual(['BAO_CAO_TUAN:2', 'NGAY_NGHI:2', 'TICKET_TS24:2']);
+    expect(m.rejects.every((r) => r.reason === 'Email không có trong tab USER')).toBe(true);
+    expect(m.rates.filter((r) => r.effectiveFrom === '2026-09-16').every((r) => r.byEmail === null)).toBe(true);
+    expect(m.rates).toHaveLength(22);
   });
   it('thiếu tab KPI thì ném lỗi', () => {
     expect(() => buildModel({ USER: sheets([]).USER }, '2026-12-16' as IsoDate)).toThrow('Thiếu tab USER/KPI');

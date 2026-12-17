@@ -27,25 +27,25 @@ const TEAM = 'Thuế, Kế toán và Hệ thống quản lý';
 afterAll(async () => { await sql.end(); });
 
 const kpi = (rowId: string, createdAt: string, noiDung = 'x'): KpiIn => ({
-  rowId, email: 'b@example.com', fullName: 'B', teamName: TEAM, ticket: 'TICKET/1',
+  row: 2, rowId, email: 'b@example.com', fullName: 'B', teamName: TEAM, ticket: 'TICKET/1',
   kenh: 'Chăm sóc KH', phanLoai: 'Hỗ trợ sử dụng', noiDung, createdAt,
 });
 
 function fixture(): Model {
   return {
     users: [
-      { email: 'a@example.com', fullName: 'A', role: 'head', teamName: null, status: 'active', password: 'pw', failedLoginCount: 0, placeholder: false },
-      { email: 'b@example.com', fullName: 'B', role: 'staff', teamName: TEAM, status: 'locked', password: null, failedLoginCount: 2, placeholder: false },
+      { email: 'a@example.com', fullName: 'A', role: 'head', teamName: null, status: 'active', password: 'pw', failedLoginCount: 0 },
+      { email: 'b@example.com', fullName: 'B', role: 'staff', teamName: TEAM, status: 'locked', password: null, failedLoginCount: 2 },
     ],
     // 15/12/2026 23:59:59 và 16/12/2026 0:00:01 giờ VN: hai kỳ tháng khác nhau.
     kpi: [kpi('abcdefgh-1', '2026-12-15T16:59:59.000Z'), kpi('abcdefgh-2', '2026-12-15T17:00:01.000Z'), kpi('abcdefgh-3', '2026-12-01T03:00:00.000Z')],
-    rates: KENH.map((kenh) => ({ effectiveFrom: '2000-01-01' as IsoDate, kenh, amount: DEFAULT_KPI_RATES[kenh], byEmail: null })),
-    holidays: [{ day: '2026-01-01' as IsoDate, name: 'Tết Dương lịch', byEmail: 'a@example.com', createdAt: '2025-12-01T03:00:00.000Z' }],
+    rates: KENH.map((kenh) => ({ row: 0, effectiveFrom: '2000-01-01' as IsoDate, kenh, amount: DEFAULT_KPI_RATES[kenh], byEmail: null })),
+    holidays: [{ row: 2, day: '2026-01-01' as IsoDate, name: 'Tết Dương lịch', byEmail: 'a@example.com', createdAt: '2025-12-01T03:00:00.000Z' }],
     notes: [{ reportType: 'WR', periodStart: '2026-12-05' as IsoDate, teamName: TEAM, fields: { vanDe: 'x', deXuat: 'y' }, byEmail: 'a@example.com', byName: 'A', byRow: 2, updatedAt: '2026-12-10T03:00:00.000Z', sheetFieldCount: 2 }],
-    tickets: [{ email: 'b@example.com', odooId: 101, name: 'Công ty X', mst: '0100000000', kenh: 'C', title: 't', noiDung: 'n', kind: 'image', status: 'closed', createdAt: '2026-12-10T03:00:00.000Z', closedAt: '2026-12-11T03:00:00.000Z' }],
+    tickets: [{ row: 2, email: 'b@example.com', odooId: 101, name: 'Công ty X', mst: '0100000000', kenh: 'C', title: 't', noiDung: 'n', kind: 'image', status: 'closed', createdAt: '2026-12-10T03:00:00.000Z', closedAt: '2026-12-11T03:00:00.000Z' }],
     audit: [
-      { actorEmail: 'a@example.com', action: 'account.lock', targetEmail: 'b@example.com', detail: { chiTiet: 'x' }, createdAt: '2026-12-10T03:00:00.000Z' },
-      { actorEmail: 'a@example.com', action: 'account.create', targetEmail: null, detail: {}, createdAt: '2026-12-09T03:00:00.000Z' },
+      { row: 2, actorEmail: 'a@example.com', action: 'account.lock', targetEmail: 'b@example.com', detail: { chiTiet: 'x' }, createdAt: '2026-12-10T03:00:00.000Z' },
+      { row: 2, actorEmail: 'a@example.com', action: 'account.create', targetEmail: null, detail: {}, createdAt: '2026-12-09T03:00:00.000Z' },
     ],
     rejects: [], sheetRows: {},
   };
@@ -107,17 +107,6 @@ describe('runMigration', () => {
     bad.kpi[0]!.teamName = 'Team Lạ';
     await expect(runMigration(sql, bad, hasher)).rejects.toThrow('Team Lạ');
     expect(await counts()).toEqual(EXPECTED);
-  });
-
-  it('giữ chỗ không có team: gán team sort_order nhỏ nhất, không phải team đầu tab USER', async () => {
-    const m = fixture();
-    // Team đầu tab USER là team sort_order 2; team sort_order 1 chỉ có trong DB.
-    m.users[1]!.teamName = 'Bảo hiểm xã hội và Quản lý nhân sự';
-    m.users.push({ email: 'c@example.com', fullName: 'c@example.com', role: 'staff', teamName: null, status: 'locked', password: null, failedLoginCount: 0, placeholder: true });
-    expect(await runMigration(sql, m, hasher)).toEqual({ ok: true, diff: [] });
-    const [c] = await sql<{ sort_order: number }[]>`
-      select t.sort_order from app_user u join team t on t.id = u.team_id where u.email = 'c@example.com'`;
-    expect(c!.sort_order).toBe(1);
   });
 
   it('Model còn dòng bị từ chối: ném lỗi, DB không đổi', async () => {

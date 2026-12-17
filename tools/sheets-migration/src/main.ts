@@ -57,7 +57,6 @@ export async function run(args: string[], io: Io): Promise<number> {
 
   for (const [tab, n] of Object.entries(model.sheetRows)) io.print(`Đọc ${tab}: ${n} dòng`);
   for (const [k, v] of Object.entries(sheetFigures(model).counts)) io.print(`Sẽ ghi ${k}: ${v}`);
-  io.print(`Tài khoản giữ chỗ: ${model.users.filter((u) => u.placeholder).length}`);
   for (const r of model.rejects) io.print(`${r.tab} dòng ${r.row}: ${r.reason}`);
   if (model.rejects.length > 0) {
     io.print('Có dòng bị từ chối: không ghi gì.');

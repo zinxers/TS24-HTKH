@@ -20,7 +20,7 @@ export function mapKpi(matrix: string[][]): { kpi: KpiIn[]; rejects: Reject[] } 
     if (reason || !checked.row || !createdAt) { rejects.push({ tab: 'KPI', row, reason: reason ?? '' }); continue; }
     seen.add(c(8));
     const { rowId, ticket, kenh, phanLoai, noiDung } = checked.row;
-    kpi.push({ rowId, email, fullName: c(2), teamName: c(4) || null, ticket, kenh, phanLoai, noiDung, createdAt });
+    kpi.push({ row, rowId, email, fullName: c(2), teamName: c(4) || null, ticket, kenh, phanLoai, noiDung, createdAt });
   }
   return { kpi, rejects };
 }

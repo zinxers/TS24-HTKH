@@ -27,13 +27,13 @@ export const HEADERS: Record<keyof typeof TAB, readonly string[]> = {
 /** row = số dòng trên Sheet (1-based). */
 export interface Reject { tab: string; row: number; reason: string }
 
-export interface UserIn { email: string; fullName: string; role: Role; teamName: string | null; status: 'active' | 'locked'; password: string | null; failedLoginCount: number; placeholder: boolean }
-export interface KpiIn { rowId: string; email: string; fullName: string; teamName: string | null; ticket: string; kenh: Kenh; phanLoai: PhanLoai; noiDung: string; createdAt: string }
-export interface RateIn { effectiveFrom: IsoDate; kenh: Kenh; amount: number; byEmail: string | null }
-export interface HolidayIn { day: IsoDate; name: string; byEmail: string; createdAt: string }
+export interface UserIn { email: string; fullName: string; role: Role; teamName: string | null; status: 'active' | 'locked'; password: string | null; failedLoginCount: number }
+export interface KpiIn { row: number; rowId: string; email: string; fullName: string; teamName: string | null; ticket: string; kenh: Kenh; phanLoai: PhanLoai; noiDung: string; createdAt: string }
+export interface RateIn { row: number; effectiveFrom: IsoDate; kenh: Kenh; amount: number; byEmail: string | null }
+export interface HolidayIn { row: number; day: IsoDate; name: string; byEmail: string; createdAt: string }
 export interface NoteIn { reportType: ReportType; periodStart: IsoDate; teamName: string | null; fields: Record<string, string>; byEmail: string; byName: string; byRow: number; updatedAt: string; sheetFieldCount: number }
-export interface TicketIn { email: string; odooId: number; name: string; mst: string; kenh: 'C' | 'PI'; title: string; noiDung: string; kind: 'image' | 'email'; status: 'created' | 'closed'; createdAt: string; closedAt: string | null }
-export interface AuditIn { actorEmail: string; action: string; targetEmail: string | null; detail: Record<string, unknown>; createdAt: string }
+export interface TicketIn { row: number; email: string; odooId: number; name: string; mst: string; kenh: 'C' | 'PI'; title: string; noiDung: string; kind: 'image' | 'email'; status: 'created' | 'closed'; createdAt: string; closedAt: string | null }
+export interface AuditIn { row: number; actorEmail: string; action: string; targetEmail: string | null; detail: Record<string, unknown>; createdAt: string }
 export interface Model {
   users: UserIn[]; kpi: KpiIn[]; rates: RateIn[]; holidays: HolidayIn[]; notes: NoteIn[]; tickets: TicketIn[]; audit: AuditIn[];
   rejects: Reject[]; sheetRows: Record<string, number>;

@@ -43,6 +43,11 @@ describe('run', () => {
     expect(m.text()).not.toContain('@example.com');
     expect(m.text()).not.toContain(PASS);
   });
+  it('không in dòng Tài khoản giữ chỗ', async () => {
+    const m = mk();
+    await run(['f.xlsx', '--dry-run'], m.io);
+    expect(m.text()).not.toContain('giữ chỗ');
+  });
   it('có reject thì trả 1, không migrate', async () => {
     const m = mk({ bytes: BAD });
     expect(await run(['f.xlsx'], m.io)).toBe(1);

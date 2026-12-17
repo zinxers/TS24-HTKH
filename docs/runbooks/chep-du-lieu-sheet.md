@@ -43,7 +43,7 @@ Chạy thử không kết nối DB. Đọc báo cáo:
 
 - `Đọc <tab>: N dòng`: số dòng dữ liệu từng tab. So với Sheet (lần chạy thử 2026-12-16: `USER` 21, `KPI` 28069, `NHAT_KY` 31898, `NGAY_NGHI` 1, `BAO_CAO_TUAN` 95, `TICKET_TS24` 15229, `DON_GIA` 0 → dùng 11 đơn giá mặc định).
 - `Sẽ ghi <bảng>: N`: số dòng sẽ ghi từng bảng: tài khoản (tổng, theo vai trò, số bị khóa), KPI, đơn giá (`kpi_rate`), ngày nghỉ (`holiday`), số mục ghi chú báo cáo (`report_note_fields`), ticket TS24, nhật ký.
-- `Tài khoản giữ chỗ: N`: email có ở KPI/nhật ký/ticket nhưng không có ở `USER`; tạo tài khoản khóa, không mật khẩu.
+- Không tạo tài khoản giữ chỗ: dòng có email không có ở `USER` bị từ chối (`Email không có trong tab USER`), trừ tài khoản đích của `NHAT_KY` và người đổi `DON_GIA` (để trống).
 - `<TAB> dòng N: lý do`: dòng bị từ chối. Có dòng này thì mã thoát 1 và chạy thật cũng không ghi gì. Sửa ở hệ thống cũ, tải lại file, chạy thử lại.
 
 Báo cáo không in email, họ tên, mật khẩu hay nội dung. Mã thoát 0 và không có dòng từ chối mới chạy thật.

@@ -24,7 +24,7 @@ describe('mapHolidays', () => {
   it('đọc ngày nghỉ, trùng ngày thì reject', () => {
     const r = ['2026-09-02', 'Quốc khánh', 'a@example.com', '01/09/2026 8:00:00'];
     const { holidays, rejects } = mapHolidays([head, r, r]);
-    expect(holidays).toEqual([{ day: '2026-09-02', name: 'Quốc khánh', byEmail: 'a@example.com', createdAt: '2026-09-01T01:00:00.000Z' }]);
+    expect(holidays).toEqual([{ row: 2, day: '2026-09-02', name: 'Quốc khánh', byEmail: 'a@example.com', createdAt: '2026-09-01T01:00:00.000Z' }]);
     expect(rejects).toHaveLength(1);
     expect(rejects[0]?.row).toBe(3);
   });

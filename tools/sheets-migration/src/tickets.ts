@@ -30,7 +30,7 @@ export function mapTickets(matrix: string[][] | undefined): { tickets: TicketIn[
     seen.add(odooId);
     const title = unquote(c(5));
     tickets.push({
-      email, odooId, name: c(4), mst: extractMst(title), kenh: c(8).startsWith('PI') ? 'PI' : 'C',
+      row, email, odooId, name: c(4), mst: extractMst(title), kenh: c(8).startsWith('PI') ? 'PI' : 'C',
       title, noiDung: unquote(c(6)), kind, status, createdAt, closedAt,
     });
   }

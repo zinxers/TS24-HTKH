@@ -25,7 +25,7 @@ export function mapAudit(matrix: string[][] | undefined): { audit: AuditIn[]; re
     if (!actorEmail || !createdAt) { rejects.push({ tab: 'NHAT_KY', row, reason: !actorEmail ? 'Người thực hiện trống' : 'Thời điểm không đọc được' }); continue; }
     const thaoTac = c(2);
     audit.push({
-      actorEmail, action: Object.hasOwn(ACTIONS, thaoTac) ? ACTIONS[thaoTac]! : 'legacy',
+      row, actorEmail, action: Object.hasOwn(ACTIONS, thaoTac) ? ACTIONS[thaoTac]! : 'legacy',
       targetEmail: c(3).includes('@') ? normEmail(c(3)) : null,
       detail: { thaoTac, taiKhoan: c(3), chiTiet: c(4) }, createdAt,
     });

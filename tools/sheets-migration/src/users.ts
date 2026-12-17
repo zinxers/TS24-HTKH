@@ -26,30 +26,9 @@ export function mapUsers(matrix: string[][]): { users: UserIn[]; rejects: Reject
                   : null;
     if (reason || !role || !status) { rejects.push({ tab: 'USER', row, reason: reason ?? '' }); continue; }
     seen.add(email);
-    users.push({ email, fullName: c(2), role, teamName: team, status, password: c(4) || null, failedLoginCount: failed, placeholder: false });
+    users.push({ email, fullName: c(2), role, teamName: team, status, password: c(4) || null, failedLoginCount: failed });
   }
   const heads = users.filter((u) => u.role === 'head').length;
   if (heads !== 1) rejects.push({ tab: 'USER', row: 1, reason: `Cần đúng 1 Trưởng phòng, có ${heads}` });
   return { users, rejects };
-}
-
-/** Team null = không dòng nào có team: khi ghi DB lấy team sort_order nhỏ nhất (write-insert). */
-export function addPlaceholders(
-  users: UserIn[],
-  seen: { email: string; fullName: string; teamName: string | null; at: string }[],
-): UserIn[] {
-  const have = new Set(users.map((u) => normEmail(u.email)));
-  const latest = new Map<string, (typeof seen)[number]>();
-  const latestTeam = new Map<string, (typeof seen)[number]>();
-  for (const s of seen) {
-    const e = normEmail(s.email);
-    if (have.has(e)) continue;
-    const prev = latest.get(e);
-    if (!prev || s.at > prev.at) latest.set(e, s);
-    const prevTeam = latestTeam.get(e);
-    if (s.teamName && (!prevTeam || s.at > prevTeam.at)) latestTeam.set(e, s);
-  }
-  return [...users, ...[...latest].map(([email, s]): UserIn => ({
-    email, fullName: s.fullName, role: 'staff', teamName: latestTeam.get(email)?.teamName ?? null, status: 'locked', password: null, failedLoginCount: 0, placeholder: true,
-  }))];
 }

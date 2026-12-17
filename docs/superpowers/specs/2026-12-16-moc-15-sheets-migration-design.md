@@ -97,8 +97,7 @@ Kiểm dòng tiêu đề từng tab đúng như `HTKH-KPI/app/src/Config.js` (`U
 | `TICKET_TS24` → `ts24_ticket` | `user_id` theo email; `odoo_id`, `name` (mã ticket), `title`, `noi_dung`, `created_at`, `closed_at`; `status`: `Đã tạo` → `created`, `Đã đóng` → `closed`; `kind`: `Email` → `email`, `Ticket` hoặc trống (dòng 13 cột đời đầu) → `image` (bản cũ không phân biệt ảnh/Excel); `kenh`: kênh dòng 1 bắt đầu bằng `PI` → `PI`, còn lại (gồm dòng Email, kênh trống) → `C` như `Ts24.js` của bản cũ. Giá trị khác các giá trị trên là dòng bị từ chối. `mst` không có cột riêng: lấy từ tiêu đề theo đúng cách hệ thống cũ dựng tiêu đề, không lấy được thì `''`. `draft` = null (ticket cũ không có dòng nháp đầy đủ). |
 | `NHAT_KY` → `audit_log` | `actor_id` theo email người thực hiện; `created_at` = Thời điểm; thao tác có tương đương thì dùng mã mới (`account.create`, `account.delete`, `holiday.add`, `ts24.mail_send`…), thao tác không có tương đương (`Tạo ticket TS24`, `Đóng ticket TS24`, `Tự đổi mật khẩu`…) ghi `action = 'legacy'`, `detail = {thaoTac, taiKhoan, chiTiet}` nguyên văn; `target_id` khi cột Tài khoản là email có trong `USER`. |
 
-Email trong các tab không có trong `USER` (người đã bị xóa): tạo tài khoản `locked`, vai trò `staff`, không mật khẩu, họ tên và team lấy từ dòng KPI mới nhất của người đó (không có dòng KPI thì team đầu tiên theo `sort_order`; DB bắt buộc staff có team), để giữ khóa ngoại.
-Ở file hiện tại `KPI` không có trường hợp này, và cột Team của `KPI` chỉ có đúng 3 tên team hiện hành; các tab khác công cụ tự đếm và báo.
+Email trong các tab không có trong `USER` (người đã bị xóa): **không tạo tài khoản giữ chỗ** (người dùng quyết định 2026-12-17, thay quy tắc cũ). Cột Tài khoản của `NHAT_KY` không có trong `USER`: `target_id` null, `detail.taiKhoan` vẫn giữ email cũ. `DON_GIA`: người đổi không có trong `USER` thì `created_by` null. Mọi trường hợp khác (`KPI`, `TICKET_TS24`, người thực hiện của `NHAT_KY`, người sửa của `BAO_CAO_TUAN`, người thêm của `NGAY_NGHI`) là dòng bị từ chối, nêu số dòng Sheet và lý do, không nêu email.
 
 ### Ghi (một transaction, role chủ)
 
@@ -113,7 +112,7 @@ Không đi qua Service/Policy của `core` (không có người dùng thao tác,
 
 ### Đối chiếu
 
-- Số dòng từng tab Sheet = số dòng bảng đích với `USER`, `KPI`, `NGAY_NGHI`, `TICKET_TS24`, `NHAT_KY` (cộng thêm số tài khoản giữ chỗ ở `app_user`). `BAO_CAO_TUAN`: số trường (cặp phạm vi × mục) trong Sheet = tổng số khóa trong `fields` của `report_note`. `DON_GIA`: số dòng × 11 = số dòng `kpi_rate` (không có tab thì 11 dòng mặc định).
+- Số dòng từng tab Sheet = số dòng bảng đích với `USER`, `KPI`, `NGAY_NGHI`, `TICKET_TS24`, `NHAT_KY`. `BAO_CAO_TUAN`: số trường (cặp phạm vi × mục) trong Sheet = tổng số khóa trong `fields` của `report_note`. `DON_GIA`: số dòng × 11 = số dòng `kpi_rate` (không có tab thì 11 dòng mặc định).
 - Tổng tiền KPI theo người × kỳ: tính từ Sheet bằng hàm kỳ của `shared` (`period`) và đơn giá mặc định; so với DB qua view `kpi_report_priced` gom theo `user_id` × kỳ. Kỳ = tháng TS24 (16 → 15) và tuần TS24 (thứ Sáu → thứ Năm).
 - Số tài khoản theo vai trò và trạng thái.
 In bảng: mục, Sheet, DB, lệch. Mọi dòng lệch 0 mới đạt.
@@ -143,5 +142,5 @@ Cấu trúc file trong `tools/sheets-migration/src/`, cách tách luật đổi 
 - Có dòng bị từ chối thì không ghi gì.
 - Dùng biến `MIGRATION_DATABASE_URL` (role chủ) riêng, có danh sách host cho phép.
 - `TICKET_TS24`: `Ticket`/trống → `image`, Email → kênh `C`.
-- Tài khoản giữ chỗ: `staff`, team theo dòng KPI mới nhất.
+- Không có tài khoản giữ chỗ (quyết định 2026-12-17): email lạ thì từ chối dòng, riêng tài khoản đích nhật ký và người đổi đơn giá thì để null.
 - Ảnh đại diện trong bucket `avatars`: công cụ không đụng (không qua transaction được); runbook có bước xóa sạch bucket trên Supabase sau khi chép thật, vì `userId` cũ không còn.

@@ -5,7 +5,7 @@ import { HEADERS, type HolidayIn, type RateIn, type Reject } from './model';
 const BASE = '2000-01-01' as IsoDate;
 
 export function mapRates(matrix: string[][] | undefined): { rates: RateIn[]; rejects: Reject[] } {
-  const rates: RateIn[] = KENH.map((kenh) => ({ effectiveFrom: BASE, kenh, amount: DEFAULT_KPI_RATES[kenh], byEmail: null }));
+  const rates: RateIn[] = KENH.map((kenh) => ({ effectiveFrom: BASE, kenh, amount: DEFAULT_KPI_RATES[kenh], byEmail: null, row: 0 }));
   const rejects: Reject[] = [];
   if (!matrix || matrix.length === 0) return { rates, rejects };
   checkHeader('DON_GIA', matrix[0] ?? [], HEADERS.RATES);
@@ -19,7 +19,7 @@ export function mapRates(matrix: string[][] | undefined): { rates: RateIn[]; rej
     if (reason || !day) { rejects.push({ tab: 'DON_GIA', row, reason: reason ?? '' }); continue; }
     seen.add(day);
     const byEmail = normEmail(c(KENH.length + 1)) || null;
-    KENH.forEach((kenh, i) => rates.push({ effectiveFrom: day, kenh, amount: Number(amounts[i]), byEmail }));
+    KENH.forEach((kenh, i) => rates.push({ row, effectiveFrom: day, kenh, amount: Number(amounts[i]), byEmail }));
   }
   return { rates, rejects };
 }
@@ -42,7 +42,7 @@ export function mapHolidays(matrix: string[][] | undefined): { holidays: Holiday
             : null;
     if (reason || !day || !createdAt) { rejects.push({ tab: 'NGAY_NGHI', row, reason: reason ?? '' }); continue; }
     seen.add(day);
-    holidays.push({ day, name, byEmail: normEmail(c(2)), createdAt });
+    holidays.push({ row, day, name, byEmail: normEmail(c(2)), createdAt });
   }
   return { holidays, rejects };
 }
