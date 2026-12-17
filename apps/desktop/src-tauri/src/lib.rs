@@ -176,6 +176,28 @@ mod tests {
         assert_eq!(conf["version"], "0.0.0");
     }
 
+    // Trang local chỉ nạp script/style từ file: CSP không cần 'unsafe-inline'.
+    #[test]
+    fn csp_khong_unsafe_inline_va_trang_local_khong_inline() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let csp = conf["app"]["security"]["csp"].as_str().unwrap();
+        assert!(!csp.contains("unsafe-inline"));
+        for page in [
+            include_str!("../../src/offline.html"),
+            include_str!("../../src/updating.html"),
+        ] {
+            assert!(!page.contains("<style") && !page.contains("style="));
+            assert_eq!(
+                page.matches("<script").count(),
+                page.matches("<script src=").count()
+            );
+            assert!(!["onclick=", "onload=", "onerror="]
+                .iter()
+                .any(|h| page.contains(h)));
+        }
+    }
+
     #[test]
     fn capability_khong_cap_quyen_updater_cho_js() {
         for c in [
