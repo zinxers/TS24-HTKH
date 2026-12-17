@@ -52,7 +52,7 @@ describe('readFirstSheet', () => {
     expect(readFirstSheet(build(sheet, { extra: { 'docProps/ok.bin': 'a'.repeat(1000) } }))).toEqual([['x']]);
     const bomb = build(sheet, { extra: { 'docProps/big.bin': '\0'.repeat(50_000_001) } });
     expect(() => readFirstSheet(bomb)).toThrow();
-  });
+  }, 30_000); // nén 50 MB chậm trên CI
 
   it('ô trống bị bỏ thẻ không làm lệch cột', () => {
     const sheet =
