@@ -24,8 +24,22 @@ Số dòng từng bảng lúc sao lưu nằm trong log của run, bước "Sao l
 
 ```bash
 cd "$TEMP/ts24-restore"
-gpg --decrypt --output ts24.dump ts24-htkh-*.dump.gpg   # nhập mật khẩu BACKUP_GPG_PASSPHRASE
+gpg --decrypt --output ts24.dump */*.dump.gpg   # nhập mật khẩu BACKUP_GPG_PASSPHRASE
 ```
+
+`gh run download` đặt file trong thư mục con mang tên artifact, nên đường dẫn là `*/*.dump.gpg`.
+
+Windows (Git Bash): gpg chạy trong terminal của ứng dụng (tab Terminal của Claude, PowerShell gọi `bash.exe`) không đọc
+được bàn phím, báo `cancelled by user` rồi `Bad session key`. Cho gpg hiện hộp thoại nhập mật khẩu của Windows (làm
+một lần trên mỗi máy, đã thử 2026-12-17):
+
+```bash
+echo "pinentry-program /usr/bin/pinentry-w32.exe" >> ~/.gnupg/gpg-agent.conf
+gpgconf --kill gpg-agent
+```
+
+Hộp thoại "pinentry" có thể nằm sau cửa sổ khác: xem thanh taskbar. Dán mật khẩu bằng nút sao chép của trình quản lý
+mật khẩu (bôi đen bằng chuột dễ dính dấu cách). `Bad session key` mà không có `cancelled by user` là sai mật khẩu.
 
 ## 3. Thử khôi phục vào local (sau lần chạy đầu tiên và mỗi tháng)
 
