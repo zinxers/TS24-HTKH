@@ -51,3 +51,9 @@ it('dataRows bỏ tiêu đề và dòng trống', () => {
     { row: 4, cells: ['b'] },
   ]);
 });
+
+describe('checkHeader (đạt)', () => {
+  it('đúng mẫu thì không ném, bỏ khoảng trắng hai đầu', () => {
+    expect(() => checkHeader('USER', HEADERS.USER.map((h) => ` ${h} `), HEADERS.USER)).not.toThrow();
+  });
+});

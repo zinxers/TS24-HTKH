@@ -41,7 +41,7 @@ export function mapReportNotes(matrix: string[][] | undefined, today: IsoDate): 
       const who = c(3);
       g.updatedAt = at;
       g.byEmail = who.includes('@') ? normEmail(who) : '';
-      g.byName = who.includes('@') ? '' : who;
+      g.byName = who.includes('@') ? '' : who.normalize('NFC');
       g.byRow = row;
     }
   }

@@ -24,6 +24,19 @@ describe('mapTickets', () => {
     expect(rejects.map((x) => x.row)).toEqual([3, 4, 5]);
     expect(JSON.stringify(rejects)).not.toContain('example.com');
   });
+  it('Odoo ID quá lớn so với int4 thì reject', () => {
+    const r = [...row13]; r[3] = '2147483648';
+    const ok = [...row13]; ok[3] = '2147483647';
+    const { tickets, rejects } = mapTickets([H, r, ok]);
+    expect(rejects).toEqual([{ tab: 'TICKET_TS24', row: 2, reason: 'Mã Odoo quá lớn' }]);
+    expect(tickets).toHaveLength(1);
+  });
+  it('trạng thái Đã tạo mà có Thời điểm đóng thì closedAt null', () => {
+    const r = [...row13]; r[11] = 'Đã tạo';
+    const { tickets, rejects } = mapTickets([H, r]);
+    expect(rejects).toEqual([]);
+    expect(tickets[0]).toMatchObject({ status: 'created', closedAt: null });
+  });
   it('tab thiếu', () => expect(mapTickets(undefined)).toEqual({ tickets: [], rejects: [] }));
 });
 

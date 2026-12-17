@@ -5,11 +5,11 @@ import { HEADERS, type HolidayIn, type RateIn, type Reject } from './model';
 const BASE = '2000-01-01' as IsoDate;
 
 export function mapRates(matrix: string[][] | undefined): { rates: RateIn[]; rejects: Reject[] } {
-  const rates: RateIn[] = KENH.map((kenh) => ({ effectiveFrom: BASE, kenh, amount: DEFAULT_KPI_RATES[kenh], byEmail: null, row: 0 }));
+  let rates: RateIn[] = KENH.map((kenh) => ({ effectiveFrom: BASE, kenh, amount: DEFAULT_KPI_RATES[kenh], byEmail: null, row: 0 }));
   const rejects: Reject[] = [];
   if (!matrix || matrix.length === 0) return { rates, rejects };
   checkHeader('DON_GIA', matrix[0] ?? [], HEADERS.RATES);
-  const seen = new Set<string>([BASE]);
+  const seen = new Set<string>();
   for (const { row, cells } of dataRows(matrix)) {
     const c = (i: number) => (cells[i] ?? '').trim();
     const day = parseSheetDate(c(0));
@@ -18,6 +18,7 @@ export function mapRates(matrix: string[][] | undefined): { rates: RateIn[]; rej
     const reason = !day ? 'Ngày áp dụng không đọc được' : seen.has(day) ? 'Ngày áp dụng trùng' : bad ? 'Đơn giá không hợp lệ' : null;
     if (reason || !day) { rejects.push({ tab: 'DON_GIA', row, reason: reason ?? '' }); continue; }
     seen.add(day);
+    if (day === BASE) rates = rates.filter((r) => r.effectiveFrom !== BASE);
     const byEmail = normEmail(c(KENH.length + 1)) || null;
     KENH.forEach((kenh, i) => rates.push({ row, effectiveFrom: day, kenh, amount: Number(amounts[i]), byEmail }));
   }

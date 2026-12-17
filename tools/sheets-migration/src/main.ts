@@ -33,9 +33,11 @@ function anonymize(diff: Diff): Diff {
   });
 }
 
-// Chỉ in message: lỗi Postgres có detail/where chứa giá trị dòng (email, họ tên).
+// Lỗi Postgres: message/detail/where có thể chứa giá trị ô (email, họ tên) nên chỉ in mã SQLSTATE.
 function fail(io: Io, e: unknown): number {
-  io.print(`Lỗi: ${e instanceof Error ? e.message : 'không rõ nguyên nhân'}`);
+  const pg = e as { code?: unknown; severity?: unknown } | null;
+  const isPg = e instanceof Error && typeof pg?.code === 'string' && typeof pg.severity === 'string';
+  io.print(isPg ? `Lỗi cơ sở dữ liệu (mã ${pg.code as string}): không in chi tiết để không lộ dữ liệu.` : `Lỗi: ${e instanceof Error ? e.message : 'không rõ nguyên nhân'}`);
   return 1;
 }
 

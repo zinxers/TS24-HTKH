@@ -47,4 +47,16 @@ describe('mapUsers', () => {
     ));
     expect(r.rejects.map((x) => x.row)).toEqual([3, 4, 5, 6, 7, 8]);
   });
+  it('họ tên chuẩn hóa NFC và cắt khoảng trắng', () => {
+    const r = mapUsers(sheet(['a@example.com', 'Trưởng phòng', '  Nguye\u0302\u0303n A ', '', '', 'Hoạt động', '']));
+    expect(r.users[0]!.fullName).toBe('Nguyễn A');
+  });
+  it('Trưởng phòng duy nhất bị từ chối vì lý do khác thì không thêm lỗi "Cần đúng 1"', () => {
+    const r = mapUsers(sheet(['a@example.com', 'Trưởng phòng', 'A', '', '', 'Lạ', '']));
+    expect(r.rejects).toHaveLength(1);
+    expect(r.rejects[0]).toMatchObject({ row: 2, reason: 'Trạng thái không hợp lệ' });
+  });
+  it('không có dòng Trưởng phòng nào thì vẫn báo cần đúng 1', () => {
+    expect(mapUsers(sheet(['b@example.com', 'Nhân Viên', 'B', 'T', '', 'Hoạt động', ''])).rejects.map((x) => x.reason)).toEqual(['Cần đúng 1 Trưởng phòng, có 0']);
+  });
 });

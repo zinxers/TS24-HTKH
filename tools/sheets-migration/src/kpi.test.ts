@@ -12,6 +12,9 @@ describe('mapKpi', () => {
     expect(r.rejects).toEqual([]);
     expect(r.kpi[0]).toMatchObject({ email: 'a@example.com', createdAt: '2026-12-15T17:00:01.000Z', ticket: 'TICKET/123', teamName: 'Team A', rowId: 'abcdefgh-1' });
   });
+  it('họ tên chuẩn hóa NFC và cắt khoảng trắng', () => {
+    expect(mapKpi(sheet(with_(2, ' Nguye\u0302\u0303n A '))).kpi[0]!.fullName).toBe('Nguyễn A');
+  });
   it('team trống thành null', () => {
     expect(mapKpi(sheet(with_(4, ''))).kpi[0]!.teamName).toBeNull();
   });

@@ -78,6 +78,13 @@ describe('run', () => {
     expect(m.text()).toContain('#1|M|2026-11-16');
     expect(m.text()).toContain('Đối chiếu lệch: đã hoàn tác, DB giữ nguyên.');
   });
+  it('lỗi PostgresError: chỉ in mã SQLSTATE, không in message (có thể chứa giá trị ô)', async () => {
+    const err = Object.assign(new Error('invalid input syntax for type uuid: "secret@example.com"'), { code: '22P02', severity: 'ERROR' });
+    const m = mk({ migrate: async () => { throw err; } });
+    expect(await run(['f.xlsx'], m.io)).toBe(1);
+    expect(m.text()).toContain('22P02');
+    expect(m.text()).not.toContain('secret@example.com');
+  });
   it('migrate ném lỗi thì chỉ in message, không in detail', async () => {
     const err = Object.assign(new Error('Lỗi ghi DB'), { detail: 'Key (email)=(secret@example.com) already exists.' });
     const m = mk({ migrate: async () => { throw err; } });

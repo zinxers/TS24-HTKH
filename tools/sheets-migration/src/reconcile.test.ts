@@ -21,6 +21,29 @@ describe('sheetFigures', () => {
   });
 });
 
+describe('sheetFigures (số dòng và kỳ)', () => {
+  const NOW = '2026-12-16' as IsoDate;
+  const user = (email: string, role: string, status: string) => [email, role, email, role === 'Trưởng phòng' ? '' : 'Team A', '', status, '0'];
+  it('đếm theo vai trò và trạng thái', () => {
+    const m = buildModel({
+      USER: [[...HEADERS.USER], user('a@example.com', 'Trưởng phòng', 'Hoạt động'), user('m@example.com', 'Quản lý', 'Hoạt động'), user('s@example.com', 'Nhân Viên', 'Khóa'), user('t@example.com', 'Nhân Viên', 'Hoạt động')],
+      KPI: [[...HEADERS.KPI]],
+    }, NOW);
+    expect(m.rejects).toEqual([]);
+    expect(sheetFigures(m).counts).toMatchObject({ app_user: 4, 'app_user:locked': 1, 'app_user:head': 1, 'app_user:manager': 1, 'app_user:staff': 2, kpi_report: 0, kpi_rate: 11 });
+  });
+  it('đơn giá Sheet đến sau ghi đè mặc định; đơn giá bắt đầu sau ngày dòng KPI thì không áp', () => {
+    const line = (d: string, v: string) => [d, ...HEADERS.RATES.slice(1, 12).map(() => v), '', '01/09/2026 8:00:00'];
+    const m = buildModel({
+      ...sheets([kpiRow('10/12/2026 10:00:00', 'abcdefgh-1')]),
+      DON_GIA: [[...HEADERS.RATES], line('2026-12-01', '700'), line('2026-12-20', '900')],
+    }, NOW);
+    expect(m.rejects).toEqual([]);
+    // 10/12 thuộc kỳ tháng 16/11-15/12: dùng 700 (từ 01/12), không phải 5000 mặc định hay 900 (từ 20/12).
+    expect(sheetFigures(m).kpiTotals['a@example.com|M|2026-11-16']).toBe(700);
+  });
+});
+
 describe('buildModel', () => {
   const NOW = '2026-12-16' as IsoDate;
   it('KPI của email không có trong USER: reject nêu dòng Sheet, không sinh tài khoản', () => {
@@ -63,6 +86,10 @@ describe('buildModel', () => {
     const m = buildModel(withNote('Trần B', [staff('b@example.com', 'Trần B')]), '2026-12-16' as IsoDate);
     expect(m.rejects).toEqual([]);
     expect(m.notes[0]).toMatchObject({ byEmail: 'b@example.com', byName: 'Trần B' });
+  });
+  it('người sửa ghi chú: họ tên khác dạng Unicode (NFD) vẫn khớp', () => {
+    const m = buildModel(withNote('Tra\u0302\u0300n B', [staff('b@example.com', 'Trần B')]), '2026-12-16' as IsoDate);
+    expect(m.rejects).toEqual([]);
   });
   it('người sửa ghi chú: họ tên không có thì từ chối, nêu đúng dòng Sheet', () => {
     const m = buildModel(withNote('Không Ai', [staff('b@example.com', 'Trần B')]), '2026-12-16' as IsoDate);

@@ -1,6 +1,8 @@
 import { checkHeader, dataRows, normEmail, parseVnTimestamp, unquote } from './cells';
 import { HEADERS, type Reject, type TicketIn } from './model';
 
+const MAX_INT4 = 2_147_483_647;
+
 export const extractMst = (title: string): string => /\b\d{10}(?:-\d{3})?\b/.exec(title)?.[0] ?? '';
 
 export function mapTickets(matrix: string[][] | undefined): { tickets: TicketIn[]; rejects: Reject[] } {
@@ -14,17 +16,19 @@ export function mapTickets(matrix: string[][] | undefined): { tickets: TicketIn[
     const email = normEmail(c(1));
     const createdAt = parseVnTimestamp(c(0));
     const closedRaw = c(12);
-    const closedAt = closedRaw ? parseVnTimestamp(closedRaw) : null;
     const odooId = /^\d+$/.test(c(3)) ? Number(c(3)) : 0;
     const status = c(11) === 'Đã tạo' ? 'created' : c(11) === 'Đã đóng' ? 'closed' : null;
+    // Dòng Đã tạo không có closed_at: bỏ Thời điểm đóng nếu có (bản cũ có thể để sót).
+    const closedAt = status === 'closed' && closedRaw ? parseVnTimestamp(closedRaw) : null;
     const kind = c(13) === 'Email' ? 'email' : c(13) === 'Ticket' || c(13) === '' ? 'image' : null;
     const reason = !email ? 'Email trống'
       : !createdAt ? 'Thời điểm tạo không đọc được'
         : odooId < 1 || !Number.isSafeInteger(odooId) ? 'Odoo ID không hợp lệ'
+          : odooId > MAX_INT4 ? 'Mã Odoo quá lớn'
           : seen.has(odooId) ? 'Odoo ID trùng'
             : !status ? 'Trạng thái không hợp lệ'
               : !kind ? 'Loại không hợp lệ'
-                : closedRaw && !closedAt ? 'Thời điểm đóng không đọc được'
+                : status === 'closed' && closedRaw && !closedAt ? 'Thời điểm đóng không đọc được'
                   : null;
     if (reason || !createdAt || !status || !kind) { rejects.push({ tab: 'TICKET_TS24', row, reason: reason ?? '' }); continue; }
     seen.add(odooId);

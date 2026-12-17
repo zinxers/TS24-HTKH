@@ -12,10 +12,17 @@ describe('mapRates', () => {
   });
   it('dòng Sheet thêm 11 dòng; ngày trùng và số lạ bị reject', () => {
     const line = (d: string, v = '700') => [d, ...HEADERS.RATES.slice(1, 12).map(() => v), 'A@Example.com ', '01/09/2026 8:00:00'];
-    const { rates, rejects } = mapRates([[...HEADERS.RATES], line('2026-09-16'), line('2026-09-16'), line('2026-10-16', 'x'), line('2000-01-01')]);
+    const { rates, rejects } = mapRates([[...HEADERS.RATES], line('2026-09-16'), line('2026-09-16'), line('2026-10-16', 'x')]);
     expect(rates).toHaveLength(22);
     expect(rates.at(-1)).toMatchObject({ effectiveFrom: '2026-09-16', amount: 700, byEmail: 'a@example.com' });
-    expect(rejects.map((r) => r.row)).toEqual([3, 4, 5]);
+    expect(rejects.map((r) => r.row)).toEqual([3, 4]);
+  });
+  it('dòng Sheet ngày 2000-01-01 thay đơn giá mặc định của kênh', () => {
+    const line = (d: string) => [d, ...HEADERS.RATES.slice(1, 12).map(() => '700'), '', '01/09/2026 8:00:00'];
+    const { rates, rejects } = mapRates([[...HEADERS.RATES], line('2000-01-01'), line('2000-01-01')]);
+    expect(rejects.map((r) => r.row)).toEqual([3]);
+    expect(rates).toHaveLength(11);
+    expect(rates.every((r) => r.amount === 700 && r.row === 2)).toBe(true);
   });
 });
 
