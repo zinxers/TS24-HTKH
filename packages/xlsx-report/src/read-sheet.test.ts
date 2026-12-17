@@ -54,6 +54,13 @@ describe('readFirstSheet', () => {
     expect(() => readFirstSheet(bomb)).toThrow();
   }, 30_000); // nén 50 MB chậm trên CI
 
+  it('từ chối khi tổng các mục cần đọc vượt 50 MB dù từng mục nhỏ hơn', () => {
+    const sheet = '<row r="1"><c r="A1" t="inlineStr"><is><t>x</t></is></c></row>';
+    const half = '\0'.repeat(26_000_000);
+    const bomb = build(sheet, { extra: { 'xl/worksheets/a.xml': half, 'xl/worksheets/b.xml': half } });
+    expect(() => readFirstSheet(bomb)).toThrow('quá lớn');
+  }, 30_000);
+
   it('ô trống bị bỏ thẻ không làm lệch cột', () => {
     const sheet =
       '<row r="2"><c r="A2" t="inlineStr"><is><t>x</t></is></c><c r="C2" t="inlineStr"><is><t>z</t></is></c></row>';

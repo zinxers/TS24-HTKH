@@ -41,11 +41,14 @@ function zeroPads(styles: string | undefined): number[] {
 type Book = { text: (name: string) => string | undefined; workbook: string; rels: string; shared: string[]; pads: number[] };
 
 function openBook(bytes: Uint8Array): Book {
-  // chỉ giải nén phần cần đọc; mục nào khai báo > 50 MB là từ chối (chống zip bomb)
+  // chỉ giải nén phần cần đọc; một mục hay tổng các mục cần đọc khai báo > 50 MB là từ chối (chống zip bomb)
+  let total = 0;
   const files = unzipSync(bytes, {
     filter: (f) => {
       if (f.originalSize > MAX_ENTRY) throw new Error('Mục trong file quá lớn');
-      return /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$/.test(f.name);
+      const keep = /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$/.test(f.name);
+      if (keep && (total += f.originalSize) > MAX_ENTRY) throw new Error('Nội dung file quá lớn');
+      return keep;
     },
   });
   const text = (name: string): string | undefined => (files[name] ? strFromU8(files[name]) : undefined);
