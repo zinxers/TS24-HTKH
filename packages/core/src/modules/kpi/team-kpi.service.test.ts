@@ -209,7 +209,7 @@ describe('reportFile', () => {
   });
   it('Quản lý team mình nhận bytes và tên file ascii', async () => {
     const out = await service.reportFile(M, A, RANGE);
-    expect(out.fileName).toBe('KPI-team-ta_2026-10-16_2026-11-15.xlsx');
+    expect(out.fileName).toBe('KPI-team-TA_2026-10-16_2026-11-15.xlsx');
     expect(out.bytes.length).toBeGreaterThan(100);
   });
 });
