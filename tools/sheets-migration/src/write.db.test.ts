@@ -1,9 +1,23 @@
 import { createSql } from '@ts24-htkh/db';
 import { DEFAULT_KPI_RATES, KENH, type IsoDate } from '@ts24-htkh/shared';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { KpiIn, Model } from './model';
 import { sheetFigures } from './reconcile';
 import { runMigration } from './write';
+
+// skew.on: phía Sheet đếm thêm 1 app_user để giả lập đối chiếu lệch.
+const skew = vi.hoisted(() => ({ on: false }));
+vi.mock('./reconcile', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./reconcile')>();
+  return {
+    ...real,
+    sheetFigures: (m: Model) => {
+      const f = real.sheetFigures(m);
+      if (skew.on) f.counts.app_user! += 1;
+      return f;
+    },
+  };
+});
 
 // Cần `pnpm supabase start`. Test này xóa sạch dữ liệu giả của DB local: chạy `pnpm supabase db reset` trước bộ test db.
 const sql = createSql('postgresql://postgres:postgres@127.0.0.1:54322/postgres');
@@ -67,6 +81,21 @@ describe('runMigration', () => {
     const bad = fixture();
     bad.kpi.push(kpi('abcdefgh-9', '2026-12-02T03:00:00.000Z', 'x'.repeat(1001)));
     await expect(runMigration(sql, bad, hasher)).rejects.toThrow();
+    expect(await counts()).toEqual(EXPECTED);
+    const [t] = await sql<{ tgenabled: string }[]>`select tgenabled from pg_trigger where tgname = 'kpi_rate_guard'`;
+    expect(t!.tgenabled).toBe('O');
+  });
+
+  it('đối chiếu lệch: trả ok false kèm diff, hoàn tác, trigger vẫn bật', async () => {
+    await runMigration(sql, fixture(), hasher);
+    skew.on = true;
+    try {
+      const res = await runMigration(sql, fixture(), hasher);
+      expect(res.ok).toBe(false);
+      expect(res.diff).toContainEqual({ key: 'app_user', sheet: 3, db: 2 });
+    } finally {
+      skew.on = false;
+    }
     expect(await counts()).toEqual(EXPECTED);
     const [t] = await sql<{ tgenabled: string }[]>`select tgenabled from pg_trigger where tgname = 'kpi_rate_guard'`;
     expect(t!.tgenabled).toBe('O');
