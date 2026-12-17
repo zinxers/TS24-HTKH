@@ -109,6 +109,27 @@ describe('runMigration', () => {
     expect(await counts()).toEqual(EXPECTED);
   });
 
+  it('lỗi ngay khi kpi_rate_guard đang tắt (đơn giá sai): rollback, trigger bật lại', async () => {
+    await runMigration(sql, fixture(), hasher);
+    const bad = fixture();
+    bad.rates[0]!.amount = 2_000_000;
+    await expect(runMigration(sql, bad, hasher)).rejects.toThrow();
+    expect(await counts()).toEqual(EXPECTED);
+    const [t] = await sql<{ tgenabled: string }[]>`select tgenabled from pg_trigger where tgname = 'kpi_rate_guard'`;
+    expect(t!.tgenabled).toBe('O');
+  });
+
+  it('có bảng public lạ: ném lỗi nêu tên bảng, không ghi gì', async () => {
+    await runMigration(sql, fixture(), hasher);
+    await sql.unsafe('create table public.zz_bang_la_test (id int)');
+    try {
+      await expect(runMigration(sql, fixture(), hasher)).rejects.toThrow('zz_bang_la_test');
+      expect(await counts()).toEqual(EXPECTED);
+    } finally {
+      await sql.unsafe('drop table public.zz_bang_la_test');
+    }
+  });
+
   it('Model còn dòng bị từ chối: ném lỗi, DB không đổi', async () => {
     await runMigration(sql, fixture(), hasher);
     const bad = fixture();
