@@ -7,10 +7,10 @@ paths:
 # Database (PostgreSQL / Supabase)
 
 ## Migration
-- Mỗi thay đổi schema là file mới: `supabase migration new <ten_ngan>`. **Không sửa migration đã chạy trên staging/production.**
+- Mỗi thay đổi schema là file mới: `supabase migration new <ten_ngan>`. **Không sửa migration đã chạy trên production.**
 - Migration đi chung PR với code dùng nó; sau đó `pnpm --filter @ts24-htkh/db gen:types` và commit `types.generated.ts`.
 - Thay đổi có thể làm gãy app: expand → contract qua 2 lần deploy.
-- Không chạy migration hay ghi dữ liệu trên staging/production khi người dùng chưa yêu cầu.
+- Không chạy migration hay ghi dữ liệu trên production khi người dùng chưa yêu cầu.
 
 ## Schema
 - Mọi bảng có `id uuid`, `created_at`, `updated_at`; bảng cho phép xóa có `deleted_at`, `deleted_by`.

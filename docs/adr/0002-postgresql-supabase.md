@@ -12,5 +12,5 @@ PostgreSQL trên Supabase; migration bằng Supabase CLI (SQL thuần); File sto
 
 ## Hệ quả
 - Tổng hợp theo kỳ bằng index và `GROUP BY`; constraint, trigger, transaction.
-- Phải chuyển dữ liệu một lần (`tools/sheets-migration`, đã chạy xong và xóa theo ADR-0016) và tự lo backup 3 lớp.
+- Phải chuyển dữ liệu một lần (`tools/sheets-migration`, đã chạy xong và xóa theo ADR-0016) và tự lo backup 3 lớp (lớp 1 dựng ở ADR-0017).
 - [Cần kiểm tra] Gói trả phí, vùng đặt dữ liệu và yêu cầu pháp lý về lưu dữ liệu cá nhân.
