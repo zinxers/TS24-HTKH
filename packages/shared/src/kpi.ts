@@ -92,7 +92,7 @@ export interface RateVersion {
 /** Dòng ví dụ của file mẫu KPI; nhập lại nguyên văn thì bị bỏ qua. */
 export const KPI_TEMPLATE_EXAMPLE = {
   ticket: 'TICKET/123456',
-  kenh: 'Chat',
+  kenh: 'Chat Hoàn Thành',
   phanLoai: 'Hỗ trợ sử dụng',
   noiDung: 'Ví dụ: hướng dẫn lập hóa đơn',
 } as const;

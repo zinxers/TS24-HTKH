@@ -215,3 +215,10 @@ describe('mine', () => {
     ]);
   });
 });
+
+describe('Excel', () => {
+  it.each([S, H, { ...S, role: 'manager' as const }])('$role đọc được file và tải file mẫu', async (u) => {
+    expect(service.excelTemplate(u).fileName).toBe('KPI-mau-bao-cao.xlsx');
+    await expect(service.readExcel(u, new Uint8Array([1]))).rejects.toThrow('Không đọc được file Excel');
+  });
+});

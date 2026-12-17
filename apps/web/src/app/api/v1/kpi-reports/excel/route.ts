@@ -1,0 +1,19 @@
+import { getContainer, ValidationError } from '@ts24-htkh/core';
+import { KPI_EXCEL_MAX_BYTES } from '@ts24-htkh/shared';
+import { handle } from '../../_lib/handle';
+import { readBytes } from '../../_lib/read-bytes';
+import { requireUser } from '../../_lib/require-user';
+
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** Đọc file Excel KPI (body nhị phân .xlsx); trả các dòng để xem lại, chưa lưu gì. */
+export function POST(req: Request): Promise<Response> {
+  return handle(async () => {
+    const user = await requireUser();
+    if (req.headers.get('content-type') !== XLSX) throw new ValidationError('Chỉ nhận file Excel .xlsx');
+    const bytes = await readBytes(req, KPI_EXCEL_MAX_BYTES).catch((e: unknown) => {
+      throw e instanceof ValidationError ? new ValidationError('File quá lớn (tối đa 5 MB)') : e;
+    });
+    return Response.json(await getContainer().kpiReportService.readExcel(user, bytes));
+  });
+}
