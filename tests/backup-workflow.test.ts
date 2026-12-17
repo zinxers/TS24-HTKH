@@ -27,6 +27,8 @@ describe('backup.yml', () => {
   it('cài pg_dump 17 khớp server từ kho PGDG', () => {
     expect(wf).toContain('apt.postgresql.org');
     expect(wf).toContain('postgresql-client-17');
+    // Runner có sẵn Postgres cũ: pg_wrapper có thể chọn bản đó; gọi thẳng bản 17.
+    expect(wf).toContain('echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"');
   });
   it('secret chỉ đi qua env của bước chạy script, không echo', () => {
     expect(wf).toMatch(/^ {10}DATABASE_URL: \$\{\{ secrets\.PROD_BACKUP_DATABASE_URL \}\}$/m);
