@@ -47,7 +47,7 @@ Package dùng chung:
 apps/web (pages, components, features, lib) ──► shared, platform
 apps/web (api)                              ──► core, shared
 apps/desktop                                ──► (không package nghiệp vụ nào)
-tools/*                                     ──► core, db, shared, xlsx-report
+tools/*                                     ──► core, db, shared
 core                                        ──► db, storage, xlsx-report, shared
 db, storage, xlsx-report                    ──► shared
 platform                                    ──► (không package nghiệp vụ nào)
@@ -85,7 +85,6 @@ ts24-htkh/
 │  ├─ db/  storage/  xlsx-report/  shared/  config/
 │  └─ platform/                   Platform, webPlatform, tauriPlatform, getPlatform
 ├─ tools/
-│  ├─ sheets-migration/           ETL một lần file .xlsx tải từ Google Sheet → PostgreSQL (Mốc 15; runbooks/chep-du-lieu-sheet.md)
 │  ├─ set-password/               CLI đặt mật khẩu khẩn cấp; đường chính là trang /accounts (runbooks/dat-mat-khau.md)
 │  └─ backup-verify/              (chưa dựng)
 ├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate, report_note, work_schedule, holiday, ts24_session, ts24_template, ts24_ticket; view kpi_report_priced), seed.sql, config.toml
@@ -137,7 +136,7 @@ Desktop Windows (Mốc 14a, `docs/superpowers/specs/2026-12-15-moc-14a-desktop-t
 
 Phát hành desktop (Mốc 14b, `docs/superpowers/specs/2026-12-16-moc-14b-desktop-release-design.md`, ADR-0013): bản cài NSIS `currentUser` (không admin), không ký code, không MSIX/Store. Tự cập nhật bằng `tauri-plugin-updater` chỉ gọi từ Rust (`src-tauri/src/update.rs`: `decide`, `run_update`, hết giờ 5 giây, lỗi không chặn mở app, bản debug bỏ qua); cửa sổ mở trên `src/updating.html`, rồi cập nhật, rồi `reach::check`, rồi mở web hoặc `offline.html`. JS của web không có quyền `updater`/`process`. `.github/workflows/release-desktop.yml` build khi đẩy tag `desktop-vX.Y.Z`, ký gói cập nhật bằng khóa minisign (GitHub Secrets), đăng GitHub Release kèm `latest.json` (endpoint `releases/latest/download/latest.json`). Tag phát hành desktop tách khỏi tag mốc `v*`. Vận hành: `docs/runbooks/phat-hanh-desktop.md`. Chưa kiểm trên máy thật: SmartScreen với bản updater tải, tự mở lại sau cài passive, Windows 10.
 
-Chép dữ liệu Sheet (Mốc 15, `docs/superpowers/specs/2026-12-16-moc-15-sheets-migration-design.md`, ADR-0015): `tools/sheets-migration` đọc file `.xlsx` tải từ Sheet `HTKH-KPI-data` bằng `readSheets` của `xlsx-report` (không gọi Google API), đổi từng tab thành `Model` bằng hàm thuần, rồi `runMigration` xóa mọi bảng `public` trừ `team`, chèn lại và đối chiếu trong một transaction (lệch thì rollback). Kết nối bằng `MIGRATION_DATABASE_URL` (role `postgres`, chỉ local, host direct staging hoặc session pooler staging cổng 5432 với user `postgres.<ref>`; không qua transaction pooler 6543); `--dry-run` không kết nối DB. Vận hành: `docs/runbooks/chep-du-lieu-sheet.md`.
+Chép dữ liệu Sheet (Mốc 15): đã chép xong một lần (tag `v0.15.0`), hệ thống cũ đã dừng; `tools/sheets-migration` và `readSheets` đã xóa (ADR-0016), code còn lấy lại được từ tag.
 
 Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.md`): token, keyframes và quy tắc giảm chuyển động gom ở `apps/web/src/app/motion.css` (nạp cuối). Vào trang: `AppShell` gắn `.content` theo đường dẫn với class `view-enter`; danh sách, biểu đồ, dòng báo gắn bằng bộ chọn CSS. Nút đang chạy dùng `components/BusyLabel.tsx` (vòng xoay + "Đang …", nút tự đặt `aria-busy`). Keyframes theo mẫu kính mờ (`rise`, `cardIn`, `rowIn`, `wordIn`, `popIn`, `railRise`, `dockIn`, `modalIn`, `toastIn`, `fade`); `PageHead` tách tiêu đề thành từng từ (`span.w`). Giảm chuyển động: chỉ mờ dần 200ms. Thư viện `motion` chỉ dùng cho chỉ báo trượt của rail/dock (`layoutId`) và toast thông báo chung trượt ra.
 

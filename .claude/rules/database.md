@@ -2,7 +2,6 @@
 paths:
   - "packages/db/**"
   - "supabase/**"
-  - "tools/sheets-migration/**"
 ---
 
 # Database (PostgreSQL / Supabase)
@@ -31,6 +30,3 @@ paths:
 - Chỉ đọc/ghi một bảng (hoặc bảng phụ gắn chặt); không chứa luật nghiệp vụ.
 - Câu SQL dùng tham số (`$1`), không ghép chuỗi giá trị từ input.
 
-## sheets-migration
-- Google Sheet `HTKH-KPI-data` chỉ được **đọc**. Chỉ ghi vào DB staging/local; không ghi production khi chưa được yêu cầu.
-- Đối chiếu số dòng và tổng KPI theo người × kỳ sau mỗi lần chạy; lệch 0 mới đạt.

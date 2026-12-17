@@ -48,8 +48,8 @@ module.exports = {
     },
     {
       name: 'tools-chi-import-cho-phep', severity: 'error',
-      comment: 'Công cụ vận hành chỉ dùng core, db, shared, xlsx-report',
-      from: { path: '^tools/' }, to: { path: '^packages/(?!(core|db|shared|xlsx-report)/)' },
+      comment: 'Công cụ vận hành chỉ dùng core, db, shared',
+      from: { path: '^tools/' }, to: { path: '^packages/(?!(core|db|shared)/)' },
     },
     {
       name: 'desktop-khong-nghiep-vu', severity: 'error',

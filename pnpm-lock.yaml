@@ -448,40 +448,6 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(tsx@4.23.15))
 
-  tools/sheets-migration:
-    dependencies:
-      '@ts24-htkh/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@ts24-htkh/db':
-        specifier: workspace:*
-        version: link:../../packages/db
-      '@ts24-htkh/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
-      '@ts24-htkh/xlsx-report':
-        specifier: workspace:*
-        version: link:../../packages/xlsx-report
-      tsx:
-        specifier: ^4.23.15
-        version: 4.23.15
-    devDependencies:
-      '@ts24-htkh/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-      '@types/node':
-        specifier: ^26.6.6
-        version: 26.6.6
-      eslint:
-        specifier: ^10.15.0
-        version: 10.15.0(supports-color@7.2.0)
-      typescript:
-        specifier: ~6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.0
-        version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(tsx@4.23.15))
-
 packages:
 
   '@adobe/css-tools@4.5.0':
