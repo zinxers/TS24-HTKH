@@ -110,6 +110,8 @@ pub fn run() {
                     return;
                 };
                 update::run_update(&handle, &window).await;
+                // Không để chữ "kiểm tra bản mới" còn hiện trong 5 giây kiểm mạng.
+                update::set_status(&window, "Đang kiểm tra kết nối…");
                 let web = web_url();
                 let target = if reach::check(&web).await {
                     web

@@ -32,11 +32,22 @@ fn is_version(v: &str) -> bool {
     !v.is_empty() && v.chars().all(|c| c.is_ascii_digit() || c == '.')
 }
 
+/// Chữ được thoát thành chuỗi JSON nên không lọt JS.
+fn status_script(text: &str) -> String {
+    format!(
+        "document.getElementById('status').textContent={}",
+        serde_json::Value::from(text)
+    )
+}
+
+/// Đổi dòng trạng thái của updating.html; trang khác không có `#status` thì bỏ qua.
+pub fn set_status(window: &WebviewWindow, text: &str) {
+    let _ = window.eval(status_script(text));
+}
+
 fn show(window: &WebviewWindow, version: &str) {
     if is_version(version) {
-        let _ = window.eval(format!(
-            "document.getElementById('status').textContent='Đang cập nhật lên {version}…'"
-        ));
+        set_status(window, &format!("Đang cập nhật lên {version}…"));
     }
 }
 
@@ -94,6 +105,14 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn tai_xong_kip_gio_thi_lay_ket_qua() {
         assert_eq!(within(DOWNLOAD_TIMEOUT, async { 7 }).await, Some(7));
+    }
+    #[test]
+    fn chu_trang_thai_duoc_thoat_thanh_chuoi_js() {
+        assert_eq!(
+            status_script("Đang kiểm tra kết nối…"),
+            r#"document.getElementById('status').textContent="Đang kiểm tra kết nối…""#
+        );
+        assert!(status_script(r#"a"</x>"#).ends_with(r#"="a\"</x>""#));
     }
     #[test]
     fn chi_nhan_chuoi_phien_ban() {
