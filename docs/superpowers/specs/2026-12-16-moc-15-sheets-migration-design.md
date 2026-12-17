@@ -112,7 +112,7 @@ Không đi qua Service/Policy của `core` (không có người dùng thao tác,
 
 ### Đối chiếu
 
-- Số dòng từng tab Sheet = số dòng bảng đích với `USER`, `KPI`, `NGAY_NGHI`, `TICKET_TS24`, `NHAT_KY`. `BAO_CAO_TUAN`: số trường (cặp phạm vi × mục) trong Sheet = tổng số khóa trong `fields` của `report_note`. `DON_GIA`: số dòng × 11 = số dòng `kpi_rate` (không có tab thì 11 dòng mặc định).
+- Số dòng từng tab Sheet = số dòng bảng đích với `USER`, `KPI`, `NGAY_NGHI`, `TICKET_TS24`, `NHAT_KY`. `BAO_CAO_TUAN`: số trường (cặp phạm vi × mục) trong Sheet = tổng số khóa trong `fields` của `report_note`. `kpi_rate` = 11 dòng mặc định `2000-01-01` + số dòng `DON_GIA` × 11 (dòng `DON_GIA` ngày `2000-01-01` thay dòng mặc định cùng kênh, không cộng thêm).
 - Tổng tiền KPI theo người × kỳ: tính từ Sheet bằng hàm kỳ của `shared` (`period`) và đơn giá mặc định; so với DB qua view `kpi_report_priced` gom theo `user_id` × kỳ. Kỳ = tháng TS24 (16 → 15) và tuần TS24 (thứ Sáu → thứ Năm).
 - Số tài khoản theo vai trò và trạng thái.
 In bảng: mục, Sheet, DB, lệch. Mọi dòng lệch 0 mới đạt.

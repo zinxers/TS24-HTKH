@@ -37,6 +37,10 @@ describe('mapTickets', () => {
     expect(rejects).toEqual([]);
     expect(tickets[0]).toMatchObject({ status: 'created', closedAt: null });
   });
+  it('Đã đóng mà thiếu Thời điểm đóng thì reject', () => {
+    const r = [...row13]; r[12] = '';
+    expect(mapTickets([H, r]).rejects).toEqual([{ tab: 'TICKET_TS24', row: 2, reason: 'Thiếu thời điểm đóng' }]);
+  });
   it('tab thiếu', () => expect(mapTickets(undefined)).toEqual({ tickets: [], rejects: [] }));
 });
 

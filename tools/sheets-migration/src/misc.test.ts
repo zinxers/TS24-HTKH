@@ -35,4 +35,9 @@ describe('mapHolidays', () => {
     expect(rejects).toHaveLength(1);
     expect(rejects[0]?.row).toBe(3);
   });
+  it('Người thêm trống thì reject đúng lý do', () => {
+    const { holidays, rejects } = mapHolidays([head, ['2026-09-02', 'Quốc khánh', '', '01/09/2026 8:00:00']]);
+    expect(holidays).toEqual([]);
+    expect(rejects).toEqual([{ tab: 'NGAY_NGHI', row: 2, reason: 'Người thêm trống' }]);
+  });
 });

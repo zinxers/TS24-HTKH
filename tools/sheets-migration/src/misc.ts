@@ -39,6 +39,7 @@ export function mapHolidays(matrix: string[][] | undefined): { holidays: Holiday
     const reason = !day ? 'Ngày không đọc được'
       : name.length < 1 || name.length > 100 ? 'Tên ngày nghỉ phải từ 1 đến 100 ký tự'
         : !createdAt ? 'Thời điểm không đọc được'
+          : !c(2) ? 'Người thêm trống'
           : seen.has(day) ? 'Ngày nghỉ trùng'
             : null;
     if (reason || !day || !createdAt) { rejects.push({ tab: 'NGAY_NGHI', row, reason: reason ?? '' }); continue; }

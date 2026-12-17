@@ -28,7 +28,8 @@ export function mapTickets(matrix: string[][] | undefined): { tickets: TicketIn[
           : seen.has(odooId) ? 'Odoo ID trùng'
             : !status ? 'Trạng thái không hợp lệ'
               : !kind ? 'Loại không hợp lệ'
-                : status === 'closed' && closedRaw && !closedAt ? 'Thời điểm đóng không đọc được'
+                : status === 'closed' && !closedRaw ? 'Thiếu thời điểm đóng'
+                : status === 'closed' && !closedAt ? 'Thời điểm đóng không đọc được'
                   : null;
     if (reason || !createdAt || !status || !kind) { rejects.push({ tab: 'TICKET_TS24', row, reason: reason ?? '' }); continue; }
     seen.add(odooId);

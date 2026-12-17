@@ -30,8 +30,7 @@ export function mapUsers(matrix: string[][]): { users: UserIn[]; rejects: Reject
     seen.add(email);
     users.push({ email, fullName: c(2).normalize('NFC'), role, teamName: team, status, password: c(4) || null, failedLoginCount: failed });
   }
-  const heads = users.filter((u) => u.role === 'head').length;
-  // Một dòng head bị từ chối vì lý do khác đã có reject riêng: không báo thêm.
-  if (heads > 1 || (heads === 0 && headRows === 0)) rejects.push({ tab: 'USER', row: 1, reason: `Cần đúng 1 Trưởng phòng, có ${heads}` });
+  // Đếm cả dòng head bị từ chối vì lý do khác, để một lần chạy thử thấy hết lỗi.
+  if (headRows !== 1) rejects.push({ tab: 'USER', row: 1, reason: `Cần đúng 1 Trưởng phòng, có ${headRows}` });
   return { users, rejects };
 }

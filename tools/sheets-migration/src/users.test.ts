@@ -35,6 +35,13 @@ describe('mapUsers', () => {
     ));
     expect(r.rejects.map((x) => x.row)).toEqual([1]);
   });
+  it('hai dòng Trưởng phòng, một bị từ chối vì lý do khác: vẫn báo có 2', () => {
+    const r = mapUsers(sheet(
+      ['a@example.com', 'Trưởng phòng', 'A', '', '', 'Hoạt động', ''],
+      ['b@example.com', 'Trưởng phòng', 'B', 'T', '', 'Hoạt động', ''],
+    ));
+    expect(r.rejects.map((x) => x.reason)).toContain('Cần đúng 1 Trưởng phòng, có 2');
+  });
   it('từ chối email trùng, trạng thái lạ, team sai', () => {
     const r = mapUsers(sheet(
       ['a@example.com', 'Trưởng phòng', 'A', '', '', 'Hoạt động', ''],
@@ -45,7 +52,7 @@ describe('mapUsers', () => {
       ['', 'Nhân Viên', 'F', 'T', '', 'Hoạt động', ''],
       ['g@example.com', 'Nhân Viên', 'G', 'T', '', 'Hoạt động', '-1'],
     ));
-    expect(r.rejects.map((x) => x.row)).toEqual([3, 4, 5, 6, 7, 8]);
+    expect(r.rejects.map((x) => x.row)).toEqual([3, 4, 5, 6, 7, 8, 1]);
   });
   it('họ tên chuẩn hóa NFC và cắt khoảng trắng', () => {
     const r = mapUsers(sheet(['a@example.com', 'Trưởng phòng', '  Nguye\u0302\u0303n A ', '', '', 'Hoạt động', '']));
