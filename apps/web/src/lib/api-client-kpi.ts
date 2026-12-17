@@ -1,7 +1,7 @@
 import type { IsoDate, KpiImportRow } from '@ts24-htkh/shared';
 import { downloadTemplate, request } from './api-request';
 
-/** Nhóm Excel của `apiClient.kpi`: đọc file .xlsx (body nhị phân) và tải file mẫu. */
+/** Nhóm Excel của `apiClient.kpi`: đọc file .xlsx (body nhị phân), tải file mẫu, xuất KPI cá nhân (`mineFile`) / theo team (`teamFile`). */
 export const kpiExcelApi = {
   readExcel: (file: File) =>
     request<{ rows: KpiImportRow[]; unmatched: number }>('/kpi-reports/excel', {

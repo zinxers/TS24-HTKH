@@ -24,6 +24,8 @@ interface Pending {
   replacing: boolean;
 }
 
+const MAX_MSG = `Bản nháp tối đa ${MAX_ROWS_PER_SUBMIT} dòng`;
+
 /** Dán từ Excel / upload .xlsx / tải file mẫu: chỉ thêm vào nháp máy, chưa gửi gì lên server. */
 export function KpiImport({ count, busy, onAdd, onAuthLost, renderHead }: Props) {
   const [panel, setPanel] = useState(false);
@@ -36,6 +38,10 @@ export function KpiImport({ count, busy, onAdd, onAuthLost, renderHead }: Props)
   const locked = busy || loading;
 
   function finish(p: Pending, replace: boolean) {
+    if (!replace && count + p.rows.length > MAX_ROWS_PER_SUBMIT) {
+      setPending(null);
+      return setError(MAX_MSG);
+    }
     onAdd(p.rows, replace);
     const miss = p.unmatched > 0 ? ` · ${p.unmatched} dòng kênh hoặc phân loại không khớp, để trống cho bạn chọn` : '';
     setStatus(`Đã thêm ${p.rows.length} dòng từ ${p.source}${miss}`);
@@ -48,7 +54,7 @@ export function KpiImport({ count, busy, onAdd, onAuthLost, renderHead }: Props)
     setError(null);
     setStatus(null);
     if (rows.length === 0) return setError('Không có dòng dữ liệu để thêm');
-    if (count + rows.length > MAX_ROWS_PER_SUBMIT) return setError(`Bản nháp tối đa ${MAX_ROWS_PER_SUBMIT} dòng`);
+    if (rows.length > MAX_ROWS_PER_SUBMIT) return setError(MAX_MSG);
     const p = { rows, unmatched, source, replacing: false };
     if (count === 0) finish(p, false);
     else setPending(p);
@@ -56,6 +62,8 @@ export function KpiImport({ count, busy, onAdd, onAuthLost, renderHead }: Props)
 
   async function onFile(file: File | undefined) {
     if (!file) return;
+    setError(null);
+    setStatus(null);
     if (file.size > KPI_EXCEL_MAX_BYTES) return setError('File quá lớn (tối đa 5 MB)');
     setLoading(true);
     try {

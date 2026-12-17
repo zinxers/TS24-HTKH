@@ -62,11 +62,31 @@ describe('KpiImport', () => {
     expect(onAdd).toHaveBeenCalledWith(ROWS, false);
   });
 
-  it('199 dòng nháp + 2 dòng dán: báo tối đa 200, không thêm', () => {
+  it('199 dòng nháp + 2 dòng dán: Cộng dồn báo tối đa 200, không thêm', () => {
     const { onAdd } = setup({ count: 199 });
     paste();
+    fireEvent.click(screen.getByRole('button', { name: 'Cộng dồn' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Bản nháp tối đa 200 dòng');
     expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it('150 dòng nháp + dán 100: Thay mới vẫn được', () => {
+    const { onAdd } = setup({ count: 150 });
+    paste(Array.from({ length: 100 }, (_, i) => `T${i}\tEmail Hoàn Thành\tHỗ trợ sử dụng\tnd${i}`).join('\n'));
+    fireEvent.click(screen.getByRole('button', { name: 'Thay mới' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thay mới' }));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onAdd.mock.calls[0]![0]).toHaveLength(100);
+    expect(onAdd.mock.calls[0]![1]).toBe(true);
+  });
+
+  it('upload file lớn sau khi dán thành công: xóa dòng báo cũ', async () => {
+    setup();
+    paste();
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    upload(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'to.xlsx'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('File quá lớn');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('dòng kênh/phân loại không khớp được báo', () => {
