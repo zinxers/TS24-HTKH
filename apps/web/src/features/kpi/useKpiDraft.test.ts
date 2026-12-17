@@ -117,6 +117,14 @@ describe('useKpiDraft', () => {
     expect(result.current.rows).toHaveLength(1);
   });
 
+  it('replaceRows thay toàn bộ nháp và lưu localStorage', () => {
+    const { result } = renderHook(() => useKpiDraft('u1'));
+    act(() => result.current.addRows([{ ticket: 'CU/1' }]));
+    act(() => result.current.replaceRows([{ ticket: 'MOI/1' }, { ticket: 'MOI/2' }]));
+    expect(result.current.rows.map((r) => r.ticket)).toEqual(['MOI/1', 'MOI/2']);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject([{ ticket: 'MOI/1' }, { ticket: 'MOI/2' }]);
+  });
+
   it('bỏ dòng nháp có rowId sai dạng', () => {
     const good = { rowId: 'abcdefgh-1', ticket: '' };
     localStorage.setItem(KEY, JSON.stringify([good, { rowId: 'short' }, { rowId: 'có dấu!!!!!!' }]));
