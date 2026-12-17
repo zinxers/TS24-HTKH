@@ -1,6 +1,12 @@
 import { KENH, KPI_TEMPLATE_EXAMPLE, PHAN_LOAI } from '@ts24-htkh/shared';
 import { buildTableWorkbook, readFirstSheet } from '@ts24-htkh/xlsx-report';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// core không phụ thuộc fflate: bắt đối số buildTableWorkbook để kiểm sheet 2 mà vẫn dựng file thật
+vi.mock('@ts24-htkh/xlsx-report', async (orig) => {
+  const real = await orig<typeof import('@ts24-htkh/xlsx-report')>();
+  return { ...real, buildTableWorkbook: vi.fn(real.buildTableWorkbook) };
+});
+
 import { kpiExcelTemplate, kpiReadExcel } from './kpi-excel';
 
 const HEADER = ['Ticket Number', 'Kênh - Tình trạng', 'Phân loại Ticket', 'Nội dung hỗ trợ'];
@@ -34,7 +40,14 @@ describe('kpiExcelTemplate', () => {
     expect(KENH).toContain(KPI_TEMPLATE_EXAMPLE.kenh);
     expect(PHAN_LOAI).toContain(KPI_TEMPLATE_EXAMPLE.phanLoai);
   });
-  it('sheet đầu có header; Danh mục chưa kiểm qua readFirstSheet nên kiểm sheet đầu', () => {
+  it('sheet đầu có header', () => {
     expect(readFirstSheet(bytes)[0]).toEqual(HEADER);
+  });
+  it('sheet 2 Danh mục chứa đủ KENH và PHAN_LOAI', () => {
+    kpiExcelTemplate();
+    const sheets = vi.mocked(buildTableWorkbook).mock.calls.at(-1)![0];
+    expect(sheets[1]!.name).toBe('Danh mục');
+    const cells = sheets[1]!.rows.flat();
+    for (const v of [...KENH, ...PHAN_LOAI]) expect(cells).toContain(v);
   });
 });
