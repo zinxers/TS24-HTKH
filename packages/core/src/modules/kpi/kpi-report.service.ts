@@ -5,6 +5,7 @@ import {
   PHAN_LOAI,
   type CurrentUser,
   type Kenh,
+  type KpiImportRow,
   type KpiRange,
   type KpiRowResult,
   type KpiSubmitResult,
@@ -12,6 +13,9 @@ import {
   type PhanLoai,
 } from '@ts24-htkh/shared';
 import type { KpiRateStore, KpiReportStore, UnitOfWork } from '../../unit-of-work';
+import { buildTableWorkbook } from '@ts24-htkh/xlsx-report';
+import { myKpiSheets } from './kpi-export';
+import { kpiExcelTemplate, kpiReadExcel } from './kpi-excel';
 import { KpiPolicy } from './kpi.policy';
 
 export interface KpiReportServiceDeps {
@@ -53,6 +57,23 @@ export class KpiReportService {
       await this.deps.uow.transaction(({ kpiReports }) => kpiReports.insertMany([...toInsert.values()]));
     }
     return { createdAt, results };
+  }
+
+  /** Đọc file Excel thành các dòng chưa lưu; người dùng xem lại rồi mới gửi qua submit. */
+  async readExcel(actor: CurrentUser, bytes: Uint8Array): Promise<{ rows: KpiImportRow[]; unmatched: number }> {
+    KpiPolicy.assert(actor, 'kpi.submit');
+    return kpiReadExcel(bytes);
+  }
+
+  excelTemplate(actor: CurrentUser): { fileName: 'KPI-mau-bao-cao.xlsx'; bytes: Uint8Array } {
+    KpiPolicy.assert(actor, 'kpi.submit');
+    return kpiExcelTemplate();
+  }
+
+  /** File Excel của `mine`: chỉ dữ liệu của người gọi. */
+  async mineFile(actor: CurrentUser, range: KpiRange): Promise<{ fileName: string; bytes: Uint8Array }> {
+    const kpi = await this.mine(actor, range);
+    return { fileName: `KPI-ca-nhan_${range.from}_${range.to}.xlsx`, bytes: buildTableWorkbook(myKpiSheets(kpi)) };
   }
 
   /** Chỉ dữ liệu của chính người gọi. */

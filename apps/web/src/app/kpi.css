@@ -70,6 +70,12 @@ textarea.kin { height: 40px; padding: 9px 12px; resize: vertical; line-height: 1
 .form-dialog .group + .group { margin-top: 0; }
 
 
+/* Dán từ Excel: card như .sent/.stat, ô nhập cao theo nội dung (không dùng .kin cố định chiều cao). */
+.import-panel { display: grid; gap: 12px; margin-bottom: 16px; padding: 16px; border: 1.25px solid var(--edge); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
+.import-text { width: 100%; min-height: 7.5em; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--soft); color: var(--ink); font: inherit; resize: vertical; }
+.import-btns { display: flex; justify-content: flex-end; gap: 8px; }
+.import-status { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+
 /* ----- ≤ 640px ----- */
 @media (max-width: 640px) {
   .entry-wrap { border: 0; background: transparent; box-shadow: none; overflow: visible; }
@@ -84,6 +90,7 @@ textarea.kin { height: 40px; padding: 9px 12px; resize: vertical; line-height: 1
   .entry-foot { padding: 0; border: 0; }
   .entry-foot .btn { flex: 1; }
   .entry-foot .hint-line { order: 3; flex-basis: 100%; }
+  .import-btns .btn { flex: 1; }
   .range .kin { width: 100%; }
   .range label { flex: 1 1 140px; }
   .rate-wrap { overflow-x: auto; }

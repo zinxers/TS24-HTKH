@@ -4,8 +4,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
+import { saveBlob } from '../reports/saveBlob';
 import { MyKpiScreen } from './MyKpiScreen';
 
+vi.mock('../reports/saveBlob', () => ({ saveBlob: vi.fn().mockResolvedValue(undefined) }));
 
 const USER: CurrentUser = { id: 'u1', email: 'a@example.com', fullName: 'Nhân Viên A', role: 'staff', teamId: 't1', avatarKey: null };
 const TODAY = '2026-11-19';
@@ -90,5 +92,32 @@ describe('MyKpiScreen', () => {
     mine.mockRejectedValue(new ApiError('VALIDATION', 400, 'Khoảng ngày tối đa 400 ngày'));
     renderWithUser(<MyKpiScreen />, USER);
     expect(await screen.findByText('Khoảng ngày tối đa 400 ngày')).toBeInTheDocument();
+  });
+
+  it('Xuất Excel: gọi mineFile theo kỳ đang chọn, rồi saveBlob; đang chạy aria-busy + "Đang xuất…"', async () => {
+    const p = runningMonthPeriod(TODAY as never);
+    const blob = new Blob(['x']);
+    let done!: (v: { blob: Blob; fileName: string }) => void;
+    const file = vi.spyOn(apiClient.kpi, 'mineFile').mockReturnValue(new Promise((r) => (done = r)));
+    renderWithUser(<MyKpiScreen />, USER);
+    await screen.findByText('Team Hỗ trợ 1A');
+    const btn = screen.getByRole('button', { name: 'Xuất Excel' });
+    expect(btn).toHaveClass('btn', 'btn-primary');
+    fireEvent.click(btn);
+    expect(file).toHaveBeenCalledWith({ from: p.start, to: p.end });
+    expect(await screen.findByRole('button', { name: 'Đang xuất…' })).toHaveAttribute('aria-busy', 'true');
+    done({ blob, fileName: 'KPI-ca-nhan.xlsx' });
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(blob, 'KPI-ca-nhan.xlsx'));
+    expect(await screen.findByRole('button', { name: 'Xuất Excel' })).not.toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('Xuất Excel lỗi hiện banner-error', async () => {
+    vi.spyOn(apiClient.kpi, 'mineFile').mockRejectedValue(new ApiError('INTERNAL', 500, 'Không xuất được'));
+    renderWithUser(<MyKpiScreen />, USER);
+    await screen.findByText('Team Hỗ trợ 1A');
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất Excel' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveClass('banner-error');
+    expect(alert).toHaveTextContent('Không xuất được');
   });
 });

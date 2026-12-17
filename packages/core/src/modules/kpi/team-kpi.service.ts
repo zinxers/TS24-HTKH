@@ -32,6 +32,7 @@ import type {
   WorkScheduleStore,
 } from '../../unit-of-work';
 import { teamFollowUp } from './team-follow-up';
+import { teamKpiFile } from './team-kpi-file';
 import { TeamKpiPolicy } from './team-kpi.policy';
 
 export interface TeamKpiServiceDeps {
@@ -60,6 +61,13 @@ export class TeamKpiService {
     const team = await this.findTeam(actor, 'team.kpi.view', teamId);
     const { rows, totals } = await this.table(team.id, range);
     return { team, rows, totals };
+  }
+
+  /** File Excel của bảng team; cùng quyền với `report`. */
+  async reportFile(actor: CurrentUser, teamId: string, range: KpiRange): Promise<{ fileName: string; bytes: Uint8Array }> {
+    const team = await this.findTeam(actor, 'team.kpi.view', teamId);
+    const [{ rows, totals }, all] = await Promise.all([this.table(team.id, range), this.deps.kpiTeam.teamAllItems(team.id, range)]);
+    return teamKpiFile({ team, rows, totals }, all, range);
   }
 
   /** Theo dõi báo cáo: ai chưa gửi trong các ngày làm việc của kỳ (spec Mốc 10b mục 8). */

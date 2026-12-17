@@ -32,6 +32,7 @@ import type {
 } from '@ts24-htkh/shared';
 import { decodeOrNull, patchJson, postJson, putJson, request, throwApiError } from './api-request';
 import { ts24Api } from './api-client-ts24';
+import { kpiExcelApi } from './api-client-kpi';
 
 export { ApiError } from './api-request';
 
@@ -66,6 +67,7 @@ export const apiClient = {
     list: async () => (await request<{ teams: Team[] }>('/teams')).teams,
   },
   kpi: {
+    ...kpiExcelApi,
     /** `rows` là các dòng thô của form; server kiểm từng dòng. */
     submit: (rows: unknown[]) => request<KpiSubmitResult>('/kpi-reports', postJson({ rows })),
     mine: async (range: { from: IsoDate; to: IsoDate }) =>

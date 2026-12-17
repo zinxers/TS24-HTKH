@@ -14,6 +14,9 @@ export interface ConfirmDialogProps {
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Nút phụ giữa Hủy và nút chính (vd "Thay mới"); chỉ vẽ khi có `altLabel`. */
+  altLabel?: string;
+  onAlt?: () => void;
   /** Nội dung thêm giữa tiêu đề và lời nhắn (ví dụ lựa chọn). */
   children?: ReactNode;
 }
@@ -39,6 +42,8 @@ function OpenDialog({
   busy,
   onConfirm,
   onCancel,
+  altLabel,
+  onAlt,
   onExited,
   children,
 }: ConfirmDialogProps & { onExited: () => void }) {
@@ -82,6 +87,11 @@ function OpenDialog({
         <button ref={cancelRef} type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy || !open}>
           Hủy
         </button>
+        {altLabel && (
+          <button type="button" className="btn btn-secondary" onClick={onAlt} disabled={busy || !open}>
+            {altLabel}
+          </button>
+        )}
         <button
           type="button"
           className={danger ? 'btn btn-danger' : 'btn btn-primary'}

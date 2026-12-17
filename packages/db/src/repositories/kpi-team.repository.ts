@@ -67,6 +67,14 @@ export class KpiTeamRepository {
       order by created_at desc, id desc`;
   }
 
+  /** Dòng của mọi người trong team, kèm họ tên chụp lúc gửi. */
+  async teamAllItems(teamId: string, range: KpiRange): Promise<(KpiItemRow & { full_name: string })[]> {
+    return this.sql<(KpiItemRow & { full_name: string })[]>`
+      select created_at, ticket, kenh, phan_loai, noi_dung, amount, full_name from kpi_report_priced
+      where team_id = ${teamId} and ${createdAtInRange(this.sql, range)}
+      order by created_at desc, id desc`;
+  }
+
   async countByTeam(range: KpiRange): Promise<{ teamId: string | null; count: number }[]> {
     const rows = await this.sql<{ team_id: string | null; count: string }[]>`
       select team_id, count(*) as count from kpi_report_priced

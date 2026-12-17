@@ -15,6 +15,7 @@ import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtDate, fmtNumber } from '../../lib/format';
 import { useCurrentUser } from '../../lib/current-user';
+import { ExportButton } from './ExportButton';
 import { PeriodPicker, defaultPeriod } from './PeriodPicker';
 
 /** KPI của chính người đăng nhập theo khoảng ngày; mặc định kỳ tháng đang chạy. */
@@ -49,6 +50,7 @@ export function MyKpiScreen() {
   return (
     <>
       <PageHead title="KPI của tôi" desc="Số ticket và tiền KPI theo kỳ." count={teamName}>
+        <ExportButton load={() => apiClient.kpi.mineFile({ from: range.start, to: range.end })} onError={setError} />
         <Link className="btn btn-secondary" href="/kpi/rates">
           Đơn giá
         </Link>

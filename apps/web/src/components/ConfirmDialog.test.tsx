@@ -108,4 +108,16 @@ describe('ConfirmDialog', () => {
     setup({ busy: true });
     expect(screen.getByRole('button', { name: 'Đóng' })).toBeDisabled();
   });
+
+  it('có altLabel thì vẽ nút phụ, bấm gọi onAlt; không có thì không vẽ', () => {
+    const onAlt = vi.fn();
+    const { unmount } = render(
+      <ConfirmDialog open title="T" message="M" confirmLabel="OK" altLabel="Thay mới" onAlt={onAlt} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Thay mới' }));
+    expect(onAlt).toHaveBeenCalledTimes(1);
+    unmount();
+    setup();
+    expect(screen.queryByRole('button', { name: 'Thay mới' })).not.toBeInTheDocument();
+  });
 });

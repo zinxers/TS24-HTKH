@@ -8,6 +8,7 @@ import { PageHead } from '../../components/PageHead';
 import { apiClient } from '../../lib/api-client';
 import { useConfirmAction } from '../../components/useConfirmAction';
 import { useCurrentUser } from '../../lib/current-user';
+import { KpiImport } from './KpiImport';
 import { toInput, useKpiDraft, type DraftRow } from './useKpiDraft';
 
 interface SentRow {
@@ -56,11 +57,20 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
 
   return (
     <>
-      <PageHead title="Báo cáo KPI" desc="Nhập ticket đã xử lý và gửi báo cáo." count={`${n} dòng nháp · tự lưu trên máy này`}>
-        <Link className="btn btn-secondary" href="/kpi/mine">
-          KPI của tôi
-        </Link>
-      </PageHead>
+      <KpiImport
+        count={n}
+        busy={action.busy}
+        onAuthLost={onAuthLost}
+        onAdd={(add, replace) => (replace ? draft.replaceRows(add) : draft.addRows(add))}
+        renderHead={(actions) => (
+          <PageHead title="Báo cáo KPI" desc="Nhập ticket đã xử lý và gửi báo cáo." count={`${n} dòng nháp · tự lưu trên máy này`}>
+            {actions}
+            <Link className="btn btn-secondary" href="/kpi/mine">
+              KPI của tôi
+            </Link>
+          </PageHead>
+        )}
+      />
 
       <div className="table-wrap entry-wrap">
         <table className="entry-table">

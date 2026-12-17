@@ -147,3 +147,11 @@ Mã lỗi 400/401/403/404. `from`, `to` dùng lại luật `kpiRangeSchema` ở 
   `team=all`: `teams` theo `sort_order` cộng `teamId: null` (Không thuộc team). Khác bản cũ: cũ luôn trả đúng 3 team, các giá trị khác là null.
 - `team.short_name` (not null, 1..20 ký tự, unique): TaxOnline (Thuế, Kế toán và Hệ thống quản lý), iBHXH (Bảo hiểm xã hội và Quản lý nhân sự),
   iXHD (Hóa đơn điện tử, Hải quan và Chuyển đổi số). Migration `20261120020136_kpi_team.sql` điền theo `name` và báo lỗi nếu còn team rỗng.
+
+## Excel (2026-12-17)
+
+Nguồn port: `HTKH-KPI/app/src/Pure.js` (`parsePastedTable`, `mapColumns`, `matrixToRows`, `isTemplateExampleRow`), `ui/ImportTools.html`, `ViewMyStats.html` và `ViewTeam.html` (`exportExcel`). Thiết kế chi tiết: `docs/superpowers/plans/2026-12-17-kpi-excel.md` mục "Thiết kế đã duyệt".
+
+- Dán từ Excel / Upload file (`/kpi`): chỉ thêm vào bản nháp trên máy, không ghi DB. Nhận diện cột theo tiêu đề không dấu (≥2 cột khớp), không có tiêu đề thì theo vị trí Ticket, Kênh, Phân loại, Nội dung. Kênh/Phân loại không khớp danh mục để trống và đếm. Bỏ dòng trống và dòng ví dụ của file mẫu. Nháp có dòng thì hỏi Cộng dồn/Thay mới; tổng quá 200 dòng thì không thêm.
+- Upload: `POST /api/v1/kpi-reports/excel`, chỉ .xlsx ≤ 5 MB, sheet đầu, tối đa 200 dòng, quyền `kpi.submit`. File mẫu `GET /api/v1/kpi-reports/excel/template` (`KPI-mau-bao-cao.xlsx`, sheet `Báo cáo` + `Danh mục`). Dòng ví dụ dùng kênh `Chat Hoàn Thành` (danh mục không có `Chat`).
+- Xuất: `GET /api/v1/kpi-reports/mine/file?from&to` (sheet `Dòng đã gửi`, chỉ dữ liệu người gọi), `GET /api/v1/teams/{id}/kpi/file?from&to` (quyền như `teams/{id}/kpi`; sheet `Tổng hợp` + `Chi tiết`). Tên file `KPI-ca-nhan_{from}_{to}.xlsx`, `KPI-team-{shortName bỏ dấu}_{from}_{to}.xlsx`. Ô chữ luôn ghi kiểu chữ nên chuỗi bắt đầu bằng `=` không chạy như công thức.

@@ -88,3 +88,12 @@ export interface RateVersion {
   createdBy: string | null;
   createdAt: string;
 }
+
+/** Dòng ví dụ của file mẫu KPI; nhập lại nguyên văn thì bị bỏ qua. */
+export const KPI_TEMPLATE_EXAMPLE = {
+  ticket: 'TICKET/123456',
+  kenh: 'Chat Hoàn Thành',
+  phanLoai: 'Hỗ trợ sử dụng',
+  noiDung: 'Ví dụ: hướng dẫn lập hóa đơn',
+} as const;
+export const KPI_EXCEL_MAX_BYTES = 5 * 1024 * 1024;
