@@ -194,10 +194,36 @@ mod tests {
                 page.matches("<script").count(),
                 page.matches("<script src=").count()
             );
-            assert!(!["onclick=", "onload=", "onerror="]
-                .iter()
-                .any(|h| page.contains(h)));
+            assert!(!has_inline_js(page));
         }
+    }
+
+    /// Thuộc tính `on*=` (sau khoảng trắng) hoặc URL `javascript:`: CSP không 'unsafe-inline' sẽ chặn.
+    fn has_inline_js(page: &str) -> bool {
+        let p = page.to_ascii_lowercase();
+        let b = p.as_bytes();
+        p.contains("javascript:")
+            || p.match_indices("on").any(|(i, _)| {
+                if i == 0 || !b[i - 1].is_ascii_whitespace() {
+                    return false;
+                }
+                let rest = &p[i + 2..];
+                let name = rest.len()
+                    - rest
+                        .trim_start_matches(|c: char| c.is_ascii_alphabetic())
+                        .len();
+                name > 0 && rest[name..].trim_start().starts_with('=')
+            })
+    }
+
+    #[test]
+    fn nhan_ra_moi_handler_on_va_url_javascript() {
+        assert!(has_inline_js(r#"<button onkeydown="x()">"#));
+        assert!(has_inline_js("<body\n  onload = 'x()'>"));
+        assert!(has_inline_js(r#"<a href="javascript:x()">"#));
+        assert!(!has_inline_js(
+            r#"<span class="online" data-x="on">Đang tải</span>"#
+        ));
     }
 
     #[test]
