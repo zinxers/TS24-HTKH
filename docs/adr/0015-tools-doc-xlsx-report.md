@@ -1,7 +1,7 @@
 # ADR-0015: tools được import `xlsx-report` để đọc file Sheet tải về
 
 - Ngày: 2026-12-16
-- Trạng thái: Đã chấp nhận
+- Trạng thái: Thay thế bởi ADR-0016
 - Người quyết định: Trưởng phòng HTKH
 - Sửa: `docs/architecture.md` mục 2 (dòng `tools/*`)
 

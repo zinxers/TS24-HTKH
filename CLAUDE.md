@@ -26,7 +26,7 @@ Hệ thống cũ phải **tiếp tục chạy bình thường** cho tới khi TS
 
 - **Không sửa, không commit, không `clasp push`, không deploy repo cũ** (`D:\Downloads\AI\HTKH-KPI`) từ dự án này. Sửa lỗi bản cũ làm trong repo cũ.
 - Repo cũ chỉ để **tham khảo**: quy tắc nghiệp vụ, test (`app/tests/*.test.js`), mẫu xlsx. Chuyển quy tắc sang thì chuyển kèm test và ghi nguồn trong `docs/specs/`.
-- Google Sheet `HTKH-KPI-data` chỉ được **đọc** (bởi `tools/sheets-migration`), không bao giờ ghi.
+- Google Sheet `HTKH-KPI-data` không bao giờ ghi. Dữ liệu đã chép xong (Mốc 15); `tools/sheets-migration` đã xóa (ADR-0016).
 - Không dùng chung tài khoản dịch vụ, khóa hay secret giữa hai hệ thống.
 - Tên miền, tên app, tên package dùng `ts24-htkh`, không dùng lại `htkh-kpi`.
 - Chép dữ liệu thật, chạy song song, chuyển hẳn: chỉ làm khi người dùng yêu cầu.

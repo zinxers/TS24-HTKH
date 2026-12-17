@@ -81,21 +81,6 @@ export function readFirstSheet(bytes: Uint8Array): string[][] {
   return rows;
 }
 
-/** Đọc mọi sheet của xlsx, khóa là tên tab; mỗi giá trị là ma trận như `readFirstSheet`. */
-export function readSheets(bytes: Uint8Array): Record<string, string[][]> {
-  const book = openBook(bytes);
-  const out: Record<string, string[][]> = {};
-  for (const m of book.workbook.matchAll(/<sheet\b[^>]*>/g)) {
-    const name = /\bname="([^"]*)"/.exec(m[0])?.[1];
-    const rid = /\br:id="([^"]+)"/.exec(m[0])?.[1];
-    if (name === undefined) continue;
-    if (!rid) throw new Error(`Tab "${unescapeXml(name)}" không có liên kết tới sheet`);
-    const rows = sheetByRid(book, rid);
-    if (rows) out[unescapeXml(name)] = rows;
-  }
-  return out;
-}
-
 function parseSheet(sheet: string, shared: string[], pads: number[]): string[][] {
   const rows: string[][] = [];
   for (const m of sheet.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
