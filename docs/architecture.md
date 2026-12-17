@@ -156,4 +156,4 @@ Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.
 | Staging | Vercel (`main`) | bản cài NSIS mở `https://ts24-htkh.vercel.app/` (chính là staging), một kênh qua GitHub Releases, tag `desktop-vX.Y.Z` | Supabase staging |
 | Production (chưa dựng) | Vercel Production | chưa dựng (chưa có bản desktop trỏ production) | Supabase production |
 
-Cấu hình và cách vận hành staging: `docs/runbooks/staging.md`.
+Cấu hình và cách vận hành production: `docs/runbooks/production.md`.
