@@ -45,4 +45,18 @@ describe('assertAllowedHost', () => {
     expect(() => assertAllowedHost(`postgresql://postgres.uakaccibucgboyhbzyzt:x@${POOLER}:6543/postgres`))
       .toThrow('Không chạy qua transaction pooler (6543): dùng cổng session hoặc direct');
   });
+  it('URL có query hoặc # thì từ chối (postgres.js tách URL khác WHATWG)', () => {
+    for (const url of [
+      `postgresql://postgres.uakaccibucgboyhbzyzt:x@${POOLER}:5432/postgres?host=evil.example`,
+      `postgresql://postgres.uakaccibucgboyhbzyzt:x@${POOLER}:5432/postgres?port=6543`,
+      'postgresql://postgres:x@127.0.0.1:54322/postgres?host=evil.example',
+      `postgresql://postgres.uakaccibucgboyhbzyzt:x@${POOLER}#@evil.example:5432/postgres`,
+    ]) {
+      expect(() => assertAllowedHost(url)).toThrow('MIGRATION_DATABASE_URL không được có tham số (?) hay #: từ chối chạy');
+    }
+  });
+  it('user mã hóa hỏng thì báo lỗi tiếng Việt', () => {
+    expect(() => assertAllowedHost(`postgresql://postgres.uakaccibucgboyhbzyzt%zz:x@${POOLER}:5432/postgres`))
+      .toThrow('MIGRATION_DATABASE_URL không phải URL hợp lệ');
+  });
 });

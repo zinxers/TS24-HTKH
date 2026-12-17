@@ -19,7 +19,7 @@ pnpm --filter @ts24-htkh/sheets-migration start <file.xlsx> [--dry-run]
 
 ## Biến môi trường
 
-`MIGRATION_DATABASE_URL`: role chủ `postgres`, đặt trong `apps/web/.env.local` (lệnh tự nạp), không commit. Chỉ nhận host `localhost`, `127.0.0.1` hoặc host direct của staging `db.<ref>.supabase.co:5432`; từ chối session pooler (`*.pooler.supabase.com`, project ref nằm ở tên đăng nhập) và cổng 6543.
+`MIGRATION_DATABASE_URL`: role chủ `postgres`, đặt trong `apps/web/.env.local` (lệnh tự nạp), không commit. Chỉ nhận host `localhost`, `127.0.0.1`, host direct của staging `db.<ref>.supabase.co`, hoặc session pooler staging `aws-1-ap-southeast-1.pooler.supabase.com:5432` kèm đúng user `postgres.<ref>`; từ chối cổng 6543 và URL có `?` hay `#` (ký tự đặc biệt trong mật khẩu phải mã hóa, vd `#` thành `%23`).
 
 ## Test DB
 
