@@ -126,6 +126,11 @@ class Fake {
             amount: l.amount,
           }),
         ),
+    teamAllItems: async (teamId, range) =>
+      this.inRange(range)
+        .filter((l) => l.teamId === teamId)
+        .sort((x, y) => y.createdAt.localeCompare(x.createdAt))
+        .map((l) => ({ created_at: l.createdAt, ticket: 't', kenh: l.kenh, phan_loai: l.phanLoai, noi_dung: 'n', amount: l.amount, full_name: l.fullName })),
     countByTeam: async (range) => {
       const counts = new Map<string | null, number>();
       for (const l of this.inRange(range)) counts.set(l.teamId, (counts.get(l.teamId) ?? 0) + 1);
@@ -193,6 +198,19 @@ describe('thứ tự kiểm quyền', () => {
     expect(e).toBeInstanceOf(ForbiddenError);
     expect((e as Error).message).toBe(MSG_DEPT);
     await expect(service.trend(M, 'all', 'week')).rejects.toThrow(MSG_DEPT);
+  });
+});
+
+describe('reportFile', () => {
+  it('Nhân viên → ForbiddenError; Quản lý team khác → cùng lỗi với report', async () => {
+    await expect(service.reportFile(S, A, RANGE)).rejects.toThrow(MSG_TEAM);
+    await expect(service.reportFile(M, B, RANGE)).rejects.toThrow(ForbiddenError);
+    await expect(service.reportFile(M, MISSING, RANGE)).rejects.toThrow(ValidationError);
+  });
+  it('Quản lý team mình nhận bytes và tên file ascii', async () => {
+    const out = await service.reportFile(M, A, RANGE);
+    expect(out.fileName).toBe('KPI-team-ta_2026-10-16_2026-11-15.xlsx');
+    expect(out.bytes.length).toBeGreaterThan(100);
   });
 });
 

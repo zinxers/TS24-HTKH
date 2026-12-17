@@ -216,6 +216,17 @@ describe('mine', () => {
   });
 });
 
+describe('mineFile', () => {
+  it('chỉ dữ liệu của người gọi; tên file theo kỳ', async () => {
+    await service.submit(S, [valid('row-0001')]);
+    fake.calls = [];
+    const out = await service.mineFile(S, RANGE);
+    expect(out.fileName).toBe('KPI-ca-nhan_2026-10-16_2026-11-15.xlsx');
+    expect(out.bytes.length).toBeGreaterThan(100);
+    expect(fake.calls.every((c) => c.endsWith(':S'))).toBe(true);
+  });
+});
+
 describe('Excel', () => {
   it.each([S, H, { ...S, role: 'manager' as const }])('$role đọc được file và tải file mẫu', async (u) => {
     expect(service.excelTemplate(u).fileName).toBe('KPI-mau-bao-cao.xlsx');

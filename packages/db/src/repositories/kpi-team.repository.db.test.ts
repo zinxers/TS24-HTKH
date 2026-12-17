@@ -134,6 +134,19 @@ describe('KpiTeamRepository', () => {
     });
   });
 
+  it('teamAllItems: mọi người trong team kèm họ tên, không lẫn team khác, mới nhất trước', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const { a, b, t1, t2 } = await fixture(tx);
+      await put(tx, [
+        [row(a, 'tt-0000001', { teamId: t1, ticket: 'TICKET/2', fullName: 'An' }), '2031-10-05T05:00:00Z'],
+        [row(b, 'tt-0000002', { teamId: t1, ticket: 'TICKET/3', fullName: 'Bình' }), '2031-10-06T07:00:00Z'],
+        [row(a, 'tt-0000003', { teamId: t2, ticket: 'TICKET/4' }), '2031-10-06T06:00:00Z'],
+      ]);
+      const items = await new KpiTeamRepository(tx).teamAllItems(t1, R);
+      expect(items.map((i) => [i.ticket, i.full_name])).toEqual([['TICKET/3', 'Bình'], ['TICKET/2', 'An']]);
+    });
+  });
+
   it('dòng xóa mềm không được đếm', async () => {
     await inRollback(adminSql(), async (tx) => {
       const { a, t1 } = await fixture(tx);

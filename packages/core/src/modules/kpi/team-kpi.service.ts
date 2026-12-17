@@ -4,6 +4,7 @@ import {
   PHAN_LOAI,
   previousPeriod,
   toVnDate,
+  ts24Fold,
   trendPeriods,
   type CurrentUser,
   type DeptLine,
@@ -22,6 +23,7 @@ import {
   type TeamKpiRow,
   type TeamMemberKpi,
 } from '@ts24-htkh/shared';
+import { buildTableWorkbook } from '@ts24-htkh/xlsx-report';
 import { NotFoundError, ValidationError } from '../../errors';
 import type { TeamKpiAction } from '../../policies/permissions';
 import type {
@@ -31,6 +33,7 @@ import type {
   UserStore,
   WorkScheduleStore,
 } from '../../unit-of-work';
+import { teamKpiSheets } from './kpi-export';
 import { teamFollowUp } from './team-follow-up';
 import { TeamKpiPolicy } from './team-kpi.policy';
 
@@ -60,6 +63,21 @@ export class TeamKpiService {
     const team = await this.findTeam(actor, 'team.kpi.view', teamId);
     const { rows, totals } = await this.table(team.id, range);
     return { team, rows, totals };
+  }
+
+  /** File Excel của bảng team; cùng quyền với `report`. */
+  async reportFile(actor: CurrentUser, teamId: string, range: KpiRange): Promise<{ fileName: string; bytes: Uint8Array }> {
+    const team = await this.findTeam(actor, 'team.kpi.view', teamId);
+    const [{ rows, totals }, all] = await Promise.all([this.table(team.id, range), this.deps.kpiTeam.teamAllItems(team.id, range)]);
+    const items = all.map((i) => ({
+      createdAt: i.created_at, ticket: i.ticket, kenh: i.kenh as Kenh, phanLoai: i.phan_loai as PhanLoai,
+      noiDung: i.noi_dung, amount: i.amount, fullName: i.full_name,
+    }));
+    const short = ts24Fold(team.shortName).replace(/[^A-Za-z0-9-]/g, '-');
+    return {
+      fileName: `KPI-team-${short}_${range.from}_${range.to}.xlsx`,
+      bytes: buildTableWorkbook(teamKpiSheets({ team, rows, totals }, items)),
+    };
   }
 
   /** Theo dõi báo cáo: ai chưa gửi trong các ngày làm việc của kỳ (spec Mốc 10b mục 8). */
