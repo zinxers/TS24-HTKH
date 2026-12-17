@@ -20,6 +20,16 @@ describe('release-desktop.yml', () => {
     expect(text).toContain('^desktop-v[0-9]+\\.[0-9]+\\.[0-9]+$');
     expect(text.indexOf('^desktop-v')).toBeLessThan(text.indexOf('tauri-apps/tauri-action'));
   });
+  it('kiểm tag là bước đầu tiên, trước cả checkout', () => {
+    expect(text.indexOf('^desktop-v')).toBeLessThan(text.indexOf('actions/checkout'));
+  });
+  it('ghim tauri-action theo commit SHA, gọi tauri qua pnpm', () => {
+    expect(text).toMatch(/uses: tauri-apps\/tauri-action@[0-9a-f]{40} # v\d+\.\d+\.\d+\n/);
+    expect(text).toMatch(/^ {10}tauriScript: pnpm tauri$/m);
+  });
+  it('không chạy hai lần phát hành cùng tag song song', () => {
+    expect(text).toMatch(/^concurrency:\n {2}group: release-desktop-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: false$/m);
+  });
   it('dùng tauri-action, secret ký, chỉ job có contents: write', () => {
     expect(text).toContain('tauri-apps/tauri-action');
     expect(text).toContain('secrets.TAURI_SIGNING_PRIVATE_KEY');

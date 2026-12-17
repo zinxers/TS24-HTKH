@@ -110,6 +110,8 @@ pub fn run() {
                     return;
                 };
                 update::run_update(&handle, &window).await;
+                // Không để chữ "kiểm tra bản mới" còn hiện trong 5 giây kiểm mạng.
+                update::set_status(&window, "Đang kiểm tra kết nối…");
                 let web = web_url();
                 let target = if reach::check(&web).await {
                     web
@@ -174,6 +176,28 @@ mod tests {
         assert_eq!(up["windows"]["installMode"], "passive");
         assert!(up["pubkey"].as_str().is_some_and(|k| k.len() > 40));
         assert_eq!(conf["version"], "0.0.0");
+    }
+
+    // Trang local chỉ nạp script/style từ file: CSP không cần 'unsafe-inline'.
+    #[test]
+    fn csp_khong_unsafe_inline_va_trang_local_khong_inline() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let csp = conf["app"]["security"]["csp"].as_str().unwrap();
+        assert!(!csp.contains("unsafe-inline"));
+        for page in [
+            include_str!("../../src/offline.html"),
+            include_str!("../../src/updating.html"),
+        ] {
+            assert!(!page.contains("<style") && !page.contains("style="));
+            assert_eq!(
+                page.matches("<script").count(),
+                page.matches("<script src=").count()
+            );
+            assert!(!["onclick=", "onload=", "onerror="]
+                .iter()
+                .any(|h| page.contains(h)));
+        }
     }
 
     #[test]

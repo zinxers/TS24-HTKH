@@ -9,6 +9,11 @@ on:
 
 permissions: {}
 
+# Hai lần đẩy cùng tag (hay chạy lại) không build/đăng song song; không hủy lần đang chạy.
+concurrency:
+  group: release-desktop-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: windows-latest
@@ -16,6 +21,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Kiểm tag đúng dạng desktop-vX.Y.Z
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^desktop-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tag không hợp lệ: $TAG (cần desktop-vX.Y.Z)"
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -27,16 +42,6 @@ jobs:
         with:
           workspaces: apps/desktop/src-tauri
       - run: pnpm install --frozen-lockfile
-      - name: Kiểm tag đúng dạng desktop-vX.Y.Z
-        if: github.event_name == 'push'
-        shell: bash
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          if ! [[ "$TAG" =~ ^desktop-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Tag không hợp lệ: $TAG (cần desktop-vX.Y.Z)"
-            exit 1
-          fi
       - name: Chạy cargo test
         working-directory: apps/desktop/src-tauri
         run: cargo test
@@ -51,13 +56,15 @@ jobs:
           $conf.version = $env:TAG -replace '^desktop-v', ''
           $conf | ConvertTo-Json -Depth 32 | Set-Content $path -Encoding utf8
       # Không có tagName/releaseName (workflow_dispatch) thì tauri-action chỉ build, không đăng Release.
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: apps/desktop
+          # Gọi CLI của workspace (pnpm), không để action tự đoán trình quản lý gói.
+          tauriScript: pnpm tauri
           tagName: ${{ github.event_name == 'push' && github.ref_name || '' }}
           releaseName: ${{ github.event_name == 'push' && format('TS24-HTKH {0}', github.ref_name) || '' }}
           releaseDraft: false
