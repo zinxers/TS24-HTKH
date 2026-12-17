@@ -29,4 +29,3 @@ paths:
 - Kế thừa `BaseRepository`: mọi câu đọc lọc `deleted_at is null`; `softDelete(id, actorId)`.
 - Chỉ đọc/ghi một bảng (hoặc bảng phụ gắn chặt); không chứa luật nghiệp vụ.
 - Câu SQL dùng tham số (`$1`), không ghép chuỗi giá trị từ input.
-
