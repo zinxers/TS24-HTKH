@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { TEAMS, overview, row, teamKpi, trend } from './fixtures.test-utils';
 import { renderWithUser } from '../../test/render-with-user';
+import { saveBlob } from '../reports/saveBlob';
 import { TeamKpiScreen } from './TeamKpiScreen';
+vi.mock('../reports/saveBlob', () => ({ saveBlob: vi.fn().mockResolvedValue(undefined) }));
 
 const MANAGER: CurrentUser = { id: 'm2', email: 'quan.ly.2@example.com', fullName: 'Quản Lý Hai', role: 'manager', teamId: 't2', avatarKey: null };
 const HEAD: CurrentUser = { id: 'h', email: 'truong.phong@example.com', fullName: 'Trưởng Phòng', role: 'head', teamId: null, avatarKey: null };
@@ -167,5 +169,25 @@ describe('TeamKpiScreen', () => {
     renderWithUser(<TeamKpiScreen />, MANAGER);
     expect(await screen.findByRole('heading', { name: 'Theo dõi báo cáo' })).toBeInTheDocument();
     expect(apiClient.kpi.followUp).toHaveBeenCalledWith('t2', { from: p.start, to: p.end });
+  });
+
+  it('Xuất Excel: có khi đã chọn team, gọi teamFile(teamId, kỳ); không có ở "Tổng quan phòng"', async () => {
+    const p = runningMonthPeriod('2026-11-19' as never);
+    const blob = new Blob(['x']);
+    const file = vi.spyOn(apiClient.kpi, 'teamFile').mockResolvedValue({ blob, fileName: 'KPI-team.xlsx' });
+    renderWithUser(<TeamKpiScreen />, HEAD);
+    await screen.findAllByRole('tab');
+    fireEvent.click(await screen.findByRole('button', { name: 'Xuất Excel' }));
+    await waitFor(() => expect(file).toHaveBeenCalledWith('t1', { from: p.start, to: p.end }));
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(blob, 'KPI-team.xlsx'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Tổng quan phòng' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Xuất Excel' })).not.toBeInTheDocument());
+  });
+
+  it('Xuất Excel lỗi hiện banner-error', async () => {
+    vi.spyOn(apiClient.kpi, 'teamFile').mockRejectedValue(new ApiError('FORBIDDEN', 403, 'Không có quyền'));
+    renderWithUser(<TeamKpiScreen />, MANAGER);
+    fireEvent.click(await screen.findByRole('button', { name: 'Xuất Excel' }));
+    expect(await screen.findByText('Không có quyền')).toHaveClass('banner-error');
   });
 });

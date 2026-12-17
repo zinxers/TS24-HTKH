@@ -7,6 +7,7 @@ import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { useCurrentUser } from '../../lib/current-user';
+import { ExportButton } from '../kpi/ExportButton';
 import { PeriodPicker, defaultPeriod } from '../kpi/PeriodPicker';
 import { DeptOverviewPanel } from './DeptOverviewPanel';
 import { FollowUpCard } from './FollowUpCard';
@@ -79,7 +80,9 @@ export function TeamKpiScreen() {
 
   return (
     <>
-      <PageHead title="KPI theo team" desc="Kết quả từng thành viên theo kỳ." />
+      <PageHead title="KPI theo team" desc="Kết quả từng thành viên theo kỳ.">
+        {teamId && <ExportButton load={() => apiClient.kpi.teamFile(teamId, { from: range.start, to: range.end })} onError={setError} />}
+      </PageHead>
 
       {showTabs && (
         <div className="team-cards" role="tablist" aria-label="Chọn team" onKeyDown={onTabKey}>
