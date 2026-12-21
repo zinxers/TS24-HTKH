@@ -53,6 +53,11 @@ describe('ConfirmDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it('busyLabel thay chữ "Đang xử lý…" trên nút xác nhận', () => {
+    setup({ busy: true, busyLabel: 'Đang gửi lượt 2/3' });
+    expect(screen.getByRole('button', { name: 'Đang gửi lượt 2/3' })).toBeDisabled();
+  });
+
   it('Esc (sự kiện cancel của dialog) và nút Hủy gọi onCancel', () => {
     const { onCancel } = setup();
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));

@@ -17,6 +17,8 @@ export interface ConfirmDialogProps {
   /** Nút phụ giữa Hủy và nút chính (vd "Thay mới"); chỉ vẽ khi có `altLabel`. */
   altLabel?: string;
   onAlt?: () => void;
+  /** Chữ trên nút xác nhận lúc đang xử lý; mặc định "Đang xử lý…". */
+  busyLabel?: string;
   /** Nội dung thêm giữa tiêu đề và lời nhắn (ví dụ lựa chọn). */
   children?: ReactNode;
 }
@@ -40,6 +42,7 @@ function OpenDialog({
   confirmLabel,
   danger,
   busy,
+  busyLabel = 'Đang xử lý…',
   onConfirm,
   onCancel,
   altLabel,
@@ -99,7 +102,7 @@ function OpenDialog({
           disabled={busy || !open}
           aria-busy={busy}
         >
-          <BusyLabel busy={!!busy} label={confirmLabel} busyLabel="Đang xử lý…" />
+          <BusyLabel busy={!!busy} label={confirmLabel} busyLabel={busyLabel} />
         </button>
       </div>
       <DialogClose onClick={onCancel} disabled={busy || !open} />
