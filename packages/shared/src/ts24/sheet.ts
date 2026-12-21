@@ -2,7 +2,7 @@ import { TS24_EMAIL_RE } from './email';
 import { ts24Norm } from './ticket';
 
 export const TS24_EXCEL_MAX_BYTES = 5 * 1024 * 1024;
-export const TS24_SHEET_MAX_ROWS = 200;
+export const TS24_SHEET_MAX_ROWS = 300;
 
 export type Ts24SheetRow = {
   line: number;
@@ -19,7 +19,7 @@ export type Ts24ExcelRow = Ts24SheetRow & {
   lookupError: string;
 };
 
-// Phần chung của hai loại file: bỏ tiêu đề + dòng trống, giới hạn 200 dòng.
+// Phần chung của hai loại file: bỏ tiêu đề + dòng trống, giới hạn TS24_SHEET_MAX_ROWS dòng.
 function dataRows(matrix: string[][]) {
   const data = matrix
     .slice(1)
@@ -33,7 +33,7 @@ const mstError = (mst: string) => (!mst ? 'Thiếu MST' : mst.length > 50 ? 'MST
 // Ma trận Excel (dòng đầu là tiêu đề) -> dòng Ticket đã kiểm. Port từ Pure.js ts24SheetRows (nhánh ticket).
 export function ts24SheetRows(matrix: string[][]): { rows: Ts24SheetRow[]; error: string } {
   const data = dataRows(matrix);
-  if (!data) return { rows: [], error: 'Tối đa 200 dòng mỗi file' };
+  if (!data) return { rows: [], error: `Tối đa ${TS24_SHEET_MAX_ROWS} dòng mỗi file` };
   const seen = new Map<string, number>();
   const rows = data.map(({ r, line }) => {
     const mst = cell(r, 0);
@@ -77,7 +77,7 @@ export type Ts24EmailExcelRow = Ts24EmailSheetRow & {
 // Port từ Pure.js ts24SheetRows (nhánh email). Nội dung chỉ trim hai đầu, giữ xuống dòng giữa.
 export function ts24EmailSheetRows(matrix: string[][]): Ts24EmailSheetRow[] | { error: string } {
   const data = dataRows(matrix);
-  if (!data) return { error: 'Tối đa 200 dòng mỗi file' };
+  if (!data) return { error: `Tối đa ${TS24_SHEET_MAX_ROWS} dòng mỗi file` };
   const seen = new Map<string, number>();
   return data.map(({ r, line }) => {
     const mst = cell(r, 0);

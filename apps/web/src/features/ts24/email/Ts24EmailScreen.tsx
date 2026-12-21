@@ -25,7 +25,7 @@ import { useEmailBatch } from './useEmailBatch';
 
 const SAMPLE_ERROR = 'Không tạo được file mẫu, vui lòng thử lại';
 const DESC =
-  'Mỗi dòng tạo 1 ticket trên TS24, gửi mail thông báo cho khách, đóng ticket và thêm 1 dòng nháp vào Báo cáo. Sheet đầu tiên, dòng 1 là tiêu đề; cột A MST, B Email nhận, C Tiêu đề (tối đa 200 ký tự), D Nội dung email thông báo (tối đa 10000 ký tự); tối đa 200 dòng. Email chưa có trong liên hệ của MST trên TS24 thì web tạo liên hệ mới (tên là email) thuộc công ty có MST đó. Tiêu đề mail khách nhận do TS24 đặt (Re: TICKET/…); Tiêu đề trong file là tiêu đề ticket và dòng đầu in đậm của mail.';
+  'Mỗi dòng tạo 1 ticket trên TS24, gửi mail thông báo cho khách, đóng ticket và thêm 1 dòng nháp vào Báo cáo. Sheet đầu tiên, dòng 1 là tiêu đề; cột A MST, B Email nhận, C Tiêu đề (tối đa 200 ký tự), D Nội dung email thông báo (tối đa 10000 ký tự); tối đa 300 dòng. Email chưa có trong liên hệ của MST trên TS24 thì web tạo liên hệ mới (tên là email) thuộc công ty có MST đó. Tiêu đề mail khách nhận do TS24 đặt (Re: TICKET/…); Tiêu đề trong file là tiêu đề ticket và dòng đầu in đậm của mail.';
 
 export function Ts24EmailScreen() {
   const { me, leave } = useCurrentUser();
