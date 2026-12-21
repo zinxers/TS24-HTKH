@@ -15,7 +15,7 @@ Nháp ở `/kpi` có thể vượt 200 dòng (các lô TS24 Ảnh/Excel/Email/Đ
 ## Ngoài phạm vi
 
 - Không đổi DB, không đổi cách ghi (`insertMany` một câu `unnest … on conflict (row_id) do nothing`).
-- Không đổi `TS24_LOOKUP_MAX` (200 MST mỗi lần): `useTicketBatch` đã chia nhóm 200 khi tìm khách, file 300 dòng chạy được.
+- Không đổi `TS24_LOOKUP_MAX` (200 MST mỗi lần). Chỉ lô Ảnh (`useTicketBatch`) chia nhóm 200 khi tìm khách. File Excel Ticket tra khách ở server một lần cho cả file (`Ts24TicketService.readExcel` gọi `lookup` một lần với tối đa 300 MST), xem "Rủi ro đã biết".
 
 ## Các cách đã cân nhắc
 
@@ -68,6 +68,7 @@ Nháp ở `/kpi` có thể vượt 200 dòng (các lô TS24 Ảnh/Excel/Email/Đ
 
 - Nháp 1000 dòng: bảng nhập (4 ô mỗi dòng) có thể hơi chậm; nháp 1000 × 1000 ký tự ≈ 2 MB trong localStorage (~5 MB), vừa. localStorage đầy thì nháp chỉ còn trong phiên (hành vi hiện có của `useKpiDraft`).
 - File Email TS24 300 dòng: `readEmailExcel` tìm khách cho cả file trong một request, chạy lâu hơn trước 1,5 lần.
+- File Excel Ticket 300 dòng: tra khách ở server một lần; MST không khớp `vat` phải tìm theo tên (`ts24FindPartners`, từng nhóm `TS24_PARALLEL` = 4 lệnh), xấu nhất khoảng 75 lượt Odoo nối tiếp, có thể chạy lâu và gần giới hạn `maxDuration` 60 giây của route. Cần chạy thử thật file khoảng 300 MST trên TS24 trước khi phát hành.
 
 ## Để người làm quyết định
 
