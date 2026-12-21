@@ -53,18 +53,20 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
       run: async () => {
         setFailed(0);
         let x = 0;
+        let i = 0;
         try {
-          for (const [i, batch] of batches.entries()) {
-            setProgress(`Đang gửi lượt ${i + 1}/${k}`);
+          for (const [idx, batch] of batches.entries()) {
+            i = idx;
+            setProgress(`Đang gửi lượt ${idx + 1}/${k}`);
             const { createdAt, results } = await apiClient.kpi.submit(batch.map(toInput));
             draft.applyResults(results);
             setFailed((f) => f + results.filter((r: KpiRowResult) => r.status === 'error').length);
             const done = batch.filter((r) => results.some((y) => y.rowId === r.rowId && y.status === 'ok'));
             setSent((prev) => [...done.map((r) => ({ ...toInput(r), when: hhmm(createdAt) })).reverse(), ...prev]);
-            x += batch.length;
+            x += done.length;
           }
         } catch (e) {
-          if ((e instanceof ApiError && e.status === 401) || x === 0) throw e;
+          if ((e instanceof ApiError && e.status === 401) || i === 0) throw e;
           const api = e instanceof ApiError ? e : null;
           throw new ApiError(api?.code ?? 'PARTIAL', api?.status ?? 0, `Đã gửi ${x}/${n} dòng. ${errorMessage(e)}. Bấm Gửi để gửi tiếp.`);
         } finally {

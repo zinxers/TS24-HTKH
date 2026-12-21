@@ -172,6 +172,16 @@ describe('KpiEntryScreen', () => {
       expect(screen.getByRole('button', { name: 'Gửi 350 dòng' })).toBeInTheDocument();
     });
 
+    it('lượt 1 có dòng lỗi nghiệp vụ rồi lượt 2 lỗi mạng: chỉ đếm dòng đã ghi', async () => {
+      seed(650);
+      vi.spyOn(apiClient.kpi, 'submit')
+        .mockImplementationOnce(async (rows) => oneError(rows))
+        .mockRejectedValueOnce(new ApiError('NETWORK', 0, 'Mất kết nối'));
+      await sendAll(650);
+      expect(await screen.findByText('Đã gửi 299/650 dòng. Mất kết nối. Bấm Gửi để gửi tiếp.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Gửi 351 dòng' })).toBeInTheDocument();
+    });
+
     it('lượt 1 có dòng lỗi nghiệp vụ: vẫn gửi lượt 2, đếm cộng dồn', async () => {
       seed(650);
       const submit = vi
