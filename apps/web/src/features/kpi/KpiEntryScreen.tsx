@@ -1,6 +1,6 @@
 'use client';
 
-import { KENH, MAX_ROWS_PER_SUBMIT, PHAN_LOAI, type KpiRowResult } from '@ts24-htkh/shared';
+import { KENH, KPI_DRAFT_MAX_ROWS, PHAN_LOAI, type KpiRowResult } from '@ts24-htkh/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -99,10 +99,10 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
           </tbody>
         </table>
         <div className="entry-foot">
-          <button className="btn btn-secondary" type="button" disabled={n >= MAX_ROWS_PER_SUBMIT} onClick={draft.addRow}>
+          <button className="btn btn-secondary" type="button" disabled={n >= KPI_DRAFT_MAX_ROWS} onClick={draft.addRow}>
             + Thêm dòng
           </button>
-          <span className="hint-line">Tối đa {MAX_ROWS_PER_SUBMIT} dòng mỗi lần gửi · thêm dòng không hỏi xác nhận</span>
+          <span className="hint-line">Nháp tối đa 1000 dòng · gửi tự chia lượt 300 dòng · thêm dòng không hỏi xác nhận</span>
           <button className="btn btn-primary" type="button" disabled={n === 0 || action.busy} onClick={send}>
             Gửi {n} dòng
           </button>

@@ -36,11 +36,16 @@ describe('KpiEntryScreen', () => {
     expect(screen.getByRole('button', { name: 'Gửi 1 dòng' })).toBeEnabled();
   });
 
-  it('tắt Thêm dòng khi đủ 200 dòng', async () => {
-    const rows = Array.from({ length: 200 }, (_, i) => ({ rowId: `row-${String(i).padStart(8, '0')}`, ticket: '', kenh: '', phanLoai: '', noiDung: '' }));
+  it.each([
+    [1000, false],
+    [999, true],
+  ])('%i dòng: Thêm dòng bật=%s', async (n, enabled) => {
+    const rows = Array.from({ length: n }, (_, i) => ({ rowId: `row-${String(i).padStart(8, '0')}`, ticket: '', kenh: '', phanLoai: '', noiDung: '' }));
     localStorage.setItem('ts24-htkh:kpi-draft:u1', JSON.stringify(rows));
     renderWithUser(<KpiEntryScreen />, USER);
-    expect(await screen.findByRole('button', { name: '+ Thêm dòng' })).toBeDisabled();
+    const btn = await screen.findByRole('button', { name: '+ Thêm dòng' });
+    if (enabled) expect(btn).toBeEnabled();
+    else expect(btn).toBeDisabled();
   });
 
   it('bấm Gửi mở ConfirmDialog "Gửi N dòng?"; Hủy không gọi API', async () => {

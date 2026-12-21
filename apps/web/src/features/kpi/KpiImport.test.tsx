@@ -62,11 +62,26 @@ describe('KpiImport', () => {
     expect(onAdd).toHaveBeenCalledWith(ROWS, false);
   });
 
-  it('199 dòng nháp + 2 dòng dán: Cộng dồn báo tối đa 200, không thêm', () => {
-    const { onAdd } = setup({ count: 199 });
+  it('999 dòng nháp + 2 dòng dán: Cộng dồn báo tối đa 1000, không thêm', () => {
+    const { onAdd } = setup({ count: 999 });
     paste();
     fireEvent.click(screen.getByRole('button', { name: 'Cộng dồn' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Bản nháp tối đa 200 dòng');
+    expect(screen.getByRole('alert')).toHaveTextContent('Bản nháp tối đa 1000 dòng');
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it('300 dòng nháp + dán 250: Cộng dồn được', () => {
+    const { onAdd } = setup({ count: 300 });
+    paste(Array.from({ length: 250 }, (_, i) => `T${i}\tEmail Hoàn Thành\tHỗ trợ sử dụng\tnd${i}`).join('\n'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cộng dồn' }));
+    expect(onAdd.mock.calls[0]![0]).toHaveLength(250);
+    expect(onAdd.mock.calls[0]![1]).toBe(false);
+  });
+
+  it('dán 1001 dòng vào nháp trống: báo tối đa 1000', () => {
+    const { onAdd } = setup();
+    paste(Array.from({ length: 1001 }, (_, i) => `T${i}\tEmail Hoàn Thành\tHỗ trợ sử dụng\tnd${i}`).join('\n'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Bản nháp tối đa 1000 dòng');
     expect(onAdd).not.toHaveBeenCalled();
   });
 
