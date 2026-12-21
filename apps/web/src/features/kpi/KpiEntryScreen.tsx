@@ -1,15 +1,18 @@
 'use client';
 
-import { KENH, MAX_ROWS_PER_SUBMIT, PHAN_LOAI, type KpiRowResult } from '@ts24-htkh/shared';
+import { KPI_DRAFT_MAX_ROWS, MAX_ROWS_PER_SUBMIT, type KpiRowResult } from '@ts24-htkh/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
-import { apiClient } from '../../lib/api-client';
+import { ApiError, apiClient } from '../../lib/api-client';
+import { errorMessage } from '../../lib/errors';
 import { useConfirmAction } from '../../components/useConfirmAction';
 import { useCurrentUser } from '../../lib/current-user';
+import { EntryRow } from './EntryRow';
 import { KpiImport } from './KpiImport';
-import { toInput, useKpiDraft, type DraftRow } from './useKpiDraft';
+import { chunk } from './submit-batches';
+import { toInput, useKpiDraft } from './useKpiDraft';
 
 interface SentRow {
   rowId: string;
@@ -34,21 +37,41 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
   const action = useConfirmAction(onAuthLost);
   const [sent, setSent] = useState<SentRow[]>([]);
   const [failed, setFailed] = useState(0);
+  const [progress, setProgress] = useState<string | null>(null);
   const { rows } = draft;
   const n = rows.length;
 
   function send() {
     const snapshot = rows;
+    const batches = chunk(snapshot, MAX_ROWS_PER_SUBMIT);
+    const k = batches.length;
+    const split = k > 1 ? ` Gửi thành ${k} lượt, mỗi lượt tối đa ${MAX_ROWS_PER_SUBMIT} dòng.` : '';
     action.ask({
       title: `Gửi ${n} dòng?`,
-      message: 'Dòng hợp lệ được ghi nhận vào KPI của bạn. Dòng lỗi ở lại để sửa.',
+      message: `Dòng hợp lệ được ghi nhận vào KPI của bạn. Dòng lỗi ở lại để sửa.${split}`,
       confirmLabel: 'Gửi',
       run: async () => {
-        const { createdAt, results } = await apiClient.kpi.submit(snapshot.map(toInput));
-        draft.applyResults(results);
-        setFailed(results.filter((r: KpiRowResult) => r.status === 'error').length);
-        const done = snapshot.filter((r) => results.some((x) => x.rowId === r.rowId && x.status === 'ok'));
-        setSent((prev) => [...done.map((r) => ({ ...toInput(r), when: hhmm(createdAt) })).reverse(), ...prev]);
+        setFailed(0);
+        let x = 0;
+        let i = 0;
+        try {
+          for (const [idx, batch] of batches.entries()) {
+            i = idx;
+            setProgress(`Đang gửi lượt ${idx + 1}/${k}`);
+            const { createdAt, results } = await apiClient.kpi.submit(batch.map(toInput));
+            draft.applyResults(results);
+            setFailed((f) => f + results.filter((r: KpiRowResult) => r.status === 'error').length);
+            const done = batch.filter((r) => results.some((y) => y.rowId === r.rowId && y.status === 'ok'));
+            setSent((prev) => [...done.map((r) => ({ ...toInput(r), when: hhmm(createdAt) })).reverse(), ...prev]);
+            x += done.length;
+          }
+        } catch (e) {
+          if ((e instanceof ApiError && e.status === 401) || i === 0) throw e;
+          const api = e instanceof ApiError ? e : null;
+          throw new ApiError(api?.code ?? 'PARTIAL', api?.status ?? 0, `Đã gửi ${x}/${n} dòng. ${errorMessage(e)}. Bấm Gửi để gửi tiếp.`);
+        } finally {
+          setProgress(null);
+        }
       },
     });
   }
@@ -99,10 +122,29 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
           </tbody>
         </table>
         <div className="entry-foot">
-          <button className="btn btn-secondary" type="button" disabled={n >= MAX_ROWS_PER_SUBMIT} onClick={draft.addRow}>
+          <button className="btn btn-secondary" type="button" disabled={n >= KPI_DRAFT_MAX_ROWS} onClick={draft.addRow}>
             + Thêm dòng
           </button>
-          <span className="hint-line">Tối đa {MAX_ROWS_PER_SUBMIT} dòng mỗi lần gửi · thêm dòng không hỏi xác nhận</span>
+          <button
+            className="btn btn-secondary"
+            type="button"
+            disabled={n === 0 || action.busy}
+            onClick={() =>
+              action.ask({
+                title: `Xóa ${n} dòng nháp?`,
+                message: 'Các dòng này chưa được gửi báo cáo và sẽ mất, không khôi phục được. Hãy gửi báo cáo trước nếu cần.',
+                confirmLabel: 'Xóa nháp',
+                danger: true,
+                run: async () => {
+                  setFailed(0);
+                  draft.clearRows();
+                },
+              })
+            }
+          >
+            Xóa toàn bộ nháp
+          </button>
+          <span className="hint-line">Nháp tối đa 1000 dòng · gửi tự chia lượt 300 dòng · thêm dòng không hỏi xác nhận</span>
           <button className="btn btn-primary" type="button" disabled={n === 0 || action.busy} onClick={send}>
             Gửi {n} dòng
           </button>
@@ -136,66 +178,7 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
           </div>
         </>
       )}
-      <ConfirmDialog {...action.dialogProps} />
+      <ConfirmDialog {...action.dialogProps} busyLabel={progress ?? undefined} />
     </>
-  );
-}
-
-function EntryRow({ row, index, draft }: { row: DraftRow; index: number; draft: ReturnType<typeof useKpiDraft> }) {
-  const set = (patch: Parameters<typeof draft.updateRow>[1]) => draft.updateRow(row.rowId, patch);
-  const err = (field: string) => row.errors[field];
-  const props = (field: string, label: string) => ({
-    className: err(field) ? 'kin invalid' : 'kin',
-    'aria-label': `${label} dòng ${index}`,
-    'aria-invalid': err(field) ? (true as const) : undefined,
-  });
-  const msg = (field: string) =>
-    err(field) && (
-      <span className="cell-err" role="alert">
-        {err(field)}
-      </span>
-    );
-  return (
-    <tr className={Object.keys(row.errors).length > 0 ? 'has-error' : undefined}>
-      <td data-label="Ticket">
-        <div>
-          <input {...props('ticket', 'Ticket')} value={row.ticket} onChange={(e) => set({ ticket: e.target.value })} />
-          {msg('ticket')}
-        </div>
-      </td>
-      <td data-label="Kênh">
-        <div>
-          <select {...props('kenh', 'Kênh - Tình trạng')} value={row.kenh} onChange={(e) => set({ kenh: e.target.value })}>
-            <option value="">Chọn kênh - tình trạng</option>
-            {KENH.map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-          {msg('kenh')}
-        </div>
-      </td>
-      <td data-label="Phân loại">
-        <div>
-          <select {...props('phanLoai', 'Phân loại')} value={row.phanLoai} onChange={(e) => set({ phanLoai: e.target.value })}>
-            <option value="">Chọn phân loại</option>
-            {PHAN_LOAI.map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-          {msg('phanLoai')}
-        </div>
-      </td>
-      <td data-label="Nội dung">
-        <div>
-          <textarea {...props('noiDung', 'Nội dung')} rows={1} value={row.noiDung} onChange={(e) => set({ noiDung: e.target.value })} />
-          {msg('noiDung')}
-        </div>
-      </td>
-      <td className="x">
-        <button className="icon-btn" type="button" aria-label={`Xóa dòng ${index}`} onClick={() => draft.removeRow(row.rowId)}>
-          ✕
-        </button>
-      </td>
-    </tr>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { KPI_EXCEL_MAX_BYTES, MAX_ROWS_PER_SUBMIT, kpiImportRows, parsePastedTable, type KpiImportRow } from '@ts24-htkh/shared';
+import { KPI_EXCEL_MAX_BYTES, KPI_DRAFT_MAX_ROWS, kpiImportRows, parsePastedTable, type KpiImportRow } from '@ts24-htkh/shared';
 import { useRef, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ApiError, apiClient } from '../../lib/api-client';
@@ -24,7 +24,7 @@ interface Pending {
   replacing: boolean;
 }
 
-const MAX_MSG = `Bản nháp tối đa ${MAX_ROWS_PER_SUBMIT} dòng`;
+const MAX_MSG = `Bản nháp tối đa ${KPI_DRAFT_MAX_ROWS} dòng`;
 
 /** Dán từ Excel / upload .xlsx / tải file mẫu: chỉ thêm vào nháp máy, chưa gửi gì lên server. */
 export function KpiImport({ count, busy, onAdd, onAuthLost, renderHead }: Props) {
@@ -38,7 +38,7 @@ export function KpiImport({ count, busy, onAdd, onAuthLost, renderHead }: Props)
   const locked = busy || loading;
 
   function finish(p: Pending, replace: boolean) {
-    if (!replace && count + p.rows.length > MAX_ROWS_PER_SUBMIT) {
+    if (!replace && count + p.rows.length > KPI_DRAFT_MAX_ROWS) {
       setPending(null);
       return setError(MAX_MSG);
     }
@@ -54,7 +54,7 @@ export function KpiImport({ count, busy, onAdd, onAuthLost, renderHead }: Props)
     setError(null);
     setStatus(null);
     if (rows.length === 0) return setError('Không có dòng dữ liệu để thêm');
-    if (rows.length > MAX_ROWS_PER_SUBMIT) return setError(MAX_MSG);
+    if (rows.length > KPI_DRAFT_MAX_ROWS) return setError(MAX_MSG);
     const p = { rows, unmatched, source, replacing: false };
     if (count === 0) finish(p, false);
     else setPending(p);

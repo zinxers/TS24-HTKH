@@ -82,7 +82,7 @@ export function Ts24TicketScreen() {
       <PageHead
        
         title="Ticket"
-        desc="Mỗi dòng tạo 1 ticket trên TS24, đóng ngay sau khi tạo và thêm dòng nháp vào Báo cáo. Sheet đầu tiên, dòng 1 là tiêu đề; cột A MST, B Kênh tiếp nhận (C hoặc PI), C Nội dung hỗ trợ (tối đa 1000 ký tự); tối đa 200 dòng."
+        desc="Mỗi dòng tạo 1 ticket trên TS24, đóng ngay sau khi tạo và thêm dòng nháp vào Báo cáo. Sheet đầu tiên, dòng 1 là tiêu đề; cột A MST, B Kênh tiếp nhận (C hoặc PI), C Nội dung hỗ trợ (tối đa 1000 ký tự); tối đa 300 dòng."
       />
       {loadError && <p role="alert" className="banner-error">{loadError}</p>}
       {tpl && !tpl.team && (

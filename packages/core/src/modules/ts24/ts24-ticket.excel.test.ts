@@ -48,9 +48,9 @@ describe('Ts24TicketService.readExcel', () => {
     );
   });
 
-  it('quá 200 dòng và không có dòng dữ liệu', async () => {
-    sheet.read.mockReturnValue([HEAD, ...Array.from({ length: 201 }, () => ['1', 'C', 'x'])]);
-    await expect(setup().svc.readExcel(actor, bytes)).rejects.toEqual(new ValidationError('Tối đa 200 dòng mỗi file'));
+  it('quá 300 dòng và không có dòng dữ liệu', async () => {
+    sheet.read.mockReturnValue([HEAD, ...Array.from({ length: 301 }, () => ['1', 'C', 'x'])]);
+    await expect(setup().svc.readExcel(actor, bytes)).rejects.toEqual(new ValidationError('Tối đa 300 dòng mỗi file'));
     sheet.read.mockReturnValue([HEAD]);
     await expect(setup().svc.readExcel(actor, bytes)).rejects.toEqual(new ValidationError('File không có dòng dữ liệu'));
   });

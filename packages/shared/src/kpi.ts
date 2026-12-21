@@ -43,7 +43,9 @@ export const DEFAULT_KPI_RATES: Record<Kenh, number> = {
   'Chăm sóc KH': 5000,
 };
 
-export const MAX_ROWS_PER_SUBMIT = 200;
+export const MAX_ROWS_PER_SUBMIT = 300;
+export const KPI_EXCEL_MAX_ROWS = 500;
+export const KPI_DRAFT_MAX_ROWS = 1000;
 export const MAX_NOI_DUNG = 1000;
 export const MAX_RATE = 1_000_000;
 export const MAX_RANGE_DAYS = 400;

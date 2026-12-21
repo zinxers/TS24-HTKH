@@ -2,7 +2,7 @@ import {
   KENH,
   KPI_TEMPLATE_EXAMPLE,
   kpiImportRows,
-  MAX_ROWS_PER_SUBMIT,
+  KPI_EXCEL_MAX_ROWS,
   PHAN_LOAI,
   type KpiImportRow,
 } from '@ts24-htkh/shared';
@@ -21,7 +21,7 @@ export function kpiReadExcel(bytes: Uint8Array): { rows: KpiImportRow[]; unmatch
   }
   const out = kpiImportRows(matrix);
   if (out.rows.length === 0) throw new ValidationError('File không có dòng dữ liệu');
-  if (out.rows.length > MAX_ROWS_PER_SUBMIT) throw new ValidationError(`Tối đa ${MAX_ROWS_PER_SUBMIT} dòng mỗi file`);
+  if (out.rows.length > KPI_EXCEL_MAX_ROWS) throw new ValidationError(`Tối đa ${KPI_EXCEL_MAX_ROWS} dòng mỗi file`);
   return out;
 }
 

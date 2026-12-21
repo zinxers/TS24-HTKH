@@ -29,9 +29,16 @@ describe('ts24SheetRows', () => {
     expect(ts24SheetRows([H, row]).rows[0]!.error).toBe(msg);
   });
 
-  it('quá 200 dòng: lỗi cả file', () => {
-    const m = [H, ...Array.from({ length: 201 }, (_, i) => [String(i), 'C', 'a'])];
-    expect(ts24SheetRows(m)).toEqual({ rows: [], error: 'Tối đa 200 dòng mỗi file' });
+  it('quá 300 dòng: lỗi cả file', () => {
+    const m = [H, ...Array.from({ length: 301 }, (_, i) => [String(i), 'C', 'a'])];
+    expect(ts24SheetRows(m)).toEqual({ rows: [], error: 'Tối đa 300 dòng mỗi file' });
+  });
+
+  it('300 dòng: đọc được', () => {
+    const m = [H, ...Array.from({ length: 300 }, (_, i) => [String(i), 'C', 'a'])];
+    const r = ts24SheetRows(m);
+    expect(r.rows).toHaveLength(300);
+    expect(r.error).toBe('');
   });
 
   it('dòng ✗ không bao giờ là dòng mà dòng trùng phía sau trỏ tới', () => {
@@ -84,9 +91,9 @@ describe('ts24EmailSheetRows', () => {
     expect(r[3]!.dup).toBeUndefined();
   });
 
-  it('bỏ dòng trống; quá 200 dòng: lỗi cả file', () => {
+  it('bỏ dòng trống; quá 300 dòng: lỗi cả file', () => {
     expect((ts24EmailSheetRows([EH, ['', '', '', ''], ['1', 'a@b.vn', 'T', 'B']]) as unknown[]).length).toBe(1);
-    const m = [EH, ...Array.from({ length: 201 }, (_, i) => [String(i), 'a@b.vn', 'T', 'B'])];
-    expect(ts24EmailSheetRows(m)).toEqual({ error: 'Tối đa 200 dòng mỗi file' });
+    const m = [EH, ...Array.from({ length: 301 }, (_, i) => [String(i), 'a@b.vn', 'T', 'B'])];
+    expect(ts24EmailSheetRows(m)).toEqual({ error: 'Tối đa 300 dòng mỗi file' });
   });
 });

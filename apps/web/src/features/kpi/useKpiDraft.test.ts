@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useKpiDraft } from './useKpiDraft';
+import { appendDraftRows, useKpiDraft } from './useKpiDraft';
 
 const KEY = 'ts24-htkh:kpi-draft:u1';
 
@@ -130,5 +130,20 @@ describe('useKpiDraft', () => {
     localStorage.setItem(KEY, JSON.stringify([good, { rowId: 'short' }, { rowId: 'có dấu!!!!!!' }]));
     const { result } = renderHook(() => useKpiDraft('u1'));
     expect(result.current.rows.map((r) => r.rowId)).toEqual(['abcdefgh-1']);
+  });
+
+  it('appendDraftRows vẫn thêm khi nháp đã 1000 dòng', () => {
+    const seed = Array.from({ length: 1000 }, (_, i) => ({ rowId: `row-${String(i).padStart(8, '0')}`, ticket: '', kenh: '', phanLoai: '', noiDung: '' }));
+    localStorage.setItem(KEY, JSON.stringify(seed));
+    appendDraftRows('u1', [{ ticket: 'HT/9' }]);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toHaveLength(1001);
+  });
+
+  it('clearRows xóa hết và lưu máy', () => {
+    const { result } = renderHook(() => useKpiDraft('u1'));
+    act(() => result.current.addRows([{ ticket: 'CU/1' }]));
+    act(() => result.current.clearRows());
+    expect(result.current.rows).toEqual([]);
+    expect(localStorage.getItem(KEY)).toBe('[]');
   });
 });

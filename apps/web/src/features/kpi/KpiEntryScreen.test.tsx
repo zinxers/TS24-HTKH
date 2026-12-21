@@ -1,10 +1,9 @@
-import type { CurrentUser } from '@ts24-htkh/shared';
+import type { CurrentUser, KpiRowResult } from '@ts24-htkh/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import { KpiEntryScreen } from './KpiEntryScreen';
-
 
 const USER: CurrentUser = { id: 'u1', email: 'a@example.com', fullName: 'Nhân Viên A', role: 'staff', teamId: 't1', avatarKey: null };
 
@@ -36,11 +35,16 @@ describe('KpiEntryScreen', () => {
     expect(screen.getByRole('button', { name: 'Gửi 1 dòng' })).toBeEnabled();
   });
 
-  it('tắt Thêm dòng khi đủ 200 dòng', async () => {
-    const rows = Array.from({ length: 200 }, (_, i) => ({ rowId: `row-${String(i).padStart(8, '0')}`, ticket: '', kenh: '', phanLoai: '', noiDung: '' }));
+  it.each([
+    [1000, false],
+    [999, true],
+  ])('%i dòng: Thêm dòng bật=%s', async (n, enabled) => {
+    const rows = Array.from({ length: n }, (_, i) => ({ rowId: `row-${String(i).padStart(8, '0')}`, ticket: '', kenh: '', phanLoai: '', noiDung: '' }));
     localStorage.setItem('ts24-htkh:kpi-draft:u1', JSON.stringify(rows));
     renderWithUser(<KpiEntryScreen />, USER);
-    expect(await screen.findByRole('button', { name: '+ Thêm dòng' })).toBeDisabled();
+    const btn = await screen.findByRole('button', { name: '+ Thêm dòng' });
+    if (enabled) expect(btn).toBeEnabled();
+    else expect(btn).toBeDisabled();
   });
 
   it('bấm Gửi mở ConfirmDialog "Gửi N dòng?"; Hủy không gọi API', async () => {
@@ -87,10 +91,153 @@ describe('KpiEntryScreen', () => {
   it('API lỗi 400 hiện thông báo từ server, giữ nháp', async () => {
     await openWithRow();
     fillRow(1, 'TICKET/1');
-    vi.spyOn(apiClient.kpi, 'submit').mockRejectedValue(new ApiError('VALIDATION', 400, 'Mỗi lần gửi tối đa 200 dòng'));
+    vi.spyOn(apiClient.kpi, 'submit').mockRejectedValue(new ApiError('VALIDATION', 400, 'Mỗi lần gửi tối đa 300 dòng'));
     fireEvent.click(screen.getByRole('button', { name: 'Gửi 1 dòng' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Gửi' }));
-    expect(await screen.findByText('Mỗi lần gửi tối đa 200 dòng')).toBeInTheDocument();
+    expect(await screen.findByText('Mỗi lần gửi tối đa 300 dòng')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('Ticket dòng 1')).toHaveValue('TICKET/1'));
+  });
+
+  describe('gửi theo lượt', () => {
+    type Row = { rowId: string };
+    const okAll = (rows: unknown[]) => ({
+      createdAt: '2026-11-19T02:42:00.000Z',
+      results: (rows as Row[]).map((r) => ({ rowId: r.rowId, status: 'ok' as const }) as KpiRowResult),
+    });
+    // Lượt có 1 dòng lỗi nghiệp vụ (dòng đầu), còn lại ok.
+    const oneError = (rows: unknown[]) => {
+      const res = okAll(rows);
+      res.results[0] = { rowId: res.results[0]!.rowId, status: 'error', errors: [{ field: 'ticket', message: 'Ticket trùng' }] };
+      return res;
+    };
+
+    function seed(n: number) {
+      const rows = Array.from({ length: n }, (_, i) => ({
+        rowId: `row-${String(i).padStart(8, '0')}`,
+        ticket: `TICKET/${i + 1}`,
+        kenh: 'Email Hoàn Thành',
+        phanLoai: 'Hỗ trợ sử dụng',
+        noiDung: 'Hướng dẫn khách',
+      }));
+      localStorage.setItem('ts24-htkh:kpi-draft:u1', JSON.stringify(rows));
+    }
+
+    async function sendAll(n: number) {
+      const view = renderWithUser(<KpiEntryScreen />, USER);
+      fireEvent.click(await screen.findByRole('button', { name: `Gửi ${n} dòng` }));
+      const dialog = screen.getByRole('dialog');
+      const msg = dialog.textContent ?? '';
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi' }));
+      return { view, msg };
+    }
+
+    const sizes = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map((c) => (c[0] as unknown[]).length);
+
+    it('650 dòng: hỏi một lần, gửi 3 lượt 300/300/50, nháp trống', async () => {
+      seed(650);
+      const submit = vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => okAll(rows));
+      const { msg } = await sendAll(650);
+      expect(msg).toContain('Gửi thành 3 lượt, mỗi lượt tối đa 300 dòng.');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
+      expect(sizes(submit)).toEqual([300, 300, 50]);
+    });
+
+    it('300 dòng: một lượt, không có câu chia lượt', async () => {
+      seed(300);
+      const submit = vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => okAll(rows));
+      const { msg } = await sendAll(300);
+      expect(msg).not.toContain('lượt');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
+      expect(sizes(submit)).toEqual([300]);
+    });
+
+    it('301 dòng: 2 lượt', async () => {
+      seed(301);
+      const submit = vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => okAll(rows));
+      const { msg } = await sendAll(301);
+      expect(msg).toContain('Gửi thành 2 lượt, mỗi lượt tối đa 300 dòng.');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
+      expect(sizes(submit)).toEqual([300, 1]);
+    });
+
+    it('lượt 2 lỗi mạng: dừng, lượt 1 rời nháp, báo Đã gửi 300/650', async () => {
+      seed(650);
+      const submit = vi
+        .spyOn(apiClient.kpi, 'submit')
+        .mockImplementationOnce(async (rows) => okAll(rows))
+        .mockRejectedValueOnce(new ApiError('NETWORK', 0, 'Mất kết nối'));
+      await sendAll(650);
+      expect(await screen.findByText('Đã gửi 300/650 dòng. Mất kết nối. Bấm Gửi để gửi tiếp.')).toBeInTheDocument();
+      expect(submit).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole('button', { name: 'Gửi 350 dòng' })).toBeInTheDocument();
+    });
+
+    it('lượt 1 có dòng lỗi nghiệp vụ rồi lượt 2 lỗi mạng: chỉ đếm dòng đã ghi', async () => {
+      seed(650);
+      vi.spyOn(apiClient.kpi, 'submit')
+        .mockImplementationOnce(async (rows) => oneError(rows))
+        .mockRejectedValueOnce(new ApiError('NETWORK', 0, 'Mất kết nối'));
+      await sendAll(650);
+      expect(await screen.findByText('Đã gửi 299/650 dòng. Mất kết nối. Bấm Gửi để gửi tiếp.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Gửi 351 dòng' })).toBeInTheDocument();
+    });
+
+    it('lượt 1 có dòng lỗi nghiệp vụ: vẫn gửi lượt 2, đếm cộng dồn', async () => {
+      seed(650);
+      const submit = vi
+        .spyOn(apiClient.kpi, 'submit')
+        .mockImplementationOnce(async (rows) => oneError(rows))
+        .mockImplementationOnce(async (rows) => oneError(rows))
+        .mockImplementationOnce(async (rows) => okAll(rows));
+      await sendAll(650);
+      expect(await screen.findByText(/2 dòng chưa gửi được/)).toBeInTheDocument();
+      expect(submit).toHaveBeenCalledTimes(3);
+      expect(screen.getByRole('button', { name: 'Gửi 2 dòng' })).toBeInTheDocument();
+    });
+
+    it('lượt 2 trả 401: gọi onAuthLost, lượt 1 đã rời nháp', async () => {
+      seed(650);
+      vi.spyOn(apiClient.kpi, 'submit')
+        .mockImplementationOnce(async (rows) => okAll(rows))
+        .mockRejectedValueOnce(new ApiError('UNAUTHENTICATED', 401, 'Hết phiên'));
+      const { view } = await sendAll(650);
+      await waitFor(() => expect(view.value.leave).toHaveBeenCalled());
+      expect(screen.getByRole('button', { name: 'Gửi 350 dòng' })).toBeInTheDocument();
+      expect(screen.queryByText(/Hết phiên/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Xóa toàn bộ nháp', () => {
+    function seed3() {
+      const rows = [1, 2, 3].map((n) => ({ rowId: `row-0000000${n}`, ticket: `Ticket dòng ${n}`, kenh: '', phanLoai: '', noiDung: '' }));
+      localStorage.setItem('ts24-htkh:kpi-draft:u1', JSON.stringify(rows));
+      renderWithUser(<KpiEntryScreen />, USER);
+    }
+
+    it('tắt khi nháp trống', async () => {
+      renderWithUser(<KpiEntryScreen />, USER);
+      expect(await screen.findByRole('button', { name: 'Xóa toàn bộ nháp' })).toBeDisabled();
+    });
+
+    it('hỏi xác nhận, Hủy giữ nguyên', async () => {
+      seed3();
+      fireEvent.click(await screen.findByRole('button', { name: 'Xóa toàn bộ nháp' }));
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByRole('heading', { name: 'Xóa 3 dòng nháp?' })).toBeInTheDocument();
+      expect(within(dialog).getByText('Các dòng này chưa được gửi báo cáo và sẽ mất, không khôi phục được. Hãy gửi báo cáo trước nếu cần.')).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Xóa nháp' })).toHaveClass('btn-danger');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
+      expect(JSON.parse(localStorage.getItem('ts24-htkh:kpi-draft:u1')!)).toHaveLength(3);
+      expect(screen.getByRole('button', { name: 'Gửi 3 dòng' })).toBeEnabled();
+    });
+
+    it('Xóa nháp làm bảng trống', async () => {
+      seed3();
+      fireEvent.click(await screen.findByRole('button', { name: 'Xóa toàn bộ nháp' }));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xóa nháp' }));
+      await waitFor(() => expect(screen.queryByLabelText('Ticket dòng 1')).not.toBeInTheDocument());
+      expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled();
+      expect(localStorage.getItem('ts24-htkh:kpi-draft:u1')).toBe('[]');
+    });
   });
 });

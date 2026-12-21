@@ -53,7 +53,7 @@ describe('POST /kpi-reports', () => {
   it.each([
     ['không phải JSON', 'x{', 'Dữ liệu không hợp lệ'],
     ['rows rỗng', { rows: [] }, 'Không có dòng nào để gửi'],
-    ['quá 200 dòng', { rows: Array(201).fill({}) }, 'Mỗi lần gửi tối đa 200 dòng'],
+    ['quá 300 dòng', { rows: Array(301).fill({}) }, 'Mỗi lần gửi tối đa 300 dòng'],
   ])('400 khi %s', async (_n, body, message) => {
     const res = await reports.POST(req('POST', body));
     expect(res.status).toBe(400);
