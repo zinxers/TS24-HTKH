@@ -123,6 +123,25 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
           <button className="btn btn-secondary" type="button" disabled={n >= KPI_DRAFT_MAX_ROWS} onClick={draft.addRow}>
             + Thêm dòng
           </button>
+          <button
+            className="btn btn-secondary"
+            type="button"
+            disabled={n === 0 || action.busy}
+            onClick={() =>
+              action.ask({
+                title: `Xóa ${n} dòng nháp?`,
+                message: 'Các dòng này chưa được gửi báo cáo và sẽ mất, không khôi phục được. Hãy gửi báo cáo trước nếu cần.',
+                confirmLabel: 'Xóa nháp',
+                danger: true,
+                run: async () => {
+                  setFailed(0);
+                  draft.clearRows();
+                },
+              })
+            }
+          >
+            Xóa toàn bộ nháp
+          </button>
           <span className="hint-line">Nháp tối đa 1000 dòng · gửi tự chia lượt 300 dòng · thêm dòng không hỏi xác nhận</span>
           <button className="btn btn-primary" type="button" disabled={n === 0 || action.busy} onClick={send}>
             Gửi {n} dòng

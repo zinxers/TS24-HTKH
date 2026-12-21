@@ -138,4 +138,12 @@ describe('useKpiDraft', () => {
     appendDraftRows('u1', [{ ticket: 'HT/9' }]);
     expect(JSON.parse(localStorage.getItem(KEY)!)).toHaveLength(1001);
   });
+
+  it('clearRows xóa hết và lưu máy', () => {
+    const { result } = renderHook(() => useKpiDraft('u1'));
+    act(() => result.current.addRows([{ ticket: 'CU/1' }]));
+    act(() => result.current.clearRows());
+    expect(result.current.rows).toEqual([]);
+    expect(localStorage.getItem(KEY)).toBe('[]');
+  });
 });

@@ -196,4 +196,38 @@ describe('KpiEntryScreen', () => {
       expect(screen.queryByText(/Hết phiên/)).not.toBeInTheDocument();
     });
   });
+
+  describe('Xóa toàn bộ nháp', () => {
+    function seed3() {
+      const rows = [1, 2, 3].map((n) => ({ rowId: `row-0000000${n}`, ticket: `Ticket dòng ${n}`, kenh: '', phanLoai: '', noiDung: '' }));
+      localStorage.setItem('ts24-htkh:kpi-draft:u1', JSON.stringify(rows));
+      renderWithUser(<KpiEntryScreen />, USER);
+    }
+
+    it('tắt khi nháp trống', async () => {
+      renderWithUser(<KpiEntryScreen />, USER);
+      expect(await screen.findByRole('button', { name: 'Xóa toàn bộ nháp' })).toBeDisabled();
+    });
+
+    it('hỏi xác nhận, Hủy giữ nguyên', async () => {
+      seed3();
+      fireEvent.click(await screen.findByRole('button', { name: 'Xóa toàn bộ nháp' }));
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByRole('heading', { name: 'Xóa 3 dòng nháp?' })).toBeInTheDocument();
+      expect(within(dialog).getByText('Các dòng này chưa được gửi báo cáo và sẽ mất, không khôi phục được. Hãy gửi báo cáo trước nếu cần.')).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Xóa nháp' })).toHaveClass('btn-danger');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
+      expect(JSON.parse(localStorage.getItem('ts24-htkh:kpi-draft:u1')!)).toHaveLength(3);
+      expect(screen.getByRole('button', { name: 'Gửi 3 dòng' })).toBeEnabled();
+    });
+
+    it('Xóa nháp làm bảng trống', async () => {
+      seed3();
+      fireEvent.click(await screen.findByRole('button', { name: 'Xóa toàn bộ nháp' }));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xóa nháp' }));
+      await waitFor(() => expect(screen.queryByLabelText('Ticket dòng 1')).not.toBeInTheDocument());
+      expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled();
+      expect(localStorage.getItem('ts24-htkh:kpi-draft:u1')).toBe('[]');
+    });
+  });
 });

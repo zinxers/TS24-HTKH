@@ -84,6 +84,7 @@ export function useKpiDraft(userId: string) {
       setRows((rs) => [...rs, ...added]);
     },
     /** Thay toàn bộ nháp bằng các dòng này (rowId mới); lưu máy qua effect như mọi thay đổi khác. */
+    clearRows: () => setRows([]),
     replaceRows: (add: Editable[]) =>
       setRows(add.map((r) => ({ rowId: crypto.randomUUID(), ticket: '', kenh: '', phanLoai: '', noiDung: '', ...r, errors: {} }))),
     updateRow: (rowId: string, patch: Editable) =>
