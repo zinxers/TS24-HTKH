@@ -24,9 +24,13 @@ describe('kpiReadExcel', () => {
   it('chỉ có header → không có dòng dữ liệu', () => {
     expect(() => kpiReadExcel(file([]))).toThrow('File không có dòng dữ liệu');
   });
-  it('201 dòng → quá giới hạn', () => {
-    const rows = Array.from({ length: 201 }, (_, i) => [`T${i + 1}`, '', '', '']);
-    expect(() => kpiReadExcel(file(rows))).toThrow('Tối đa 200 dòng mỗi file');
+  it('501 dòng → quá giới hạn', () => {
+    const rows = Array.from({ length: 501 }, (_, i) => [`T${i + 1}`, '', '', '']);
+    expect(() => kpiReadExcel(file(rows))).toThrow('Tối đa 500 dòng mỗi file');
+  });
+  it('500 dòng → đọc được', () => {
+    const rows = Array.from({ length: 500 }, (_, i) => [`T${i + 1}`, '', '', '']);
+    expect(kpiReadExcel(file(rows)).rows).toHaveLength(500);
   });
 });
 

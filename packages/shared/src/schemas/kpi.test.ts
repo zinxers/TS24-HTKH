@@ -122,11 +122,11 @@ describe('checkKpiRow phần tử không phải object', () => {
 
 describe('kpiSubmitSchema', () => {
   const msg = (v: unknown) => kpiSubmitSchema.safeParse(v).error?.issues[0]?.message;
-  it('1..200 phần tử, phần tử không kiểm ở đây', () => {
+  it('1..300 phần tử, phần tử không kiểm ở đây', () => {
     expect(kpiSubmitSchema.safeParse({ rows: [null, 5, {}] }).success).toBe(true);
-    expect(kpiSubmitSchema.safeParse({ rows: Array(200).fill(0) }).success).toBe(true);
+    expect(kpiSubmitSchema.safeParse({ rows: Array(300).fill(0) }).success).toBe(true);
     expect(msg({ rows: [] })).toBe('Không có dòng nào để gửi');
-    expect(msg({ rows: Array(201).fill(0) })).toBe('Mỗi lần gửi tối đa 200 dòng');
+    expect(msg({ rows: Array(301).fill(0) })).toBe('Mỗi lần gửi tối đa 300 dòng');
   });
   it('rows không phải mảng -> lỗi', () => {
     expect(kpiSubmitSchema.safeParse({ rows: 'x' }).success).toBe(false);

@@ -38,7 +38,7 @@ Phiên bản `effective_from = 2000-01-01`, đủ 11 kênh, nên mọi ngày đ�
 
 ## Giới hạn
 
-Tối đa 200 dòng mỗi lần gửi; nội dung 1..1000 ký tự; đơn giá số nguyên 0..1.000.000;
+Tối đa 300 dòng mỗi lần gửi; nội dung 1..1000 ký tự; đơn giá số nguyên 0..1.000.000;
 khoảng ngày xem KPI tối đa 400 ngày (tính cả hai đầu: `from`..`to` trải không quá 400 ngày).
 
 ## Luật gửi báo cáo (`POST /api/v1/kpi-reports`)
@@ -57,7 +57,7 @@ khoảng ngày xem KPI tối đa 400 ngày (tính cả hai đầu: `from`..`to` 
   Do người viết đặt (không có trong bản cũ): "Dòng không hợp lệ" (phần tử không phải object: số, null, mảng, chuỗi), lỗi ở `field` rỗng.
 - Lưu ý gửi lại: vì gửi idempotent theo `rowId` (`on conflict do nothing`), nếu lần gửi đã commit nhưng phản hồi bị mất, người dùng sửa dòng đó rồi gửi lại
   thì server trả `ok` và giữ nguyên nội dung gốc đã lưu, bản sửa không được ghi.
-- Cả lần gửi: "Không có dòng nào để gửi", "Mỗi lần gửi tối đa 200 dòng".
+- Cả lần gửi: "Không có dòng nào để gửi", "Mỗi lần gửi tối đa 300 dòng".
 
 ## Tính tiền và KPI của tôi (`GET /api/v1/kpi-reports/mine?from&to`)
 
@@ -152,6 +152,6 @@ Mã lỗi 400/401/403/404. `from`, `to` dùng lại luật `kpiRangeSchema` ở 
 
 Nguồn port: `HTKH-KPI/app/src/Pure.js` (`parsePastedTable`, `mapColumns`, `matrixToRows`, `isTemplateExampleRow`), `ui/ImportTools.html`, `ViewMyStats.html` và `ViewTeam.html` (`exportExcel`). Thiết kế chi tiết: `docs/superpowers/plans/2026-12-17-kpi-excel.md` mục "Thiết kế đã duyệt".
 
-- Dán từ Excel / Upload file (`/kpi`): chỉ thêm vào bản nháp trên máy, không ghi DB. Nhận diện cột theo tiêu đề không dấu (≥2 cột khớp), không có tiêu đề thì theo vị trí Ticket, Kênh, Phân loại, Nội dung. Kênh/Phân loại không khớp danh mục để trống và đếm. Bỏ dòng trống và dòng ví dụ của file mẫu. Nháp có dòng thì hỏi Cộng dồn/Thay mới; tổng quá 200 dòng thì không thêm.
-- Upload: `POST /api/v1/kpi-reports/excel`, chỉ .xlsx ≤ 5 MB, sheet đầu, tối đa 200 dòng, quyền `kpi.submit`. File mẫu `GET /api/v1/kpi-reports/excel/template` (`KPI-mau-bao-cao.xlsx`, sheet `Báo cáo` + `Danh mục`). Dòng ví dụ dùng kênh `Chat Hoàn Thành` (danh mục không có `Chat`).
+- Dán từ Excel / Upload file (`/kpi`): chỉ thêm vào bản nháp trên máy, không ghi DB. Nhận diện cột theo tiêu đề không dấu (≥2 cột khớp), không có tiêu đề thì theo vị trí Ticket, Kênh, Phân loại, Nội dung. Kênh/Phân loại không khớp danh mục để trống và đếm. Bỏ dòng trống và dòng ví dụ của file mẫu. Nháp có dòng thì hỏi Cộng dồn/Thay mới; tổng quá 1000 dòng thì không thêm.
+- Upload: `POST /api/v1/kpi-reports/excel`, chỉ .xlsx ≤ 5 MB, sheet đầu, tối đa 500 dòng, quyền `kpi.submit`. File mẫu `GET /api/v1/kpi-reports/excel/template` (`KPI-mau-bao-cao.xlsx`, sheet `Báo cáo` + `Danh mục`). Dòng ví dụ dùng kênh `Chat Hoàn Thành` (danh mục không có `Chat`).
 - Xuất: `GET /api/v1/kpi-reports/mine/file?from&to` (sheet `Dòng đã gửi`, chỉ dữ liệu người gọi), `GET /api/v1/teams/{id}/kpi/file?from&to` (quyền như `teams/{id}/kpi`; sheet `Tổng hợp` + `Chi tiết`). Tên file `KPI-ca-nhan_{from}_{to}.xlsx`, `KPI-team-{shortName bỏ dấu}_{from}_{to}.xlsx`. Ô chữ luôn ghi kiểu chữ nên chuỗi bắt đầu bằng `=` không chạy như công thức.
