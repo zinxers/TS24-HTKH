@@ -84,6 +84,11 @@ function OpenDialog({
     };
   }, []);
 
+  // Nút phụ biến mất ngay khi bấm (hộp vẫn mở) thì kéo theo focus.
+  useEffect(() => {
+    if (!altLabel && document.activeElement === document.body) cancelRef.current!.focus();
+  }, [altLabel]);
+
   useEffect(() => {
     // Mở lại khi đang chạy animation đóng: bỏ class để hộp thoại hiện lại bình thường.
     if (open) ref.current!.classList.remove('closing');

@@ -1,0 +1,88 @@
+'use client';
+
+import { useState } from 'react';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { clearLastBatch, loadLastBatch } from './last-batch';
+
+const vnAt = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .format(new Date(iso))
+    .replace(',', '');
+
+/** Nhắc các dòng chưa rõ và lỗi của lô Excel gần nhất trên máy này. Chỉ xem, không có nút gửi lại. */
+export function LastBatchCard({ userId }: { userId: string }) {
+  const [batch, setBatch] = useState(() => loadLastBatch(userId));
+  const [open, setOpen] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const unknown = batch?.rows.filter((r) => r.state === 'unknown').length ?? 0;
+  const err = (batch?.rows.length ?? 0) - unknown;
+  const parts = [unknown > 0 && `${unknown} dòng chưa rõ`, err > 0 && `${err} dòng lỗi`].filter(Boolean).join(', ');
+
+  return (
+    <>
+      {batch && (
+        <section className="ts24-result" aria-label="Lô trước">
+          <p>
+            <b>{`Lô trước (${vnAt(batch.at)}) còn ${parts}.`}</b>
+            {unknown > 0 && <span> Kiểm tra dòng chưa rõ trên TS24 trước khi tạo lại.</span>}
+          </p>
+          <div className="ts24-actions">
+            <button type="button" className="btn btn-secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? 'Ẩn' : 'Xem'} {batch.rows.length} dòng
+            </button>
+            <button type="button" className="text-btn" onClick={() => setAsk(true)}>
+              Đã xử lý, bỏ danh sách
+            </button>
+          </div>
+          {open && (
+            <div className="ts24-batch-wrap">
+              <table className="ts24-batch ts24-xl" aria-label="Dòng cần xem của lô trước">
+                <colgroup>
+                  <col className="c-no" />
+                  <col className="c-mst" />
+                  <col className="c-khach" />
+                  <col className="c-nd" />
+                  <col className="c-st" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>Dòng</th>
+                    <th>MST</th>
+                    <th>Khách</th>
+                    <th>Nội dung</th>
+                    <th>Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {batch.rows.map((r) => (
+                    <tr key={r.line} className={`st-${r.state}`}>
+                      <td className="c-no num">{r.line}</td>
+                      <td className="c-mst">{r.mst || '–'}</td>
+                      <td className="c-khach">{r.khach || '–'}</td>
+                      <td className="c-nd" title={r.noiDung}>{r.noiDung}</td>
+                      <td className={`c-st tone-${r.state}`}>{`${r.state === 'err' ? '✗' : '?'} ${r.text}`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+      <ConfirmDialog
+        open={ask}
+        title="Bỏ danh sách lô trước?"
+        message={`Bỏ ${parts} khỏi máy này. Ticket trên TS24 không bị ảnh hưởng.`}
+        confirmLabel="Bỏ danh sách"
+        danger
+        finalFocus={() => (batch ? null : document.querySelector<HTMLElement>('.ts24-drop input'))}
+        onCancel={() => setAsk(false)}
+        onConfirm={() => {
+          clearLastBatch(userId);
+          setBatch(null);
+          setAsk(false);
+        }}
+      />
+    </>
+  );
+}

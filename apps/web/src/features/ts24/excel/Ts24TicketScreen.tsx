@@ -24,6 +24,7 @@ import { ExcelDropZone } from './ExcelDropZone';
 import { excelCounts } from './excel-status';
 import { ExcelFilter, excelFiltered, type ExcelFilterKey } from './ExcelFilter';
 import { ExcelTable } from './ExcelTable';
+import { LastBatchCard } from './LastBatchCard';
 import { useExcelBatch } from './useExcelBatch';
 import { useLoginPrompt } from './useLoginPrompt';
 
@@ -42,7 +43,7 @@ export function Ts24TicketScreen() {
   const [filter, setFilter] = useState<ExcelFilterKey | null>(null);
   const [sampleError, setSampleError] = useState<string | null>(null);
   const { open: login, ask: askLogin, done: loginDone } = useLoginPrompt();
-  const batch = useExcelBatch({ addRows, onAuth: askLogin });
+  const batch = useExcelBatch({ userId: me.id, addRows, onAuth: askLogin });
   const running = batch.phase === 'run';
   const busy = batch.phase !== 'idle'; // đọc file hoặc đang tạo
   const guard = useLeaveGuard(running);
@@ -91,7 +92,6 @@ export function Ts24TicketScreen() {
   return (
     <>
       <PageHead
-       
         title="Ticket"
         desc="Mỗi dòng tạo 1 ticket trên TS24, đóng ngay sau khi tạo và thêm dòng nháp vào Báo cáo. Sheet đầu tiên, dòng 1 là tiêu đề; cột A MST, B Kênh tiếp nhận (C hoặc PI), C Nội dung hỗ trợ (tối đa 1000 ký tự); tối đa 300 dòng."
       />
@@ -119,6 +119,7 @@ export function Ts24TicketScreen() {
       >
         <ExcelFilter rows={batch.rows} value={filter} onChange={setFilter} />
       </BatchNotice>
+      {!running && !batch.summary && <LastBatchCard userId={me.id} />}
       {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
       {sampleError && <p role="alert" className="banner-error">{sampleError}</p>}
 
@@ -187,6 +188,7 @@ export function Ts24TicketScreen() {
           setFilter(null);
           if (ready) void batch.start({ template: ready, dateKey, fullName: me.fullName, count });
         }}
+        onDropDups={batch.dropDups}
         onStop={batch.stop}
         onClear={() => {
           if (batch.phase === 'idle') batch.clear();

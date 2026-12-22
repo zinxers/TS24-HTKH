@@ -16,11 +16,14 @@ import type { Editable } from '../../kpi/useKpiDraft';
 import { isTs24Auth } from '../ts24-errors';
 import { runTicketBatch } from '../images/ticket-batch';
 import type { ReadyTemplate } from '../images/useTicketBatch';
+import { saveLastBatch } from './last-batch';
 import { excelSummary, type ExcelRow } from './excel-status';
 
 type Ctx = { template: ReadyTemplate; dateKey: string; fullName: string; count: 1 | 2 };
 
-export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> }) {
+type Options = { userId: string; addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> };
+
+export function useExcelBatch({ userId, addRows, onAuth }: Options) {
   const [rows, setRows] = useState<ExcelRow[]>([]);
   const [phase, setPhase] = useState<'idle' | 'read' | 'run'>('idle');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -85,6 +88,8 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
       onUpdate: (u) => {
         const r = Object.assign(byId.get(u.id)!, { closed: !!u.result?.closed });
         setRows((rs) => rs.map((x) => (x.id === u.id ? { ...r } : x)));
+        // Chạy trước khi request đi, nên tab đóng giữa chừng vẫn còn dấu dòng đang gửi.
+        saveLastBatch(userId, rowsRef.current.map((x) => byId.get(x.id) ?? x));
         setProgress({ done: items.filter((i) => i.state === 'ok' || i.state === 'err' || i.state === 'unknown').length, total: items.length });
       },
       send: async (item) => {
@@ -133,5 +138,8 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
     setPhase('idle');
   }
 
-  return { rows, phase, progress, summary, error, load, start, clear: reset, stop: () => void (signal.current.stopped = true) };
+  /** Bỏ các dòng chờ trùng với dòng trước trong file. */
+  const dropDups = () => setRows((rs) => rs.filter((r) => !(r.state === 'wait' && r.dup)));
+
+  return { rows, phase, progress, summary, error, load, start, dropDups, clear: reset, stop: () => void (signal.current.stopped = true) };
 }

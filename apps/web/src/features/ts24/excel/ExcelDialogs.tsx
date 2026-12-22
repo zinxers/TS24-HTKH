@@ -21,6 +21,7 @@ type Props = {
   onStay: () => void;
   onLeave: () => void;
   onCreate: () => void;
+  onDropDups: () => void;
   onStop: () => void;
   onClear: () => void;
 };
@@ -41,6 +42,11 @@ export function ExcelDialogs(p: Props) {
         message={message}
         confirmLabel={`Tạo ${p.valid} ticket`}
         finalFocus={runningNotice}
+        altLabel={p.dups.length > 0 ? `Bỏ ${p.dups.length} dòng trùng` : undefined}
+        onAlt={() => {
+          if (p.dups.length === p.valid) p.close(); // không còn dòng nào để tạo
+          p.onDropDups();
+        }}
         onCancel={p.close}
         onConfirm={() => {
           p.close();

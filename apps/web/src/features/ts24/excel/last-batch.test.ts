@@ -1,0 +1,55 @@
+import { TS24_CREATE_UNSURE_MSG } from '@ts24-htkh/shared';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { ExcelRow } from './excel-status';
+import { clearLastBatch, loadLastBatch, saveLastBatch } from './last-batch';
+
+const KEY = 'ts24-htkh:ts24-last-batch:u1';
+const row = (line: number, p: Partial<ExcelRow> = {}): ExcelRow => ({
+  id: `r${line}`, state: 'ok', line, mst: `M${line}`, kenhCode: 'C', noiDung: `ND ${line}`, error: '',
+  partner: { id: line, name: `Cty ${line}` }, lookupError: '', closed: true, ...p,
+});
+
+beforeEach(() => localStorage.clear());
+afterEach(() => vi.restoreAllMocks());
+
+it('chỉ lưu dòng lỗi, chưa rõ và đang gửi; đang gửi đọc lại thành chưa rõ', () => {
+  saveLastBatch('u1', [
+    row(2),
+    row(3, { state: 'wait' }),
+    row(4, { state: 'run' }),
+    row(5, { state: 'unknown', error: TS24_CREATE_UNSURE_MSG }),
+    row(6, { state: 'err', error: 'TS24 từ chối', partner: null }),
+  ]);
+  const got = loadLastBatch('u1')!;
+  expect(got.at).toMatch(/^\d{4}-\d{2}-\d{2}T.*Z$/);
+  expect(got.rows).toEqual([
+    { line: 4, mst: 'M4', khach: 'Cty 4', noiDung: 'ND 4', state: 'unknown', text: TS24_CREATE_UNSURE_MSG },
+    { line: 5, mst: 'M5', khach: 'Cty 5', noiDung: 'ND 5', state: 'unknown', text: TS24_CREATE_UNSURE_MSG },
+    { line: 6, mst: 'M6', khach: '', noiDung: 'ND 6', state: 'err', text: 'TS24 từ chối' },
+  ]);
+  expect(loadLastBatch('u2')).toBeNull();
+});
+
+it('không còn dòng cần xem thì xóa khóa', () => {
+  saveLastBatch('u1', [row(2, { state: 'run' })]);
+  saveLastBatch('u1', [row(2)]);
+  expect(localStorage.getItem(KEY)).toBeNull();
+  saveLastBatch('u1', [row(2, { state: 'run' })]);
+  clearLastBatch('u1');
+  expect(loadLastBatch('u1')).toBeNull();
+});
+
+it.each(['{hỏng', 'null', '[]', '{"at":"x","rows":[]}', '{"at":"2026-12-22T02:41:00Z","rows":5}', '{"at":"2026-12-22T02:41:00Z","rows":[null]}'])('dữ liệu hỏng %s → null', (raw) => {
+  localStorage.setItem(KEY, raw);
+  expect(loadLastBatch('u1')).toBeNull();
+});
+
+it('localStorage đầy hoặc bị chặn: không ném', () => {
+  const boom = () => {
+    throw new DOMException('full', 'QuotaExceededError');
+  };
+  for (const m of ['setItem', 'getItem', 'removeItem'] as const) vi.spyOn(Storage.prototype, m).mockImplementation(boom);
+  expect(() => saveLastBatch('u1', [row(2, { state: 'err' })])).not.toThrow();
+  expect(() => clearLastBatch('u1')).not.toThrow();
+  expect(loadLastBatch('u1')).toBeNull();
+});

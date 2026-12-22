@@ -3,6 +3,7 @@ import { ts24DraftRows, ts24KenhRows, ts24Stamp, ts24Title, type Ts24ExcelRow } 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../../lib/api-client';
 import type { ReadyTemplate } from '../images/useTicketBatch';
+import { loadLastBatch } from './last-batch';
 import { useExcelBatch } from './useExcelBatch';
 
 const P = (id: number, name: string) => ({ id, name });
@@ -26,7 +27,7 @@ const UNSURE = new ApiError('TS24_UNKNOWN', 502, 'Không rõ kết quả');
 
 function setup(onAuth = vi.fn(async () => true)) {
   const addRows = vi.fn();
-  const hook = renderHook(() => useExcelBatch({ addRows, onAuth }));
+  const hook = renderHook(() => useExcelBatch({ userId: 'u1', addRows, onAuth }));
   return { addRows, onAuth, hook };
 }
 const run = (h: ReturnType<typeof setup>['hook'], count: 1 | 2 = 2) =>
@@ -34,6 +35,7 @@ const run = (h: ReturnType<typeof setup>['hook'], count: 1 | 2 = 2) =>
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  localStorage.clear();
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
 });
 
@@ -176,4 +178,28 @@ describe('useExcelBatch.start', () => {
     act(() => hook.result.current.clear());
     await waitFor(() => expect(hook.result.current.rows).toEqual([]));
   });
+});
+
+it('ghi dòng đang gửi vào máy trước khi gọi createTicket; xong thì bỏ, lỗi thì giữ', async () => {
+  vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([1, 2].map((i) => xrow(i)));
+  const seen: Record<string, boolean> = {};
+  vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation(async (i) => {
+    seen[i.mst] = !!loadLastBatch('u1')?.rows.some((r) => r.mst === i.mst && r.state === 'unknown');
+    if (i.mst === 'M2') throw new ApiError('TS24', 502, 'TS24 từ chối');
+    return created(i.mst);
+  });
+  const { hook } = setup();
+  await act(() => hook.result.current.load(file()));
+  expect(loadLastBatch('u1')).toBeNull(); // chỉ đọc file thì chưa có lô
+  await run(hook);
+  expect(seen).toEqual({ M1: true, M2: true });
+  expect(loadLastBatch('u1')!.rows.map((r) => [r.mst, r.state, r.text])).toEqual([['M2', 'err', 'TS24 từ chối']]);
+});
+
+it('dropDups bỏ dòng chờ bị trùng, giữ dòng khác', async () => {
+  vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1), xrow(2, { dup: 2 }), xrow(3, { error: 'Thiếu MST', dup: 2 })]);
+  const { hook } = setup();
+  await act(() => hook.result.current.load(file()));
+  act(() => hook.result.current.dropDups());
+  expect(hook.result.current.rows.map((r) => r.mst)).toEqual(['M1', 'M3']);
 });
