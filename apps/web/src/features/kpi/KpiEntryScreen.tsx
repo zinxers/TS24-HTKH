@@ -2,16 +2,17 @@
 
 import { KPI_DRAFT_MAX_ROWS, type KpiImportRow } from '@ts24-htkh/shared';
 import Link from 'next/link';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
 import { lineList } from '../../lib/line-list';
 import { useConfirmAction } from '../../components/useConfirmAction';
 import { useFocusNext } from '../../components/useFocusNext';
 import { useCurrentUser } from '../../lib/current-user';
-import { EntryRow, ENTRY_FIELDS, focusError, rowFieldId } from './EntryRow';
+import { EntryRow, ENTRY_FIELDS, focusError, rowFieldId, type RowActions } from './EntryRow';
 import { KpiImport } from './KpiImport';
 import { SentList } from './SentList';
-import { useKpiDraft, type DraftRow } from './useKpiDraft';
+import { useKpiDraft } from './useKpiDraft';
 import { useKpiSend } from './useKpiSend';
 
 const ADD_ID = 'kpi-add-row';
@@ -34,17 +35,19 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
   const add = () => focusNext(rowFieldId(draft.addRow(), 'ticket'));
 
   /** Enter ở Nội dung: sang Ticket dòng dưới; đang ở dòng cuối thì thêm dòng. */
-  function enter(i: number) {
-    const below = rows[i + 1];
+  function enter(rowId: string) {
+    const below = rows[rows.findIndex((r) => r.rowId === rowId) + 1];
     if (below) document.getElementById(rowFieldId(below.rowId, 'ticket'))?.focus();
     else if (!full) add();
   }
 
-  function remove(row: DraftRow, i: number) {
+  function remove(rowId: string) {
+    const i = rows.findIndex((r) => r.rowId === rowId);
+    const row = rows[i]!;
     const drop = () => {
       const near = rows[i + 1] ?? rows[i - 1];
       focusNext(near ? rowFieldId(near.rowId, 'ticket') : ADD_ID);
-      draft.removeRow(row.rowId);
+      draft.removeRow(rowId);
     };
     const filled = [row.ticket, row.noiDung, row.kenh, row.phanLoai].map((s) => s.trim()).filter(Boolean);
     if (filled.length === 0) return drop();
@@ -57,6 +60,24 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
       run: async () => drop(),
     });
   }
+
+  // Hàm đưa xuống EntryRow không đổi giữa các lần vẽ, nhưng luôn gọi bản mới nhất (thấy đúng `rows`).
+  const latest = useRef<RowActions>(null!);
+  useLayoutEffect(() => {
+    latest.current = {
+      onEnter: enter,
+      onDuplicate: (id) => focusNext(rowFieldId(draft.duplicateRow(id), 'ticket')),
+      onRemove: remove,
+    };
+  });
+  const actions = useMemo<RowActions>(
+    () => ({
+      onEnter: (id) => latest.current.onEnter(id),
+      onDuplicate: (id) => latest.current.onDuplicate(id),
+      onRemove: (id) => latest.current.onRemove(id),
+    }),
+    [],
+  );
 
   /** Thêm dòng nhập từ Excel rồi đưa con trỏ tới ô còn thiếu đầu tiên. */
   function importRows(add: KpiImportRow[], replace: boolean) {
@@ -137,11 +158,9 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
                   key={r.rowId}
                   row={r}
                   index={i + 1}
-                  draft={draft}
                   full={full}
-                  onEnter={() => enter(i)}
-                  onDuplicate={() => focusNext(rowFieldId(draft.duplicateRow(r.rowId), 'ticket'))}
-                  onRemove={() => remove(r, i)}
+                  onChange={draft.updateRow}
+                  actions={actions}
                 />
               ))}
             </tbody>

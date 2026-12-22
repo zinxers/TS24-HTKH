@@ -1,4 +1,4 @@
-import type { CurrentUser, KpiRowResult } from '@ts24-htkh/shared';
+import { KENH, type CurrentUser, type KpiRowResult } from '@ts24-htkh/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
@@ -45,7 +45,7 @@ describe('KpiEntryScreen', () => {
     const btn = await screen.findByRole('button', { name: '+ Thêm dòng' });
     if (enabled) expect(btn).toBeEnabled();
     else expect(btn).toBeDisabled();
-  });
+  }, 15_000); // findByRole quét 1000 dòng trong jsdom: máy CI từng quá 5 giây
 
   it('bấm Gửi mở ConfirmDialog "Gửi N dòng?"; Hủy không gọi API', async () => {
     const submit = vi.spyOn(apiClient.kpi, 'submit');
@@ -423,4 +423,24 @@ it('dòng cuối trống hẳn (vừa Enter): không gửi, không báo lỗi, v
   expect(submit.mock.calls[0]![0]).toHaveLength(1);
   expect(screen.getByLabelText('Ticket dòng 1')).toHaveValue('');
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('gõ ở dòng 2: chỉ dòng 2 render lại', async () => {
+  await openWithRow();
+  for (let i = 0; i < 2; i++) fireEvent.click(screen.getByRole('button', { name: '+ Thêm dòng' }));
+  const perRow = vi.spyOn(KENH, 'map'); // mỗi lần vẽ một dòng dựng danh sách Kênh đúng một lần
+  fireEvent.change(screen.getByLabelText('Nội dung dòng 2'), { target: { value: 'a' } });
+  expect(screen.getByLabelText('Nội dung dòng 2')).toHaveValue('a');
+  expect(perRow).toHaveBeenCalledTimes(1);
+});
+
+it('xóa dòng 1: dòng dưới lên số, Nhân bản và Xóa vẫn đúng dòng của nó', async () => {
+  await openWithRow();
+  fireEvent.click(screen.getByRole('button', { name: '+ Thêm dòng' }));
+  fillRow(2, 'TICKET/2');
+  fireEvent.click(screen.getByRole('button', { name: 'Xóa dòng 1' })); // dòng trống: xóa ngay
+  fireEvent.click(screen.getByRole('button', { name: 'Nhân bản dòng 1' }));
+  expect(screen.getByLabelText('Nội dung dòng 2')).toHaveValue('Hướng dẫn khách');
+  fireEvent.click(screen.getByRole('button', { name: 'Xóa dòng 1' }));
+  expect(screen.getByRole('dialog')).toHaveTextContent('TICKET/2');
 });

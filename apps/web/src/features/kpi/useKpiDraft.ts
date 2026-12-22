@@ -1,7 +1,7 @@
 'use client';
 
 import { checkKpiRow, type KpiRowResult } from '@ts24-htkh/shared';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 /** Dòng nháp: các ô là chuỗi thô ('' = chưa chọn); `errors` theo field từ lần gửi gần nhất. */
 export interface DraftRow {
@@ -91,6 +91,20 @@ export function useKpiDraft(userId: string) {
     }
   }, [userId, rows]);
 
+  // Giữ nguyên qua các lần vẽ: EntryRow bọc memo.
+  const updateRow = useCallback(
+    (rowId: string, patch: Editable) =>
+      setRows((rs) =>
+        rs.map((r) => {
+          if (r.rowId !== rowId) return r;
+          const errors = { ...r.errors };
+          for (const field of Object.keys(patch)) delete errors[field];
+          return { ...r, ...patch, errors };
+        }),
+      ),
+    [],
+  );
+
   return {
     rows,
     /** Thêm dòng trống ở cuối; trả rowId mới. */
@@ -121,15 +135,7 @@ export function useKpiDraft(userId: string) {
       setRows(added);
       return added;
     },
-    updateRow: (rowId: string, patch: Editable) =>
-      setRows((rs) =>
-        rs.map((r) => {
-          if (r.rowId !== rowId) return r;
-          const errors = { ...r.errors };
-          for (const field of Object.keys(patch)) delete errors[field];
-          return { ...r, ...patch, errors };
-        }),
-      ),
+    updateRow,
     removeRow: (rowId: string) => setRows((rs) => rs.filter((r) => r.rowId !== rowId)),
     /** Bỏ dòng đã ghi nhận; dòng lỗi ở lại kèm lỗi theo field (lỗi đầu tiên của mỗi field). */
     applyResults,
