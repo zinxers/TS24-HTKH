@@ -10,6 +10,10 @@ export interface ConfirmDialogProps {
   title: string;
   message: string;
   confirmLabel: string;
+  /** Chữ trên nút hủy; mặc định "Hủy". */
+  cancelLabel?: string;
+  /** Câu quan trọng nhất, đặt trên lời nhắn, nền vàng. */
+  highlight?: string;
   danger?: boolean;
   busy?: boolean;
   onConfirm: () => void;
@@ -40,6 +44,8 @@ function OpenDialog({
   title,
   message,
   confirmLabel,
+  cancelLabel = 'Hủy',
+  highlight,
   danger,
   busy,
   busyLabel = 'Đang xử lý…',
@@ -53,6 +59,8 @@ function OpenDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
+  const keyId = useId();
+  const messageId = useId();
 
   useEffect(() => {
     const dialog = ref.current!;
@@ -78,17 +86,23 @@ function OpenDialog({
       ref={ref}
       className="confirm"
       aria-labelledby={titleId}
+      aria-describedby={highlight ? `${keyId} ${messageId}` : messageId}
       onCancel={(e) => {
         e.preventDefault();
         if (!busy && open) onCancel();
       }}
     >
       <h2 id={titleId}>{title}</h2>
+      {highlight && (
+        <p id={keyId} className="key">
+          {highlight}
+        </p>
+      )}
       {children}
-      <p>{message}</p>
+      <p id={messageId}>{message}</p>
       <div className="actions">
         <button ref={cancelRef} type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy || !open}>
-          Hủy
+          {cancelLabel}
         </button>
         {altLabel && (
           <button type="button" className="btn btn-secondary" onClick={onAlt} disabled={busy || !open}>

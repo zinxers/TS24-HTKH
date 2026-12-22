@@ -9,6 +9,10 @@ export interface PendingAction {
   title: string;
   message: string;
   confirmLabel: string;
+  cancelLabel?: string;
+  highlight?: string;
+  /** Nút phụ giữa Hủy và nút chính; lỗi xử lý như `run`. */
+  alt?: { label: string; run: () => Promise<void> };
   danger?: boolean;
   /** Nội dung thêm trong hộp thoại (ví dụ lựa chọn). */
   body?: ReactNode;
@@ -22,11 +26,11 @@ export function useConfirmAction(onAuthLost: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function confirm() {
-    if (!pending) return;
+  async function confirm(run?: () => Promise<void>) {
+    if (!run) return;
     setBusy(true);
     try {
-      await pending.run();
+      await run();
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) onAuthLost();
       else setError(errorMessage(e));
@@ -41,10 +45,14 @@ export function useConfirmAction(onAuthLost: () => void) {
     title: pending?.title ?? '',
     message: pending?.message ?? '',
     confirmLabel: pending?.confirmLabel ?? '',
+    cancelLabel: pending?.cancelLabel,
+    highlight: pending?.highlight,
     danger: pending?.danger,
     children: pending?.body,
     busy,
-    onConfirm: () => void confirm(),
+    onConfirm: () => void confirm(pending?.run),
+    altLabel: pending?.alt?.label,
+    onAlt: () => void confirm(pending?.alt?.run),
     onCancel: () => setPending(null),
   };
 

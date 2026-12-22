@@ -34,8 +34,18 @@ dialog.confirm p {
   color: var(--muted);
   line-height: 1.5;
 }
+/* Câu quan trọng nhất của hộp xác nhận. */
+dialog.confirm .key {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--amber-bg);
+  color: var(--ink);
+  font-weight: 500;
+}
 dialog .actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 22px;
