@@ -274,17 +274,23 @@ Hai họ hình: viên thuốc (999px) cho nút, chip rail/dock/AppBar; góc lớ
 ### Chips
 - Cao 32px, bo 9px, viền 1.25px `--line-2`, nền `--card`. Chọn (`aria-pressed=true` hoặc `aria-selected=true`): nền `--solid`, chữ `--on-solid`, không viền.
 
+### Vùng chạm
+- Dưới 768px hoặc `pointer: coarse` (điện thoại xoay ngang, máy tính bảng): mọi nút, chip, ô nhập, tab con, `summary` cao tối thiểu 44px. Khai báo trong khối `@media (max-width: 767px), (pointer: coarse)` cuối mỗi file CSS; `touch-target.css.test.ts` canh. Chuột ở màn rộng giữ cỡ gọn (chip 32, ô nhập 40, ô lịch 31).
+- Ngoại lệ: nút chữ nằm trong câu ("Khôi phục" cạnh nhãn Template) tối thiểu 24px. Ô lịch chỉ cao 44px ở bản đang sửa; bản chỉ xem giữ hàng gọn.
+- Ô lịch: đệm nằm trong `button` nên cả ô bấm được; viền hover, focus vẽ vào trong (`outline-offset: -2px`).
+
 ### Bộ bề mặt trang (Mốc 13b)
 Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có thành rule nhóm.
 - **Card:** nền `--card`, viền 1.25px `--edge`, bo 22px, `--shadow-card`; không blur. Khối lồng trong (ghi chú, cảnh báo, vùng thả, thẻ dòng 375px): bo 16px.
 - **Bảng:** `th` 13px/500 `--muted`; viền dòng 1px `--line`; hover `--soft`; ô dính `--card-solid`; khung cuộn có `position: relative` để `.visually-hidden` trong bảng không thoát vùng cuộn.
 - **Ô nhập riêng trang** (`.kin`, `.nf`, `.ts24-card input`): cao 40px, bo 12px, viền 1.25px `--line-2`, nền `--soft`; focus viền `--ink-2` + vòng 4px cam 35%.
-- **Đỏ chỉ cho lỗi hệ thống và nút xóa.** Trạng thái nghiệp vụ dùng `--amber` (cảnh báo lịch, "có thay đổi", "ô sửa chưa lưu") hoặc `--fill` ("Chưa công bố"). Dấu giảm so kỳ trước dùng `--amber`; chấm "Chưa gửi" là vòng rỗng `--ink`. Còn lại: khung cảnh báo đối soát (`.rc-warn`).
+- **Đỏ chỉ cho lỗi hệ thống và nút xóa.** Trạng thái nghiệp vụ dùng `--amber` (cảnh báo lịch, cảnh báo đối soát, "có thay đổi", "ô sửa chưa lưu") hoặc `--fill` ("Chưa công bố"). Dấu giảm so kỳ trước dùng `--amber`; chấm "Chưa gửi" là vòng rỗng `--ink`.
 - **Cảnh báo, lỗi:** nền `--red-bg`/`--amber-bg`, chữ `--ink`, viền trái 3px màu trạng thái, bo 16px. Tải dữ liệu lỗi luôn dùng `components/LoadError` (câu lỗi + nút "Thử lại", bấm xong focus chuyển sang khối chứa nó), không ghi câu "chưa có dữ liệu". Khối là `<p>` phải có tiền tố `.content` để thắng `.content p`.
 - **Trạng thái dòng** (TS24, lỗi ô KPI, tăng/giảm): chữ `--ink`, chấm/mũi tên/dấu ! mang màu; dòng lỗi nền `--red-bg`, chưa chắc nền `--amber-bg`. Lô TS24 đang chạy: khung `BatchNotice` nền `--amber-bg`, xong thì khung kết quả nhận focus. Trong hộp xác nhận, đoạn phải đọc trước khi bấm cũng nền `--amber-bg` (`highlight` của `ConfirmDialog`).
 - **Không chỉ dựa vào màu:** chấm theo dõi báo cáo khác hình (đặc = đã gửi, rỗng = chưa gửi, nét đứt = nghỉ) và ghi ngày dưới chấm; ô lịch lệch 40h có dấu "!" và viền 2px `--ink` (amber sáng trên nền ô chỉ 2.3:1), ô vừa sửa gạch chân.
 - **Chú thích `<p>` ngay dưới khung** bảng, biểu đồ cách khung 12px (luật chung ở `globals.css`).
-- **Bảng lịch** từ 768px: khung cuộn riêng cao tối đa `100dvh - 120px`, hàng tiêu đề 1 cao đúng 48px, hàng 2 dính ở `top: 48px`; cột Họ tên 180, Chức vụ 92, ngày 76px ("OFF CHIỀU" rộng 63.8px).
+- **Bảng lịch** từ 768px: khung cuộn riêng cao tối đa `100dvh - 120px`, hàng tiêu đề 1 cao đúng 48px, hàng 2 dính ở `top: 48px`; cột Họ tên 180, Chức vụ 92, ngày 76px ("OFF CHIỀU" rộng 63.8px). Bản đang sửa là `role="grid"`: một điểm Tab, đi giữa các ô bằng phím mũi tên, Home, End (`useCellGrid`).
+- **Thanh cố định ở đáy** (rail dưới 768px, dock từ 768px): `html { scroll-padding-bottom: 92px }` để ô nhận Tab không nằm dưới thanh. Đổi chiều cao hay vị trí thanh thì đổi số này. Khung cuộn có cột dính thì đặt `scroll-padding-left` lớn hơn cột đó.
 - **Biểu đồ cột:** số nằm trên cột, kèm "Xem bảng số" (`details`); không giấu số trong chú thích khi rê chuột.
 - **Vùng thả file:** viền 1.25px nét đứt `--line-2`, nền `--soft`, bo 16px.
 - **Màu ca lịch** (`--sch-*`, khai báo ở `.sch-main`): giữ hex riêng, chữ ca trên nền ca ≥ 4.6:1.
@@ -301,7 +307,7 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 ### Navigation
 - **Rail:** viên thuốc dọc, nút tròn 50px, chữ trắng; mục đang chọn là chấm trắng `rail-ind` (trượt bằng `layoutId`), mục chọn chữ tối. Hover phóng 1.06 spring; tooltip `.tip` kính đậm bên phải.
 - **AppBar:** `UserMenu` (avatar + lời chào), bảng lệnh Ctrl+K, `ThemeMenu`; kính khói chữ trắng.
-- **Dock:** viên thuốc, mục cao 40px, chữ 15px/500 trắng, đang chọn là nền trắng chữ #141414; huy hiệu 20px.
+- **Dock:** viên thuốc, mục cao 40px (màn chạm 44px), chữ 15px/500 trắng, đang chọn là nền trắng chữ #141414; huy hiệu 20px.
 - **Nguồn chung:** `src/components/shell/nav.ts` cho rail, dock và bảng lệnh.
 
 ### Motion

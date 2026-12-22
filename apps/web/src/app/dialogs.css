@@ -185,3 +185,12 @@ dialog.confirm .recalc-opt small { display: block; color: var(--muted); font-siz
     background: light-dark(#faf8f5, #241f1c);
   }
 }
+/* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
+@media (max-width: 767px), (pointer: coarse) {
+  .dialog-x {
+    top: 11px;
+    right: 11px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

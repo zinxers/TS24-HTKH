@@ -92,6 +92,10 @@
 * {
   box-sizing: border-box;
 }
+/* Rail (dưới 768px) và dock cố định ở đáy: Tab tới đâu thì cuộn ô đó lên trên thanh. */
+html {
+  scroll-padding-bottom: 92px;
+}
 
 body {
   margin: 0;
@@ -288,5 +292,12 @@ body::after {
 @media (max-width: 480px) {
   .content h1 {
     font-size: var(--fs-display);
+  }
+}
+/* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
+@media (max-width: 767px), (pointer: coarse) {
+  .text-btn {
+    height: auto;
+    min-height: 44px;
   }
 }

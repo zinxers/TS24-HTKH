@@ -25,3 +25,10 @@ describe('reports.css: hàng .pick', () => {
     expect(r).toContain('max-width: 100%');
   });
 });
+
+it('cảnh báo đối soát là cảnh báo nghiệp vụ: màu hổ phách, đỏ chỉ cho lỗi hệ thống', () => {
+  const r = rule('.content .rc-warn');
+  expect(r).toContain('background: var(--amber-bg)');
+  expect(r).toContain('border-left: 3px solid var(--amber)');
+  expect(text).not.toMatch(/--red\b/);
+});

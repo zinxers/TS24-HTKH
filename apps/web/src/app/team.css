@@ -125,3 +125,12 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 @media (prefers-reduced-motion: reduce) {
   button.team-card:hover, button.team-card:active { transform: none; }
 }
+/* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
+@media (max-width: 767px), (pointer: coarse) {
+  .fu-card summary, .trend-data summary { min-height: 44px; margin-top: 0; padding-block: 12px; }
+  .team-table thead button { min-height: 44px; }
+  .team-table thead button::after { content: ''; position: absolute; inset: 0 -8px; } /* cột hẹp ("Tổng" 27px): vùng chạm gồm cả đệm ô */
+  .team-table tbody .name button { display: inline-flex; align-items: center; min-height: 44px; }
+  /* Nút đã cao 44px: bỏ đệm ô để hàng không cao thêm. */
+  .team-table.members thead th, .team-table.members tbody .name { padding-block: 2px; }
+}

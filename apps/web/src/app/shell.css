@@ -116,3 +116,7 @@ dialog.palette { width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh 
 @media (prefers-reduced-motion: reduce) {
   .sk { animation: none; } /* shimmer đứng yên */
 }
+/* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
+@media (max-width: 767px), (pointer: coarse) {
+  .dock a, .ask { min-height: 44px; }
+}
