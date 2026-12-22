@@ -1,10 +1,11 @@
 import { isoDate, type SchedulePlan } from '@ts24-htkh/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import * as save from '../reports/saveBlob';
 import { ScheduleScreen } from './ScheduleScreen';
+import { ScheduleTable } from './ScheduleTable';
 import { dialog, get, HEAD, MANAGER, plan, STAFF, useScheduleMocks, view } from './schedule-screen.fixtures';
 import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
@@ -30,6 +31,28 @@ describe('ScheduleScreen', () => {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tải Excel' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Nhân Viên Một, Thứ 3/ })).not.toBeInTheDocument();
+  });
+
+  it('hàng của người đang xem có class me và chữ (bạn), người khác không', async () => {
+    renderWithUser(<ScheduleScreen />, HEAD);
+    const mine = await screen.findByRole('rowheader', { name: 'Trưởng Phòng (bạn)' });
+    expect(mine.closest('tr')).toHaveClass('me');
+    expect(document.querySelectorAll('tr.me')).toHaveLength(1);
+    expect(screen.getAllByText('(bạn)')).toHaveLength(1);
+    expect(screen.getByRole('rowheader', { name: 'Nhân Viên Một' })).toBeInTheDocument();
+  });
+
+  it('không truyền meId thì không đánh dấu hàng nào', () => {
+    render(<ScheduleTable plan={plan()} label="tháng 12/2026" />);
+    expect(document.querySelector('tr.me')).toBeNull();
+    expect(screen.queryByText('(bạn)')).toBeNull();
+  });
+
+  it('khung cuộn của bảng nhận focus và có tên để cuộn bằng bàn phím', () => {
+    render(<ScheduleTable plan={plan()} label="tháng 12/2026" />);
+    const box = screen.getByRole('region', { name: 'Khung cuộn lịch tháng 12/2026' });
+    expect(box).toHaveAttribute('tabindex', '0');
+    expect(within(box).getByRole('table')).toBeInTheDocument();
   });
 
   it('Nhân viên: tháng chưa công bố → Tháng này chưa có lịch', async () => {

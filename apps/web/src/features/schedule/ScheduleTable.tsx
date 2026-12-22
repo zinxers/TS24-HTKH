@@ -38,10 +38,12 @@ interface Props {
   onToggle?: (userId: string, week: number, day: ScheduleDay) => void;
   /** Ô đã sửa chưa lưu (khóa `cellId`). */
   edited?: Set<string>;
+  /** Người đang xem: hàng của họ được làm nổi. */
+  meId?: string;
 }
 
 /** Bảng lịch như sheet 1 file mẫu: Họ tên dính trái, dòng nhóm team, 2 dòng tổng. */
-export function ScheduleTable({ plan, label, holidays = [], onToggle, edited }: Props) {
+export function ScheduleTable({ plan, label, holidays = [], onToggle, edited, meId }: Props) {
   const cols = plan.weeks.length * 5;
   const minWidth = W.name + W.role + cols * W.day + 2 * W.tot;
   const hol = new Map(holidays.map((h) => [h.day, h.name]));
@@ -64,7 +66,7 @@ export function ScheduleTable({ plan, label, holidays = [], onToggle, edited }: 
   );
 
   return (
-    <div className="sch-wrap">
+    <div className="sch-wrap" role="region" aria-label={`Khung cuộn lịch ${label}`} tabIndex={0}>
       <table
         className="sch-table"
         aria-label={`Lịch làm việc ${label}`}
@@ -135,9 +137,10 @@ export function ScheduleTable({ plan, label, holidays = [], onToggle, edited }: 
                   </td>
                 </tr>
               )}
-              <tr className={isManager(p) ? 'mgr' : undefined}>
+              <tr className={[isManager(p) && 'mgr', p.userId === meId && 'me'].filter(Boolean).join(' ') || undefined}>
                 <th scope="row" className="nm">
                   {p.name}
+                  {p.userId === meId && <> <span className="you">(bạn)</span></>}
                 </th>
                 <td className="role">{ROLE[p.role]}</td>
                 {plan.weeks.map((f, w) => {

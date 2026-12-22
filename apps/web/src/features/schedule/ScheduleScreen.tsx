@@ -307,6 +307,7 @@ export function ScheduleScreen() {
               holidays={view.holidays}
               edited={drafting ? changed : undefined}
               onToggle={drafting ? toggle : undefined}
+              meId={me.id}
             />
             <ScheduleLegend editing={drafting} />
           </>
