@@ -43,6 +43,13 @@ dialog.confirm .key {
   color: var(--ink);
   font-weight: 500;
 }
+dialog.confirm ul.list {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
 dialog .actions {
   display: flex;
   flex-wrap: wrap;

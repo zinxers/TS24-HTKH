@@ -14,7 +14,8 @@ interface Props {
   onShift: (n: number) => void;
   /** Chỉ Trưởng phòng: nhãn trạng thái và chuyển bản công bố/nháp. */
   status?: ScheduleStatus;
-  dirty?: boolean;
+  /** Số ô đã sửa, chưa lưu. */
+  editedCount: number;
   showDraft?: boolean;
   onShowDraft?: (draft: boolean) => void;
   /** Nút ghi của Trưởng phòng ở bản nháp. */
@@ -23,7 +24,10 @@ interface Props {
     onRecalculate: () => void;
     /** Ẩn khi tháng chỉ có 1 tuần và tháng trước chưa có lịch. */
     canRecalculate: boolean;
+    onDiscard: () => void;
     onSave: () => void;
+    /** Có gì mới để công bố. */
+    canPublish: boolean;
     onPublish: () => void;
   };
   busy: boolean;
@@ -53,7 +57,7 @@ export function ScheduleToolbar(p: Props) {
         </button>
       </div>
       {p.status && <span className={`sch-chip ${p.status}`}>{STATUS[p.status]}</span>}
-      {p.dirty && <span className="sch-chip changed">Có ô sửa chưa lưu</span>}
+      {p.editedCount > 0 && <span className="sch-chip changed">{p.editedCount} ô sửa chưa lưu</span>}
       {p.onShowDraft && (
         <div className="chips" role="group" aria-label="Phiên bản">
           <button
@@ -95,10 +99,15 @@ export function ScheduleToolbar(p: Props) {
               Tính lại
             </button>
           )}
+          {p.editedCount > 0 && (
+            <button type="button" className="text-btn" disabled={p.busy} onClick={p.edit.onDiscard}>
+              Bỏ thay đổi
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-secondary"
-            disabled={p.busy || !p.dirty}
+            disabled={p.busy || p.editedCount === 0}
             onClick={p.edit.onSave}
           >
             Lưu nháp
@@ -106,7 +115,7 @@ export function ScheduleToolbar(p: Props) {
           <button
             type="button"
             className="btn btn-primary"
-            disabled={p.busy}
+            disabled={p.busy || !p.edit.canPublish}
             onClick={p.edit.onPublish}
           >
             Công bố

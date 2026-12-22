@@ -36,10 +36,12 @@ interface Props {
   holidays?: Holiday[];
   /** Có thì ô là nút bấm để sửa (Trưởng phòng, bản nháp). */
   onToggle?: (userId: string, week: number, day: ScheduleDay) => void;
+  /** Ô đã sửa chưa lưu (khóa `cellId`). */
+  edited?: Set<string>;
 }
 
 /** Bảng lịch như sheet 1 file mẫu: Họ tên dính trái, dòng nhóm team, 2 dòng tổng. */
-export function ScheduleTable({ plan, label, holidays = [], onToggle }: Props) {
+export function ScheduleTable({ plan, label, holidays = [], onToggle, edited }: Props) {
   const cols = plan.weeks.length * 5;
   const minWidth = W.name + W.role + cols * W.day + 2 * W.tot;
   const hol = new Map(holidays.map((h) => [h.day, h.name]));
@@ -144,25 +146,30 @@ export function ScheduleTable({ plan, label, holidays = [], onToggle }: Props) {
                   return DAYS.map((d) => {
                     const text = cellText(wk, d, isHol(f, d));
                     const id = cellId(p.userId, w, d);
+                    const off40 = bad && d === 4;
+                    const changed = !!edited?.has(id);
                     return (
                       <td
                         key={`${w}-${d}`}
                         // Ô Nghỉ lễ không bấm được; giữ id để cảnh báo cuộn tới.
                         id={onToggle && text === 'Nghỉ lễ' ? id : undefined}
                         tabIndex={onToggle && text === 'Nghỉ lễ' ? -1 : undefined}
-                        className={`${CLS[text]}${bad && d === 4 ? ' bad' : ''}`}
+                        className={`${CLS[text]}${off40 ? ' bad' : ''}${changed ? ' edited' : ''}`}
                       >
                         {onToggle && text !== 'Nghỉ lễ' ? (
                           <button
                             type="button"
                             id={id}
-                            aria-label={`${p.name}, Thứ ${d + 3} ${ddmm(scheduleDay(f, d))}: ${text}`}
+                            aria-label={`${p.name}, Thứ ${d + 3} ${ddmm(scheduleDay(f, d))}: ${text}${off40 ? ', lệch 40h' : ''}${changed ? ', đã sửa' : ''}`}
                             onClick={() => onToggle(p.userId, w, d)}
                           >
                             {text}
                           </button>
                         ) : (
-                          text
+                          <>
+                            {text}
+                            {off40 && <span className="visually-hidden">, lệch 40h</span>}
+                          </>
                         )}
                       </td>
                     );
@@ -183,7 +190,8 @@ export function ScheduleTable({ plan, label, holidays = [], onToggle }: Props) {
   );
 }
 
-export function ScheduleLegend() {
+/** `editing`: bản nháp đang sửa được, thêm chú giải ô chưa lưu. */
+export function ScheduleLegend({ editing }: { editing?: boolean }) {
   return (
     <p className="sch-legend">
       <span>
@@ -198,6 +206,14 @@ export function ScheduleLegend() {
       <span>
         <i className="h" /> Nghỉ lễ
       </span>
+      <span>
+        <i className="bad" /> Lệch 40h: làm T7 thì phải OFF 1 buổi chiều, và ngược lại
+      </span>
+      {editing && (
+        <span>
+          <span className="u">Gạch chân</span> Đã sửa, chưa lưu
+        </span>
+      )}
     </p>
   );
 }

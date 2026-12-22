@@ -47,7 +47,7 @@ describe('ScheduleScreen', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
     expect(
-      screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: OFF CHIỀU' }),
+      screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: OFF CHIỀU, đã sửa' }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Nhân Viên Một tuần 1: lệch 40h/)).not.toBeInTheDocument();
   });
@@ -198,7 +198,7 @@ describe('ScheduleScreen', () => {
     expect(fireEvent.click(link)).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
     expect(fireEvent.click(link)).toBe(false);
-    expect(dialog()).toHaveTextContent('Bỏ các ô đã sửa');
+    expect(dialog()).toHaveTextContent('Lưu 1 ô đã sửa?');
   });
 
   it('Trưởng phòng: có khung Ngày nghỉ lễ; tuần có lễ không cảnh báo lệch 40h', async () => {

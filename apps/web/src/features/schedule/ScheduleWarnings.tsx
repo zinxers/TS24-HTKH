@@ -8,7 +8,7 @@ const target = (w: ScheduleWarning): string =>
   w.userId ? cellId(w.userId, w.week, w.day ?? 4) : headId(w.week, w.day ?? 4);
 
 /** Lệch 40h: nêu lý do cụ thể như mẫu. */
-function text(w: ScheduleWarning, plan: SchedulePlan): string {
+export function warningText(w: ScheduleWarning, plan: SchedulePlan): string {
   if (w.kind !== 'hours') return w.message;
   const wk = plan.people.find((p) => p.userId === w.userId)?.weeks[w.week];
   if (!wk) return w.message;
@@ -39,7 +39,7 @@ export function ScheduleWarnings({
         {warnings.map((w, i) => (
           <li key={i}>
             <button type="button" className="text-btn" onClick={() => jump(target(w))}>
-              {text(w, plan)}
+              {warningText(w, plan)}
             </button>
           </li>
         ))}
