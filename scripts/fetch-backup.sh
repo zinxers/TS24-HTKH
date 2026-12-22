@@ -43,7 +43,8 @@ name=$(basename "$file" .dump.gpg)
 [[ "$file" != *$'\n'* && "$name" =~ ^$ten$ ]] || dung "Phải có đúng một file ts24-htkh-....dump.gpg."
 
 sha256=$(sha256sum < "$file" | cut -d' ' -f1)
-[ -z "${EXPECTED_SHA256:-}" ] || [ "$sha256" = "$EXPECTED_SHA256" ] ||
+# Có biến mà rỗng cũng là lệch: không bỏ qua bước kiểm khi job trước không truyền được giá trị.
+[ -z "${EXPECTED_SHA256+co}" ] || [ "$sha256" = "$EXPECTED_SHA256" ] ||
   dung "SHA-256 khác lúc kiểm tra: file đã bị thay. DB chưa bị đụng tới."
 
 mkdir -p "$OUT_DIR"

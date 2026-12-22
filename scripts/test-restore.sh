@@ -203,7 +203,9 @@ ten_sai() {
     lay_hong "$ten" && co "$TEN.dump.gpg" && [ ! -s "$T/goi" ] || { echo "tên: $ten"; return 1; }
   done
 }
-sai_sha() { EXPECTED_SHA256=abc lay_hong "$TEN.dump.gpg" && co 'SHA-256'; }
+sai_sha() { # Rỗng cũng là sai: job kiểm tra không truyền được SHA-256 thì phải dừng.
+  EXPECTED_SHA256=abc lay_hong "$TEN.dump.gpg" && co 'SHA-256' && EXPECTED_SHA256= lay_hong "$TEN.dump.gpg" && co 'SHA-256'
+}
 sai_mat_khau() { lay_hong "$TEN.dump.gpg" sai && co 'Sai mật khẩu gpg hoặc file hỏng'; }
 zip_hai_file() {
   cp "$T/$TEN.dump.gpg" "$T/khac.dump.gpg" && rm -f "$T/release/$TEN.zip" &&
