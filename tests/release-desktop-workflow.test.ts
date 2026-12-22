@@ -27,6 +27,11 @@ describe('release-desktop.yml', () => {
     expect(text).toMatch(/uses: tauri-apps\/tauri-action@[0-9a-f]{40} # v\d+\.\d+\.\d+\n/);
     expect(text).toMatch(/^ {10}tauriScript: pnpm tauri$/m);
   });
+  it('mọi action ghim theo SHA (job này giữ khóa ký bản cập nhật)', () => {
+    const uses = text.match(/uses: .*/g) ?? [];
+    expect(uses).toHaveLength(6);
+    for (const u of uses) expect(u).toMatch(/@[0-9a-f]{40} # \S+$/);
+  });
   it('không chạy hai lần phát hành cùng tag song song', () => {
     expect(text).toMatch(/^concurrency:\n {2}group: release-desktop-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: false$/m);
   });
