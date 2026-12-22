@@ -31,11 +31,20 @@ colors:
   panel-dark: "rgba(20, 18, 16, 0.38)"
   glass-strong: "rgba(250, 248, 245, 0.94)"
   glass-strong-dark: "rgba(36, 32, 28, 0.92)"
+  login-sky: "#7dd3fc"
+  login-sky-mid: "#38bdf8"
+  login-sky-deep: "#0ea5e9"
+  login-on-sky: "#04121c"
+  login-ice: "#e0f2fe"
+  login-red: "#f87171"
+  login-red-ink: "#fecaca"
+  login-autofill: "#0e1620"
+  login-solid: "#0d131b"
 typography:
   title:
     fontFamily: "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
     fontSize: "34px"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.12
     letterSpacing: "-0.4px"
   body:
@@ -51,10 +60,28 @@ typography:
     fontFamily: "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
     fontSize: "13px"
     fontWeight: 500
+  control-lg:
+    fontFamily: "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "17px"
+    fontWeight: 500
+  badge:
+    fontFamily: "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
+  login-title:
+    fontFamily: "'Space Grotesk', Inter, sans-serif"
+    fontSize: "32px"
+    fontWeight: 700
+    lineHeight: 1.1
+    letterSpacing: "-0.02em"
 rounded:
+  menu-button: "8px"
   chip: "9px"
+  input: "12px"
   popover: "14px"
+  block: "16px"
   toast: "18px"
+  card: "22px"
   dialog: "24px"
   panel: "42px"
   pill: "999px"
@@ -76,7 +103,7 @@ components:
     height: "44px"
     padding: "0 18px"
   button-danger:
-    backgroundColor: "{colors.red}"
+    backgroundColor: "{colors.red-strong}"
     textColor: "#ffffff"
     rounded: "{rounded.pill}"
     height: "44px"
@@ -230,7 +257,7 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 - **Rail:** viên thuốc dọc, nút tròn 50px, chữ trắng; mục đang chọn là chấm trắng `rail-ind` (trượt bằng `layoutId`), mục chọn chữ tối. Hover phóng 1.06 spring; tooltip `.tip` kính đậm bên phải.
 - **AppBar:** `UserMenu` (avatar + lời chào), bảng lệnh Ctrl+K, `ThemeMenu`; kính khói chữ trắng.
 - **Dock:** viên thuốc, mục cao 40px, chữ 15px/500 trắng, đang chọn là nền trắng chữ #141414; huy hiệu 20px.
-- **Nguồn chung:** `components/shell/nav.ts` cho rail, dock và bảng lệnh.
+- **Nguồn chung:** `src/components/shell/nav.ts` cho rail, dock và bảng lệnh.
 
 ### Motion
 Đường cong `--ease` `cubic-bezier(0.22,1,0.36,1)`, `--spring` `cubic-bezier(0.34,1.56,0.64,1)`. Keyframes: `rise`, `cardIn`, `rowIn`, `wordIn`, `popIn`, `railRise`, `dockIn`, `modalIn`, `toastIn`, `fade`. `prefers-reduced-motion: reduce` đổi vào trang, thẻ, dòng, chữ tiêu đề, rail, dock, toast, đăng nhập thành mờ dần 200ms, bỏ hover phóng/xoay và transition của nút, chip; vòng xoay quay chậm 2.4s.

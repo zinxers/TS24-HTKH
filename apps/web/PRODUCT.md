@@ -14,7 +14,7 @@ Việc chính: nhân viên gửi báo cáo KPI và xem KPI của mình, xem lị
 
 ## Product Purpose
 
-TS24-HTKH thay thế dần hệ thống cũ HTKH-KPI (Google Apps Script + Google Sheet). Thành công là phòng HTKH làm hết việc báo cáo và hỗ trợ khách hàng trên một app nhanh, rõ, không gián đoạn so với bản cũ.
+TS24-HTKH đã thay thế hệ thống cũ HTKH-KPI (Google Apps Script + Google Sheet, dừng 2026-12-17). Thành công là phòng HTKH làm hết việc báo cáo và hỗ trợ khách hàng trên một app nhanh, rõ, không gián đoạn so với bản cũ.
 
 ## Operating Context
 
