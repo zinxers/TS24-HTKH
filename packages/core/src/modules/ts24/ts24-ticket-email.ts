@@ -16,7 +16,7 @@ import {
 import { Ts24ConnError, ValidationError } from '../../errors';
 import type { OdooClient } from '../../integrations/ts24/odoo-client';
 import type { AuditStore, Ts24TicketStore } from '../../unit-of-work';
-import { WARN, msgOf, ts24CreateTicket, ts24WriteClose, type OdooCall } from './ts24-ticket-create';
+import { WARN_NAME, msgOf, ts24CreateTicket, ts24WriteClose, type OdooCall } from './ts24-ticket-create';
 
 export const TS24_PARTNER_FIELDS = ['name', 'vat', 'email', 'is_company', 'parent_id'];
 
@@ -120,7 +120,7 @@ export async function ts24CreateEmail(
   try {
     name = await readName();
   } catch (e) {
-    warnings.push(WARN + msgOf(e));
+    warnings.push(WARN_NAME + msgOf(e));
   }
   const nm = name || 'id ' + odooId;
   let mailed: boolean | null = false;

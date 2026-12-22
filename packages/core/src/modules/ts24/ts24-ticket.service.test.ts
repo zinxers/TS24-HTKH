@@ -190,6 +190,13 @@ describe('Ts24TicketService.create', () => {
     expect(t.count('helpdesk.ticket/create')).toBe(1);
   });
 
+  it('lỗi đọc tên báo đúng việc, không đổ cho đính ảnh / log note', async () => {
+    const t = setup(created({ 'helpdesk.ticket/read': EXPIRED }));
+    const r = await t.svc.create(actor, input());
+    expect(r).toMatchObject({ odooId: 55, name: '' });
+    expect(r.warning).toMatch(/^Đã tạo ticket nhưng chưa đọc được mã ticket \(mở trang Đóng ticket để lấy lại\): /);
+  });
+
   it('DB insert failure is a warning with the ticket id, never an error', async () => {
     const t = setup(created(), { failInsert: true });
     const r = await t.svc.create(actor, input());

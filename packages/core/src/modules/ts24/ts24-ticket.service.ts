@@ -17,7 +17,7 @@ import type { OdooClient } from '../../integrations/ts24/odoo-client';
 import type { AuditStore, Ts24TicketStore } from '../../unit-of-work';
 import type { Ts24SessionService } from './ts24-session.service';
 import type { TemplateStore } from '../reports/template-store';
-import { WARN, msgOf, ts24CreateTicket, ts24WriteClose } from './ts24-ticket-create';
+import { WARN, WARN_NAME, msgOf, ts24CreateTicket, ts24WriteClose } from './ts24-ticket-create';
 import { ts24ReadExcel } from './ts24-ticket-excel';
 import {
   TS24_PARTNER_FIELDS, ts24CreateEmail, ts24FindPartners, ts24ReadEmailExcel, type Ts24EmailResult,
@@ -116,7 +116,8 @@ export class Ts24TicketService {
         }]);
       };
       const [nameRes, noteRes] = await Promise.allSettled([readName(), note()]);
-      for (const r of [nameRes, noteRes]) if (r.status === 'rejected') warnings.push(WARN + msgOf(r.reason));
+      if (noteRes.status === 'rejected') warnings.push(WARN + msgOf(noteRes.reason));
+      if (nameRes.status === 'rejected') warnings.push(WARN_NAME + msgOf(nameRes.reason));
       const name = nameRes.status === 'fulfilled' ? nameRes.value : '';
       let closed = false;
       if (input.autoClose) {
