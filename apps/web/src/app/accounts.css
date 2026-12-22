@@ -188,3 +188,7 @@ tr.flash {
     animation: none;
   }
 }
+/* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
+@media (max-width: 767px), (pointer: coarse) {
+  .accounts-table col.c-actions { width: 56px; }
+}

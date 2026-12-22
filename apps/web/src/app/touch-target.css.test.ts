@@ -30,6 +30,9 @@ describe('vùng chạm 44px: màn dưới 768px hoặc màn chạm', () => {
   it.each([
     ['controls.css', '.chip'],
     ['controls.css', '.icon-btn'],
+    ['controls.css', '.popover button'],
+    ['controls.css', '.toast > button'],
+    ['dialogs.css', '.dialog-x'],
     ['globals.css', '.text-btn'],
     ['shell.css', '.dock a'],
     ['shell.css', '.ask'],
@@ -50,10 +53,23 @@ describe('vùng chạm 44px: màn dưới 768px hoặc màn chạm', () => {
     ['ts24.css', '.ts24-fetch .btn'],
     ['ts24.css', '.ts24-ro'],
     ['ts24.css', 'label.ts24-tk-main'],
+    ['ts24.css', '.link-btn'],
   ])('%s: %s', (file, sel) => expect(touch(file, sel)).toContain('min-height: 44px'));
 
   it('nút biểu tượng đủ 44px cả chiều ngang', () => {
     expect(touch('controls.css', '.icon-btn')).toContain('min-width: 44px');
+    expect(touch('controls.css', '.toast > button')).toContain('min-width: 44px');
+    expect(touch('dialogs.css', '.dialog-x')).toContain('min-width: 44px');
+  });
+
+  it('cột nút của bảng đủ rộng cho nút 44px cộng đệm ô', () => {
+    // Hai nút + đệm 6px mỗi bên; một nút + đệm 6px mỗi bên.
+    expect(touch('kpi.css', '.entry-table col.c-x')).toContain('width: 100px');
+    expect(touch('accounts.css', '.accounts-table col.c-actions')).toContain('width: 56px');
+  });
+
+  it('dấu "!" của ô lệch 40 giờ không chặn cú bấm vào ô', () => {
+    expect(rules(css('schedule.css'), '.sch-table td.bad::after')).toContain('pointer-events: none');
   });
 
   it('ô của form Template cao 44px theo hàng giữa; nút chữ trong nhãn tối thiểu 24px', () => {

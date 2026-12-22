@@ -40,9 +40,9 @@ Cùng máy, cùng cách đo, bản production local. Mỗi ô là một lần đ
 |---|---|---|---|
 | Cuộn `/schedule`, 21 người, p95 mỗi khung | 10 ms | 50 ms; đo lại 33 ms | 17 ms |
 | Cuộn `/team`, mở chi tiết một người, p95 | 10 ms | 50 / 33 / 50 ms | 17 ms |
-| Cuộn `/kpi`, 300 dòng nháp, p95 | 10 ms | 50 ms | 50 ms (trước 17 ms) |
+| Cuộn `/kpi`, 300 dòng nháp, p95 | 10 ms | 50 ms; đo lại 50 / 50 ms | 50 ms; đo lại 17 / 17 ms |
 | Bấm một ô lịch, 21 người, p50 / p95 | 104 / 128 ms | 128 / 144 ms; đo lại 136 / 168 ms | |
-| Gõ một chữ ở `/kpi`, 300 dòng, p50 / p95 | 64 / 144 ms | 96 / 160 ms | |
+| Gõ một chữ ở `/kpi`, 300 dòng, p50 / p95 | 64 / 144 ms | 96 / 160 ms; đo lại 80 / 120 và 80 / 104 ms | |
 | Gõ một chữ ở `/kpi`, **1000 dòng**, p50 / p95 | **104–136 / 128–176 ms** ở 6 trong 7 lần, một lần 128 / 216 ms | 160 / 304 ms (trước chưa đo) | |
 
 - **Gõ 1000 dòng:** có GPU thì p95 dưới 200 ms ở 6 trong 7 lần. Không GPU thì **vẫn trên ngưỡng** (304 ms). Phần còn lại mỗi phím là trình duyệt dàn trang và vẽ (khoảng 97 ms), JavaScript chỉ khoảng 10 ms.
@@ -59,6 +59,8 @@ Cùng máy, cùng cách đo, bản production local. Mỗi ô là một lần đ
 **1440px bằng chuột:** so từng pixel ảnh trước/sau, `/kpi` và `/team` giống hệt (sáng, tối). `/reports` chỉ khác khung cảnh báo đối soát. `/schedule` khác dòng chú giải phím mũi tên (Task 3), khung bảng dài thêm một dòng chữ.
 
 **Tauri (`tauri dev`, WebView2 159):** `detect --cdp` ở `/kpi`, `/team`, `/schedule`, `/ts24/ticket` cho cùng một kết quả: `dark-glow` (quầng sáng `span.orb`), `overused-font` (Inter) và 2 gợi ý `bounce-easing`, đều có từ trước nhánh này. Phím mũi tên, Home, End, Enter ở lịch chạy đúng. Sửa của `f28a61c` đã xem lại: chú thích cách khung 12px, khung ngày lễ vẫn mở khi đổi tháng, 0/8 lối tắt trang chủ bị cắt chữ.
+
+**Review cả nhánh:** không có Critical, Important. Đã sửa bằng test trước: dấu "!" của ô lệch 40 giờ chặn cú bấm; cột nút hẹp hơn nút 44px ở máy tính bảng (`/kpi`, `/accounts`); nút đóng hộp thoại, nút đóng thông báo, mục menu và nút mở rộng nội dung email chưa đủ 44px. Giữ nguyên, đã ghi vào spec lịch: hàng quân số và cột tổng nằm ngoài đường đi phím mũi tên.
 
 ## Global Constraints
 
@@ -124,7 +126,7 @@ Việc còn lại của GĐ 3 (L27): `.rc-warn` là cảnh báo nghiệp vụ nh
 - [x] `tauri dev` với cổng gỡ lỗi WebView2: `detect --cdp` ở `/kpi`, `/team`, `/schedule`, `/ts24/ticket`; thử phím mũi tên ở lịch; xem lại các sửa của `f28a61c` (chưa xem trong Tauri ở GĐ 3).
 - [x] Chụp 11 trang ở 375 (sáng, tối) và 4 trang chính ở 1440, trước và sau, vào `docs/superpowers/specs/gd4-shots/`.
 - [x] Cập nhật `DESIGN.md`, `docs/architecture.md`, `docs/specs/lich-lam-viec.md`, kết quả GĐ 4 trong lộ trình. Chạy `graphify update .`.
-- [ ] Subagent review cả nhánh so với `main`; sửa Critical/Important bằng test trước.
+- [x] Subagent review cả nhánh so với `main`; sửa Critical/Important bằng test trước.
 - [x] Commit `docs(web): kết quả GĐ 4`; dừng, chờ người dùng duyệt ảnh trước khi mở PR.
 
 ## Người dùng cần tự kiểm
