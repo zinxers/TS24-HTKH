@@ -25,7 +25,7 @@ import { editedCells, toggleCell } from './edit-cell';
 import { HolidayPanel } from './HolidayPanel';
 import { RecalcOptions, type RecalcChoice } from './RecalcOptions';
 import { ScheduleLegend, ScheduleTable } from './ScheduleTable';
-import { ScheduleToolbar } from './ScheduleToolbar';
+import { SCH_STATUS_ID, ScheduleToolbar } from './ScheduleToolbar';
 import { ScheduleWarnings, warningText } from './ScheduleWarnings';
 import { useDirtyGuard } from './useDirtyGuard';
 import { WeekLine } from './WeekLine';
@@ -200,7 +200,10 @@ export function ScheduleScreen() {
         title: 'Lưu nháp',
         message: `Lưu các ô đã sửa vào bản nháp ${label}.`,
         confirmLabel: 'Lưu nháp',
-        run: save,
+        run: async () => {
+          await save();
+          focusNext(SCH_STATUS_ID);
+        },
       }),
     onPublish: () =>
       actions.ask({
@@ -225,6 +228,7 @@ export function ScheduleScreen() {
             v = saved.version!;
           }
           apply(await apiClient.schedule.publish(month, v));
+          focusNext(SCH_STATUS_ID);
         },
       }),
   };

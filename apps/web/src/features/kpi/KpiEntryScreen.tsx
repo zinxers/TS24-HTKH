@@ -95,7 +95,7 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
       {wrong.length > 0 && (
         <div className="banner-error load-error">
           <span role="alert">
-            {wrong.length} dòng chưa gửi được: dòng {lineList(wrong.map((i) => i + 1))}. Sửa rồi gửi lại.
+            {wrong.length} dòng cần sửa trước khi gửi: dòng {lineList(wrong.map((i) => i + 1))}.
           </span>
           <button className="text-btn" type="button" onClick={() => focusError(rows[wrong[0]!]!.rowId, rows[wrong[0]!]!.errors)}>
             Tới dòng {wrong[0]! + 1}

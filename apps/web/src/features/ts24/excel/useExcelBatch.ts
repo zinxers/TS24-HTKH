@@ -16,7 +16,7 @@ import type { Editable } from '../../kpi/useKpiDraft';
 import { isTs24Auth } from '../ts24-errors';
 import { runTicketBatch } from '../images/ticket-batch';
 import type { ReadyTemplate } from '../images/useTicketBatch';
-import { saveLastBatch } from './last-batch';
+import { clearLastBatch, saveLastBatch } from './last-batch';
 import { excelSummary, type ExcelRow } from './excel-status';
 
 type Ctx = { template: ReadyTemplate; dateKey: string; fullName: string; count: 1 | 2 };
@@ -79,6 +79,9 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
     setProgress({ done: 0, total: items.length });
     const byId = new Map(items.map((r) => [r.id, r]));
     let drafts = 0;
+    // Chỉ nhớ lô gần nhất. Lô đang chạy ở tab khác tự ghi lại mục của nó ở lần đổi trạng thái kế tiếp.
+    clearLastBatch(userId);
+    const batchId = crypto.randomUUID();
 
     await runTicketBatch({
       items,
@@ -89,7 +92,7 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
         const r = Object.assign(byId.get(u.id)!, { closed: !!u.result?.closed });
         setRows((rs) => rs.map((x) => (x.id === u.id ? { ...r } : x)));
         // Chạy trước khi request đi, nên tab đóng giữa chừng vẫn còn dấu dòng đang gửi.
-        saveLastBatch(userId, rowsRef.current.map((x) => byId.get(x.id) ?? x));
+        saveLastBatch(userId, batchId, rowsRef.current.map((x) => byId.get(x.id) ?? x));
         setProgress({ done: items.filter((i) => i.state === 'ok' || i.state === 'err' || i.state === 'unknown').length, total: items.length });
       },
       send: async (item) => {

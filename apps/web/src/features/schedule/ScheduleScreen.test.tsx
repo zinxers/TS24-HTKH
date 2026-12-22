@@ -62,6 +62,18 @@ describe('ScheduleScreen', () => {
     expect(dialog()).toHaveTextContent('Còn 1 cảnh báo');
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Công bố' }));
     await waitFor(() => expect(publish).toHaveBeenCalledWith('2026-12', 3));
+    // Nút Công bố đã tắt: focus sang nhãn trạng thái mới.
+    await waitFor(() => expect(screen.getByText('Đã công bố')).toHaveFocus());
+  });
+
+  it('Lưu nháp xong: focus sang nhãn trạng thái', async () => {
+    vi.spyOn(apiClient.schedule, 'saveDraft').mockResolvedValue(view({ version: 4 }));
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Lưu nháp' }));
+    await waitFor(() => expect(screen.getByText('Chưa công bố')).toHaveFocus());
   });
 
   const p4 = (): SchedulePlan => {

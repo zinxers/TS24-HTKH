@@ -55,8 +55,8 @@ export function LastBatchCard({ userId }: { userId: string }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {batch.rows.map((r) => (
-                    <tr key={r.line} className={`st-${r.state}`}>
+                  {batch.rows.map((r, i) => (
+                    <tr key={i} className={`st-${r.state}`}>
                       <td className="c-no num">{r.line}</td>
                       <td className="c-mst">{r.mst || '–'}</td>
                       <td className="c-khach">{r.khach || '–'}</td>
@@ -76,7 +76,7 @@ export function LastBatchCard({ userId }: { userId: string }) {
         message={`Bỏ ${parts} khỏi máy này. Ticket trên TS24 không bị ảnh hưởng.`}
         confirmLabel="Bỏ danh sách"
         danger
-        finalFocus={() => (batch ? null : document.querySelector<HTMLElement>('.ts24-drop input'))}
+        finalFocus={() => (loadLastBatch(userId) ? null : document.querySelector<HTMLElement>('.ts24-drop input'))}
         onCancel={() => setAsk(false)}
         onConfirm={() => {
           clearLastBatch(userId);

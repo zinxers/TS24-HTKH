@@ -9,6 +9,9 @@ const STATUS: Record<ScheduleStatus, string> = {
   changed: 'Có thay đổi chưa công bố',
 };
 
+/** Nhãn trạng thái: nhận focus sau khi lưu, công bố vì nút vừa bấm đã tắt. */
+export const SCH_STATUS_ID = 'sch-status';
+
 interface Props {
   label: string;
   onShift: (n: number) => void;
@@ -56,7 +59,7 @@ export function ScheduleToolbar(p: Props) {
           ›
         </button>
       </div>
-      {p.status && <span className={`sch-chip ${p.status}`}>{STATUS[p.status]}</span>}
+      {p.status && <span id={SCH_STATUS_ID} tabIndex={-1} className={`sch-chip ${p.status}`}>{STATUS[p.status]}</span>}
       {p.editedCount > 0 && <span className="sch-chip changed">{p.editedCount} ô sửa chưa lưu</span>}
       {p.onShowDraft && (
         <div className="chips" role="group" aria-label="Phiên bản">

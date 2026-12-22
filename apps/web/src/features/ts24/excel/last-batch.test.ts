@@ -13,7 +13,7 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 it('lưu dòng lỗi, chưa rõ, chưa gửi và đang gửi, bỏ dòng đã tạo; đang gửi đọc lại thành chưa rõ', () => {
-  saveLastBatch('u1', [
+  saveLastBatch('u1', 'b1', [
     row(2),
     row(3, { state: 'wait' }),
     row(4, { state: 'run' }),
@@ -32,20 +32,20 @@ it('lưu dòng lỗi, chưa rõ, chưa gửi và đang gửi, bỏ dòng đã t�
 });
 
 it('các dòng đã gửi đều xong mà còn dòng chưa gửi: vẫn nhớ', () => {
-  saveLastBatch('u1', [row(2), row(3, { state: 'wait' })]);
+  saveLastBatch('u1', 'b1', [row(2), row(3, { state: 'wait' })]);
   expect(loadLastBatch('u1')!.rows.map((r) => [r.line, r.state])).toEqual([[3, 'wait']]);
 });
 
 it('không còn dòng cần xem thì xóa khóa', () => {
-  saveLastBatch('u1', [row(2, { state: 'run' })]);
-  saveLastBatch('u1', [row(2)]);
+  saveLastBatch('u1', 'b1', [row(2, { state: 'run' })]);
+  saveLastBatch('u1', 'b1', [row(2)]);
   expect(localStorage.getItem(KEY)).toBeNull();
-  saveLastBatch('u1', [row(2, { state: 'run' })]);
+  saveLastBatch('u1', 'b1', [row(2, { state: 'run' })]);
   clearLastBatch('u1');
   expect(loadLastBatch('u1')).toBeNull();
 });
 
-it.each(['{hỏng', 'null', '[]', '{"at":"x","rows":[]}', '{"at":"2026-12-22T02:41:00Z","rows":5}', '{"at":"2026-12-22T02:41:00Z","rows":[null]}'])('dữ liệu hỏng %s → null', (raw) => {
+it.each(['{hỏng', 'null', '[]', '{"b":null}', '{"b":{"at":"x","rows":[]}}', '{"b":{"at":"2026-12-22T02:41:00Z","rows":5}}', '{"b":{"at":"2026-12-22T02:41:00Z","rows":[null]}}'])('dữ liệu hỏng %s → null', (raw) => {
   localStorage.setItem(KEY, raw);
   expect(loadLastBatch('u1')).toBeNull();
 });
@@ -55,7 +55,21 @@ it('localStorage đầy hoặc bị chặn: không ném', () => {
     throw new DOMException('full', 'QuotaExceededError');
   };
   for (const m of ['setItem', 'getItem', 'removeItem'] as const) vi.spyOn(Storage.prototype, m).mockImplementation(boom);
-  expect(() => saveLastBatch('u1', [row(2, { state: 'err' })])).not.toThrow();
+  expect(() => saveLastBatch('u1', 'b1', [row(2, { state: 'err' })])).not.toThrow();
   expect(() => clearLastBatch('u1')).not.toThrow();
   expect(loadLastBatch('u1')).toBeNull();
+});
+
+it('hai tab chạy cùng lúc: mỗi lô một mục, lô sạch không xóa dòng của lô kia', () => {
+  saveLastBatch('u1', 'a', [row(2, { state: 'run' })]);
+  saveLastBatch('u1', 'b', [row(9, { state: 'err', error: 'TS24 từ chối' })]);
+  expect(loadLastBatch('u1')!.rows.map((r) => r.line)).toEqual([2, 9]);
+  saveLastBatch('u1', 'b', [row(9)]);
+  expect(loadLastBatch('u1')!.rows.map((r) => r.line)).toEqual([2]);
+});
+
+it('dữ liệu cũ hỏng vẫn ghi được lô mới', () => {
+  localStorage.setItem(KEY, '{hỏng');
+  saveLastBatch('u1', 'a', [row(2, { state: 'err', error: 'x' })]);
+  expect(loadLastBatch('u1')!.rows).toHaveLength(1);
 });

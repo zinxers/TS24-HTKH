@@ -83,7 +83,7 @@ describe('KpiEntryScreen', () => {
     ]);
     expect((sent.mock.calls[0]![0] as object[])[0]).not.toHaveProperty('errors');
     expect(screen.getByLabelText('Ticket dòng 1')).toHaveValue('TICKET/2');
-    expect(screen.getByText(/1 dòng chưa gửi được/)).toBeInTheDocument();
+    expect(screen.getByText(/1 dòng cần sửa/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Vừa gửi' })).toBeInTheDocument();
     expect(screen.getByText('TICKET/1')).toBeInTheDocument();
   });
@@ -193,7 +193,7 @@ describe('KpiEntryScreen', () => {
         .mockImplementationOnce(async (rows) => oneError(rows))
         .mockImplementationOnce(async (rows) => okAll(rows));
       await sendAll(650);
-      expect(await screen.findByText(/2 dòng chưa gửi được/)).toBeInTheDocument();
+      expect(await screen.findByText(/2 dòng cần sửa/)).toBeInTheDocument();
       expect(submit).toHaveBeenCalledTimes(3);
       expect(foot().getByRole('button', { name: 'Gửi 2 dòng' })).toBeInTheDocument();
     });
@@ -341,7 +341,7 @@ describe('kiểm trước khi gửi', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi 3 dòng' }));
     await waitFor(() => expect(screen.getAllByLabelText(/^Ticket dòng/)).toHaveLength(2));
     expect((submit.mock.calls[0]![0] as { ticket: string }[]).map((r) => r.ticket)).toEqual(['TICKET/1', 'TICKET/3', 'TICKET/5']);
-    expect(screen.getByText('2 dòng chưa gửi được: dòng 1, 2. Sửa rồi gửi lại.')).toBeInTheDocument();
+    expect(screen.getByText('2 dòng cần sửa trước khi gửi: dòng 1, 2.')).toBeInTheDocument();
   });
 
   it('mọi dòng sai: không mở hộp, không gọi API, focus ô sai đầu tiên', () => {
@@ -370,13 +370,13 @@ describe('kiểm trước khi gửi', () => {
     open([mk(1), mk(2)]);
     send(2);
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Gửi 2 dòng' }));
-    const banner = await screen.findByText('1 dòng chưa gửi được: dòng 1. Sửa rồi gửi lại.');
+    const banner = await screen.findByText('1 dòng cần sửa trước khi gửi: dòng 1.');
     expect(banner.compareDocumentPosition(screen.getByRole('table'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     fireEvent.click(screen.getByRole('button', { name: 'Tới dòng 1' }));
     const cell = screen.getByLabelText('Nội dung dòng 1');
     expect(cell).toHaveFocus();
     fireEvent.change(cell, { target: { value: 'Sửa lại' } });
-    expect(screen.queryByText(/chưa gửi được/)).toBeNull();
+    expect(screen.queryByText(/cần sửa/)).toBeNull();
   });
 
   const file = async (rows: object[]) => {

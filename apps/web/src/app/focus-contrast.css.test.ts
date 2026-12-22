@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -13,6 +13,13 @@ describe('vòng focus chung', () => {
     ['controls.css', '.icon-btn:focus-visible'],
   ])('%s không ghi đè %s', (file, sel) => {
     expect(css(file)).not.toContain(sel);
+  });
+  it('không file CSS nào vẽ vòng focus bằng --accent', () => {
+    for (const f of readdirSync(dir).filter((n) => n.endsWith('.css')))
+      expect(css(f), f).not.toMatch(/:focus-visible[^{}]*\{[^}]*outline:[^;}]*--accent/);
+  });
+  it('vùng thả file có viền focus rõ, không chỉ bóng mờ', () => {
+    expect(css('ts24.css')).toMatch(/\.ts24-drop:has\(input:focus-visible\) \{ outline: 2px solid var\(--focus\)/);
   });
   it('globals.css có vòng chung 2px --focus', () => {
     expect(css('globals.css')).toMatch(/(^|\n):focus-visible \{\s*outline: 2px solid var\(--focus\)/);

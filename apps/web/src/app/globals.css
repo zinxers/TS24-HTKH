@@ -103,6 +103,10 @@ body::after {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* Khối chỉ nhận focus tạm sau khi bấm Thử lại (LoadError), không phải điều khiển. */
+[data-retry]:focus {
+  outline: none;
+}
 /* Nền tối ở cả hai giao diện: cam đậm chỉ 1.3:1, trắng ≥ 5.4:1. */
 .topbar,
 .rail,

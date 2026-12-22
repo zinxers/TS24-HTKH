@@ -203,3 +203,14 @@ it('dropDups bỏ dòng chờ bị trùng, giữ dòng khác', async () => {
   act(() => hook.result.current.dropDups());
   expect(hook.result.current.rows.map((r) => r.mst)).toEqual(['M1', 'M3']);
 });
+
+it('bắt đầu lô mới thì bỏ danh sách của lô trước', async () => {
+  localStorage.setItem('ts24-htkh:ts24-last-batch:u1', JSON.stringify({ cu: { at: '2026-12-22T02:41:00.000Z', rows: [{ line: 9, state: 'err' }] } }));
+  vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1)]);
+  vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue(created('M1'));
+  const { hook } = setup();
+  await act(() => hook.result.current.load(file()));
+  expect(loadLastBatch('u1')).not.toBeNull();
+  await run(hook);
+  expect(loadLastBatch('u1')).toBeNull();
+});
