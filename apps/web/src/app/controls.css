@@ -118,10 +118,6 @@
   background: var(--fill-strong);
   color: var(--ink);
 }
-.icon-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 35%, transparent);
-}
 
 /* ---------- Menu kéo xuống ---------- */
 .popover {

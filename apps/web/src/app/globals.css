@@ -27,7 +27,8 @@
   --on-solid: light-dark(#ffffff, #161412); /* 17.8:1 · 16.3:1 */
   --btn-soft: light-dark(#f3f3f3, rgba(255, 255, 255, 0.12));
   --accent: light-dark(#14917f, #3fc2ad);
-  --focus: light-dark(#ef6537, #f68b5f); /* vòng focus: 3.2:1 trên trắng · 6.8:1 trên #241f1c (UI cần 3:1) */
+  --focus-content: light-dark(#a8330d, #f68b5f); /* vòng focus trong panel, hộp thoại: 3.8:1 trên panel sáng (đo) · 7.4:1 tối */
+  --focus: var(--focus-content);
   --green: light-dark(#23a15b, #5fd38f);
   --green-bg: light-dark(#e5f6eb, rgba(35, 161, 91, 0.18));
   --red: light-dark(#e5484d, #ff8a8d);
@@ -101,6 +102,16 @@ body::after {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+/* Nền tối ở cả hai giao diện: cam đậm chỉ 1.3:1, trắng ≥ 5.4:1. */
+.topbar,
+.rail,
+.dock,
+.toast {
+  --focus: light-dark(#ffffff, #f68b5f);
+}
+.topbar dialog {
+  --focus: var(--focus-content);
 }
 
 /* ---------- tiêu đề trang, ô nhóm (FormDialog) ---------- */
@@ -218,9 +229,10 @@ body::after {
 .text-btn:hover {
   background: var(--line-2);
 }
-.text-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 35%, transparent);
+/* Đầu trang nằm thẳng trên panel: --link sáng chỉ 3.6:1. */
+.page-actions .text-btn {
+  color: var(--ink);
+  text-decoration: underline;
 }
 .content p {
   color: var(--muted);
