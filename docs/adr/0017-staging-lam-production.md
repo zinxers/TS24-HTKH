@@ -4,6 +4,7 @@
 - Trạng thái: Đã chấp nhận
 - Người quyết định: Trưởng phòng HTKH
 - Liên quan: ADR-0002 (backup), ADR-0005 (lộ trình chuyển hẳn), ADR-0016
+- Bổ sung bởi: ADR-0018 (workflow Restore được ghi DB khi có người duyệt; không làm `backup-verify`)
 
 ## Bối cảnh
 Mốc 15 đã chép dữ liệu thật vào DB "staging" (Supabase `ts24-htkh-staging`, ref `uakaccibucgboyhbzyzt`, gói free;

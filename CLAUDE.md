@@ -33,7 +33,7 @@ Hệ thống cũ **đã dừng 2026-12-17**; TS24-HTKH chạy production (ADR-00
 ## Production (bắt buộc)
 
 - Chỉ có một môi trường deploy: production (Supabase ref `uakaccibucgboyhbzyzt`, Vercel `ts24-htkh`), vận hành theo `docs/runbooks/production.md`. **Preview của PR dùng chung DB production**: không thử thao tác ghi trên Preview; migration theo expand → contract.
-- Sao lưu hằng ngày bằng `backup.yml`; khôi phục theo `docs/runbooks/khoi-phuc-backup.md`. Không commit hay để bản `.dump` chưa mã hóa ngoài thư mục tạm.
+- Sao lưu hằng ngày bằng `backup.yml`; khôi phục bằng workflow Restore (`restore.yml`) theo `docs/runbooks/khoi-phuc-backup.md`. Không commit hay để bản `.dump` chưa mã hóa ngoài thư mục tạm.
 
 ## Lệnh (chạy ở thư mục gốc)
 
@@ -47,6 +47,7 @@ Hệ thống cũ **đã dừng 2026-12-17**; TS24-HTKH chạy production (ADR-00
 | Chỉ phần bị ảnh hưởng | `pnpm turbo lint typecheck test --filter=...[origin/main]` |
 | Kiểm ranh giới lớp | `pnpm depcruise` |
 | Test DB | `pnpm --filter @ts24-htkh/db test:db` (cần `pnpm supabase start`) |
+| Test script phục hồi DB | `pnpm test:restore` (cần `pnpm supabase start`, `gpg`) |
 | Kiểm RLS | `pnpm check:rls` |
 | Tạo migration | `pnpm supabase migration new <ten_ngan>` |
 | Chạy lại DB từ đầu | `pnpm supabase db reset` (chỉ local) |

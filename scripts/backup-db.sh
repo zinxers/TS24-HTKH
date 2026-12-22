@@ -20,9 +20,8 @@ pg_dump --dbname="$DATABASE_URL" --format=custom --schema=public --schema=supaba
 pg_restore --list "$plain" > /dev/null
 
 echo "Số dòng từng bảng public (đối chiếu khi khôi phục):"
-psql --dbname="$DATABASE_URL" --no-psqlrc --tuples-only --no-align --field-separator=' ' --command="
-  select table_name, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', table_name), false, true, '')))[1]::text
-  from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1"
+psql --dbname="$DATABASE_URL" --no-psqlrc --tuples-only --no-align --field-separator=' ' --set=ON_ERROR_STOP=1 \
+  --file="$(dirname "$0")/row-counts.sql"
 
 # Mật khẩu qua stdin (printf là lệnh có sẵn của bash, không hiện trong danh sách tiến trình).
 gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 0 --output "$plain.gpg" "$plain" \
