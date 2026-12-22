@@ -84,6 +84,11 @@ describe('kpiRowSchema', () => {
     ]);
   });
 
+  it('bỏ ký tự NUL: Postgres không lưu được, một dòng làm hỏng cả lần gửi', () => {
+    expect(kpiRowSchema.parse(row({ noiDung: 'a\u0000b' })).noiDung).toBe('ab');
+    expect(checkKpiRow(row({ noiDung: '\u0000 ' })).errors).toEqual([{ field: 'noiDung', message: 'Chưa nhập nội dung hỗ trợ' }]);
+  });
+
   it('noiDung 1000 ký tự được, 1001 bị chặn; NFD lưu NFC', () => {
     expect(checkKpiRow(row({ noiDung: 'x'.repeat(1000) })).errors).toEqual([]);
     expect(checkKpiRow(row({ noiDung: 'x'.repeat(1001) })).errors).toEqual([

@@ -14,7 +14,8 @@ const MSG = {
   noiDungMax: `Nội dung hỗ trợ tối đa ${MAX_NOI_DUNG} ký tự`,
 };
 
-const nfcTrim = (v: unknown) => (typeof v === 'string' ? v.normalize('NFC').trim() : v);
+// Bỏ NUL: Postgres không lưu được trong text, một dòng có NUL làm hỏng cả lần gửi.
+const nfcTrim = (v: unknown) => (typeof v === 'string' ? v.replaceAll('\0', '').normalize('NFC').trim() : v);
 
 const rowId = z
   .string({ error: (i) => (i.input === undefined ? MSG.rowIdMissing : MSG.rowIdInvalid) })
