@@ -11,7 +11,7 @@ const expected: Record<string, string[]> = {
   // plugin dialog/fs cho TauriPlatform (Mốc 14a); vẫn không phụ thuộc package nội bộ nào.
   platform: ['@tauri-apps/plugin-dialog', '@tauri-apps/plugin-fs'],
   db: ['@ts24-htkh/shared', 'postgres', 'server-only'],
-  storage: ['@ts24-htkh/shared', 'server-only'],
+  storage: ['server-only'],
   // fflate mở/đóng zip xlsx (Mốc 6a).
   'xlsx-report': ['@ts24-htkh/shared', 'fflate'],
   core: [

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ts24Pick } from '../schemas/ts24';
+import { ts24NoteHtml } from './ticket';
 
 export const TS24_EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
@@ -21,14 +22,8 @@ export function ts24MailMatch<T extends { email: string | false }>(candidates: T
   return candidates.find((c) => String(c.email || '').toLowerCase().split(/[,;\s]+/).includes(to)) ?? null;
 }
 
-const HTML_ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-
-export function ts24MailHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => HTML_ESC[c]!).replace(/\r?\n/g, '<br>');
-}
-
 export function ts24MailBody(title: string, body: string): string {
-  return `<p><b>${ts24MailHtml(title)}</b></p>${ts24MailHtml(body)}`;
+  return `<p><b>${ts24NoteHtml(title)}</b></p>${ts24NoteHtml(body)}`;
 }
 
 /** Công ty của các liên hệ khớp MST: công ty đầu tiên, không có thì cha của liên hệ đầu tiên có cha. */

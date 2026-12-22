@@ -105,4 +105,3 @@ export const trendQuerySchema = z.object({
   team: z.union([z.literal('all'), teamIdSchema], { error: 'Team không hợp lệ' }),
   unit: z.enum(['week', 'month'], { error: 'Kỳ không hợp lệ' }),
 });
-export type TrendQuery = z.infer<typeof trendQuerySchema>;

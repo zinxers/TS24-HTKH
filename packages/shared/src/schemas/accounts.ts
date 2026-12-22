@@ -37,9 +37,7 @@ export const accountIdSchema = z.uuid();
 export type AccountCreateInput = z.infer<typeof accountCreateSchema>;
 export type AccountUpdateInput = z.infer<typeof accountUpdateSchema>;
 export type AccountStatusInput = z.infer<typeof accountStatusSchema>;
-export type SetPasswordInput = z.infer<typeof setPasswordSchema>;
 export type TransferHeadInput = z.infer<typeof transferHeadSchema>;
-export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
 export type AccountStatus = AccountStatusInput['status'];
 
 /** Tài khoản trả cho giao diện: không có trường mật khẩu. */

@@ -378,9 +378,6 @@ importers:
 
   packages/storage:
     dependencies:
-      '@ts24-htkh/shared':
-        specifier: workspace:*
-        version: link:../shared
       server-only:
         specifier: ^0.0.1
         version: 0.0.1

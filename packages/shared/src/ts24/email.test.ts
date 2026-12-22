@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TS24_EMAIL_RE, TS24_MAIL_UNSURE_MSG, TS24_NAME_ONLY_MSG, ts24Company, ts24CreateEmailSchema, ts24MailBody, ts24MailHtml, ts24MailMatch, type Ts24PartnerCand } from './email';
+import { TS24_EMAIL_RE, TS24_MAIL_UNSURE_MSG, TS24_NAME_ONLY_MSG, ts24Company, ts24CreateEmailSchema, ts24MailBody, ts24MailMatch, type Ts24PartnerCand } from './email';
 
 describe('TS24_EMAIL_RE', () => {
   it('nhận email hợp lệ, loại email sai', () => {
@@ -21,9 +21,9 @@ describe('ts24MailMatch', () => {
   });
 });
 
-describe('ts24MailHtml / ts24MailBody', () => {
+describe('ts24MailBody', () => {
   it('escape và đổi xuống dòng', () => {
-    expect(ts24MailHtml('a<b> & "c"\r\nd\'e')).toBe('a&lt;b&gt; &amp; &quot;c&quot;<br>d&#39;e');
+    expect(ts24MailBody('T', 'a<b> & "c"\r\nd\'e')).toBe('<p><b>T</b></p>a&lt;b&gt; &amp; &quot;c&quot;<br>d&#39;e');
   });
   it('tiêu đề in đậm', () => {
     expect(ts24MailBody('T<1>', 'x')).toBe('<p><b>T&lt;1&gt;</b></p>x');
