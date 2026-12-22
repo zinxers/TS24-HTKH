@@ -9,14 +9,14 @@ const vnAt = (iso: string) =>
     .format(new Date(iso))
     .replace(',', '');
 
-/** Nhắc các dòng chưa rõ và lỗi của lô Excel gần nhất trên máy này. Chỉ xem, không có nút gửi lại. */
+/** Nhắc các dòng chưa rõ, lỗi và chưa gửi của lô Excel gần nhất trên máy này. Chỉ xem, không có nút gửi lại. */
 export function LastBatchCard({ userId }: { userId: string }) {
   const [batch, setBatch] = useState(() => loadLastBatch(userId));
   const [open, setOpen] = useState(false);
   const [ask, setAsk] = useState(false);
-  const unknown = batch?.rows.filter((r) => r.state === 'unknown').length ?? 0;
-  const err = (batch?.rows.length ?? 0) - unknown;
-  const parts = [unknown > 0 && `${unknown} dòng chưa rõ`, err > 0 && `${err} dòng lỗi`].filter(Boolean).join(', ');
+  const count = (state: string) => batch?.rows.filter((r) => r.state === state).length ?? 0;
+  const [unknown, err, wait] = [count('unknown'), count('err'), count('wait')];
+  const parts = [unknown > 0 && `${unknown} dòng chưa rõ`, err > 0 && `${err} dòng lỗi`, wait > 0 && `${wait} dòng chưa gửi`].filter(Boolean).join(', ');
 
   return (
     <>
@@ -25,6 +25,7 @@ export function LastBatchCard({ userId }: { userId: string }) {
           <p>
             <b>{`Lô trước (${vnAt(batch.at)}) còn ${parts}.`}</b>
             {unknown > 0 && <span> Kiểm tra dòng chưa rõ trên TS24 trước khi tạo lại.</span>}
+            {wait > 0 && <span> Đừng nạp lại cả file vì dòng đã tạo sẽ bị trùng; chỉ nạp các dòng ghi &quot;Chưa gửi&quot;.</span>}
           </p>
           <div className="ts24-actions">
             <button type="button" className="btn btn-secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -60,7 +61,7 @@ export function LastBatchCard({ userId }: { userId: string }) {
                       <td className="c-mst">{r.mst || '–'}</td>
                       <td className="c-khach">{r.khach || '–'}</td>
                       <td className="c-nd" title={r.noiDung}>{r.noiDung}</td>
-                      <td className={`c-st tone-${r.state}`}>{`${r.state === 'err' ? '✗' : '?'} ${r.text}`}</td>
+                      <td className={`c-st tone-${r.state}`}>{`${{ err: '✗ ', unknown: '? ', wait: '' }[r.state]}${r.text}`}</td>
                     </tr>
                   ))}
                 </tbody>

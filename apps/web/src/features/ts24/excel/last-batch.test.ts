@@ -12,7 +12,7 @@ const row = (line: number, p: Partial<ExcelRow> = {}): ExcelRow => ({
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
-it('chỉ lưu dòng lỗi, chưa rõ và đang gửi; đang gửi đọc lại thành chưa rõ', () => {
+it('lưu dòng lỗi, chưa rõ, chưa gửi và đang gửi, bỏ dòng đã tạo; đang gửi đọc lại thành chưa rõ', () => {
   saveLastBatch('u1', [
     row(2),
     row(3, { state: 'wait' }),
@@ -23,11 +23,17 @@ it('chỉ lưu dòng lỗi, chưa rõ và đang gửi; đang gửi đọc lại 
   const got = loadLastBatch('u1')!;
   expect(got.at).toMatch(/^\d{4}-\d{2}-\d{2}T.*Z$/);
   expect(got.rows).toEqual([
+    { line: 3, mst: 'M3', khach: 'Cty 3', noiDung: 'ND 3', state: 'wait', text: 'Chưa gửi' },
     { line: 4, mst: 'M4', khach: 'Cty 4', noiDung: 'ND 4', state: 'unknown', text: TS24_CREATE_UNSURE_MSG },
     { line: 5, mst: 'M5', khach: 'Cty 5', noiDung: 'ND 5', state: 'unknown', text: TS24_CREATE_UNSURE_MSG },
     { line: 6, mst: 'M6', khach: '', noiDung: 'ND 6', state: 'err', text: 'TS24 từ chối' },
   ]);
   expect(loadLastBatch('u2')).toBeNull();
+});
+
+it('các dòng đã gửi đều xong mà còn dòng chưa gửi: vẫn nhớ', () => {
+  saveLastBatch('u1', [row(2), row(3, { state: 'wait' })]);
+  expect(loadLastBatch('u1')!.rows.map((r) => [r.line, r.state])).toEqual([[3, 'wait']]);
 });
 
 it('không còn dòng cần xem thì xóa khóa', () => {

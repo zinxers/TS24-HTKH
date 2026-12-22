@@ -183,6 +183,7 @@ describe('Ts24TicketScreen: dòng trùng và lô trước', () => {
     renderWithUser(<Ts24TicketScreen />, ME);
     expect(await screen.findByText('Lô trước (22/12 09:41) còn 1 dòng chưa rõ, 2 dòng lỗi.')).toBeInTheDocument();
     expect(screen.getByText('Kiểm tra dòng chưa rõ trên TS24 trước khi tạo lại.')).toBeInTheDocument();
+    expect(screen.queryByText(/Đừng nạp lại cả file/)).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Xem 3 dòng' }));
     const table = screen.getByRole('table', { name: 'Dòng cần xem của lô trước' });
@@ -199,5 +200,16 @@ describe('Ts24TicketScreen: dòng trùng và lô trước', () => {
     fireEvent.click(btn('Bỏ danh sách'));
     expect(localStorage.getItem(KEY)).toBeNull();
     await waitFor(() => expect(screen.queryByText(/Lô trước/)).toBeNull());
+  });
+
+  it('lô trước dừng giữa chừng: nói số dòng chưa gửi, dặn không nạp lại cả file', async () => {
+    const old = (line: number, state: string) => ({ line, mst: '0101', khach: 'Cty', noiDung: 'ND', state, text: state === 'wait' ? 'Chưa gửi' : TS24_CREATE_UNSURE_MSG });
+    localStorage.setItem(KEY, JSON.stringify({ at: '2026-12-22T02:41:00.000Z', rows: [old(4, 'unknown'), old(5, 'wait'), old(6, 'wait')] }));
+    vi.spyOn(apiClient.ts24, 'settings').mockResolvedValue(settings);
+    renderWithUser(<Ts24TicketScreen />, ME);
+    expect(await screen.findByText('Lô trước (22/12 09:41) còn 1 dòng chưa rõ, 2 dòng chưa gửi.')).toBeInTheDocument();
+    expect(screen.getByText(/Đừng nạp lại cả file/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem 3 dòng' }));
+    expect(screen.getAllByText('Chưa gửi')).toHaveLength(2);
   });
 });
