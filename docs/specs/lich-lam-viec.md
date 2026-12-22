@@ -58,6 +58,8 @@ Mốc 10b thêm ngày lễ, dòng "Tuần này" và theo dõi báo cáo (mục c
 
 Khóa lạc quan bằng `version`: lệch thì 409 `Lịch vừa được sửa ở nơi khác, tải lại trang`. Trạng thái: `none`, `draft` (chưa công bố), `published`, `changed` (nháp khác bản công bố); hai trạng thái nháp chỉ Trưởng phòng thấy. Công bố khi còn ô chưa lưu: lưu nháp trước, màn hình nhận ngay bản vừa lưu nên công bố lỗi thì bấm lại được, không báo 409 giả.
 
+Bàn phím trong bảng đang sửa (`features/schedule/useCellGrid.ts`): cả bảng là một điểm Tab. ← → ↑ ↓ sang ô kề, qua ranh giới tuần và bỏ qua dòng tên team, tới mép thì đứng yên; Home, End về đầu, cuối hàng; Ctrl+Home, Ctrl+End về ô đầu, cuối bảng; Enter hoặc Space đổi ca, focus ở lại ô. Ô Nghỉ lễ đi tới được nhưng không đổi được. Ô bấm chuột hoặc mở từ cảnh báo thành điểm Tab. Bản chỉ xem là bảng thường.
+
 ## File Excel
 
 Dựng từ `templates/lich-lam-viec.xlsx` (style, cột, biểu đồ của mẫu T12; dữ liệu dựng lại bằng code, 4 hoặc 5 tuần). Tên file `Lich-lam-viec-T{m}.{yyyy}.xlsx`, sheet 1 `Lịch T{m}.{yyyy}`, sheet 2 `Đối chiếu Team & Xoay tua`. Tên team dùng tên ngắn. Cột "T7 tháng trước" lấy từ bản công bố tháng trước khi tải bản công bố (chưa công bố thì lấy nháp), từ nháp tháng trước khi tải bản nháp. "Đổi ngày OFF chiều" đếm người trực T7 có `pm` khác T6 (tuần đặc biệt, gồm cả sửa tay). Công thức có giá trị cache; Excel tính lại khi mở.

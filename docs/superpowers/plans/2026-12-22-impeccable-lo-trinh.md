@@ -139,6 +139,7 @@ Quy tắc chung: mỗi giai đoạn một session, một nhánh, một PR; dừn
 - **Việc:** kiểm vùng chạm ở 375px (chip, nút phụ đang cao 30–36px; mức tối thiểu AA là 24px, mức nên có là 44px); đo tốc độ khi cuộn bảng lịch và KPI nhiều dòng trên máy văn phòng, vì khung app dùng nhiều `backdrop-filter`. Chỉ sửa khi số đo cho thấy chậm.
 - **Xong khi:** có số đo trước/sau; đã thử `tauri dev`; ảnh 375px được duyệt.
 - **Nhánh:** `fix/ui-mobile-hieu-nang`.
+- **Kết quả (2026-12-22):** xong Task 1–6 của plan GĐ 4. Vùng chạm 44px, focus không bị rail che, bảng lịch đi bằng phím mũi tên, 320px không tràn ngang. Gõ ở `/kpi` 1000 dòng, có GPU: p95 từ 368 ms xuống 128–176 ms (6 trong 7 lần đo, một lần 216 ms); không GPU còn 304 ms. Giữ nguyên kính mờ. Đã thử `tauri dev`. Ảnh trước/sau: `docs/superpowers/specs/gd4-shots/`. Chưa thử trên điện thoại và máy văn phòng thật.
 
 ### Giai đoạn 5: Hoàn thiện và giữ chất lượng
 

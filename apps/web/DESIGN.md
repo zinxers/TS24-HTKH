@@ -289,7 +289,8 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 - **Trạng thái dòng** (TS24, lỗi ô KPI, tăng/giảm): chữ `--ink`, chấm/mũi tên/dấu ! mang màu; dòng lỗi nền `--red-bg`, chưa chắc nền `--amber-bg`. Lô TS24 đang chạy: khung `BatchNotice` nền `--amber-bg`, xong thì khung kết quả nhận focus. Trong hộp xác nhận, đoạn phải đọc trước khi bấm cũng nền `--amber-bg` (`highlight` của `ConfirmDialog`).
 - **Không chỉ dựa vào màu:** chấm theo dõi báo cáo khác hình (đặc = đã gửi, rỗng = chưa gửi, nét đứt = nghỉ) và ghi ngày dưới chấm; ô lịch lệch 40h có dấu "!" và viền 2px `--ink` (amber sáng trên nền ô chỉ 2.3:1), ô vừa sửa gạch chân.
 - **Chú thích `<p>` ngay dưới khung** bảng, biểu đồ cách khung 12px (luật chung ở `globals.css`).
-- **Bảng lịch** từ 768px: khung cuộn riêng cao tối đa `100dvh - 120px`, hàng tiêu đề 1 cao đúng 48px, hàng 2 dính ở `top: 48px`; cột Họ tên 180, Chức vụ 92, ngày 76px ("OFF CHIỀU" rộng 63.8px).
+- **Bảng lịch** từ 768px: khung cuộn riêng cao tối đa `100dvh - 120px`, hàng tiêu đề 1 cao đúng 48px, hàng 2 dính ở `top: 48px`; cột Họ tên 180, Chức vụ 92, ngày 76px ("OFF CHIỀU" rộng 63.8px). Bản đang sửa là `role="grid"`: một điểm Tab, đi giữa các ô bằng phím mũi tên, Home, End (`useCellGrid`).
+- **Thanh cố định ở đáy** (rail dưới 768px, dock từ 768px): `html { scroll-padding-bottom: 92px }` để ô nhận Tab không nằm dưới thanh. Đổi chiều cao hay vị trí thanh thì đổi số này. Khung cuộn có cột dính thì đặt `scroll-padding-left` lớn hơn cột đó.
 - **Biểu đồ cột:** số nằm trên cột, kèm "Xem bảng số" (`details`); không giấu số trong chú thích khi rê chuột.
 - **Vùng thả file:** viền 1.25px nét đứt `--line-2`, nền `--soft`, bo 16px.
 - **Màu ca lịch** (`--sch-*`, khai báo ở `.sch-main`): giữ hex riêng, chữ ca trên nền ca ≥ 4.6:1.
@@ -306,7 +307,7 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 ### Navigation
 - **Rail:** viên thuốc dọc, nút tròn 50px, chữ trắng; mục đang chọn là chấm trắng `rail-ind` (trượt bằng `layoutId`), mục chọn chữ tối. Hover phóng 1.06 spring; tooltip `.tip` kính đậm bên phải.
 - **AppBar:** `UserMenu` (avatar + lời chào), bảng lệnh Ctrl+K, `ThemeMenu`; kính khói chữ trắng.
-- **Dock:** viên thuốc, mục cao 40px, chữ 15px/500 trắng, đang chọn là nền trắng chữ #141414; huy hiệu 20px.
+- **Dock:** viên thuốc, mục cao 40px (màn chạm 44px), chữ 15px/500 trắng, đang chọn là nền trắng chữ #141414; huy hiệu 20px.
 - **Nguồn chung:** `src/components/shell/nav.ts` cho rail, dock và bảng lệnh.
 
 ### Motion
