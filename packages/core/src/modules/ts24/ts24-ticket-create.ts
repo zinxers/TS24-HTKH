@@ -11,6 +11,7 @@ type TicketFields = Pick<
 type TicketRecord = Omit<Parameters<Ts24TicketStore['insert']>[0], 'odooId'>;
 
 export const WARN = 'Đã tạo ticket nhưng lỗi khi đính ảnh / ghi log note: ';
+export const WARN_NAME = 'Đã tạo ticket nhưng chưa đọc được mã ticket (mở trang Đóng ticket để lấy lại): ';
 const m2o = (p: Ts24Pick | null) => p?.id ?? false;
 // Lỗi DB có thể chứa SQL: chỉ đưa thông báo AppError (tiếng Việt) ra ngoài.
 export const msgOf = (e: unknown) => (e instanceof AppError ? e.message : 'lỗi hệ thống');

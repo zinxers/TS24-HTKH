@@ -24,6 +24,11 @@ describe('backup.yml', () => {
     expect(wf).not.toMatch(/^ +permissions:/m);
     expect(wf).toMatch(/^concurrency:\n {2}group: backup\n {2}cancel-in-progress: false$/m);
   });
+  it('mọi action ghim theo SHA (job này giữ DB URL và khóa mã hóa)', () => {
+    const uses = wf.match(/uses: .*/g) ?? [];
+    expect(uses).toHaveLength(2);
+    for (const u of uses) expect(u).toMatch(/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+  });
   it('cài pg_dump 17 khớp server từ kho PGDG', () => {
     expect(wf).toContain('apt.postgresql.org');
     expect(wf).toContain('postgresql-client-17');

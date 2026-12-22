@@ -191,6 +191,7 @@ describe('Ts24TicketService.createEmail', () => {
     t.audit.record.mockRejectedValueOnce(new Error('db'));
     const r = await t.svc.createEmail(actor, input());
     expect(r).toMatchObject({ odooId: 9, name: '', mailed: true, closed: true });
+    expect(r.warning).toContain('chưa đọc được mã ticket');
     expect(t.cleared()).toBe(0);
     expect(t.audit.record).toHaveBeenCalledWith(expect.objectContaining({ detail: { ticket: 9, result: 'sent' } }));
   });

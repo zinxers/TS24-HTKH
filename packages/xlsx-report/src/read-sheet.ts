@@ -1,6 +1,10 @@
 import { strFromU8, unzipSync } from 'fflate';
 
 const MAX_ENTRY = 50_000_000;
+// Ma trận được dựng đặc theo vị trí ô: một ô ở rất xa làm hết bộ nhớ dù file chỉ vài trăm byte.
+// shortcut: đọc tối đa 10.000 dòng và 100 cột; nâng khi có file nhập cần nhiều hơn (hiện tối đa 500 dòng, 4 cột).
+const MAX_ROWS = 10_000;
+const MAX_COLS = 100;
 
 function unescapeXml(s: string): string {
   return s
@@ -15,7 +19,7 @@ function unescapeXml(s: string): string {
 
 /** Nối mọi `<t>` trong một đoạn XML (hỗ trợ rich text). */
 function joinText(xml: string): string {
-  return [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => unescapeXml(m[1]!)).join('');
+  return Array.from(xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g), (m) => unescapeXml(m[1]!)).join('');
 }
 
 /** "AB" -> 27 (0-based). */
@@ -35,7 +39,7 @@ function zeroPads(styles: string | undefined): number[] {
     if (id && code) pad.set(id, code.length);
   }
   const xfs = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(styles)?.[1] ?? '';
-  return [...xfs.matchAll(/<xf\b[^>]*>/g)].map((m) => pad.get(/\bnumFmtId="(\d+)"/.exec(m[0])?.[1] ?? '') ?? 0);
+  return Array.from(xfs.matchAll(/<xf\b[^>]*>/g), (m) => pad.get(/\bnumFmtId="(\d+)"/.exec(m[0])?.[1] ?? '') ?? 0);
 }
 
 type Book = { text: (name: string) => string | undefined; workbook: string; rels: string; shared: string[]; pads: number[] };
@@ -56,14 +60,13 @@ function openBook(bytes: Uint8Array): Book {
   const rels = text('xl/_rels/workbook.xml.rels');
   if (!workbook || !rels) throw new Error('Không phải file xlsx');
   const sst = text('xl/sharedStrings.xml');
-  const shared = sst ? [...sst.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((m) => joinText(m[1]!)) : [];
+  const shared = sst ? Array.from(sst.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g), (m) => joinText(m[1]!)) : [];
   return { text, workbook, rels, shared, pads: zeroPads(text('xl/styles.xml')) };
 }
 
 /** null khi đích không nằm trong worksheets/ (chartsheet...): không có dữ liệu ô để đọc. */
 function sheetByRid(book: Book, rid: string): string[][] | null {
-  const target = [...book.rels.matchAll(/<Relationship\b[^>]*>/g)]
-    .map((m) => m[0])
+  const target = Array.from(book.rels.matchAll(/<Relationship\b[^>]*>/g), (m) => m[0])
     .find((tag) => new RegExp(`\\bId="${rid}"`).test(tag))
     ?.match(/\bTarget="([^"]+)"/)?.[1];
   if (!target) throw new Error('Không tìm thấy sheet');
@@ -101,8 +104,12 @@ function parseSheet(sheet: string, shared: string[], pads: number[]): string[][]
       const pad = t === undefined || t === 'n' ? (pads[Number(/\bs="(\d+)"/.exec(attrs)?.[1])] ?? 0) : 0;
       if (pad && /^\d+$/.test(value)) value = value.padStart(pad, '0');
     }
-    const row = (rows[Number(ref[2]) - 1] ??= []);
-    row[colIndex(ref[1]!)] = value;
+    const col = colIndex(ref[1]!);
+    if (!value || col >= MAX_COLS) continue; // ô trống (chỉ có định dạng) và cột quá xa không chiếm chỗ
+    const line = Number(ref[2]);
+    if (line > MAX_ROWS) throw new Error('File có quá nhiều dòng');
+    const row = (rows[line - 1] ??= []);
+    row[col] = value;
   }
   // điền ô thiếu bằng ''
   return Array.from(rows, (r) => Array.from(r ?? [], (c) => c ?? ''));

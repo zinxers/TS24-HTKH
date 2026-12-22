@@ -50,7 +50,12 @@ function setup(routes: Record<string, Handler>, initial: Ts24TicketRow[] = []) {
   let db = [...initial];
   const since: Date[] = [];
   const closed: [string, number[], Record<number, string> | undefined][] = [];
+  const named: [string, number, string][] = [];
   const tickets = {
+    setName: async (u: string, id: number, name: string) => {
+      named.push([u, id, name]);
+      db = db.map((r) => (r.odooId === id && !r.name ? { ...r, name } : r));
+    },
     listMine: async (_u: string, s: Date) => {
       since.push(s);
       return db.map((r) => ({ ...r }));
@@ -61,7 +66,7 @@ function setup(routes: Record<string, Handler>, initial: Ts24TicketRow[] = []) {
     },
   } as unknown as Ts24TicketStore;
   const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets, templates: {} as TemplateStore, audit: {} as never });
-  return { svc, calls, since, closed };
+  return { svc, calls, since, closed, named };
 }
 
 describe('Ts24TicketService.mine', () => {
@@ -85,7 +90,7 @@ describe('Ts24TicketService.mine', () => {
       ],
     }, [row(1), row(2)]);
     const r = await t.svc.mine(actor, { sync: true });
-    expect(t.calls[0]).toMatchObject({ args: [[['id', 'in', [1, 2]]]], kwargs: { fields: ['stage_id', 'close_date'] } });
+    expect(t.calls[0]).toMatchObject({ args: [[['id', 'in', [1, 2]]]], kwargs: { fields: ['stage_id', 'close_date', 'name'] } });
     expect(t.closed).toEqual([[actor.id, [1], { 1: '2026-12-08T03:04:05Z' }]]);
     expect(r.synced).toEqual(['TICKET/1']);
     expect(r.items).toMatchObject([
@@ -101,6 +106,28 @@ describe('Ts24TicketService.mine', () => {
     const r = await t.svc.mine(actor, { sync: true });
     expect(t.closed).toEqual([[actor.id, [1], {}]]);
     expect(r.items[0]).toMatchObject({ status: 'closed', closedAt: 'now' });
+  });
+
+  it('mine sync=true đọc lại tên ticket còn trống, cả ticket đã đóng, không ghi lại closed_at', async () => {
+    const t = setup({
+      'helpdesk.ticket/search_read': () => [
+        { id: 1, name: 'TICKET/77', stage_id: [4, 'Đang xử lý'], close_date: false },
+        { id: 2, name: 'TICKET/78', stage_id: [1, 'Đã đóng'], close_date: false },
+      ],
+    }, [row(1, { name: '' }), row(2, { name: '', status: 'closed', closedAt: '2026-12-07T00:00:00.000Z' })]);
+    const r = await t.svc.mine(actor, { sync: true });
+    expect(t.named).toEqual([[actor.id, 1, 'TICKET/77'], [actor.id, 2, 'TICKET/78']]);
+    expect(t.closed).toEqual([]);
+    expect(r.synced).toEqual([]);
+    expect(r.items.map((i) => [i.odooId, i.name, i.stage])).toEqual([[1, 'TICKET/77', 'Đang xử lý'], [2, 'TICKET/78', 'Đã đóng']]);
+  });
+
+  it('ticket đã đóng chưa có tên không chiếm chỗ đồng bộ của ticket đang mở', async () => {
+    const closed = Array.from({ length: 50 }, (_, i) =>
+      row(i + 1, { name: '', status: 'closed', closedAt: '2026-12-07T00:00:00.000Z' }));
+    const t = setup({ 'helpdesk.ticket/search_read': () => [] }, [...closed, row(99)]);
+    await t.svc.mine(actor, { sync: true });
+    expect((t.calls[0]!.args[0] as [string, string, number[]][])[0]![2]).toContain(99);
   });
 
   it('mine ghi stage rỗng khi không thấy trên TS24; chỉ đọc 50 ticket mở mới nhất', async () => {
