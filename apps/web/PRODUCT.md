@@ -36,7 +36,7 @@ Dùng trong ca làm việc, xen giữa các cuộc gọi và ticket. Nhiều tha
 
 ## Evidence on Hand
 
-Dữ liệu thật của phòng nằm trong DB staging; mẫu giao diện dùng dữ liệu giả có ghi rõ. Không bịa số liệu, lời khen hay cam kết.
+Dữ liệu thật của phòng nằm trong DB production (project Supabase vẫn mang tên `ts24-htkh-staging`, ADR-0017); mẫu giao diện dùng dữ liệu giả có ghi rõ. Không bịa số liệu, lời khen hay cam kết.
 
 ## Product Principles
 

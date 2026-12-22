@@ -36,4 +36,4 @@ App đã cài không cập nhật được nữa. Tạo khóa mới, đổi `pub
 3. Từ sau, app tự cập nhật lúc mở; không cần cài lại.
 
 ## Chưa kiểm tra
-SmartScreen với bản updater tải, tự mở lại app sau cài passive, Windows 10, máy thiếu WebView2.
+SmartScreen với bản updater tải, tự mở lại app sau cài passive, máy thiếu WebView2.
