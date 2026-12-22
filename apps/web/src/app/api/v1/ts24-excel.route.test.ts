@@ -47,10 +47,10 @@ describe('ts24 excel routes', () => {
     expect(ts24TicketService.readExcel).not.toHaveBeenCalled();
   });
 
-  it('body quá 5 MB → 400 với thông báo file quá lớn', async () => {
+  it('body quá 4 MB → 400 với thông báo file quá lớn', async () => {
     const res = await ticket.POST(post(new Uint8Array(TS24_EXCEL_MAX_BYTES + 1)));
     expect(res.status).toBe(400);
-    expect((await res.json()).error.message).toBe('File quá lớn (tối đa 5 MB)');
+    expect((await res.json()).error.message).toBe('File quá lớn (tối đa 4 MB)');
     expect(ts24TicketService.readExcel).not.toHaveBeenCalled();
   });
 
@@ -61,7 +61,7 @@ describe('ts24 excel routes', () => {
       },
     });
     const res = await ticket.POST(post(stream as unknown as BodyInit));
-    expect((await res.json()).error.message).not.toBe('File quá lớn (tối đa 5 MB)');
+    expect((await res.json()).error.message).not.toBe('File quá lớn (tối đa 4 MB)');
     expect(res.status).not.toBe(400);
   });
 

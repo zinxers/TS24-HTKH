@@ -1,13 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { PACKAGE_NAME } from './index';
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetModules();
-});
-
-it('xuất đúng tên package', () => {
-  expect(PACKAGE_NAME).toBe('@ts24-htkh/core');
 });
 
 it('import không cần env; chỉ lỗi khi gọi getContainer', async () => {

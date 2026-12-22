@@ -98,4 +98,4 @@ export const KPI_TEMPLATE_EXAMPLE = {
   phanLoai: 'Hỗ trợ sử dụng',
   noiDung: 'Ví dụ: hướng dẫn lập hóa đơn',
 } as const;
-export const KPI_EXCEL_MAX_BYTES = 5 * 1024 * 1024;
+export const KPI_EXCEL_MAX_BYTES = 4 * 1024 * 1024; // Vercel chặn body quá 4,5 MB

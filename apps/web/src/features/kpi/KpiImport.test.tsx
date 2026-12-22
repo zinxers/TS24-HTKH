@@ -99,7 +99,7 @@ describe('KpiImport', () => {
     setup();
     paste();
     expect(screen.getByRole('status')).toBeInTheDocument();
-    upload(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'to.xlsx'));
+    upload(new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'to.xlsx'));
     expect(await screen.findByRole('alert')).toHaveTextContent('File quá lớn');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
@@ -131,11 +131,11 @@ describe('KpiImport', () => {
     await waitFor(() => expect(onAuthLost).toHaveBeenCalled());
   });
 
-  it('file quá 5 MB bị chặn trước khi tải lên', async () => {
+  it('file quá 4 MB bị chặn trước khi tải lên', async () => {
     const spy = vi.spyOn(apiClient.kpi, 'readExcel');
     setup();
-    upload(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'to.xlsx'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('File quá lớn (tối đa 5 MB)');
+    upload(new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'to.xlsx'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('File quá lớn (tối đa 4 MB)');
     expect(spy).not.toHaveBeenCalled();
   });
 
