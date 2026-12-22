@@ -32,6 +32,7 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 /* Bảng cuộn ngang trong khung; cột Họ tên cố định bên trái. min-width theo mẫu duyệt. */
 /* Bộ bề mặt 13b: khung bảng, thẻ thành viên, biểu đồ là card kính. */
 .scroll-x,
+.fu-card,
 .member,
 .trend { border: 1.25px solid var(--edge); border-radius: var(--r-card); background: var(--card); box-shadow: var(--shadow-card); }
 .scroll-x { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -67,9 +68,18 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 .trend-data table { margin-top: 8px; max-width: 460px; }
 .more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; }
 
-/* Mốc 10b: thẻ "Theo dõi báo cáo". Cột: Họ tên 180 · Đã gửi/Ngày làm 150 · Thiếu 80 · 8 ngày 150. */
-.fu-sum { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; color: var(--muted); font-size: var(--fs-body); }
-.fu-card .miss { color: var(--ink); font-weight: 600; }
+/* Mốc 10b: thẻ "Theo dõi báo cáo", GĐ 3 đưa lên trên bảng team. Cột: Họ tên 180 · Đã gửi/Ngày làm 150 · Thiếu 80 · 8 ngày 150. */
+.fu-card { margin: 20px 0 24px; padding: 16px 18px; }
+.fu-card .sec-title { margin: 0 0 6px; font-size: var(--fs-lead); }
+.content .fu-today { margin: 0; color: var(--ink); font-size: var(--fs-control); }
+.fu-today b, .fu-card .miss { color: var(--ink); font-weight: 600; }
+.fu-card summary { width: fit-content; margin-top: 10px; color: var(--link); cursor: pointer; font-size: var(--fs-control); }
+.content .fu-sum { margin: 10px 0; color: var(--muted); font-size: var(--fs-body); }
+.fu-card .scroll-x { border-radius: var(--r-block); box-shadow: none; }
+/* Khung chờ cao bằng câu hôm nay + "Xem từng người" để bảng bên dưới không nhảy. */
+.fu-sk { display: grid; gap: 10px; }
+.fu-sk .sk { width: min(420px, 90%); height: 21px; }
+.fu-sk .sk:last-child { width: 130px; }
 .fu-table { min-width: 560px; }
 .fu-table .fu-ratio { width: 150px; }
 .fu-table th:nth-child(3), .fu-table td:nth-child(3) { width: 80px; text-align: right; }

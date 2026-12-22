@@ -32,7 +32,7 @@ function Dots({ days, dates }: { days: (boolean | null)[]; dates: IsoDate[] }) {
   );
 }
 
-/** Thẻ "Theo dõi báo cáo" dưới bảng team: ai chưa gửi trong các ngày làm việc của kỳ đang chọn (spec Mốc 10b mục 8). */
+/** Thẻ "Theo dõi báo cáo" trên bảng team: ai chưa gửi hôm nay; mở ra xem từng người trong kỳ đang chọn (spec Mốc 10b mục 8). */
 export function FollowUpCard({ teamId, range }: { teamId: string; range: Period }) {
   const { leave } = useCurrentUser();
   const [data, setData] = useState<FollowUp | null>(null);
@@ -58,74 +58,84 @@ export function FollowUpCard({ teamId, range }: { teamId: string; range: Period 
 
   const today = data?.todayMissing;
   return (
-    <section className="fu-card" aria-labelledby="fu-h">
+    <section className="fu-card" aria-labelledby="fu-h" aria-busy={!data && !error}>
       <h2 id="fu-h" className="sec-title">
         Theo dõi báo cáo
       </h2>
       {error && <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
+      {!data && !error && (
+        <div className="fu-sk" aria-hidden="true">
+          <span className="sk" />
+          <span className="sk" />
+        </div>
+      )}
       {data && (
         <>
-          <p className="fu-sum">
-            <span>
-              {data.workdays} ngày làm việc (trừ Chủ nhật, ngày lễ; T7 nghỉ theo lịch không tính)
-            </span>
-            {today &&
-              (today.length ? (
-                <span>
-                  Hôm nay còn <b className="miss">{today.length}</b> người chưa gửi:{' '}
-                  {today.map((p) => p.name).join(', ')}
-                </span>
+          {today && (
+            <p className="fu-today">
+              {today.length ? (
+                <>
+                  Hôm nay còn <b>{today.length}</b> người chưa gửi: <b>{today.map((p) => p.name).join(', ')}</b>
+                </>
               ) : (
-                <span>Hôm nay mọi người đã gửi</span>
-              ))}
-          </p>
-          <div className="scroll-x">
-            <table className="team-table fu-table" aria-label="Theo dõi báo cáo">
-              <thead>
-                <tr>
-                  <th scope="col" className="name">
-                    Họ tên
-                  </th>
-                  <th scope="col" className="fu-ratio">
-                    Đã gửi / Ngày làm
-                  </th>
-                  <th scope="col">Thiếu</th>
-                  <th scope="col">8 ngày gần nhất</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.people.map((p) => (
-                  <tr key={p.userId}>
-                    <th scope="row" className="name">
-                      <span>{p.name}</span>
-                      {/* Màn hẹp ẩn cột Đã gửi / Ngày làm, hiện số dưới tên (team.css). */}
-                      <span className="fu-sub">
-                        {p.reported}/{p.workdays}
-                      </span>
+                'Hôm nay mọi người đã gửi'
+              )}
+            </p>
+          )}
+          {/* Kỳ không chứa hôm nay thì không có câu tóm tắt: mở sẵn. Người dùng tự đóng, mở thì React giữ nguyên. */}
+          <details open={!today}>
+            <summary>Xem từng người</summary>
+            <p className="fu-sum">
+              {data.workdays} ngày làm việc (trừ Chủ nhật, ngày lễ; T7 nghỉ theo lịch không tính)
+            </p>
+            <div className="scroll-x">
+              <table className="team-table fu-table" aria-label="Theo dõi báo cáo">
+                <thead>
+                  <tr>
+                    <th scope="col" className="name">
+                      Họ tên
                     </th>
-                    <td className="fu-ratio">
-                      {p.reported}/{p.workdays}
-                    </td>
-                    <td className={p.missing ? 'miss' : undefined}>{p.missing}</td>
-                    <td>
-                      <Dots days={p.last8} dates={data.last8Days} />
-                    </td>
+                    <th scope="col" className="fu-ratio">
+                      Đã gửi / Ngày làm
+                    </th>
+                    <th scope="col">Thiếu</th>
+                    <th scope="col">8 ngày gần nhất</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="fu-legend">
-            <span>
-              <i className="d1" /> Đã gửi
-            </span>
-            <span>
-              <i className="d0" /> Chưa gửi
-            </span>
-            <span>
-              <i className="dn" /> Nghỉ theo lịch
-            </span>
-          </p>
+                </thead>
+                <tbody>
+                  {data.people.map((p) => (
+                    <tr key={p.userId}>
+                      <th scope="row" className="name">
+                        <span>{p.name}</span>
+                        {/* Màn hẹp ẩn cột Đã gửi / Ngày làm, hiện số dưới tên (team.css). */}
+                        <span className="fu-sub">
+                          {p.reported}/{p.workdays}
+                        </span>
+                      </th>
+                      <td className="fu-ratio">
+                        {p.reported}/{p.workdays}
+                      </td>
+                      <td className={p.missing ? 'miss' : undefined}>{p.missing}</td>
+                      <td>
+                        <Dots days={p.last8} dates={data.last8Days} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="fu-legend">
+              <span>
+                <i className="d1" /> Đã gửi
+              </span>
+              <span>
+                <i className="d0" /> Chưa gửi
+              </span>
+              <span>
+                <i className="dn" /> Nghỉ theo lịch
+              </span>
+            </p>
+          </details>
         </>
       )}
     </section>

@@ -77,8 +77,8 @@ export function TeamKpiScreen() {
     <>
       {isHead && !tab && !loadError && <ContentSkeleton cards={3} />}
       {isHead && tab === DEPT && <DeptOverviewPanel range={range} />}
-      {teamId && <TeamTable key={teamId} teamId={teamId} range={range} onTeam={isHead ? undefined : onOwnTeam} />}
       {teamId && me.role !== 'staff' && <FollowUpCard key={`fu-${teamId}`} teamId={teamId} range={range} />}
+      {teamId && <TeamTable key={teamId} teamId={teamId} range={range} onTeam={isHead ? undefined : onOwnTeam} />}
     </>
   );
 
