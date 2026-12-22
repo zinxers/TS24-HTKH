@@ -35,7 +35,7 @@ jobs:
       sha256: ${{ steps.file.outputs.sha256 }}
       counts: ${{ steps.thu.outputs.counts }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       # pg_dump phải cùng bản chính với server (Postgres 17); runner Ubuntu có sẵn bản cũ hơn.
@@ -87,7 +87,7 @@ jobs:
       actions: read # tải artifact của lần chạy Backup
       contents: write # GitHub chỉ cho thấy release nháp khi có quyền ghi
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       # pg_dump phải cùng bản chính với server (Postgres 17); runner Ubuntu có sẵn bản cũ hơn.
@@ -131,5 +131,6 @@ jobs:
           EXPECTED_COUNTS_FILE: ${{ runner.temp }}/expected-counts
           COUNTS: ${{ needs.check.outputs.counts }}
         run: |
+          : "${COUNTS:?thiếu số dòng của job Kiểm tra}"
           printf '%s\n' "$COUNTS" > "$EXPECTED_COUNTS_FILE"
           scripts/restore-db.sh

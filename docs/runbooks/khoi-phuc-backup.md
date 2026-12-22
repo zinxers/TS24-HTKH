@@ -21,6 +21,8 @@ Cấu hình một lần: `production.md` mục 2. Cần Trưởng phòng đồng
 4. Chờ job **Kiểm tra** xanh. Mở trang tóm tắt của lần chạy, xem bảng số dòng và các dòng **Cảnh báo**. Job này đỏ thì
    production chưa bị đụng tới.
 5. **Review deployments** → chọn `production-restore` → **Approve and deploy** để ghi production, hoặc **Reject** để dừng.
+   Duyệt ngay sau khi xem bảng; để qua ngày hoặc vừa chạy migration thì Reject rồi chạy lại, vì bảng so sánh đã cũ.
+   Không thấy bước chờ duyệt mà job Phục hồi tự chạy: Environment thiếu người duyệt, sửa theo `production.md` mục 2.
 6. Job **Phục hồi** sao lưu hiện trạng, rồi nạp. Đọc câu lỗi nếu đỏ:
    - "đã hoàn tác; dữ liệu cũ giữ nguyên": production không đổi.
    - "Đã nạp nhưng ...": dữ liệu **đã** thay. Số dòng lệch thường do còn người đang ghi; bảng tắt RLS thì bật lại ngay.
@@ -31,7 +33,8 @@ Cấu hình một lần: `production.md` mục 2. Cần Trưởng phòng đồng
 **Diễn tập** (mỗi tháng): làm bước 2 tới 4 rồi **Reject**. Production không đổi, không cần báo phòng ngừng dùng.
 
 **Hoàn tác một lần phục hồi nhầm:** chạy Restore lần nữa, ô `backup` điền số của **lần chạy Restore** trước. Artifact của
-lần đó là bản sao lưu hiện trạng ngay trước khi nạp, giữ 30 ngày.
+lần đó là bản sao lưu hiện trạng ngay trước khi nạp, giữ 30 ngày. Lần chạy đó từng bấm Re-run thì có nhiều artifact: tải bản **cũ nhất** về máy, đưa lên
+release nháp (bước 2) rồi điền tên file.
 
 **File cũ dùng mật khẩu gpg cũ:** thêm secret `RESTORE_GPG_PASSPHRASE` (Settings → Secrets and variables → Actions) với mật
 khẩu cũ, chạy Restore, xong thì xóa secret. Bản sao lưu hiện trạng vẫn mã hóa bằng mật khẩu hiện hành.

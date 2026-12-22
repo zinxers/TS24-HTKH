@@ -39,8 +39,10 @@ fi
 
 # gh đặt artifact trong thư mục con mang tên artifact.
 file=$(find "$tmp/tai" -type f -name '*.dump.gpg')
+[[ "$file" != *$'\n'* ]] ||
+  dung "Lần chạy này có nhiều bản sao lưu (đã bấm Re-run): tải artifact cần dùng về máy, đưa lên release nháp restore-upload rồi điền tên file."
 name=$(basename "$file" .dump.gpg)
-[[ "$file" != *$'\n'* && "$name" =~ ^$ten$ ]] || dung "Phải có đúng một file ts24-htkh-....dump.gpg."
+[[ "$name" =~ ^$ten$ ]] || dung "Phải có đúng một file ts24-htkh-....dump.gpg."
 
 sha256=$(sha256sum < "$file" | cut -d' ' -f1)
 # Có biến mà rỗng cũng là lệch: không bỏ qua bước kiểm khi job trước không truyền được giá trị.

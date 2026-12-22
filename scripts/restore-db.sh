@@ -23,7 +23,8 @@ pg_restore --data-only --schema=public --file="$tmp/data.sql" "$DUMP_FILE" 2> /d
 
 # Ghép đủ file rồi mới nạp: nối ống mà hỏng giữa chừng thì psql vẫn commit phần đã nhận.
 {
-  echo "set session_replication_role = replica;"
+  # set local: pooler có thể dùng lại phiên, không để trigger và khóa ngoại tắt sau transaction.
+  echo "set local session_replication_role = replica;"
   echo "do \$\$ begin execute (select 'truncate ' || string_agg(format('public.%I', tablename), ', ') || ' restart identity cascade' from pg_tables where schemaname = 'public'); end \$\$;"
   cat "$tmp/data.sql"
   # Dump đúng định dạng nhưng không có dữ liệu: hoàn tác thay vì để DB trống.

@@ -197,6 +197,11 @@ sai_workflow() {
     echo "$run" > "$T/run" && lay_hong 123 && ! grep '^run download' "$T/goi" || return 1
   done
 }
+nhieu_artifact() { # Bấm Re-run một lần Restore: một lần chạy có hai bản sao lưu
+  mkdir "$T/artifact/khac" && cp "$T/$TEN.dump.gpg" "$T/artifact/khac/ts24-htkh-20261220-2301.dump.gpg" &&
+    echo '.github/workflows/restore.yml workflow_dispatch' > "$T/run" && lay_hong 123 && co 'nhiều bản sao lưu' && co restore-upload &&
+    rm -r "$T/artifact/khac"
+}
 ten_sai() {
   local ten
   for ten in "$TEN (1).zip" ../x.dump.gpg 'a;id' "$TEN.dump" "$TEN.zip"$'\n'"::error::x" ''; do
@@ -224,6 +229,7 @@ kiem_lay_file() {
 
   ok 'lấy từ artifact của Backup và Restore' tu_artifact
   ok 'lần chạy của workflow khác hay của PR: từ chối, không tải' sai_workflow
+  ok 'lần chạy có nhiều bản sao lưu: dừng, chỉ cách làm tiếp' nhieu_artifact
   ok 'tên file sai mẫu: từ chối trước khi gọi gh' ten_sai
   ok 'lấy file .dump.gpg từ release nháp' lay_duoc "$TEN.dump.gpg"
   if command -v zip > /dev/null && command -v unzip > /dev/null; then

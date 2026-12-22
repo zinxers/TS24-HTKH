@@ -87,6 +87,19 @@ describe('restore.yml', () => {
     expect(wf).toMatch(/^ {10}retention-days: 30$/m);
     expect(wf).toMatch(/^ {10}if-no-files-found: error$/m);
   });
+  it('mọi action ghim theo SHA (workflow này giữ khóa ghi production)', () => {
+    const uses = wf.match(/uses: .*/g) ?? [];
+    expect(uses).toHaveLength(3);
+    for (const u of uses) expect(u).toMatch(/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+  });
+  it('thiếu số dòng của job kiểm tra thì dừng trước khi nạp', () => {
+    const run = runs.find((r) => r.includes('scripts/restore-db.sh')) ?? '';
+    expect(run).toContain(': "${COUNTS:?');
+    expect(run.indexOf('COUNTS:?')).toBeLessThan(run.indexOf('scripts/restore-db.sh'));
+  });
+  it('tắt trigger chỉ trong transaction nạp: pooler có thể dùng lại phiên', () => {
+    expect(read('../scripts/restore-db.sh')).toContain('set local session_replication_role = replica;');
+  });
   it('cài công cụ Postgres 17 y như backup.yml', () => {
     const cai = /^ {6}# pg_dump phải[^\n]*\n {6}- name: Cài postgresql-client-17\n {8}run: \|\n(?: {10}.*\n)+/m;
     const goc = backup.match(cai)?.[0].split('\n').slice(1).join('\n') ?? '';
