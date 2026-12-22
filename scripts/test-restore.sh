@@ -151,13 +151,107 @@ fi
 
 # ---------- Trên máy ----------
 
+TEN=ts24-htkh-20261220-2207
+
+ma_hoa() { gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 0 --output "$2" "$1" < <(printf '%s' "$3"); }
+# Lệnh gh giả: ghi lại lời gọi; "api" trả $T/run, "run"/"release" chép file đã chuẩn bị vào --dir.
+gh_gia() {
+  mkdir -p "$T/bin" "$T/artifact/$TEN" "$T/release"
+  cat > "$T/bin/gh" <<'GH'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "$*" >> "$T/goi"
+lenh="$1"
+while [ $# -gt 0 ]; do
+  case "$1" in --dir) dir="$2" ;; --pattern) mau="$2" ;; esac
+  shift
+done
+case "$lenh" in
+  api) cat "$T/run" ;;
+  run) cp -r "$T/artifact/." "$dir" ;;
+  release) cp "$T/release/$mau" "$dir" ;;
+esac
+GH
+  chmod +x "$T/bin/gh"
+}
+lay() { # lay <BACKUP> [mật khẩu]
+  rm -rf "$T/ra" && : > "$T/goi" && : > "$T/github-output" &&
+    PATH="$T/bin:$PATH" T="$T" BACKUP="$1" BACKUP_GPG_PASSPHRASE="${2:-mat khau giả}" GITHUB_REPOSITORY=a/b GH_TOKEN=x \
+      OUT_DIR="$T/ra" GITHUB_OUTPUT="$T/github-output" scripts/fetch-backup.sh
+}
+lay_duoc() {
+  lay "$1" && cmp "$T/goc.dump" "$T/ra/backup.dump" && grep -qx "name=$TEN" "$T/github-output" &&
+    grep -qx "sha256=$(sha256sum < "$T/$TEN.dump.gpg" | cut -d' ' -f1)" "$T/github-output"
+}
+lay_hong() { hong lay "$@" && [ ! -e "$T/ra/backup.dump" ]; }
+tu_artifact() {
+  local wf
+  for wf in backup restore; do
+    echo ".github/workflows/$wf.yml workflow_dispatch" > "$T/run" && lay_duoc 123 || return 1
+  done
+}
+sai_workflow() {
+  local run
+  # PR từ fork sửa được backup.yml và tự đẩy artifact cùng tên: chỉ nhận lần chạy theo lịch hoặc bấm tay.
+  for run in '.github/workflows/ci.yml workflow_dispatch' '.github/workflows/backup.yml pull_request'; do
+    echo "$run" > "$T/run" && lay_hong 123 && ! grep '^run download' "$T/goi" || return 1
+  done
+}
+ten_sai() {
+  local ten
+  for ten in "$TEN (1).zip" ../x.dump.gpg 'a;id' "$TEN.dump" "$TEN.zip"$'\n'"::error::x" ''; do
+    lay_hong "$ten" && co "$TEN.dump.gpg" && [ ! -s "$T/goi" ] || { echo "tên: $ten"; return 1; }
+  done
+}
+sai_sha() { EXPECTED_SHA256=abc lay_hong "$TEN.dump.gpg" && co 'SHA-256'; }
+sai_mat_khau() { lay_hong "$TEN.dump.gpg" sai && co 'Sai mật khẩu gpg hoặc file hỏng'; }
+zip_hai_file() {
+  cp "$T/$TEN.dump.gpg" "$T/khac.dump.gpg" && rm -f "$T/release/$TEN.zip" &&
+    zip -qj "$T/release/$TEN.zip" "$T/$TEN.dump.gpg" "$T/khac.dump.gpg" && lay_hong "$TEN.zip"
+}
+
+kiem_lay_file() {
+  export GNUPGHOME="$T/gnupg"
+  mkdir "$GNUPGHOME"
+  chmod 700 "$GNUPGHOME" 2> /dev/null || true # Windows không đổi được quyền
+  gh_gia
+  head -c 100000 /dev/urandom > "$T/goc.dump"
+  ma_hoa "$T/goc.dump" "$T/$TEN.dump.gpg" 'mat khau giả' 2> /dev/null
+  cp "$T/$TEN.dump.gpg" "$T/artifact/$TEN/"
+  cp "$T/$TEN.dump.gpg" "$T/release/"
+
+  ok 'lấy từ artifact của Backup và Restore' tu_artifact
+  ok 'lần chạy của workflow khác hay của PR: từ chối, không tải' sai_workflow
+  ok 'tên file sai mẫu: từ chối trước khi gọi gh' ten_sai
+  ok 'lấy file .dump.gpg từ release nháp' lay_duoc "$TEN.dump.gpg"
+  if command -v zip > /dev/null && command -v unzip > /dev/null; then
+    zip -qj "$T/release/$TEN.zip" "$T/$TEN.dump.gpg"
+    ok 'lấy file .zip từ release nháp' lay_duoc "$TEN.zip"
+    ok 'zip chứa hai file: từ chối' zip_hai_file
+  elif [ "${CI:-}" = true ]; then
+    echo 'HỎNG: CI phải có zip và unzip'
+    exit 1
+  else
+    echo 'bỏ qua: hai ca .zip (máy không có zip, unzip)'
+  fi
+  ok 'SHA-256 khác lúc kiểm: dừng, không giải mã' sai_sha
+  ok 'sai mật khẩu gpg: báo rõ, không để lại file' sai_mat_khau
+}
+
 cd "$(dirname "$0")/.."
+T=$(mktemp -d)
+R=
 C=supabase_db_ts24-htkh
-R=$(docker exec -u postgres "$C" mktemp -d)
 don() {
+  GNUPGHOME="$T/gnupg" gpgconf --kill gpg-agent > /dev/null 2>&1 || true
+  rm -rf "$T"
+  [ -n "$R" ] || return 0
   docker exec -u postgres "$C" pg_ctl -D "$R/pg" -m immediate stop > /dev/null 2>&1 || true
   docker exec -u root "$C" rm -rf "$R"
 }
 trap don EXIT
+
+kiem_lay_file
+R=$(docker exec -u postgres "$C" mktemp -d)
 docker cp -q scripts "$C:$R/scripts"
 docker exec -u postgres -w "$R" "$C" bash scripts/test-restore.sh db
