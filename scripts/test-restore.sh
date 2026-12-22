@@ -69,6 +69,47 @@ url_sai() { # Mật khẩu chưa mã hóa URL làm libpq in một phần mật k
     co 'Không kết nối được' && ! grep bimat "$T/out"
 }
 
+# restore-check.sh: "production" là database p trong cụm tạm, DB tạm của nó là t.
+dung_production() {
+  dich p && nap p "$T/tot.dump" && q p 'create schema supabase_migrations' &&
+    pg_restore --no-owner --no-privileges --exit-on-error --schema=supabase_migrations --dbname="$TAM/p" "$T/tot.dump"
+}
+kiem() {
+  q postgres 'drop database if exists t' && q postgres 'create database t' && : > "$T/tom-tat" &&
+    SOURCE_URL="$TAM/p" TEMP_URL="$TAM/t" DUMP_FILE="$1" COUNTS_FILE="$T/counts" BACKUP_NAME=ts24-htkh-20261220-2207 \
+      GITHUB_STEP_SUMMARY="$T/tom-tat" scripts/restore-check.sh
+}
+trong_tom_tat() { grep -qF -- "$1" "$T/tom-tat" || { echo "tóm tắt thiếu: $1"; cat "$T/tom-tat"; return 1; }; }
+kiem_tot() {
+  local p f
+  # Runner chưa có role ts24_app: đổi tên role đang có để thấy script tự tạo.
+  q postgres 'alter role ts24_app rename to ts24_app_cu' &&
+    q p 'set session_replication_role = replica; delete from kpi_report where id in (select id from kpi_report limit 1)' && dem "$TAM/p" > "$T/truoc" &&
+    p=$(awk '$1 == "kpi_report" { print $2 }' "$T/truoc") && f=$(awk '$1 == "kpi_report" { print $2 }' "$T/nguon.counts") &&
+    kiem "$T/tot.dump" && [ "$p" != "$f" ] && trong_tom_tat "| kpi_report | $p | $f |" && trong_tom_tat ts24-htkh-20261220-2207 &&
+    diff "$T/nguon.counts" "$T/counts" && dem "$TAM/p" | diff "$T/truoc" - && ! grep 'Cảnh báo' "$T/tom-tat" &&
+    [ "$(q postgres "select count(*) from pg_roles where rolname = 'ts24_app'")" = 1 ]
+}
+thieu_bang() {
+  q p 'create table moi (id int); alter table moi enable row level security; insert into moi values (1)' && kiem "$T/tot.dump" &&
+    trong_tom_tat '| moi | 1 | 0 |' && grep 'Cảnh báo.*moi' "$T/tom-tat" && q p 'drop table moi'
+}
+thua_bang() {
+  q postgres 'create database cu template p' && q cu 'create table cu (id int); alter table cu enable row level security' &&
+    pg_dump --format=custom --schema=public --schema=supabase_migrations --no-owner --no-privileges --file="$T/cu.dump" "$TAM/cu" &&
+    hong kiem "$T/cu.dump" && co 'production chưa bị đụng tới'
+}
+lech_migration() {
+  q p "insert into supabase_migrations.schema_migrations (version) values ('29990101000000')" && kiem "$T/tot.dump" &&
+    grep 'Cảnh báo.*29990101000000' "$T/tom-tat"
+}
+nham_db() { # TEMP_URL lỡ trỏ vào DB thật
+  local truoc
+  truoc=$(dem "$TAM/p") &&
+    SOURCE_URL="$TAM/p" TEMP_URL="$TAM/p" DUMP_FILE="$T/tot.dump" COUNTS_FILE="$T/counts" BACKUP_NAME=x hong scripts/restore-check.sh &&
+    [ "$truoc" = "$(dem "$TAM/p")" ]
+}
+
 trong_container() {
   T="$PWD"
   initdb -A trust -U postgres -E UTF8 --locale=C -D "$T/pg" > /dev/null
@@ -80,6 +121,7 @@ trong_container() {
     dem "$NGUON" > "$T/nguon.counts"
     md5 "$NGUON" > "$T/nguon.md5"
   )
+  export PGOPTIONS='-c client_min_messages=warning'
   q postgres 'create role ts24_app nologin'
   q postgres 'create database mau'
   q mau 'drop schema public cascade'
@@ -93,6 +135,13 @@ trong_container() {
   ok 'số dòng khác dự kiến: đỏ, nêu bảng lệch' lech_so_dong
   ok 'bảng tắt RLS: đỏ, nêu tên bảng' tat_rls
   ok 'chuỗi kết nối sai: không in mật khẩu' url_sai
+
+  dung_production
+  ok 'nạp thử: bảng so sánh đúng, production không đổi' kiem_tot
+  ok 'bản sao lưu thiếu bảng mới: đạt kèm cảnh báo' thieu_bang
+  ok 'bản sao lưu có bảng production đã bỏ: đỏ' thua_bang
+  ok 'lệch phiên bản migration: đạt kèm cảnh báo' lech_migration
+  ok 'DB tạm trỏ nhầm vào DB thật: đỏ, dữ liệu giữ nguyên' nham_db
 }
 
 if [ "${1:-}" = db ]; then
