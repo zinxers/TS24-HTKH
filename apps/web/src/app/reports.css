@@ -28,7 +28,7 @@
 .notes-foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 8px; }
 
 /* Tab Đối soát KPI (mẫu duyệt 2026-11-25) */
-.content .rc-warn { background: var(--red-bg); color: var(--ink); border-left: 3px solid var(--red); border-radius: var(--r-block); padding: 12px 14px; font-size: var(--fs-body); margin: 0 0 16px; }
+.content .rc-warn { background: var(--amber-bg); color: var(--ink); border-left: 3px solid var(--amber); border-radius: var(--r-block); padding: 12px 14px; font-size: var(--fs-body); margin: 0 0 16px; }
 .content .rc-warn b { color: var(--ink); font-weight: 600; }
 .rc-wrap { position: relative; overflow-x: auto; }
 .rc-table { border-collapse: separate; border-spacing: 0; font-size: var(--fs-body); table-layout: fixed; width: 100%; min-width: 1196px; font-variant-numeric: tabular-nums; }
