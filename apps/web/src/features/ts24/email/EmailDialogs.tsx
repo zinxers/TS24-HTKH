@@ -1,6 +1,7 @@
 'use client';
 
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { runningNotice } from '../BatchNotice';
 
 export type EmailAsk = 'create' | 'stop' | 'clear' | null;
 
@@ -37,7 +38,7 @@ export function EmailDialogs(p: Props) {
   };
   return (
     <>
-      <ConfirmDialog open={p.ask === 'create'} title="Gửi email thông báo" message={message} confirmLabel={label} onCancel={p.close} onConfirm={done(p.onCreate)} />
+      <ConfirmDialog open={p.ask === 'create'} title="Gửi email thông báo" message={message} confirmLabel={label} onCancel={p.close} onConfirm={done(p.onCreate)} finalFocus={runningNotice} />
       <ConfirmDialog
         open={p.ask === 'stop'}
         title="Dừng gửi email?"
@@ -59,7 +60,8 @@ export function EmailDialogs(p: Props) {
       <ConfirmDialog
         open={p.leaveOpen}
         title="Rời trang?"
-        message={`Đang gửi ${p.progress.done}/${p.progress.total} email. Rời trang sẽ dừng các dòng chưa gửi; dòng đang gửi dở có thể đã được gửi. Vẫn rời?`}
+        message={`Đang gửi ${p.progress.done}/${p.progress.total} email. Rời trang sẽ dừng các dòng chưa gửi; dòng đang gửi dở có thể đã được gửi.`}
+        cancelLabel="Ở lại"
         confirmLabel="Rời trang"
         danger
         onCancel={p.onStay}

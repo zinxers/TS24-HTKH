@@ -102,7 +102,7 @@ describe('useExcelBatch.start', () => {
     });
     expect(addRows).toHaveBeenCalledWith(ts24DraftRows('TICKET/M1', kenh, 'ND 1', 1));
     expect(hook.result.current.rows[0]).toMatchObject({ state: 'ok', closed: true });
-    expect(hook.result.current.summary).toBe('Đã tạo 1 ticket (đã đóng 1), thêm 1 dòng nháp vào Báo cáo; lỗi 1 dòng.');
+    expect(hook.result.current.summary).toBe('Đã tạo 1 ticket, đóng 1, thêm 1 dòng nháp vào Báo cáo.');
     expect(hook.result.current.phase).toBe('idle');
   });
 
@@ -127,20 +127,20 @@ describe('useExcelBatch.start', () => {
     for (const m of ['M2', 'M3', 'M4', 'M5', 'M6']) expect(sent(m)).toBe(1);
     expect(hook.result.current.rows.map((r) => r.state)).toEqual(['ok', 'unknown', 'ok', 'ok', 'ok', 'ok']);
     expect(addRows).toHaveBeenCalledTimes(5);
-    expect(hook.result.current.summary).toBe('Đã tạo 5 ticket (đã đóng 5), thêm 10 dòng nháp vào Báo cáo; lỗi 1 dòng.');
+    expect(hook.result.current.summary).toBe('Đã tạo 5 ticket, đóng 5, thêm 10 dòng nháp vào Báo cáo.');
 
     await run(hook); // chạy lại: không còn dòng chờ, unknown không gửi lại
     expect(create).toHaveBeenCalledTimes(7);
   });
 
-  it('đóng hộp đăng nhập: dòng còn lại giữ Chờ, tổng kết có "còn N dòng chờ"', async () => {
+  it('đóng hộp đăng nhập: dòng còn lại giữ Chờ, tổng kết có "Còn N dòng chờ"', async () => {
     vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([1, 2].map((i) => xrow(i)));
     vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValue(AUTH);
     const { hook } = setup(vi.fn(async () => false));
     await act(() => hook.result.current.load(file()));
     await run(hook);
     expect(hook.result.current.rows.map((r) => r.state)).toEqual(['wait', 'wait']);
-    expect(hook.result.current.summary).toBe('Đã tạo 0 ticket (đã đóng 0), thêm 0 dòng nháp vào Báo cáo; lỗi 0 dòng; còn 2 dòng chờ.');
+    expect(hook.result.current.summary).toBe('Đã tạo 0 ticket, đóng 0, thêm 0 dòng nháp vào Báo cáo. Còn 2 dòng chờ.');
   });
 
   it('đang chạy: start lần hai không gửi lại, clear/load bị bỏ qua', async () => {
@@ -166,7 +166,7 @@ describe('useExcelBatch.start', () => {
       await first;
     });
     expect(hook.result.current.rows.map((r) => r.state)).toEqual(['ok', 'ok']);
-    expect(hook.result.current.summary).toBe('Đã tạo 2 ticket (đã đóng 2), thêm 4 dòng nháp vào Báo cáo; lỗi 0 dòng.');
+    expect(hook.result.current.summary).toBe('Đã tạo 2 ticket, đóng 2, thêm 4 dòng nháp vào Báo cáo.');
   });
 
   it('clear xóa danh sách và tổng kết', async () => {

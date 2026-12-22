@@ -14,6 +14,7 @@ import { saveBlob } from '../../reports/saveBlob';
 import { ExcelDropZone } from '../excel/ExcelDropZone';
 import { useLoginPrompt } from '../excel/useLoginPrompt';
 import type { ReadyTemplate } from '../images/useTicketBatch';
+import { BatchNotice } from '../BatchNotice';
 import { OdooSelect } from '../OdooSelect';
 import { TemplateField } from '../TemplateField';
 import { TemplateSummary } from '../TemplateSummary';
@@ -92,16 +93,14 @@ export function Ts24EmailScreen() {
           <Link className="btn btn-secondary" href="/ts24/settings?tab=email">Sửa template</Link>
         </p>
       )}
-      {running && (
-        <div className="ts24-running" role="status">
-          <span>
-            ⚠ <b>Đang gửi email – giữ tab này mở</b> · {done}/{total}
-          </span>
-          <button type="button" className="btn btn-secondary" onClick={() => setAsk('stop')}>Dừng</button>
-          <progress max={total} value={done} aria-label="Tiến độ" />
-        </div>
-      )}
-      {batch.summary && <p role="status" className="ts24-summary">{batch.summary}</p>}
+      <BatchNotice
+        running={running}
+        label="Đang gửi email, giữ tab này mở"
+        done={done}
+        total={total}
+        onStop={() => setAsk('stop')}
+        summary={batch.summary && <p>{batch.summary}</p>}
+      />
       {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
       {sampleError && <p role="alert" className="banner-error">{sampleError}</p>}
 

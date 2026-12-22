@@ -1,3 +1,4 @@
+import { TS24_CREATE_UNSURE_MSG } from '@ts24-htkh/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../lib/api-client';
 import { runTicketBatch, type BatchItem, type BatchResult } from './ticket-batch';
@@ -181,6 +182,17 @@ describe('runTicketBatch', () => {
     t.calls[1]!.fail(unknown());
     await t.done;
     expect(list.map((x) => x.state)).toEqual(['ok', 'unknown', 'wait', 'wait', 'wait']);
+  });
+
+  it.each([
+    [new TypeError('Failed to fetch'), 'unknown', TS24_CREATE_UNSURE_MSG],
+    [new ApiError('INTERNAL', 504, 'Lỗi hệ thống, vui lòng thử lại'), 'unknown', TS24_CREATE_UNSURE_MSG],
+    [new ApiError('TS24', 502, 'x'), 'err', 'x'],
+  ])('%s → %s, đúng câu báo', async (e, state, error) => {
+    const list = items(1);
+    const t = start(list, 1);
+    await drain(t, (c) => c.fail(e));
+    expect(list[0]).toMatchObject({ state, error });
   });
 
   it('skips items not waiting and reports every change', async () => {

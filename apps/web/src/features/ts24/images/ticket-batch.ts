@@ -1,3 +1,4 @@
+import { TS24_CREATE_UNSURE_MSG } from '@ts24-htkh/shared';
 import { ApiError } from '../../../lib/api-client';
 
 export type BatchState = 'wait' | 'run' | 'ok' | 'unknown' | 'err';
@@ -56,7 +57,8 @@ export async function runTicketBatch(opts: {
           const o = classify(e);
           if (o.halve) parallel = Math.max(1, Math.floor(parallel / 2));
           if (o.state === 'wait') authPaused = true;
-          set(item, { state: o.state, error: o.state === 'wait' ? undefined : e instanceof Error ? e.message : String(e) });
+          const error = { wait: undefined, unknown: TS24_CREATE_UNSURE_MSG, err: e instanceof Error ? e.message : String(e) }[o.state];
+          set(item, { state: o.state, error });
         },
       )
       .finally(() => running.delete(p));

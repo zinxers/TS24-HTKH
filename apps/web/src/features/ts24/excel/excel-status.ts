@@ -25,6 +25,16 @@ export function excelStatus(r: ExcelRow): { text: string; tone: ExcelTone } {
   }
 }
 
-/** Tổng kết lô (Ts24.html:825): x đã tạo, z đã đóng, k dòng nháp, y lỗi, left còn chờ. */
-export const excelSummary = (x: number, z: number, k: number, y: number, left: number): string =>
-  `Đã tạo ${x} ticket (đã đóng ${z}), thêm ${k} dòng nháp vào Báo cáo; lỗi ${y} dòng${left ? `; còn ${left} dòng chờ` : ''}.`;
+/** Tổng kết lô: x đã tạo, z đã đóng, k dòng nháp, left còn chờ. Lỗi và chưa rõ đếm riêng bằng `excelCounts`. */
+export const excelSummary = (x: number, z: number, k: number, left: number): string =>
+  `Đã tạo ${x} ticket, đóng ${z}, thêm ${k} dòng nháp vào Báo cáo.${left ? ` Còn ${left} dòng chờ.` : ''}`;
+
+export function excelCounts(rows: ExcelRow[]) {
+  const n = { ok: 0, closed: 0, open: 0, unknown: 0, err: 0, wait: 0 };
+  for (const r of rows) {
+    if (r.state === 'run') continue;
+    n[r.state]++;
+    if (r.state === 'ok') n[r.closed ? 'closed' : 'open']++;
+  }
+  return n;
+}

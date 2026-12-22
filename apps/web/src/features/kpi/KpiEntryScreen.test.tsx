@@ -122,10 +122,13 @@ describe('KpiEntryScreen', () => {
       localStorage.setItem('ts24-htkh:kpi-draft:u1', JSON.stringify(rows));
     }
 
+    // Tìm nút trong chân bảng: getByRole quét cả 650 dòng nháp thì mất vài giây.
+    const foot = () => within(document.querySelector<HTMLElement>('.entry-foot')!);
+
     async function sendAll(n: number) {
       const view = renderWithUser(<KpiEntryScreen />, USER);
-      fireEvent.click(await screen.findByRole('button', { name: `Gửi ${n} dòng` }));
-      const dialog = screen.getByRole('dialog');
+      fireEvent.click(await foot().findByRole('button', { name: `Gửi ${n} dòng` }));
+      const dialog = document.querySelector('dialog')!;
       const msg = dialog.textContent ?? '';
       fireEvent.click(within(dialog).getByRole('button', { name: /^Gửi \d+ dòng$/ }));
       return { view, msg };
@@ -138,7 +141,7 @@ describe('KpiEntryScreen', () => {
       const submit = vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => okAll(rows));
       const { msg } = await sendAll(650);
       expect(msg).toContain('Gửi thành 3 lượt, mỗi lượt tối đa 300 dòng.');
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
+      await waitFor(() => expect(foot().getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
       expect(sizes(submit)).toEqual([300, 300, 50]);
     });
 
@@ -147,7 +150,7 @@ describe('KpiEntryScreen', () => {
       const submit = vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => okAll(rows));
       const { msg } = await sendAll(300);
       expect(msg).not.toContain('lượt');
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
+      await waitFor(() => expect(foot().getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
       expect(sizes(submit)).toEqual([300]);
     });
 
@@ -156,7 +159,7 @@ describe('KpiEntryScreen', () => {
       const submit = vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => okAll(rows));
       const { msg } = await sendAll(301);
       expect(msg).toContain('Gửi thành 2 lượt, mỗi lượt tối đa 300 dòng.');
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
+      await waitFor(() => expect(foot().getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
       expect(sizes(submit)).toEqual([300, 1]);
     });
 
@@ -169,7 +172,7 @@ describe('KpiEntryScreen', () => {
       await sendAll(650);
       expect(await screen.findByText('Đã gửi 300/650 dòng. Mất kết nối. Bấm Gửi để gửi tiếp.')).toBeInTheDocument();
       expect(submit).toHaveBeenCalledTimes(2);
-      expect(screen.getByRole('button', { name: 'Gửi 350 dòng' })).toBeInTheDocument();
+      expect(foot().getByRole('button', { name: 'Gửi 350 dòng' })).toBeInTheDocument();
     });
 
     it('lượt 1 có dòng lỗi nghiệp vụ rồi lượt 2 lỗi mạng: chỉ đếm dòng đã ghi', async () => {
@@ -179,7 +182,7 @@ describe('KpiEntryScreen', () => {
         .mockRejectedValueOnce(new ApiError('NETWORK', 0, 'Mất kết nối'));
       await sendAll(650);
       expect(await screen.findByText('Đã gửi 299/650 dòng. Mất kết nối. Bấm Gửi để gửi tiếp.')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Gửi 351 dòng' })).toBeInTheDocument();
+      expect(foot().getByRole('button', { name: 'Gửi 351 dòng' })).toBeInTheDocument();
     });
 
     it('lượt 1 có dòng lỗi nghiệp vụ: vẫn gửi lượt 2, đếm cộng dồn', async () => {
@@ -192,7 +195,7 @@ describe('KpiEntryScreen', () => {
       await sendAll(650);
       expect(await screen.findByText(/2 dòng chưa gửi được/)).toBeInTheDocument();
       expect(submit).toHaveBeenCalledTimes(3);
-      expect(screen.getByRole('button', { name: 'Gửi 2 dòng' })).toBeInTheDocument();
+      expect(foot().getByRole('button', { name: 'Gửi 2 dòng' })).toBeInTheDocument();
     });
 
     it('lượt 2 trả 401: gọi onAuthLost, lượt 1 đã rời nháp', async () => {
@@ -202,7 +205,7 @@ describe('KpiEntryScreen', () => {
         .mockRejectedValueOnce(new ApiError('UNAUTHENTICATED', 401, 'Hết phiên'));
       const { view } = await sendAll(650);
       await waitFor(() => expect(view.value.leave).toHaveBeenCalled());
-      expect(screen.getByRole('button', { name: 'Gửi 350 dòng' })).toBeInTheDocument();
+      expect(foot().getByRole('button', { name: 'Gửi 350 dòng' })).toBeInTheDocument();
       expect(screen.queryByText(/Hết phiên/)).not.toBeInTheDocument();
     });
   });

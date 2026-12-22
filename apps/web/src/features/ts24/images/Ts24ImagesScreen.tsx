@@ -11,6 +11,7 @@ import { ApiError, apiClient } from '../../../lib/api-client';
 import { useCurrentUser } from '../../../lib/current-user';
 import { errorMessage } from '../../../lib/errors';
 import { useKpiDraft } from '../../kpi/useKpiDraft';
+import { BatchNotice, runningNotice } from '../BatchNotice';
 import { Ts24LoginDialog } from '../Ts24LoginDialog';
 import { OdooSelect } from '../OdooSelect';
 import { TemplateField } from '../TemplateField';
@@ -86,16 +87,15 @@ export function Ts24ImagesScreen() {
           Template ticket chưa có Team. Chọn ở <Link href="/ts24/settings?tab=ticket">Cấu hình TS24</Link>.
         </p>
       )}
-      {running && (
-        <div className="ts24-running" role="status">
-          <span>
-            ⚠ <b>Đang tạo ticket – giữ tab này mở</b> · {done}/{total} · {sending} đang gửi cùng lúc
-          </span>
-          <button type="button" className="btn btn-secondary" onClick={() => setAsk('stop')}>Dừng</button>
-          <progress max={total} value={done} aria-label="Tiến độ" />
-        </div>
-      )}
-      {batch.summary && <p role="status" className="ts24-summary">{batch.summary}</p>}
+      <BatchNotice
+        running={running}
+        label="Đang tạo ticket, giữ tab này mở"
+        done={done}
+        total={total}
+        note={`${sending} đang gửi cùng lúc`}
+        onStop={() => setAsk('stop')}
+        summary={batch.summary && <p>{batch.summary}</p>}
+      />
       {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
 
       {tpl && <TemplateSummary kind="ticket" template={tpl} />}
@@ -155,6 +155,7 @@ export function Ts24ImagesScreen() {
         title="Tạo ticket TS24?"
         message={`Tạo ${valid} ticket, Odoo gửi email cho khách, không thu hồi được.`}
         confirmLabel="Tạo ticket"
+        finalFocus={runningNotice}
         onCancel={() => setAsk(null)}
         onConfirm={() => {
           setAsk(null);
@@ -188,7 +189,8 @@ export function Ts24ImagesScreen() {
       <ConfirmDialog
         open={guard.href !== null}
         title="Rời trang?"
-        message={`Đang tạo ${done}/${total} ticket. Rời trang sẽ dừng các ảnh chưa gửi; ticket đang gửi dở có thể đã được tạo. Vẫn rời?`}
+        message={`Đang tạo ${done}/${total} ticket. Rời trang sẽ dừng các ảnh chưa gửi; ticket đang gửi dở có thể đã được tạo.`}
+        cancelLabel="Ở lại"
         confirmLabel="Rời trang"
         danger
         onCancel={guard.stay}

@@ -30,7 +30,6 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
   rowsRef.current = rows;
   const signal = useRef({ stopped: false });
   const loads = useRef(0); // file chọn sau thắng file chọn trước mà đọc chậm hơn (Ts24.html:683)
-  const reported = useRef(new Set<string>()); // dòng lỗi đã đếm trong một tổng kết trước
   const running = useRef(false); // ref, không phải state: hai lần gọi trong cùng một tick vẫn thấy nhau
   useEffect(() => () => void (signal.current.stopped = true), []);
 
@@ -40,7 +39,6 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
     setRows([]);
     setSummary(null);
     setError(null);
-    reported.current.clear();
   }
 
   async function load(file: File): Promise<void> {
@@ -130,11 +128,8 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
 
     const ok = items.filter((i) => i.state === 'ok');
     if (ok.length > 0) window.dispatchEvent(new Event('ts24:tickets-changed')); // làm mới số ticket mở ở thanh trên
-    const final = rowsRef.current.map((r) => byId.get(r.id) ?? r);
-    const bad = final.filter((r) => (r.state === 'err' || r.state === 'unknown') && !reported.current.has(r.id));
-    for (const r of bad) reported.current.add(r.id);
-    setRows(final);
-    setSummary(excelSummary(ok.length, ok.filter((r) => r.closed).length, drafts, bad.length, items.filter((i) => i.state === 'wait').length));
+    setRows(rowsRef.current.map((r) => byId.get(r.id) ?? r));
+    setSummary(excelSummary(ok.length, ok.filter((r) => r.closed).length, drafts, items.filter((i) => i.state === 'wait').length));
     setPhase('idle');
   }
 

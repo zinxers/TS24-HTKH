@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excelStatus, excelSummary, type ExcelRow } from './excel-status';
+import { excelCounts, excelStatus, excelSummary, type ExcelRow } from './excel-status';
 
 const row = (p: Partial<ExcelRow> = {}): ExcelRow => ({
   id: 'r1', state: 'wait', line: 2, mst: '0101', kenhCode: 'C', noiDung: 'In HĐ', error: '',
@@ -36,11 +36,19 @@ describe('excelStatus (Ts24.html:667-671, 753)', () => {
   });
 });
 
-describe('excelSummary (Ts24.html:825)', () => {
-  it('nguyên văn bản cũ', () => {
-    expect(excelSummary(3, 2, 6, 1, 0)).toBe('Đã tạo 3 ticket (đã đóng 2), thêm 6 dòng nháp vào Báo cáo; lỗi 1 dòng.');
+describe('excelSummary', () => {
+  it('đã tạo, đã đóng, dòng nháp', () => {
+    expect(excelSummary(3, 2, 6, 0)).toBe('Đã tạo 3 ticket, đóng 2, thêm 6 dòng nháp vào Báo cáo.');
   });
   it('còn dòng chờ', () => {
-    expect(excelSummary(3, 2, 6, 1, 2)).toBe('Đã tạo 3 ticket (đã đóng 2), thêm 6 dòng nháp vào Báo cáo; lỗi 1 dòng; còn 2 dòng chờ.');
+    expect(excelSummary(3, 2, 6, 2)).toBe('Đã tạo 3 ticket, đóng 2, thêm 6 dòng nháp vào Báo cáo. Còn 2 dòng chờ.');
   });
+});
+
+it('excelCounts: tách đã đóng, chưa đóng, chưa rõ, lỗi, chờ', () => {
+  const rows = [
+    row({ state: 'ok', closed: true }), row({ state: 'ok', closed: true }), row({ state: 'ok' }),
+    row({ state: 'unknown' }), row({ state: 'err' }), row({ state: 'err' }), row(), row({ state: 'run' }),
+  ];
+  expect(excelCounts(rows)).toEqual({ ok: 3, closed: 2, open: 1, unknown: 1, err: 2, wait: 1 });
 });
