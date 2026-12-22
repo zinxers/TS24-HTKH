@@ -47,6 +47,7 @@ export function ScheduleScreen() {
   const [showDraft, setShowDraft] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [yearPlanOpen, setYearPlanOpen] = useState(false);
+  const [holidayOpen, setHolidayOpen] = useState(false);
   // Ổn định qua các lần render để hộp thoại không tải lại số ngày lễ.
   const authLost = useMemo(() => () => void leave(), [leave]);
   const actions = useConfirmAction(() => void leave());
@@ -296,7 +297,9 @@ export function ScheduleScreen() {
         </p>
       )}
       {!view && !loadError && <ContentSkeleton />}
-      {view && isHead && <HolidayPanel month={month} onChanged={() => void reload()} />}
+      {view && isHead && (
+        <HolidayPanel month={month} open={holidayOpen} onOpen={setHolidayOpen} onChanged={() => void reload()} />
+      )}
       <div className="sch-main">
         {view && drafting && <ScheduleWarnings warnings={warnings} plan={draft!} />}
         {view && shown && (

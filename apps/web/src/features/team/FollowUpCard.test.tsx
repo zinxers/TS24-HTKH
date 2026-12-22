@@ -52,6 +52,28 @@ beforeEach(() => {
 });
 
 describe('FollowUpCard', () => {
+  it('đổi kỳ: thẻ giữ chiều cao cũ trong lúc chờ để bảng bên dưới không nhảy', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(158);
+    const Host = () => {
+      const [range, setRange] = useState(RANGE);
+      return (
+        <>
+          <button onClick={() => setRange({ ...RANGE, end: isoDate('2026-12-10') })}>đổi kỳ</button>
+          <FollowUpCard teamId="t1" range={range} />
+        </>
+      );
+    };
+    renderWithUser(<Host />, USER);
+    await screen.findByText(/19 ngày làm việc/);
+    let res!: (d: FollowUp) => void;
+    spy.mockReturnValue(new Promise((r) => (res = r)));
+    fireEvent.click(screen.getByRole('button', { name: 'đổi kỳ' }));
+    const card = screen.getByRole('region', { name: 'Theo dõi báo cáo' });
+    expect(card).toHaveStyle({ minHeight: '158px' });
+    await act(async () => res(data({ workdays: 7 })));
+    expect(card.style.minHeight).toBe('');
+  });
+
   it('tóm tắt số ngày làm việc và người chưa gửi hôm nay; gọi API theo kỳ', async () => {
     renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
     expect(await screen.findByText(/19 ngày làm việc/)).toBeTruthy();

@@ -93,7 +93,7 @@
   color: var(--green);
 }
 .home-delta.down > [aria-hidden] {
-  color: var(--red);
+  color: var(--amber);
 }
 .spark {
   flex: none;
@@ -180,11 +180,8 @@
   font-weight: 600;
 }
 .home-link .d {
-  overflow: hidden;
   font-size: var(--fs-small);
   color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .home-link .go {
   margin-left: auto;

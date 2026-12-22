@@ -1,7 +1,7 @@
 'use client';
 
 import type { FollowUp, IsoDate, Period } from '@ts24-htkh/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LoadError } from '../../components/LoadError';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
@@ -33,37 +33,47 @@ function Dots({ days, dates }: { days: (boolean | null)[]; dates: IsoDate[] }) {
 }
 
 /** Thẻ "Theo dõi báo cáo" trên bảng team: ai chưa gửi hôm nay; mở ra xem từng người trong kỳ đang chọn (spec Mốc 10b mục 8). */
-export function FollowUpCard({ teamId, range }: { teamId: string; range: Period }) {
+export function FollowUpCard({ teamId, range, onSettled }: { teamId: string; range: Period; onSettled?: () => void }) {
   const { leave } = useCurrentUser();
   const [data, setData] = useState<FollowUp | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const card = useRef<HTMLElement>(null);
+  const [height, setHeight] = useState<number>(); // chiều cao trước khi tải lại, để bảng bên dưới không nhảy
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let stale = false;
     setError(null);
+    setHeight(card.current?.offsetHeight);
     setData(null);
     apiClient.kpi.followUp(teamId, { from: range.start, to: range.end }).then(
-      (d) => !stale && setData(d),
+      (d) => {
+        if (stale) return;
+        setData(d);
+        onSettled?.();
+      },
       (e: unknown) => {
         if (stale) return;
-        if (e instanceof ApiError && e.status === 401) void leave();
-        else setError(errorMessage(e));
+        if (e instanceof ApiError && e.status === 401) return void leave();
+        setError(errorMessage(e));
+        onSettled?.();
       },
     );
     return () => {
       stale = true;
     };
+    // onSettled chỉ gọi setState của cha, không đưa vào deps để không tải lại.
   }, [teamId, range.start, range.end, leave, reloadKey]);
 
   const today = data?.todayMissing;
+  const waiting = !data && !error;
   return (
-    <section className="fu-card" aria-labelledby="fu-h" aria-busy={!data && !error}>
+    <section ref={card} className="fu-card" aria-labelledby="fu-h" aria-busy={waiting} style={waiting ? { minHeight: height } : undefined}>
       <h2 id="fu-h" className="sec-title">
         Theo dõi báo cáo
       </h2>
       {error && <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
-      {!data && !error && (
+      {waiting && (
         <div className="fu-sk" aria-hidden="true">
           <span className="sk" />
           <span className="sk" />

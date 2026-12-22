@@ -279,11 +279,11 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 - **Card:** nền `--card`, viền 1.25px `--edge`, bo 22px, `--shadow-card`; không blur. Khối lồng trong (ghi chú, cảnh báo, vùng thả, thẻ dòng 375px): bo 16px.
 - **Bảng:** `th` 13px/500 `--muted`; viền dòng 1px `--line`; hover `--soft`; ô dính `--card-solid`; khung cuộn có `position: relative` để `.visually-hidden` trong bảng không thoát vùng cuộn.
 - **Ô nhập riêng trang** (`.kin`, `.nf`, `.ts24-card input`): cao 40px, bo 12px, viền 1.25px `--line-2`, nền `--soft`; focus viền `--ink-2` + vòng 4px cam 35%.
-- **Đỏ chỉ cho lỗi hệ thống và nút xóa.** Trạng thái nghiệp vụ dùng `--amber` (cảnh báo lịch, "có thay đổi", "ô sửa chưa lưu") hoặc `--fill` ("Chưa công bố"). Còn lại ở `/team`: chấm "Chưa gửi" và dấu giảm so kỳ trước (có hình riêng, không chỉ màu).
+- **Đỏ chỉ cho lỗi hệ thống và nút xóa.** Trạng thái nghiệp vụ dùng `--amber` (cảnh báo lịch, "có thay đổi", "ô sửa chưa lưu") hoặc `--fill` ("Chưa công bố"). Dấu giảm so kỳ trước dùng `--amber`; chấm "Chưa gửi" là vòng rỗng `--ink`. Còn lại: khung cảnh báo đối soát (`.rc-warn`).
 - **Cảnh báo, lỗi:** nền `--red-bg`/`--amber-bg`, chữ `--ink`, viền trái 3px màu trạng thái, bo 16px. Tải dữ liệu lỗi luôn dùng `components/LoadError` (câu lỗi + nút "Thử lại", bấm xong focus chuyển sang khối chứa nó), không ghi câu "chưa có dữ liệu". Khối là `<p>` phải có tiền tố `.content` để thắng `.content p`.
 - **Trạng thái dòng** (TS24, lỗi ô KPI, tăng/giảm): chữ `--ink`, chấm/mũi tên/dấu ! mang màu; dòng lỗi nền `--red-bg`, chưa chắc nền `--amber-bg`. Lô TS24 đang chạy: khung `BatchNotice` nền `--amber-bg`, xong thì khung kết quả nhận focus. Trong hộp xác nhận, đoạn phải đọc trước khi bấm cũng nền `--amber-bg` (`highlight` của `ConfirmDialog`).
 - **Không chỉ dựa vào màu:** chấm theo dõi báo cáo khác hình (đặc = đã gửi, rỗng = chưa gửi, nét đứt = nghỉ) và ghi ngày dưới chấm; ô lịch lệch 40h có dấu "!" và viền 2px `--ink` (amber sáng trên nền ô chỉ 2.3:1), ô vừa sửa gạch chân.
-- **Chú thích `<p>` ngay dưới khung** bảng, biểu đồ cách khung 12px (luật chung ở `kpi.css`).
+- **Chú thích `<p>` ngay dưới khung** bảng, biểu đồ cách khung 12px (luật chung ở `globals.css`).
 - **Bảng lịch** từ 768px: khung cuộn riêng cao tối đa `100dvh - 120px`, hàng tiêu đề 1 cao đúng 48px, hàng 2 dính ở `top: 48px`; cột Họ tên 180, Chức vụ 92, ngày 76px ("OFF CHIỀU" rộng 63.8px).
 - **Biểu đồ cột:** số nằm trên cột, kèm "Xem bảng số" (`details`); không giấu số trong chú thích khi rê chuột.
 - **Vùng thả file:** viền 1.25px nét đứt `--line-2`, nền `--soft`, bo 16px.

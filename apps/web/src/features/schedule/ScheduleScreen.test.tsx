@@ -246,6 +246,20 @@ describe('ScheduleScreen', () => {
     expect(screen.getByText('Lễ · Lễ A')).toBeTruthy();
   });
 
+  it('khung Ngày nghỉ lễ đang mở thì đổi tháng vẫn mở', async () => {
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('table');
+    const panel = () => screen.getByRole('heading', { name: 'Ngày nghỉ lễ' }).closest('details')!;
+    expect(panel().open).toBe(false);
+    fireEvent.click(panel().querySelector('summary')!);
+    await waitFor(() => expect(panel().open).toBe(true));
+    const before = panel();
+    fireEvent.click(screen.getByRole('button', { name: 'Tháng sau' }));
+    await waitFor(() => expect(before.isConnected).toBe(false));
+    await screen.findByRole('table');
+    expect(panel().open).toBe(true);
+  });
+
   it('Nhân viên: không có khung Ngày nghỉ lễ', async () => {
     get.mockResolvedValue(view({ status: 'published', published: plan(), draft: undefined }));
     renderWithUser(<ScheduleScreen />, STAFF);

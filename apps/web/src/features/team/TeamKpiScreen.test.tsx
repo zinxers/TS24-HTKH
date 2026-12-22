@@ -175,6 +175,20 @@ describe('TeamKpiScreen', () => {
     expect(apiClient.kpi.followUp).toHaveBeenCalledWith('t2', { from: p.start, to: p.end });
   });
 
+  it.each(['tải xong', 'tải lỗi'])('bảng thành viên chờ thẻ Theo dõi báo cáo %s rồi mới hiện nên không nhảy', async (how) => {
+    let done!: () => void;
+    vi.mocked(apiClient.kpi.followUp).mockReturnValue(
+      new Promise((res, rej) => {
+        done = () => (how === 'tải lỗi' ? rej(new ApiError('X', 500, 'Lỗi')) : res({ workdays: 3, todayMissing: [], last8Days: [], people: [] }));
+      }),
+    );
+    renderWithUser(<TeamKpiScreen />, MANAGER);
+    await waitFor(() => expect(document.querySelector('div.team-card')).toHaveTextContent('iBHXH'));
+    expect(screen.queryByRole('table', { name: 'Thành viên' })).toBeNull();
+    await act(async () => done());
+    expect(await screen.findByRole('table', { name: 'Thành viên' })).toBeInTheDocument();
+  });
+
   it('Xuất Excel: có khi đã chọn team, gọi teamFile(teamId, kỳ); không có ở "Tổng quan phòng"', async () => {
     const p = runningMonthPeriod('2026-11-19' as never);
     const blob = new Blob(['x']);

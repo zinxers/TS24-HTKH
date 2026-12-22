@@ -23,9 +23,19 @@ const vn = (d: IsoDate) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
 
 /**
  * Khung "Ngày nghỉ lễ" của Trưởng phòng: các đợt nghỉ còn ngày từ thứ Hai tuần đầu tháng đang xem trở đi
- * (đọc 400 ngày, giới hạn của API). Gập sẵn; lỗi và hộp thoại nằm ngoài `details` để thấy được cả khi đóng. Thêm, bỏ xong thì báo `onChanged` để trang tải lại lịch.
+ * (đọc 400 ngày, giới hạn của API). Trang giữ trạng thái đóng, mở để đổi tháng không gập lại; lỗi và hộp thoại nằm ngoài `details` để thấy được cả khi đóng. Thêm, bỏ xong thì báo `onChanged` để trang tải lại lịch.
  */
-export function HolidayPanel({ month, onChanged }: { month: YearMonth; onChanged: () => void }) {
+export function HolidayPanel({
+  month,
+  open,
+  onOpen,
+  onChanged,
+}: {
+  month: YearMonth;
+  open?: boolean;
+  onOpen?: (open: boolean) => void;
+  onChanged: () => void;
+}) {
   const { leave } = useCurrentUser();
   const [list, setList] = useState<Holiday[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -74,7 +84,7 @@ export function HolidayPanel({ month, onChanged }: { month: YearMonth; onChanged
           {error}
         </p>
       )}
-      <details className="hol-card">
+      <details className="hol-card" open={open} onToggle={(e) => onOpen?.(e.currentTarget.open)}>
         <summary>
           <h2 id="hol-h">Ngày nghỉ lễ</h2>
           {list && <span>{summaryText}</span>}

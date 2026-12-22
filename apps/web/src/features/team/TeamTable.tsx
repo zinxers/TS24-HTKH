@@ -31,7 +31,7 @@ function sortRows(rows: TeamKpiRow[], sort: { col: string; desc: boolean } | nul
 }
 
 /** Tab một team: 3 thẻ số, bảng thành viên, chi tiết người được bấm, xu hướng team. Chỉ xem. */
-export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Period; onTeam?: (team: Team | null) => void }) {
+export function TeamTable({ teamId, range, hold = false, onTeam }: { teamId: string; range: Period; hold?: boolean; onTeam?: (team: Team | null) => void }) {
   const [data, setData] = useState<TeamKpi | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -58,7 +58,7 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
   }, [teamId, range, reloadKey]);
 
   if (error) return <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />;
-  if (!data) return loading ? <ContentSkeleton cards={3} /> : null;
+  if (!data || hold) return loading || hold ? <ContentSkeleton cards={3} /> : null;
   const { rows, totals } = data;
   // Cột mới: số giảm dần, tên tăng dần; bấm lại thì đảo chiều.
   const sortBy = (col: string) => setSort((s) => ({ col, desc: s?.col === col ? !s.desc : col !== NAME }));

@@ -263,6 +263,8 @@ body::after {
   color: var(--muted);
   margin: 0;
 }
+/* Chú thích ngay dưới khung bảng, biểu đồ không dính sát. */
+.content :is(.table-wrap, .scroll-x, .sch-wrap, .trend) + p { margin-top: 12px; }
 .content .banner-error {
   margin: 0 0 16px;
   padding: 10px 14px;

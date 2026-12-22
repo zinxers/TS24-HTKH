@@ -55,7 +55,7 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 /* Tăng/giảm: chữ --ink (đã có dấu +/−), chấm màu bên trái. */
 .team-up::before, .team-down::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; vertical-align: 2px; }
 .team-up::before { background: var(--green); }
-.team-down::before { background: var(--red); }
+.team-down::before { background: var(--amber); }
 
 .member { margin-top: 16px; padding: 18px; }
 .member h3 { margin: 0; font-size: var(--fs-lead); }
@@ -94,7 +94,7 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 .fu-dots, .fu-legend { display: inline-flex; gap: 3px; vertical-align: middle; }
 .fu-card i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
 .fu-card i.d1 { background: var(--green); }
-.fu-card i.d0 { border: 3px solid var(--red); }
+.fu-card i.d0 { border: 3px solid var(--ink); }
 .fu-day { display: inline-grid; justify-items: center; gap: 3px; min-width: 30px; color: var(--muted); font-size: var(--fs-badge); font-variant-numeric: tabular-nums; }
 .fu-card i.dn { border: 1.5px dashed var(--muted); }
 .fu-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: var(--fs-small); color: var(--muted); }

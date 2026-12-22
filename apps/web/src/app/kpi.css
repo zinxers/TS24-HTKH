@@ -1,8 +1,6 @@
 /* Mốc 4: nhập KPI, KPI của tôi, đơn giá. Theo mẫu đã duyệt. */
 .sec-title { margin: 28px 0 8px; font-size: var(--fs-section); }
 .muted { color: var(--muted); font-size: var(--fs-control); }
-/* Chú thích ngay dưới khung bảng, biểu đồ không dính sát. */
-.content :is(.table-wrap, .scroll-x, .sch-wrap, .trend) + p { margin-top: 12px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 

@@ -98,6 +98,11 @@
   .sch-table col.c-role { visibility: collapse; }
   .sch-table .nm { white-space: normal; }
 }
+/* In từ trình duyệt: bảng hiện đủ hàng, tiêu đề không dính giữa trang. */
+@media print {
+  .sch-wrap { max-height: none; overflow: visible; }
+  .sch-table thead th, .sch-table .nm { position: static; }
+}
 @media (prefers-reduced-motion: reduce) {
   .hol-card summary::before { transition: none; }
 }

@@ -30,6 +30,23 @@ describe('màu trạng thái trang lịch: đỏ chỉ dành cho lỗi hệ th�
     expect(rules('.sch-table td.bad')).toContain('var(--ink)');
     expect(rules('.sch-legend i.bad')).toContain('solid var(--ink)');
   });
+
+  it('team.css, home.css không dùng --red: chưa gửi và giảm so kỳ trước không phải lỗi', () => {
+    expect(css('team.css')).not.toMatch(/--red\b/);
+    expect(css('home.css')).not.toMatch(/--red\b/);
+  });
+});
+
+describe('không cắt nội dung', () => {
+  it('in trang lịch: khung bảng bỏ giới hạn cao và cuộn', () => {
+    expect(text).toMatch(/@media print \{\s*\.sch-wrap \{ max-height: none; overflow: visible; \}/);
+  });
+
+  it('chú thích lối tắt trang chủ được xuống dòng', () => {
+    const d = [...css('home.css').matchAll(/\n\.home-link \.d \{([^}]*)\}/g)].map((m) => m[1]).join(' ');
+    expect(d).toContain('var(--fs-small)');
+    expect(d).not.toMatch(/nowrap|ellipsis|hidden/);
+  });
 });
 
 describe('khoảng cách', () => {
@@ -38,6 +55,6 @@ describe('khoảng cách', () => {
   });
 
   it('chú thích dưới bảng, biểu đồ cách khung 12px', () => {
-    expect(css('kpi.css')).toMatch(/\.content :is\(\.table-wrap, \.scroll-x, \.sch-wrap, \.trend\) \+ p \{ margin-top: 12px; \}/);
+    expect(css('globals.css')).toMatch(/\.content :is\(\.table-wrap, \.scroll-x, \.sch-wrap, \.trend\) \+ p \{ margin-top: 12px; \}/);
   });
 });
