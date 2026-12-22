@@ -1,6 +1,6 @@
 # Workflow Restore: phục hồi DB production từ bản sao lưu
 
-- Ngày: 2026-12-22 · Trạng thái: chờ duyệt
+- Ngày: 2026-12-22 · Trạng thái: đã duyệt 2026-12-22
 - Nguồn: ADR-0017, `docs/runbooks/khoi-phuc-backup.md`, `docs/runbooks/production.md` mục 2, 5, 6.
 
 ## 1. Mục đích
@@ -69,7 +69,7 @@ Muốn diễn tập: làm tới bước 4 rồi Reject. Production không đổi
 Chỉ `workflow_dispatch`. Nhóm `concurrency` riêng `restore`, không hủy lần đang chạy; không dùng chung nhóm `backup` vì lần chờ duyệt sẽ chặn sao lưu hằng ngày. Action ghim SHA. Giá trị nhập đi qua `env`, không chèn thẳng vào lệnh shell. Cả hai job chỉ chạy trên `refs/heads/main` và khi `confirm` đúng.
 
 **Job `check` (Kiểm tra)**, không có khóa ghi:
-1. Lấy file. `backup` toàn chữ số: tải artifact của lần chạy đó, phải là lần chạy của `backup.yml`. Còn lại: phải khớp `ts24-htkh-<8 số>-<4 số>` kèm đuôi `.dump.gpg` hoặc `.zip`, tải từ release nháp. `.zip` phải chứa đúng một file `.dump.gpg`.
+1. Lấy file. `backup` toàn chữ số: tải artifact của lần chạy đó, phải là lần chạy của `backup.yml`, hoặc của `restore.yml` (bản sao lưu hiện trạng, để hoàn tác một lần phục hồi nhầm). Còn lại: phải khớp `ts24-htkh-<8 số>-<4 số>` kèm đuôi `.dump.gpg` hoặc `.zip`, tải từ release nháp. `.zip` phải chứa đúng một file `.dump.gpg`.
 2. Giải mã, đọc thử, ghi SHA-256 của file `.dump.gpg` làm output.
 3. Chép **schema hiện tại** của production (không dữ liệu) vào Postgres 17 tạm trên runner, bằng khóa chỉ đọc đang có.
 4. Nạp dữ liệu vào DB tạm bằng **đúng script** sẽ dùng cho production. File hỏng hoặc không hợp schema hiện tại thì đỏ ở đây.
@@ -127,9 +127,8 @@ Release nháp `restore-upload` đánh dấu **pre-release**: app desktop tự c�
 - Chạy script thật trên DB local, dữ liệu giả: file tốt, file hỏng, sai mật khẩu, dữ liệu vi phạm ràng buộc (dữ liệu cũ giữ nguyên, log không có giá trị), bản sao lưu thiếu bảng mới.
 - Sau merge, trên GitHub: chạy tới bảng so sánh rồi **Reject**, một lần với artifact, một lần với file tải lên. Không ghi production.
 
-Đã thử local 2026-12-22 trên container Supabase, dữ liệu giả: chép schema rồi nạp dữ liệu khớp số dòng cả 12 bảng; dữ liệu trùng khóa và sai kiểu đều dừng, hoàn tác, log chỉ có mã `23505`, `22P02`.
+Đã thử local 2026-12-22 trên container Supabase, dữ liệu giả: chép schema rồi nạp dữ liệu khớp số dòng cả 12 bảng; dữ liệu trùng khóa và sai kiểu đều dừng, hoàn tác, log chỉ có mã `23505`, `22P02`. Lúc viết plan đã thử thêm trên Postgres 17 thuần: nhận schema khi đã có role `ts24_app` (thiếu role thì lỗi ở policy RLS); file cắt cụt dừng trước khi đụng DB đích.
 
 Chưa kiểm:
 - `GITHUB_TOKEN` tải được file từ release nháp (kiểm ở lần diễn tập đầu).
-- Postgres 17 thuần trên runner nhận schema của production; cần tạo trước role `ts24_app` vì policy RLS nhắc tới.
 - Bước ghi vào production thật. Diễn tập có Reject không kiểm được bước này.
