@@ -25,7 +25,7 @@ một khóa ghi. Repo public: log, ô nhập và artifact của workflow ai cũn
   release nháp khi có quyền ghi.
 - Log không có dữ liệu: `psql` chỉ in mã lỗi, giấu stderr của `pg_restore`, `gpg`; Postgres tạm chạy bằng `docker run`
   vì GitHub in log của `services:`.
-- **Không làm `tools/backup-verify`** (kiểm tự động hằng tháng), theo quyết định người dùng 2026-12-22.
+- **Không làm `tools/backup-verify`** (kiểm tự động hằng tháng), theo quyết định người dùng 2026-12-22; đã xóa thư mục khung rỗng.
 
 ## Hệ quả
 - Phục hồi chỉ cần trình duyệt; file hỏng hay không hợp schema thì dừng trước khi đụng production.
