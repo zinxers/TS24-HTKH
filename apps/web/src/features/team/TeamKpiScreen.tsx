@@ -36,6 +36,7 @@ export function TeamKpiScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState<string | null>(null); // lỗi xuất file
+  const [followedTeam, setFollowedTeam] = useState<string | null>(null); // team có thẻ theo dõi đã tải xong hoặc lỗi
   const isHead = me.role === 'head';
 
   useEffect(() => {
@@ -73,12 +74,14 @@ export function TeamKpiScreen() {
     document.getElementById(`tab-${id}`)?.focus();
   };
 
+  const followUp = !!teamId && me.role !== 'staff';
   const content = (
     <>
       {isHead && !tab && !loadError && <ContentSkeleton cards={3} />}
       {isHead && tab === DEPT && <DeptOverviewPanel range={range} />}
-      {teamId && <TeamTable key={teamId} teamId={teamId} range={range} onTeam={isHead ? undefined : onOwnTeam} />}
-      {teamId && me.role !== 'staff' && <FollowUpCard key={`fu-${teamId}`} teamId={teamId} range={range} />}
+      {followUp && <FollowUpCard key={`fu-${teamId}`} teamId={teamId} range={range} onSettled={() => setFollowedTeam(teamId)} />}
+      {/* Thẻ phía trên chưa rõ cao bao nhiêu thì bảng còn ở khung chờ, để số không nhảy chỗ. */}
+      {teamId && <TeamTable key={teamId} teamId={teamId} range={range} hold={followUp && followedTeam !== teamId} onTeam={isHead ? undefined : onOwnTeam} />}
     </>
   );
 

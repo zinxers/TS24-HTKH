@@ -21,7 +21,7 @@ const ROLE: Record<SchedulePerson['role'], string> = {
   staff: 'Nhân viên',
 };
 const CLS = { 'Làm việc': 'w', 'OFF CHIỀU': 'p', OFF: 'o', 'Nghỉ lễ': 'h' } as const;
-const W = { name: 190, role: 110, day: 84, tot: 84 };
+const W = { name: 180, role: 92, day: 76, tot: 76 };
 
 export const ddmm = (d: IsoDate): string => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 /** id ô để khung cảnh báo cuộn và focus tới. */
@@ -38,10 +38,12 @@ interface Props {
   onToggle?: (userId: string, week: number, day: ScheduleDay) => void;
   /** Ô đã sửa chưa lưu (khóa `cellId`). */
   edited?: Set<string>;
+  /** Người đang xem: hàng của họ được làm nổi. */
+  meId?: string;
 }
 
 /** Bảng lịch như sheet 1 file mẫu: Họ tên dính trái, dòng nhóm team, 2 dòng tổng. */
-export function ScheduleTable({ plan, label, holidays = [], onToggle, edited }: Props) {
+export function ScheduleTable({ plan, label, holidays = [], onToggle, edited, meId }: Props) {
   const cols = plan.weeks.length * 5;
   const minWidth = W.name + W.role + cols * W.day + 2 * W.tot;
   const hol = new Map(holidays.map((h) => [h.day, h.name]));
@@ -64,7 +66,7 @@ export function ScheduleTable({ plan, label, holidays = [], onToggle, edited }: 
   );
 
   return (
-    <div className="sch-wrap">
+    <div className="sch-wrap" role="region" aria-label={`Khung cuộn lịch ${label}`} tabIndex={0}>
       <table
         className="sch-table"
         aria-label={`Lịch làm việc ${label}`}
@@ -135,9 +137,10 @@ export function ScheduleTable({ plan, label, holidays = [], onToggle, edited }: 
                   </td>
                 </tr>
               )}
-              <tr className={isManager(p) ? 'mgr' : undefined}>
+              <tr className={[isManager(p) && 'mgr', p.userId === meId && 'me'].filter(Boolean).join(' ') || undefined}>
                 <th scope="row" className="nm">
                   {p.name}
+                  {p.userId === meId && <> <span className="you">(bạn)</span></>}
                 </th>
                 <td className="role">{ROLE[p.role]}</td>
                 {plan.weeks.map((f, w) => {

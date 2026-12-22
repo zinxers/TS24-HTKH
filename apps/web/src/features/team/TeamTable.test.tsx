@@ -135,3 +135,86 @@ it('kỳ không có báo cáo: một câu thay hàng thẻ số, vẫn có bản
   expect(screen.queryByText('Người có báo cáo')).toBeNull();
   expect(screen.getByRole('table', { name: 'Thành viên' })).toBeInTheDocument();
 });
+
+describe('TeamTable: cột và sắp xếp', () => {
+  const ROWS = [
+    row({ userId: 'a', fullName: 'Đỗ Văn Ba', total: 5, money: 9000, days: 2 }),
+    row({ userId: 'b', fullName: 'Ân Thị Bốn', total: 12, money: 5000, days: 2 }),
+    row({ userId: 'c', fullName: 'Vũ Năm', total: 5, money: 7000, days: 1 }),
+  ];
+  const heads = () => within(screen.getByRole('table', { name: 'Thành viên' })).getAllByRole('columnheader');
+  const head = (name: string) =>
+    within(screen.getByRole('table', { name: 'Thành viên' })).getByRole('columnheader', { name });
+  const sortBy = (name: string) => fireEvent.click(within(head(name)).getByRole('button', { name }));
+  const names = () =>
+    [...screen.getByRole('table', { name: 'Thành viên' }).querySelectorAll('tbody th button')].map((b) => b.textContent);
+  const API = ['Đỗ Văn Ba', 'Ân Thị Bốn', 'Vũ Năm'];
+
+  beforeEach(async () => {
+    team.mockResolvedValue(teamKpi(ROWS));
+  });
+  const open = async () => {
+    const r = render(<TeamTable teamId="t1" range={RANGE} />);
+    await screen.findByRole('table', { name: 'Thành viên' });
+    return r;
+  };
+
+  it('Tổng và Tiền đứng ngay sau Họ tên ở đầu bảng, thân và dòng Tổng; mọi th có scope', async () => {
+    await open();
+    expect(heads().map((h) => h.textContent)).toEqual([
+      'Họ tên', 'Tổng', 'Tiền', 'PI / PO', 'Teamviewer', 'Email', 'Chat', 'Trường hợp khó', 'Chăm sóc KH', 'Ngày có BC',
+    ]);
+    const table = screen.getByRole('table', { name: 'Thành viên' });
+    for (const th of table.querySelectorAll('th')) expect(th).toHaveAttribute('scope');
+    const cells = (tr: Element) => [...tr.querySelectorAll('td')].map((td) => td.textContent);
+    expect(cells(table.querySelector('tbody tr')!).slice(0, 2)).toEqual(['5', '9.000']);
+    expect(cells(table.querySelector('tbody tr')!).at(-1)).toBe('2');
+    expect(cells(table.querySelector('tfoot tr')!).slice(0, 2)).toEqual(['22', '21.000']);
+  });
+
+  it('chưa bấm: giữ thứ tự API, không th nào có aria-sort', async () => {
+    await open();
+    expect(names()).toEqual(API);
+    for (const h of heads()) expect(h).not.toHaveAttribute('aria-sort');
+  });
+
+  it('Tổng: giảm dần rồi tăng dần; bằng nhau giữ thứ tự API; dòng Tổng luôn ở tfoot', async () => {
+    await open();
+    sortBy('Tổng');
+    expect(names()).toEqual(['Ân Thị Bốn', 'Đỗ Văn Ba', 'Vũ Năm']);
+    expect(head('Tổng')).toHaveAttribute('aria-sort', 'descending');
+    sortBy('Tổng');
+    expect(names()).toEqual(['Đỗ Văn Ba', 'Vũ Năm', 'Ân Thị Bốn']);
+    expect(head('Tổng')).toHaveAttribute('aria-sort', 'ascending');
+    expect(heads().filter((h) => h.hasAttribute('aria-sort'))).toHaveLength(1);
+    expect(screen.getByRole('table', { name: 'Thành viên' }).querySelector('tfoot th')).toHaveTextContent('Tổng');
+  });
+
+  it('Họ tên: lần đầu tăng dần theo bảng chữ cái tiếng Việt', async () => {
+    await open();
+    sortBy('Tiền');
+    expect(names()).toEqual(['Đỗ Văn Ba', 'Vũ Năm', 'Ân Thị Bốn']);
+    sortBy('Họ tên');
+    expect(names()).toEqual(['Ân Thị Bốn', 'Đỗ Văn Ba', 'Vũ Năm']);
+    expect(head('Họ tên')).toHaveAttribute('aria-sort', 'ascending');
+  });
+
+  it('sắp xếp không đóng chi tiết đang mở', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Vũ Năm' }));
+    await screen.findByRole('region', { name: 'Chi tiết thành viên' });
+    sortBy('Tổng');
+    expect(screen.getByRole('region', { name: 'Chi tiết thành viên' })).toBeInTheDocument();
+    expect(member).toHaveBeenCalledTimes(1);
+  });
+
+  it('đổi kỳ giữ cách sắp xếp', async () => {
+    const { rerender } = await open();
+    sortBy('Tổng');
+    team.mockResolvedValue(teamKpi([row({ userId: 'x', fullName: 'Ít', total: 1 }), row({ userId: 'y', fullName: 'Nhiều', total: 8 })]));
+    rerender(<TeamTable teamId="t1" range={{ start: '2026-11-16', end: '2026-12-15' } as never} />);
+    await screen.findByRole('button', { name: 'Nhiều' });
+    expect(names()).toEqual(['Nhiều', 'Ít']);
+    expect(head('Tổng')).toHaveAttribute('aria-sort', 'descending');
+  });
+});

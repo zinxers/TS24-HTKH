@@ -1,10 +1,11 @@
 import { isoDate, type SchedulePlan } from '@ts24-htkh/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import * as save from '../reports/saveBlob';
 import { ScheduleScreen } from './ScheduleScreen';
+import { ScheduleTable } from './ScheduleTable';
 import { dialog, get, HEAD, MANAGER, plan, STAFF, useScheduleMocks, view } from './schedule-screen.fixtures';
 import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
@@ -32,6 +33,28 @@ describe('ScheduleScreen', () => {
     expect(screen.queryByRole('button', { name: /Nhân Viên Một, Thứ 3/ })).not.toBeInTheDocument();
   });
 
+  it('hàng của người đang xem có class me và chữ (bạn), người khác không', async () => {
+    renderWithUser(<ScheduleScreen />, HEAD);
+    const mine = await screen.findByRole('rowheader', { name: 'Trưởng Phòng (bạn)' });
+    expect(mine.closest('tr')).toHaveClass('me');
+    expect(document.querySelectorAll('tr.me')).toHaveLength(1);
+    expect(screen.getAllByText('(bạn)')).toHaveLength(1);
+    expect(screen.getByRole('rowheader', { name: 'Nhân Viên Một' })).toBeInTheDocument();
+  });
+
+  it('không truyền meId thì không đánh dấu hàng nào', () => {
+    render(<ScheduleTable plan={plan()} label="tháng 12/2026" />);
+    expect(document.querySelector('tr.me')).toBeNull();
+    expect(screen.queryByText('(bạn)')).toBeNull();
+  });
+
+  it('khung cuộn của bảng nhận focus và có tên để cuộn bằng bàn phím', () => {
+    render(<ScheduleTable plan={plan()} label="tháng 12/2026" />);
+    const box = screen.getByRole('region', { name: 'Khung cuộn lịch tháng 12/2026' });
+    expect(box).toHaveAttribute('tabindex', '0');
+    expect(within(box).getByRole('table')).toBeInTheDocument();
+  });
+
   it('Nhân viên: tháng chưa công bố → Tháng này chưa có lịch', async () => {
     get.mockResolvedValue(view({ draft: undefined, version: undefined }));
     renderWithUser(<ScheduleScreen />, STAFF);
@@ -42,9 +65,9 @@ describe('ScheduleScreen', () => {
   it('Trưởng phòng bấm ô T3 → OFF CHIỀU, cảnh báo biến mất', async () => {
     renderWithUser(<ScheduleScreen />, HEAD);
     await screen.findByRole('table');
-    expect(
-      screen.getByText('Nhân Viên Một tuần 1: lệch 40h (làm T7 nhưng không OFF chiều)'),
-    ).toBeInTheDocument();
+    const warn = screen.getByText('Nhân Viên Một tuần 1: lệch 40h (làm T7 nhưng không OFF chiều)');
+    const hol = screen.getByRole('heading', { name: 'Ngày nghỉ lễ' });
+    expect(hol.compareDocumentPosition(warn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
     expect(
       screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: OFF CHIỀU, đã sửa' }),
@@ -217,9 +240,24 @@ describe('ScheduleScreen', () => {
     get.mockResolvedValue(view({ holidays: [{ day: isoDate('2026-12-03'), name: 'Lễ A' }] }));
     renderWithUser(<ScheduleScreen />, HEAD);
     await screen.findByRole('table');
-    expect(screen.getByRole('heading', { name: 'Ngày nghỉ lễ' })).toBeTruthy();
+    const hol = screen.getByRole('heading', { name: 'Ngày nghỉ lễ' });
+    expect(hol.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByLabelText('Cảnh báo lịch')).toBeNull();
     expect(screen.getByText('Lễ · Lễ A')).toBeTruthy();
+  });
+
+  it('khung Ngày nghỉ lễ đang mở thì đổi tháng vẫn mở', async () => {
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('table');
+    const panel = () => screen.getByRole('heading', { name: 'Ngày nghỉ lễ' }).closest('details')!;
+    expect(panel().open).toBe(false);
+    fireEvent.click(panel().querySelector('summary')!);
+    await waitFor(() => expect(panel().open).toBe(true));
+    const before = panel();
+    fireEvent.click(screen.getByRole('button', { name: 'Tháng sau' }));
+    await waitFor(() => expect(before.isConnected).toBe(false));
+    await screen.findByRole('table');
+    expect(panel().open).toBe(true);
   });
 
   it('Nhân viên: không có khung Ngày nghỉ lễ', async () => {

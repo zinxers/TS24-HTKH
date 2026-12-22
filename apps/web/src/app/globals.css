@@ -48,6 +48,27 @@
   --logo-check: light-dark(#ffffff, #0b2a4a);
   --logo-word: light-dark(#0b3a6f, #ffffff);
   --logo-sub: light-dark(#0e7c70, #9fe7dc);
+  /* Thang cỡ chữ và bo góc (GĐ 3): cách dùng và ngoại lệ ở DESIGN.md; scale-tokens.css.test.ts chặn px viết tay. */
+  --fs-badge: 12px;
+  --fs-small: 13px;
+  --fs-body: 14px;
+  --fs-control: 15px;
+  --fs-lead: 17px;
+  --fs-section: 20px;
+  --fs-stat: 24px;
+  --fs-display: 28px;
+  --fs-title: 34px;
+  --r-xs: 4px;
+  --r-menu: 8px;
+  --r-chip: 9px;
+  --r-input: 12px;
+  --r-popover: 14px;
+  --r-block: 16px;
+  --r-toast: 18px;
+  --r-card: 22px;
+  --r-dialog: 24px;
+  --r-panel: 42px;
+  --r-pill: 999px;
   --font: var(--font-inter), -apple-system, 'Segoe UI', Roboto, sans-serif;
   --link: light-dark(#0b6b61, #3fc2ad); /* link chữ: 6.4:1 trên trắng, đo trên --card ≥ 5.2:1 (#0e7c70 cũ 4.2:1) · tối 6.8:1 */
   --avatar-bg: #3dd6c0; /* ảnh đại diện chữ cái: cùng màu ở sáng/tối */
@@ -75,7 +96,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  font: 14px/1.4 var(--font);
+  font: var(--fs-body)/1.4 var(--font);
   color: var(--ink);
   background: #1c1c1d; /* màu chờ trong lúc ảnh nền tải (gần màu bàn tối của ảnh) */
   -webkit-font-smoothing: antialiased;
@@ -120,7 +141,7 @@ body::after {
 
 /* ---------- tiêu đề trang, ô nhóm (FormDialog) ---------- */
 .content h1 {
-  font-size: 34px;
+  font-size: var(--fs-title);
   line-height: 1.12;
   font-weight: 600;
   letter-spacing: -0.4px;
@@ -128,7 +149,7 @@ body::after {
 }
 .group {
   background: var(--soft-2);
-  border-radius: 12px;
+  border-radius: var(--r-input);
   overflow: hidden;
 }
 .group:not(:has(.avatar-pick)):focus-within {
@@ -171,10 +192,10 @@ body::after {
   margin: 12px 0 0;
   padding: 10px 14px;
   border-left: 3px solid var(--red);
-  border-radius: 16px;
+  border-radius: var(--r-block);
   background: var(--red-bg);
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--fs-control);
 }
 .error svg {
   flex: none;
@@ -208,26 +229,26 @@ body::after {
   color: var(--on-avatar);
   display: grid;
   place-items: center;
-  font-size: 14px;
+  font-size: var(--fs-body);
   font-weight: 700;
   position: relative;
   overflow: hidden;
 }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.avatar.s28 { width: 28px; height: 28px; font-size: 11px; }
-.avatar.s40 { width: 40px; height: 40px; font-size: 15px; }
-.avatar.s96 { width: 96px; height: 96px; font-size: 34px; }
+.avatar.s28 { width: 28px; height: 28px; font-size: var(--fs-badge); }
+.avatar.s40 { width: 40px; height: 40px; font-size: var(--fs-control); }
+.avatar.s96 { width: 96px; height: 96px; font-size: var(--fs-title); }
 .with-avatar { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .text-btn {
   flex: none;
   height: 32px;
   padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-menu);
   background: transparent;
   color: var(--link);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-control);
   cursor: pointer;
 }
 .text-btn:hover {
@@ -242,14 +263,16 @@ body::after {
   color: var(--muted);
   margin: 0;
 }
+/* Chú thích ngay dưới khung bảng, biểu đồ không dính sát. */
+.content :is(.table-wrap, .scroll-x, .sch-wrap, .trend) + p { margin-top: 12px; }
 .content .banner-error {
   margin: 0 0 16px;
   padding: 10px 14px;
   border-left: 3px solid var(--red);
-  border-radius: 16px;
+  border-radius: var(--r-block);
   background: var(--red-bg);
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--fs-control);
 }
 .banner-error.load-error {
   display: flex;
@@ -264,6 +287,6 @@ body::after {
 
 @media (max-width: 480px) {
   .content h1 {
-    font-size: 28px;
+    font-size: var(--fs-display);
   }
 }

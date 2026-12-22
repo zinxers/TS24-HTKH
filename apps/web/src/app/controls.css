@@ -24,9 +24,9 @@
   height: 44px;
   padding: 0 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-control);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -35,7 +35,7 @@
 .btn-lg {
   height: 48px;
   padding: 0 22px;
-  font-size: 17px;
+  font-size: var(--fs-lead);
 }
 .btn[disabled] {
   opacity: 0.55;
@@ -79,11 +79,11 @@
   min-height: 32px;
   padding: 0 12px;
   border: 1.25px solid var(--line-2);
-  border-radius: 9px;
+  border-radius: var(--r-chip);
   background: var(--card);
   color: var(--ink-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-small);
   font-weight: 500;
   cursor: pointer;
   transition: background 0.2s;
@@ -105,11 +105,11 @@
   width: 32px;
   height: 32px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-menu);
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 20px;
+  font-size: var(--fs-section);
   line-height: 1;
   cursor: pointer;
 }
@@ -126,7 +126,7 @@
   width: 200px;
   padding: 5px;
   border: 1.25px solid var(--edge);
-  border-radius: 14px;
+  border-radius: var(--r-popover);
   background: var(--glass-strong);
   backdrop-filter: var(--blur);
  
@@ -141,11 +141,11 @@
   width: 100%;
   padding: 8px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-chip);
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-body);
   text-align: left;
   cursor: default;
 }
@@ -197,7 +197,7 @@
   }
   .popover .items {
     overflow: hidden;
-    border-radius: 14px;
+    border-radius: var(--r-popover);
     background: var(--elevated);
   }
   .popover button {
@@ -206,7 +206,7 @@
     padding: 0;
     border-radius: 0;
     color: var(--ink);
-    font-size: 20px;
+    font-size: var(--fs-section);
   }
   .popover .items button + button {
     border-top: 0.5px solid var(--line-2);
@@ -230,7 +230,7 @@
   .popover .cancel {
     display: flex;
     margin-top: 8px;
-    border-radius: 14px;
+    border-radius: var(--r-popover);
     background: var(--elevated);
     font-weight: 600;
   }
@@ -291,13 +291,13 @@
   margin-bottom: 5px;
   border-bottom: 0.5px solid var(--line-2);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-small);
   overflow-wrap: anywhere;
 }
 .popover.user .meta b {
   display: block;
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--fs-control);
 }
 @media (max-width: 640px) {
   .popover.user {
@@ -327,7 +327,7 @@
   width: 340px;
   max-width: calc(100vw - 32px);
   padding: 14px;
-  border-radius: 18px;
+  border-radius: var(--r-toast);
   background: color-mix(in srgb, #181818 84%, transparent);
   backdrop-filter: var(--blur);
  

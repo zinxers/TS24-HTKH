@@ -2,7 +2,7 @@
    Vào trang do AppShell lo; thẻ chỉ nhích khi rê chuột. */
 .content .home-hello h1 {
   margin: 0;
-  font-size: 30px;
+  font-size: var(--fs-display);
   line-height: 1.2;
   letter-spacing: -0.3px;
 }
@@ -39,7 +39,7 @@
   min-width: 0;
   padding: 18px 18px 14px;
   border: 1.25px solid var(--edge);
-  border-radius: 22px;
+  border-radius: var(--r-card);
   background: var(--card);
   box-shadow: var(--shadow-card);
   transition:
@@ -50,7 +50,7 @@
   display: block;
   min-height: 132px;
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--r-card);
   box-shadow: none;
 }
 .home-stat:not(.sk):hover {
@@ -62,11 +62,11 @@
 }
 .home-stat .k,
 .home-stat .sub {
-  font-size: 13px;
+  font-size: var(--fs-small);
   color: var(--muted);
 }
 .home-stat .v {
-  font-size: 28px;
+  font-size: var(--fs-display);
   font-weight: 600;
   letter-spacing: -0.4px;
   font-variant-numeric: tabular-nums;
@@ -74,7 +74,7 @@
 }
 .home-stat .v small {
   margin-left: 2px;
-  font-size: 15px;
+  font-size: var(--fs-control);
   font-weight: 600;
 }
 .home-stat .foot {
@@ -93,7 +93,7 @@
   color: var(--green);
 }
 .home-delta.down > [aria-hidden] {
-  color: var(--red);
+  color: var(--amber);
 }
 .spark {
   flex: none;
@@ -119,13 +119,13 @@
   width: 120px;
   height: 6px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .home-meter > span {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   background: var(--accent);
 }
 
@@ -137,11 +137,11 @@
 .home-link {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
-  padding: 14px;
+  padding: 14px 12px;
   border: 1.25px solid var(--edge);
-  border-radius: 22px;
+  border-radius: var(--r-card);
   background: var(--card);
   box-shadow: var(--shadow-card);
   color: inherit;
@@ -164,7 +164,7 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--r-chip);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--accent);
 }
@@ -176,15 +176,12 @@
   display: block;
 }
 .home-link .t {
-  font-size: 14px;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .home-link .d {
-  overflow: hidden;
-  font-size: 12.5px;
+  font-size: var(--fs-small);
   color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .home-link .go {
   margin-left: auto;
@@ -193,7 +190,7 @@
 
 @media (max-width: 767px) {
   .content .home-hello h1 {
-    font-size: 24px;
+    font-size: var(--fs-stat);
   }
   .content .home-hello p {
     flex-direction: column;
@@ -217,7 +214,7 @@
     grid-column: 1;
   }
   .home-stat .v {
-    font-size: 24px;
+    font-size: var(--fs-stat);
     white-space: normal;
     overflow-wrap: anywhere; /* số tiền rất lớn không đẩy tràn ngang ở 375px */
   }

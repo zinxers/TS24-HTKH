@@ -47,6 +47,7 @@ export function ScheduleScreen() {
   const [showDraft, setShowDraft] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [yearPlanOpen, setYearPlanOpen] = useState(false);
+  const [holidayOpen, setHolidayOpen] = useState(false);
   // Ổn định qua các lần render để hộp thoại không tải lại số ngày lễ.
   const authLost = useMemo(() => () => void leave(), [leave]);
   const actions = useConfirmAction(() => void leave());
@@ -296,34 +297,35 @@ export function ScheduleScreen() {
         </p>
       )}
       {!view && !loadError && <ContentSkeleton />}
-      <div className="sch-layout">
-        <div className="sch-main">
-          {view && drafting && <ScheduleWarnings warnings={warnings} plan={draft!} />}
-          {view && shown && (
-            <>
-              <ScheduleTable
-                plan={shown}
-                label={label}
-                holidays={view.holidays}
-                edited={drafting ? changed : undefined}
-                onToggle={drafting ? toggle : undefined}
-              />
-              <ScheduleLegend editing={drafting} />
-            </>
-          )}
-          {view && !shown && isHead && view.status === 'none' && (
-            <div className="sch-empty">
-              <p>Tháng {monthLabel} chưa có lịch.</p>
-              <button type="button" className="btn btn-primary" disabled={busy} onClick={create}>
-                Tạo lịch tháng {monthLabel}
-              </button>
-            </div>
-          )}
-          {view && !shown && !(isHead && view.status === 'none') && (
-            <p className="sch-empty">Tháng này chưa có lịch</p>
-          )}
-        </div>
-        {view && isHead && <HolidayPanel month={month} onChanged={() => void reload()} />}
+      {view && isHead && (
+        <HolidayPanel month={month} open={holidayOpen} onOpen={setHolidayOpen} onChanged={() => void reload()} />
+      )}
+      <div className="sch-main">
+        {view && drafting && <ScheduleWarnings warnings={warnings} plan={draft!} />}
+        {view && shown && (
+          <>
+            <ScheduleTable
+              plan={shown}
+              label={label}
+              holidays={view.holidays}
+              edited={drafting ? changed : undefined}
+              onToggle={drafting ? toggle : undefined}
+              meId={me.id}
+            />
+            <ScheduleLegend editing={drafting} />
+          </>
+        )}
+        {view && !shown && isHead && view.status === 'none' && (
+          <div className="sch-empty">
+            <p>Tháng {monthLabel} chưa có lịch.</p>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={create}>
+              Tạo lịch tháng {monthLabel}
+            </button>
+          </div>
+        )}
+        {view && !shown && !(isHead && view.status === 'none') && (
+          <p className="sch-empty">Tháng này chưa có lịch</p>
+        )}
       </div>
       <ConfirmDialog {...actions.dialogProps} finalFocus={finalFocus} />
       {yearPlanOpen && (

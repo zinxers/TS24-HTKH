@@ -31,6 +31,17 @@ colors:
   panel-dark: "rgba(20, 18, 16, 0.38)"
   glass-strong: "rgba(250, 248, 245, 0.94)"
   glass-strong-dark: "rgba(36, 32, 28, 0.92)"
+  veil: "rgba(40, 30, 20, 0.14)"
+  veil-dark: "rgba(10, 8, 6, 0.45)"
+  dialog-scrim: "rgba(20, 14, 8, 0.22)"
+  sheet-scrim: "rgba(20, 14, 8, 0.3)"
+  image-mask: "#000000"
+  search-inset: "rgba(0, 0, 0, 0.08)"
+  orb-glow: "#1b4a44"
+  orb-base: "#0b2622"
+  orb-ink: "#bff3ea"
+  login-shadow: "rgba(0, 0, 0, 0.3)"
+  login-text-shadow: "rgba(0, 0, 0, 0.6)"
   login-sky: "#7dd3fc"
   login-sky-mid: "#38bdf8"
   login-sky-deep: "#0ea5e9"
@@ -47,6 +58,18 @@ typography:
     fontWeight: 600
     lineHeight: 1.12
     letterSpacing: "-0.4px"
+  display:
+    fontFamily: "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "28px"
+    fontWeight: 600
+  stat:
+    fontFamily: "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "24px"
+    fontWeight: 600
+  section:
+    fontFamily: "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "20px"
+    fontWeight: 600
   body:
     fontFamily: "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
     fontSize: "14px"
@@ -75,6 +98,7 @@ typography:
     lineHeight: 1.1
     letterSpacing: "-0.02em"
 rounded:
+  xs: "4px"
   menu-button: "8px"
   chip: "9px"
   input: "12px"
@@ -194,6 +218,22 @@ Trung tính ấm (nâu khói, kem) với một teal; cam chỉ cho vòng focus t
 - **Nhỏ** (500, 13px): chip, tooltip rail.
 - **Huy hiệu** (600, 12px, số tabular).
 
+**Token** (`globals.css`, mọi file CSS chỉ dùng token, `scale-tokens.css.test.ts` chặn px viết tay):
+
+| Token | px | Dùng cho |
+|---|---|---|
+| `--fs-badge` | 12 | huy hiệu, nhãn trong bảng |
+| `--fs-small` | 13 | chip, tiêu đề cột, chú thích |
+| `--fs-body` | 14 | nội dung |
+| `--fs-control` | 15 | nút, ô nhập, bảng |
+| `--fs-lead` | 17 | nút lớn, tên thẻ, tháng, dòng tổng (`control-lg`) |
+| `--fs-section` | 20 | tiêu đề mục, hộp thoại, lời chào |
+| `--fs-stat` | 24 | số trong thẻ |
+| `--fs-display` | 28 | số trang chủ, h1 điện thoại |
+| `--fs-title` | 34 | tiêu đề trang |
+
+Ngoại lệ viết px: `.trend .n` 10px ở ≤640px (12 cột 22px không chứa được "1.234" ở 12px; số đầy đủ ở "Xem bảng số") và 32px của tiêu đề đăng nhập (`login-title`).
+
 ### Named Rules
 **The No Kicker Rule.** Không đặt nhãn nhỏ (kicker, eyebrow) phía trên h1. Nhãn nhóm trang chủ (`Số liệu`, `Lối tắt`) chỉ cho screen reader (`visually-hidden`).
 
@@ -220,7 +260,7 @@ Dưới 768px: rail thành hàng cố định ở đáy, dock nằm dưới AppB
 
 ## Shapes
 
-Hai họ hình: viên thuốc (999px) cho nút, chip rail/dock/AppBar; góc lớn cho vùng chứa: panel 42px, hộp thoại 24px, toast 18px, popover 14px, thẻ skeleton 16px. Chip lọc 9px, nút ⋯ 8px. Viền kính 1.25px `--edge`. Biểu tượng rail là hình tròn 50px.
+Hai họ hình: viên thuốc (999px) cho nút, chip rail/dock/AppBar; góc lớn cho vùng chứa: panel 42px, hộp thoại 24px, toast 18px, popover 14px, thẻ skeleton 16px. Chip lọc 9px, nút ⋯ 8px. Viền kính 1.25px `--edge`. Token: `--r-xs` 4, `--r-menu` 8, `--r-chip` 9, `--r-input` 12, `--r-popover` 14, `--r-block` 16, `--r-toast` 18, `--r-card` 22, `--r-dialog` 24 (cả panel và AppBar ở điện thoại), `--r-panel` 42, `--r-pill` 999. Phần tử sát mép trong của thẻ dùng `calc(var(--r-card) - 1px)`. Ngoài token chỉ còn `50%` (hình tròn), `30%` (icon team), `0`, `inherit`. Biểu tượng rail là hình tròn 50px.
 
 ## Components
 
@@ -239,9 +279,12 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 - **Card:** nền `--card`, viền 1.25px `--edge`, bo 22px, `--shadow-card`; không blur. Khối lồng trong (ghi chú, cảnh báo, vùng thả, thẻ dòng 375px): bo 16px.
 - **Bảng:** `th` 13px/500 `--muted`; viền dòng 1px `--line`; hover `--soft`; ô dính `--card-solid`; khung cuộn có `position: relative` để `.visually-hidden` trong bảng không thoát vùng cuộn.
 - **Ô nhập riêng trang** (`.kin`, `.nf`, `.ts24-card input`): cao 40px, bo 12px, viền 1.25px `--line-2`, nền `--soft`; focus viền `--ink-2` + vòng 4px cam 35%.
+- **Đỏ chỉ cho lỗi hệ thống và nút xóa.** Trạng thái nghiệp vụ dùng `--amber` (cảnh báo lịch, "có thay đổi", "ô sửa chưa lưu") hoặc `--fill` ("Chưa công bố"). Dấu giảm so kỳ trước dùng `--amber`; chấm "Chưa gửi" là vòng rỗng `--ink`. Còn lại: khung cảnh báo đối soát (`.rc-warn`).
 - **Cảnh báo, lỗi:** nền `--red-bg`/`--amber-bg`, chữ `--ink`, viền trái 3px màu trạng thái, bo 16px. Tải dữ liệu lỗi luôn dùng `components/LoadError` (câu lỗi + nút "Thử lại", bấm xong focus chuyển sang khối chứa nó), không ghi câu "chưa có dữ liệu". Khối là `<p>` phải có tiền tố `.content` để thắng `.content p`.
 - **Trạng thái dòng** (TS24, lỗi ô KPI, tăng/giảm): chữ `--ink`, chấm/mũi tên/dấu ! mang màu; dòng lỗi nền `--red-bg`, chưa chắc nền `--amber-bg`. Lô TS24 đang chạy: khung `BatchNotice` nền `--amber-bg`, xong thì khung kết quả nhận focus. Trong hộp xác nhận, đoạn phải đọc trước khi bấm cũng nền `--amber-bg` (`highlight` của `ConfirmDialog`).
-- **Không chỉ dựa vào màu:** chấm theo dõi báo cáo khác hình (đặc = đã gửi, rỗng = chưa gửi, nét đứt = nghỉ) và ghi ngày dưới chấm; ô lịch lệch 40h có dấu "!", ô vừa sửa gạch chân.
+- **Không chỉ dựa vào màu:** chấm theo dõi báo cáo khác hình (đặc = đã gửi, rỗng = chưa gửi, nét đứt = nghỉ) và ghi ngày dưới chấm; ô lịch lệch 40h có dấu "!" và viền 2px `--ink` (amber sáng trên nền ô chỉ 2.3:1), ô vừa sửa gạch chân.
+- **Chú thích `<p>` ngay dưới khung** bảng, biểu đồ cách khung 12px (luật chung ở `globals.css`).
+- **Bảng lịch** từ 768px: khung cuộn riêng cao tối đa `100dvh - 120px`, hàng tiêu đề 1 cao đúng 48px, hàng 2 dính ở `top: 48px`; cột Họ tên 180, Chức vụ 92, ngày 76px ("OFF CHIỀU" rộng 63.8px).
 - **Biểu đồ cột:** số nằm trên cột, kèm "Xem bảng số" (`details`); không giấu số trong chú thích khi rê chuột.
 - **Vùng thả file:** viền 1.25px nét đứt `--line-2`, nền `--soft`, bo 16px.
 - **Màu ca lịch** (`--sch-*`, khai báo ở `.sch-main`): giữ hex riêng, chữ ca trên nền ca ≥ 4.6:1.

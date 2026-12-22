@@ -1,6 +1,6 @@
 import type { CurrentUser, FollowUp } from '@ts24-htkh/shared';
 import { isoDate } from '@ts24-htkh/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
@@ -52,6 +52,28 @@ beforeEach(() => {
 });
 
 describe('FollowUpCard', () => {
+  it('đổi kỳ: thẻ giữ chiều cao cũ trong lúc chờ để bảng bên dưới không nhảy', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(158);
+    const Host = () => {
+      const [range, setRange] = useState(RANGE);
+      return (
+        <>
+          <button onClick={() => setRange({ ...RANGE, end: isoDate('2026-12-10') })}>đổi kỳ</button>
+          <FollowUpCard teamId="t1" range={range} />
+        </>
+      );
+    };
+    renderWithUser(<Host />, USER);
+    await screen.findByText(/19 ngày làm việc/);
+    let res!: (d: FollowUp) => void;
+    spy.mockReturnValue(new Promise((r) => (res = r)));
+    fireEvent.click(screen.getByRole('button', { name: 'đổi kỳ' }));
+    const card = screen.getByRole('region', { name: 'Theo dõi báo cáo' });
+    expect(card).toHaveStyle({ minHeight: '158px' });
+    await act(async () => res(data({ workdays: 7 })));
+    expect(card.style.minHeight).toBe('');
+  });
+
   it('tóm tắt số ngày làm việc và người chưa gửi hôm nay; gọi API theo kỳ', async () => {
     renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
     expect(await screen.findByText(/19 ngày làm việc/)).toBeTruthy();
@@ -66,6 +88,75 @@ describe('FollowUpCard', () => {
     renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
     await screen.findByText(/19 ngày làm việc/);
     expect(screen.queryByText(/Hôm nay/)).toBeNull();
+  });
+
+  const details = () => screen.getByText('Xem từng người').closest('details')!;
+
+  it('còn người chưa gửi hôm nay: câu nằm ngoài details, details đóng', async () => {
+    renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
+    const line = await screen.findByText(/Hôm nay còn/);
+    expect(line.closest('details')).toBeNull();
+    expect(details()).not.toHaveAttribute('open');
+    expect(within(details()).getByText(/19 ngày làm việc/)).toBeInTheDocument();
+  });
+
+  it('hôm nay mọi người đã gửi: details đóng', async () => {
+    spy.mockResolvedValue(data({ todayMissing: [] }));
+    renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
+    expect((await screen.findByText('Hôm nay mọi người đã gửi')).closest('details')).toBeNull();
+    expect(details()).not.toHaveAttribute('open');
+  });
+
+  it('không có câu "Hôm nay" (todayMissing null): details mở sẵn', async () => {
+    spy.mockResolvedValue(data({ todayMissing: null }));
+    renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
+    await screen.findByText('Xem từng người');
+    expect(details()).toHaveAttribute('open');
+  });
+
+  it.each([
+    ['mở', data().todayMissing],
+    ['đóng', null],
+  ])('người dùng tự %s: render lại không ghi đè', async (_, todayMissing) => {
+    spy.mockResolvedValue(data({ todayMissing }));
+    function Harness() {
+      const [n, setN] = useState(0);
+      return (
+        <>
+          <button type="button" onClick={() => setN(n + 1)}>
+            render lại {n}
+          </button>
+          <FollowUpCard teamId="t1" range={RANGE} />
+        </>
+      );
+    }
+    renderWithUser(<Harness />, USER);
+    await screen.findByText('Xem từng người');
+    const want = !details().open;
+    details().open = want;
+    fireEvent.click(screen.getByRole('button', { name: /render lại/ }));
+    expect(screen.getByRole('button', { name: 'render lại 1' })).toBeInTheDocument();
+    expect(details().open).toBe(want);
+  });
+
+  it('đang tải: có khung chờ giữ chỗ, tải xong thì mất', async () => {
+    let finish!: (d: FollowUp) => void;
+    spy.mockReturnValue(new Promise((r) => (finish = r)));
+    renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
+    const card = screen.getByRole('region', { name: 'Theo dõi báo cáo' });
+    expect(card).toHaveAttribute('aria-busy', 'true');
+    expect(card.querySelectorAll('.sk').length).toBeGreaterThan(0);
+    await act(async () => finish(data()));
+    expect(card).toHaveAttribute('aria-busy', 'false');
+    expect(card.querySelector('.sk')).toBeNull();
+  });
+
+  it('tải lỗi: không còn khung chờ', async () => {
+    spy.mockRejectedValue(LOAD_FAIL);
+    renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
+    const card = (await screen.findByRole('alert')).closest('section')!;
+    expect(card.querySelector('.sk')).toBeNull();
+    expect(card).toHaveAttribute('aria-busy', 'false');
   });
 
   it('hàng theo thứ tự API (thiếu nhiều lên đầu), 8 chấm có nhãn, số gộp dưới tên cho màn hẹp', async () => {

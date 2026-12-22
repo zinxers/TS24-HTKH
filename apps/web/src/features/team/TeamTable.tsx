@@ -1,6 +1,6 @@
 'use client';
 
-import { KENH_GROUPS, type KenhCounts, type Period, type Team, type TeamKpi } from '@ts24-htkh/shared';
+import { KENH_GROUPS, type KenhCounts, type Period, type Team, type TeamKpi, type TeamKpiRow } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
 import { LoadError } from '../../components/LoadError';
 import { Avatar } from '../../components/Avatar';
@@ -13,13 +13,31 @@ import { TrendCard } from './TrendCard';
 
 const groupSum = (byKenh: KenhCounts, kenh: readonly (keyof KenhCounts)[]) => kenh.reduce((s, k) => s + byKenh[k], 0);
 
+/** Cột số của bảng thành viên; Tổng và Tiền đứng đầu để thấy được ở 375px. File Excel giữ thứ tự cột riêng. */
+const NUM_COLS: { name: string; value: (r: TeamKpiRow) => number }[] = [
+  { name: 'Tổng', value: (r) => r.total },
+  { name: 'Tiền', value: (r) => r.money },
+  ...KENH_GROUPS.map((g) => ({ name: g.name, value: (r: TeamKpiRow) => groupSum(r.byKenh, g.kenh) })),
+  { name: 'Ngày có BC', value: (r) => r.days },
+];
+const NAME = 'Họ tên';
+
+/** null = thứ tự API. Bằng nhau thì giữ thứ tự API (sort ổn định). */
+function sortRows(rows: TeamKpiRow[], sort: { col: string; desc: boolean } | null): TeamKpiRow[] {
+  if (!sort) return rows;
+  const col = NUM_COLS.find((c) => c.name === sort.col);
+  const cmp = (a: TeamKpiRow, b: TeamKpiRow) => (col ? col.value(a) - col.value(b) : a.fullName.localeCompare(b.fullName, 'vi'));
+  return [...rows].sort((a, b) => (sort.desc ? cmp(b, a) : cmp(a, b)));
+}
+
 /** Tab một team: 3 thẻ số, bảng thành viên, chi tiết người được bấm, xu hướng team. Chỉ xem. */
-export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Period; onTeam?: (team: Team | null) => void }) {
+export function TeamTable({ teamId, range, hold = false, onTeam }: { teamId: string; range: Period; hold?: boolean; onTeam?: (team: Team | null) => void }) {
   const [data, setData] = useState<TeamKpi | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sort, setSort] = useState<{ col: string; desc: boolean } | null>(null);
 
   useEffect(() => {
     let stale = false;
@@ -40,8 +58,10 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
   }, [teamId, range, reloadKey]);
 
   if (error) return <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />;
-  if (!data) return loading ? <ContentSkeleton cards={3} /> : null;
+  if (!data || hold) return loading || hold ? <ContentSkeleton cards={3} /> : null;
   const { rows, totals } = data;
+  // Cột mới: số giảm dần, tên tăng dần; bấm lại thì đảo chiều.
+  const sortBy = (col: string) => setSort((s) => ({ col, desc: s?.col === col ? !s.desc : col !== NAME }));
   const closeMember = () => {
     document.getElementById(`member-${picked}`)?.focus();
     setPicked(null);
@@ -81,20 +101,26 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
       ) : (
         <>
           <div className="scroll-x">
-            <table className="team-table" aria-label="Thành viên">
+            <table className="team-table members" aria-label="Thành viên">
               <thead>
                 <tr>
-                  <th className="name">Họ tên</th>
-                  {KENH_GROUPS.map((g) => (
-                    <th key={g.name}>{g.name}</th>
-                  ))}
-                  <th>Tổng</th>
-                  <th>Tiền</th>
-                  <th>Ngày có BC</th>
+                  {[NAME, ...NUM_COLS.map((c) => c.name)].map((name) => {
+                    const dir = sort?.col === name ? (sort.desc ? 'descending' : 'ascending') : undefined;
+                    return (
+                      <th key={name} scope="col" className={name === NAME ? 'name' : undefined} aria-sort={dir}>
+                        <button type="button" onClick={() => sortBy(name)}>
+                          {name}
+                          <span className="arr" aria-hidden="true">
+                            {dir && (sort!.desc ? '↓' : '↑')}
+                          </span>
+                        </button>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {sortRows(rows, sort).map((r) => (
                   <tr key={r.userId} className={r.active ? undefined : 'off'}>
                     <th scope="row" className="name">
                       <div className="with-avatar">
@@ -108,14 +134,11 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
                         </div>
                       </div>
                     </th>
-                    {KENH_GROUPS.map((g) => (
-                      <td key={g.name} className="num">
-                        {fmtNumber(groupSum(r.byKenh, g.kenh))}
+                    {NUM_COLS.map((c) => (
+                      <td key={c.name} className="num">
+                        {fmtNumber(c.value(r))}
                       </td>
                     ))}
-                    <td className="num">{fmtNumber(r.total)}</td>
-                    <td className="num">{fmtNumber(r.money)}</td>
-                    <td className="num">{r.days}</td>
                   </tr>
                 ))}
               </tbody>
@@ -124,13 +147,13 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
                   <th scope="row" className="name">
                     Tổng
                   </th>
+                  <td className="num">{fmtNumber(totals.total)}</td>
+                  <td className="num">{fmtNumber(totals.money)}</td>
                   {KENH_GROUPS.map((g) => (
                     <td key={g.name} className="num">
                       {fmtNumber(groupSum(totals.byKenh, g.kenh))}
                     </td>
                   ))}
-                  <td className="num">{fmtNumber(totals.total)}</td>
-                  <td className="num">{fmtNumber(totals.money)}</td>
                   <td className="num">—</td>
                 </tr>
               </tfoot>
