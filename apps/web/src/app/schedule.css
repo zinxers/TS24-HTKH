@@ -1,21 +1,21 @@
 /* Trang /schedule (mẫu duyệt 2026-12-02). Dùng lại .chip, .chips, .btn, .icon-btn, .text-btn. */
 .sch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
 .sch-mon { display: flex; align-items: center; gap: 4px; }
-.sch-mon-label { min-width: 116px; text-align: center; font-weight: 600; font-size: 16px; }
+.sch-mon-label { min-width: 116px; text-align: center; font-weight: 600; font-size: var(--fs-lead); }
 /* Chip trạng thái: cỡ .chip (32px, bo 9px), chữ --ink trên nền trạng thái. */
-.sch-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 500; background: var(--fill); color: var(--ink-2); }
+.sch-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: var(--r-chip); font-size: var(--fs-small); font-weight: 500; background: var(--fill); color: var(--ink-2); }
 .sch-chip.changed, .sch-chip.draft { background: var(--red-bg); color: var(--ink); }
 .sch-chip.published { background: var(--green-bg); color: var(--ink); }
 .sch-sp { flex: 1; }
 .sch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.sch-warn { border-left: 3px solid var(--red); background: var(--red-bg); color: var(--ink); border-radius: 16px; padding: 12px 14px; margin: 0 0 16px; font-size: 14px; }
+.sch-warn { border-left: 3px solid var(--red); background: var(--red-bg); color: var(--ink); border-radius: var(--r-block); padding: 12px 14px; margin: 0 0 16px; font-size: var(--fs-body); }
 .content .sch-warn p { margin: 0 0 4px; color: var(--ink); }
 .sch-warn b { color: var(--ink); font-weight: 600; }
 .sch-warn ul { margin: 0; padding-left: 18px; }
 .sch-warn .text-btn { display: inline; padding: 2px 0; text-align: left; color: var(--ink); text-decoration: underline dotted; }
 /* Bộ bề mặt 13b: card kính. */
 .sch-wrap,
-.hol-card { border: 1.25px solid var(--edge); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
+.hol-card { border: 1.25px solid var(--edge); border-radius: var(--r-card); background: var(--card); box-shadow: var(--shadow-card); }
 .sch-wrap { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 /* Màu ca: khai báo ở .sch-main (chứa cả bảng và chú giải). Chữ ca trên nền ca: PM 6.8 · 8.1, OFF 4.6 · 6.9, lễ 6.1 · 7.7 (sáng · tối). */
 .sch-main {
@@ -25,10 +25,10 @@
   --sch-hol: light-dark(#e8f5ec, #163d2a); --sch-hol-t: light-dark(#16683a, #8be0ad);
 }
 .sch-table {
-  border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; min-width: var(--sch-min); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums;
+  border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; min-width: var(--sch-min); font-size: var(--fs-small); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .sch-table th, .sch-table td { padding: 6px 6px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); text-align: center; overflow: hidden; text-overflow: ellipsis; }
-.sch-table thead th { color: var(--muted); font-size: 12px; font-weight: 500; white-space: normal; background: var(--card); }
+.sch-table thead th { color: var(--muted); font-size: var(--fs-badge); font-weight: 500; white-space: normal; background: var(--card); }
 .sch-table thead tr.grp th { color: var(--ink); }
 .sch-table .nm { position: sticky; left: 0; z-index: 1; background: var(--card-solid); text-align: left; box-shadow: 1px 0 0 var(--line-2); }
 .sch-table tbody th.nm { font-weight: 400; }
@@ -40,31 +40,31 @@
 .sch-table td.h { background: var(--sch-hol); color: var(--sch-hol-t); font-weight: 600; }
 .sch-table td.bad { position: relative; box-shadow: inset 0 0 0 2px var(--red); }
 .sch-table td.bad::after, .sch-legend i.bad::after { content: '!'; color: var(--ink); font-weight: 700; }
-.sch-table td.bad::after { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); font-size: 13px; }
+.sch-table td.bad::after { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); font-size: var(--fs-small); }
 .sch-table td.edited button { text-decoration: underline 2px; text-underline-offset: 4px; }
-.sch-table td button { all: unset; display: block; width: 100%; cursor: pointer; border-radius: 4px; }
+.sch-table td button { all: unset; display: block; width: 100%; cursor: pointer; border-radius: var(--r-xs); }
 .sch-table td button:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sch-table td button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .sch-table th:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.sch-table .pk { display: block; color: var(--sch-peak); font-size: 11px; font-weight: 600; }
-.sch-table .hl { display: block; color: var(--sch-hol-t); font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sch-table .pk { display: block; color: var(--sch-peak); font-size: var(--fs-badge); font-weight: 600; }
+.sch-table .hl { display: block; color: var(--sch-hol-t); font-size: var(--fs-badge); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sch-table tfoot td, .sch-table tfoot th { font-weight: 600; color: var(--muted); background: linear-gradient(var(--fill), var(--fill)), var(--card); }
-.sch-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
-.sch-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; border: 1px solid var(--line-2); background: var(--card); }
+.sch-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: var(--fs-small); color: var(--muted); }
+.sch-legend i { display: inline-block; width: 14px; height: 14px; border-radius: var(--r-xs); vertical-align: -3px; border: 1px solid var(--line-2); background: var(--card); }
 .sch-legend i.p { background: var(--sch-pm); }
 .sch-legend i.o { background: var(--sch-off); }
 .sch-legend i.h { background: var(--sch-hol); }
-.sch-legend i.bad { display: inline-grid; place-items: center; border: 2px solid var(--red); font-size: 12px; font-style: normal; }
+.sch-legend i.bad { display: inline-grid; place-items: center; border: 2px solid var(--red); font-size: var(--fs-badge); font-style: normal; }
 .sch-legend .u { color: var(--ink); text-decoration: underline 2px; text-underline-offset: 4px; }
 /* Mốc 10b: dòng "Tuần này" (trang chủ, /schedule) và khung "Ngày nghỉ lễ". */
-.week-line { margin: 0 0 16px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 1.25px solid var(--edge); border-left: 4px solid var(--accent); box-shadow: var(--shadow-card); font-size: 14px; }
+.week-line { margin: 0 0 16px; padding: 12px 16px; border-radius: var(--r-block); background: var(--card); border: 1.25px solid var(--edge); border-left: 4px solid var(--accent); box-shadow: var(--shadow-card); font-size: var(--fs-body); }
 .week-line b { color: var(--ink); font-weight: 600; }
 .sch-layout { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .sch-main { flex: 3 1 560px; min-width: 0; }
-.hol-card { flex: 1 1 280px; padding: 14px 16px; font-size: 14px; }
+.hol-card { flex: 1 1 280px; padding: 14px 16px; font-size: var(--fs-body); }
 .hol-head { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
-.hol-head h2 { flex: 1; margin: 0; font-size: 15px; }
-.hol-card .btn { min-height: 0; height: 30px; padding: 0 12px; font-size: 13px; }
+.hol-head h2 { flex: 1; margin: 0; font-size: var(--fs-control); }
+.hol-card .btn { min-height: 0; height: 30px; padding: 0 12px; font-size: var(--fs-small); }
 .hol-card ul { list-style: none; margin: 0; padding: 0; }
 .hol-card li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
 .hol-card li span { flex: 1; }

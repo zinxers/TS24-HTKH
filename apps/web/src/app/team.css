@@ -4,7 +4,7 @@
 
 /* Thẻ team (mockup duyệt 2026-11-30). Nút = tab của Trưởng phòng; div = thẻ team mình, không bấm được. */
 .team-cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 24px; }
-.team-card { position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 112px; padding: 16px; border: 1.25px solid var(--edge); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); color: var(--ink); font: inherit; text-align: left; }
+.team-card { position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 112px; padding: 16px; border: 1.25px solid var(--edge); border-radius: var(--r-card); background: var(--card); box-shadow: var(--shadow-card); color: var(--ink); font: inherit; text-align: left; }
 div.team-card { max-width: 440px; margin-bottom: 24px; }
 button.team-card { cursor: pointer; transition: transform 200ms var(--ease), box-shadow 200ms var(--ease), border-color 200ms; }
 button.team-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-pop); }
@@ -14,17 +14,17 @@ button.team-card:focus-visible { outline: 2px solid var(--focus); outline-offset
 .team-card[aria-selected='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-pop); }
 /* Ảnh cắt trong phần tử con để không cắt vòng focus của thẻ. */
-.team-card-art { position: absolute; inset: 0; border-radius: 21px; overflow: hidden; pointer-events: none; }
+.team-card-art { position: absolute; inset: 0; border-radius: calc(var(--r-card) - 1px); overflow: hidden; pointer-events: none; }
 .team-card-art img { position: absolute; right: 0; top: 0; width: 50%; height: 100%; object-fit: cover; opacity: 0.6; -webkit-mask-image: linear-gradient(to right, transparent 40%, #000 100%); mask-image: linear-gradient(to right, transparent 40%, #000 100%); }
-.team-card-ic { position: relative; z-index: 1; flex: none; width: 56px; height: 56px; border-radius: 30%; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: 24px; font-weight: 600; }
+.team-card-ic { position: relative; z-index: 1; flex: none; width: 56px; height: 56px; border-radius: 30%; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: var(--fs-stat); font-weight: 600; }
 .team-card-ic img { width: 100%; height: 100%; display: block; }
 /* Nền --card mờ biên sau chữ: ảnh không làm chữ xuống dưới 4.5:1. */
 .team-card-tx { position: relative; min-width: 0; max-width: 58%; line-height: 1.45; background: var(--card); box-shadow: 0 0 8px 6px var(--card); }
-.team-card-tx b { display: block; font-size: 17px; }
-.team-card-tx span { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.team-card-tx b { display: block; font-size: var(--fs-lead); }
+.team-card-tx span { display: block; margin-top: 2px; color: var(--muted); font-size: var(--fs-small); line-height: 1.35; }
 .team-card:not(:has(.team-card-art)) .team-card-tx { max-width: none; }
 /* Khung giữ chỗ thẻ team khi đang tải. */
-.team-card-ic.sk { border-radius: 30%; } /* .sk (shell.css) đặt 10px, giữ cùng góc với thẻ thật */
+.team-card-ic.sk { border-radius: 30%; } /* .sk (shell.css) đặt --r-chip, giữ cùng góc với thẻ thật */
 .team-card-sk { display: grid; gap: 8px; flex: 1; }
 .team-card-sk .sk { width: 60%; height: 14px; }
 .team-card-sk .sk:first-child { width: 40%; height: 18px; }
@@ -33,66 +33,66 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 /* Bộ bề mặt 13b: khung bảng, thẻ thành viên, biểu đồ là card kính. */
 .scroll-x,
 .member,
-.trend { border: 1.25px solid var(--edge); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
+.trend { border: 1.25px solid var(--edge); border-radius: var(--r-card); background: var(--card); box-shadow: var(--shadow-card); }
 .scroll-x { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.team-table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 15px; }
+.team-table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: var(--fs-control); }
 .team-table.narrow { min-width: 620px; }
 .team-table th, .team-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.team-table thead th { font-size: 13px; color: var(--muted); font-weight: 500; text-align: right; }
+.team-table thead th { font-size: var(--fs-small); color: var(--muted); font-weight: 500; text-align: right; }
 .team-table thead th:first-child { text-align: left; }
 .team-table .name { position: sticky; left: 0; z-index: 1; min-width: 180px; background: var(--card-solid); text-align: left; font-weight: 400; }
 .team-table .name button { all: unset; cursor: pointer; color: var(--link); }
-.team-table .name button:focus-visible { outline: 2px solid var(--focus); border-radius: 4px; }
+.team-table .name button:focus-visible { outline: 2px solid var(--focus); border-radius: var(--r-xs); }
 .team-table tr.off td, .team-table tr.off .name, .team-table tr.off .name button { color: var(--muted); }
 .team-table tfoot th, .team-table tfoot td { font-weight: 600; border-bottom: 0; }
-.team-tag { display: inline-block; font-size: 12px; border: 1px solid var(--line-2); border-radius: 999px; padding: 0 6px; margin-left: 6px; color: var(--muted); }
+.team-tag { display: inline-block; font-size: var(--fs-badge); border: 1px solid var(--line-2); border-radius: var(--r-pill); padding: 0 6px; margin-left: 6px; color: var(--muted); }
 /* Tăng/giảm: chữ --ink (đã có dấu +/−), chấm màu bên trái. */
 .team-up::before, .team-down::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; vertical-align: 2px; }
 .team-up::before { background: var(--green); }
 .team-down::before { background: var(--red); }
 
 .member { margin-top: 16px; padding: 18px; }
-.member h3 { margin: 0; font-size: 17px; }
+.member h3 { margin: 0; font-size: var(--fs-lead); }
 .head-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .trend-head { margin-top: 24px; }
 
 .trend { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 180px; margin: 0; padding: 12px; list-style: none; }
 .trend.m6 { grid-template-columns: repeat(6, 1fr); }
-.trend .col { display: flex; flex-direction: column; align-items: center; justify-content: end; height: 100%; min-width: 0; font-size: 12px; color: var(--muted); gap: 4px; }
-.trend .b { width: 100%; max-width: 28px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.trend .col { display: flex; flex-direction: column; align-items: center; justify-content: end; height: 100%; min-width: 0; font-size: var(--fs-badge); color: var(--muted); gap: 4px; }
+.trend .b { width: 100%; max-width: 28px; background: var(--accent); border-radius: var(--r-xs) var(--r-xs) 0 0; }
 .trend .col.running .b { opacity: 0.45; }
-.trend .n { color: var(--ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.trend .n { color: var(--ink); font-size: var(--fs-badge); font-weight: 600; font-variant-numeric: tabular-nums; }
 .trend-data { margin-top: 8px; }
-.trend-data summary { width: fit-content; color: var(--link); cursor: pointer; font-size: 15px; }
+.trend-data summary { width: fit-content; color: var(--link); cursor: pointer; font-size: var(--fs-control); }
 .trend-data table { margin-top: 8px; max-width: 460px; }
 .more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; }
 
 /* Mốc 10b: thẻ "Theo dõi báo cáo". Cột: Họ tên 180 · Đã gửi/Ngày làm 150 · Thiếu 80 · 8 ngày 150. */
-.fu-sum { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.fu-sum { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; color: var(--muted); font-size: var(--fs-body); }
 .fu-card .miss { color: var(--ink); font-weight: 600; }
 .fu-table { min-width: 560px; }
 .fu-table .fu-ratio { width: 150px; }
 .fu-table th:nth-child(3), .fu-table td:nth-child(3) { width: 80px; text-align: right; }
 .fu-table td:last-child, .fu-table th:last-child { width: 270px; text-align: left; }
 .fu-table td.fu-ratio { text-align: right; }
-.fu-sub { display: none; color: var(--muted); font-size: 13px; }
+.fu-sub { display: none; color: var(--muted); font-size: var(--fs-small); }
 .fu-dots, .fu-legend { display: inline-flex; gap: 3px; vertical-align: middle; }
 .fu-card i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
 .fu-card i.d1 { background: var(--green); }
 .fu-card i.d0 { border: 3px solid var(--red); }
-.fu-day { display: inline-grid; justify-items: center; gap: 3px; min-width: 30px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fu-day { display: inline-grid; justify-items: center; gap: 3px; min-width: 30px; color: var(--muted); font-size: var(--fs-badge); font-variant-numeric: tabular-nums; }
 .fu-card i.dn { border: 1.5px dashed var(--muted); }
-.fu-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.fu-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: var(--fs-small); color: var(--muted); }
 .fu-legend i { vertical-align: -1px; }
 
 @media (max-width: 640px) {
   /* Lưới 2×2: icon trên, chữ dưới, ảnh góc trên phải. */
   .team-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .team-cards .team-card { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; min-height: 124px; }
-  .team-cards .team-card-ic { width: 44px; height: 44px; font-size: 20px; }
+  .team-cards .team-card-ic { width: 44px; height: 44px; font-size: var(--fs-section); }
   .team-cards .team-card-tx { max-width: 100%; }
-  .team-cards .team-card-tx b { font-size: 15px; }
-  .team-cards .team-card-tx span { font-size: 12px; }
+  .team-cards .team-card-tx b { font-size: var(--fs-control); }
+  .team-cards .team-card-tx span { font-size: var(--fs-badge); }
   .team-cards .team-card-art img { width: 62%; height: 72px; -webkit-mask-image: linear-gradient(to right, transparent 10%, #000 80%); mask-image: linear-gradient(to right, transparent 10%, #000 80%); }
   .team-table th, .team-table td { padding-left: 8px; padding-right: 8px; }
   .team-table .name { min-width: 140px; }

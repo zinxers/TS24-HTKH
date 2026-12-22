@@ -7,7 +7,7 @@ dialog.form-dialog {
   max-height: calc(100dvh - 40px);
   padding: 22px;
   border: 1.25px solid var(--edge);
-  border-radius: 24px;
+  border-radius: var(--r-dialog);
   background: var(--glass-strong);
   backdrop-filter: var(--blur);
  
@@ -25,7 +25,7 @@ dialog::backdrop {
 dialog h2 {
   margin: 0;
   padding-right: 40px;
-  font-size: 19px;
+  font-size: var(--fs-section);
   font-weight: 600;
   letter-spacing: -0.2px;
 }
@@ -38,7 +38,7 @@ dialog.confirm p {
 dialog.confirm .key {
   margin: 12px 0 0;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--r-input);
   background: var(--amber-bg);
   color: var(--ink);
   font-weight: 500;
@@ -47,7 +47,7 @@ dialog.confirm ul.list {
   margin: 10px 0 0;
   padding-left: 18px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--fs-body);
   line-height: 1.5;
 }
 dialog .actions {
@@ -101,7 +101,7 @@ dialog.form-dialog .group {
 .form-dialog .hint {
   margin: 8px 16px 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-small);
 }
 .avatar-pick { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 20px 16px; }
 .avatar-pick .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -166,11 +166,11 @@ dialog.closing::backdrop {
 
 /* Lựa chọn trong hộp xác nhận (Tính lại lịch). */
 dialog.confirm .recalc-opts { display: grid; gap: 8px; margin: 12px 0; text-align: left; }
-dialog.confirm .recalc-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--soft); cursor: pointer; }
+dialog.confirm .recalc-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-input); background: var(--soft); cursor: pointer; }
 dialog.confirm .recalc-opt[data-disabled] { opacity: 0.5; cursor: default; }
 dialog.confirm .recalc-opt input { margin: 3px 0 0; }
-dialog.confirm .recalc-opt b { display: block; font-size: 14px; }
-dialog.confirm .recalc-opt small { display: block; color: var(--muted); font-size: 13px; }
+dialog.confirm .recalc-opt b { display: block; font-size: var(--fs-body); }
+dialog.confirm .recalc-opt small { display: block; color: var(--muted); font-size: var(--fs-small); }
 
 /* Giảm trong suốt: bỏ blur, nền đặc hơn. */
 @media (prefers-reduced-transparency: reduce) {

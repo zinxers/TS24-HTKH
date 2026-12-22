@@ -14,7 +14,7 @@
 .page-head .desc {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--fs-control);
 }
 .page-head .count {
   display: inline-block;
@@ -39,7 +39,7 @@
   overflow-x: auto;
   background: var(--card);
   border: 1.25px solid var(--edge);
-  border-radius: 22px;
+  border-radius: var(--r-card);
   box-shadow: var(--shadow-card);
 }
 /* Hover hàng dữ liệu của mọi bảng: chỉ đổi màu. Hàng nhóm/tổng/team giữ nền; bảng đang nhập (.entry-table) không áp. */
@@ -69,7 +69,7 @@
   min-width: 960px;
   table-layout: fixed;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: var(--fs-control);
 }
 .accounts-table col.c-name { width: 220px; }
 .accounts-table col.c-email { width: 250px; }
@@ -80,7 +80,7 @@
 .accounts-table th {
   padding: 10px 12px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-small);
   font-weight: 500;
   text-align: left;
 }
@@ -98,7 +98,7 @@
 }
 .accounts-table .me {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-small);
 }
 .accounts-table .sub {
   display: none;
@@ -112,7 +112,7 @@ tr.is-locked td:not(.status) {
   align-items: center;
   gap: 6px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--fs-small);
   font-weight: 600;
 }
 .state-locked::before {
@@ -179,7 +179,7 @@ tr.flash {
     display: block;
     margin-top: 2px;
     color: var(--muted);
-    font-size: 15px;
+    font-size: var(--fs-control);
   }
 }
 
