@@ -13,6 +13,7 @@ import {
   type SchedulePlan,
 } from '@ts24-htkh/shared';
 import { Fragment, type CSSProperties } from 'react';
+import { useCellGrid } from './useCellGrid';
 
 const DAYS: ScheduleDay[] = [0, 1, 2, 3, 4];
 const ROLE: Record<SchedulePerson['role'], string> = {
@@ -44,6 +45,7 @@ interface Props {
 
 /** Bảng lịch như sheet 1 file mẫu: Họ tên dính trái, dòng nhóm team, 2 dòng tổng. */
 export function ScheduleTable({ plan, label, holidays = [], onToggle, edited, meId }: Props) {
+  const grid = useCellGrid(!!onToggle);
   const cols = plan.weeks.length * 5;
   const minWidth = W.name + W.role + cols * W.day + 2 * W.tot;
   const hol = new Map(holidays.map((h) => [h.day, h.name]));
@@ -68,6 +70,7 @@ export function ScheduleTable({ plan, label, holidays = [], onToggle, edited, me
   return (
     <div className="sch-wrap" role="region" aria-label={`Khung cuộn lịch ${label}`} tabIndex={0}>
       <table
+        {...grid}
         className="sch-table"
         aria-label={`Lịch làm việc ${label}`}
         // Dưới 768px ẩn cột Chức vụ và thu cột Họ tên (schedule.css).
@@ -163,6 +166,7 @@ export function ScheduleTable({ plan, label, holidays = [], onToggle, edited, me
                           <button
                             type="button"
                             id={id}
+                            tabIndex={-1} // useCellGrid chọn một ô nhận Tab
                             aria-label={`${p.name}, Thứ ${d + 3} ${ddmm(scheduleDay(f, d))}: ${text}${off40 ? ', lệch 40h' : ''}${changed ? ', đã sửa' : ''}`}
                             onClick={() => onToggle(p.userId, w, d)}
                           >
@@ -213,9 +217,12 @@ export function ScheduleLegend({ editing }: { editing?: boolean }) {
         <i className="bad" /> Lệch 40h: làm T7 thì phải OFF 1 buổi chiều, và ngược lại
       </span>
       {editing && (
-        <span>
-          <span className="u">Gạch chân</span> Đã sửa, chưa lưu
-        </span>
+        <>
+          <span>
+            <span className="u">Gạch chân</span> Đã sửa, chưa lưu
+          </span>
+          <span className="sch-keys">Phím mũi tên để di chuyển, Enter để đổi ca</span>
+        </>
       )}
     </p>
   );

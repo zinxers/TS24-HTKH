@@ -113,4 +113,5 @@
 @media (max-width: 767px), (pointer: coarse) {
   .sch-chip, .hol-card .btn, .sch-table td button { min-height: 44px; }
   .sch-warn .text-btn { padding: 12px 0; }
+  .sch-keys { display: none; } /* màn chạm không có phím mũi tên */
 }
