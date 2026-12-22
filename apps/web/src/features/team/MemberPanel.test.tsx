@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { TEAMS } from './fixtures.test-utils';
 import { MemberPanel } from './MemberPanel';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 const RANGE = { start: '2026-10-16', end: '2026-11-15' } as never;
 
@@ -31,4 +32,12 @@ describe('MemberPanel', () => {
     render(<MemberPanel teamId="t1" userId="x" range={RANGE} onClose={() => undefined} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Không tìm thấy thành viên');
   });
+});
+
+it('tải lỗi: Thử lại hiện dòng KPI', async () => {
+  vi.spyOn(apiClient.kpi, 'member')
+    .mockRejectedValueOnce(LOAD_FAIL)
+    .mockResolvedValue({ team: TEAMS[0]!, userId: 'u1', fullName: 'Lê Thị An', avatarKey: null, money: 0, items: [] });
+  render(<MemberPanel teamId="t1" userId="u1" range={RANGE} onClose={() => undefined} />);
+  await expectRetry(() => screen.findByRole('table', { name: 'Dòng KPI của thành viên' }));
 });

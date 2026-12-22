@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toVnDate, ts24EffectiveTemplate, type Ts24Pick, type Ts24Settings } from '@ts24-htkh/shared';
+import { LoadError } from '../../../components/LoadError';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { PageHead } from '../../../components/PageHead';
 import { PageSkeleton } from '../../../components/shell/PageSkeleton';
@@ -59,6 +60,10 @@ export function Ts24ImagesScreen() {
   useEffect(() => {
     void load();
   }, [load]);
+  const retry = () => {
+    setLoadError(null);
+    void load();
+  };
 
   const tpl = settings && ts24EffectiveTemplate('ticket', settings.templates.ticket, settings.auto);
   const ticketType = pickType ?? tpl?.ticketType ?? null;
@@ -75,7 +80,7 @@ export function Ts24ImagesScreen() {
   return (
     <>
       <PageHead title="Tạo từ ảnh" desc="Tạo ticket TS24 từ ảnh chụp, mỗi ảnh một ticket" />
-      {loadError && <p role="alert" className="banner-error">{loadError}</p>}
+      {loadError && <LoadError message={loadError} onRetry={retry} />}
       {tpl && !tpl.team && (
         <p role="alert" className="banner-error">
           Template ticket chưa có Team. Chọn ở <Link href="/ts24/settings?tab=ticket">Cấu hình TS24</Link>.

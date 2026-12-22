@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { ts24EffectiveTemplate, type Ts24Pick, type Ts24Settings } from '@ts24-htkh/shared';
+import { LoadError } from '../../../components/LoadError';
 import { PageHead } from '../../../components/PageHead';
 import { PageSkeleton } from '../../../components/shell/PageSkeleton';
 import { ApiError, apiClient } from '../../../lib/api-client';
@@ -54,6 +55,10 @@ export function Ts24EmailScreen() {
   useEffect(() => {
     void load();
   }, [load]);
+  const retry = () => {
+    setLoadError(null);
+    void load();
+  };
 
   const tpl = settings && ts24EffectiveTemplate('email', settings.templates.email, settings.auto);
   const incomplete = !!tpl && !(tpl.ticketType && tpl.team && tpl.tag);
@@ -80,7 +85,7 @@ export function Ts24EmailScreen() {
   return (
     <>
       <PageHead title="Gửi email thông báo từ Excel" desc={DESC} />
-      {loadError && <p role="alert" className="banner-error">{loadError}</p>}
+      {loadError && <LoadError message={loadError} onRetry={retry} />}
       {incomplete && (
         <p role="alert" className="banner-error">
           Vui lòng lưu Template Email thông báo (Ticket Type, Team, Tags) trước khi gửi email{' '}

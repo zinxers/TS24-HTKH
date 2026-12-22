@@ -2,6 +2,7 @@
 
 import { DEPT_SCOPE, reportFieldsFor, reportPeriods, toVnDate, type ReportPreview, type ReportType } from '@ts24-htkh/shared';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
@@ -235,9 +236,7 @@ export function ReportsScreen() {
             </p>
           )}
           {loadError && (
-            <p role="alert" className="banner-error">
-              {loadError}
-            </p>
+            <LoadError message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />
           )}
 
           {!preview && !loadError && <ContentSkeleton />}

@@ -6,6 +6,7 @@ import { renderWithUser } from '../../test/render-with-user';
 import * as save from '../reports/saveBlob';
 import { ScheduleScreen } from './ScheduleScreen';
 import { dialog, get, HEAD, MANAGER, plan, STAFF, useScheduleMocks, view } from './schedule-screen.fixtures';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 useScheduleMocks();
 
@@ -294,4 +295,18 @@ describe('ScheduleScreen', () => {
       expect(screen.getByRole('heading', { name: 'Kế hoạch năm' })).toBeTruthy();
     });
   });
+});
+
+it('tải lỗi: Thử lại tải lại lịch', async () => {
+  get.mockRejectedValueOnce(LOAD_FAIL);
+  renderWithUser(<ScheduleScreen />, HEAD);
+  await expectRetry(() => screen.findByRole('table'));
+});
+
+it('Kế hoạch năm: tải số ngày lễ lỗi, Thử lại tải lại', async () => {
+  renderWithUser(<ScheduleScreen />, HEAD);
+  await screen.findByRole('table');
+  vi.mocked(apiClient.holidays.list).mockRejectedValueOnce(LOAD_FAIL);
+  fireEvent.click(screen.getByRole('button', { name: 'Kế hoạch năm' }));
+  await expectRetry(() => screen.findByText(/Năm 2027 chưa có ngày lễ/));
 });

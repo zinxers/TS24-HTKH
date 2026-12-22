@@ -6,6 +6,7 @@ import { ApiError, apiClient } from '../../lib/api-client';
 import { TEAMS, TODAY, preview, scopeNote } from './fixtures.test-utils';
 import { renderWithUser } from '../../test/render-with-user';
 import { ReportsScreen } from './ReportsScreen';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 
 const HEAD: CurrentUser = { id: 'h', email: 'truong.phong@example.com', fullName: 'Trưởng Phòng', role: 'head', teamId: null, avatarKey: null };
@@ -236,4 +237,10 @@ describe('ReportsScreen', () => {
     await screen.findByRole('table', { name: 'Số liệu theo team' });
     expect(screen.queryByRole('button', { name: 'Đối soát KPI' })).toBeNull();
   });
+});
+
+it('tải lỗi: Thử lại tải lại báo cáo', async () => {
+  load.mockRejectedValueOnce(LOAD_FAIL);
+  renderWithUser(<ReportsScreen />, HEAD);
+  await expectRetry(() => screen.findByRole('table', { name: 'Số liệu theo team' }));
 });

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import { Ts24SettingsScreen as Screen } from './Ts24SettingsScreen';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 const nav = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => nav }));
@@ -190,5 +191,23 @@ describe('Ts24SettingsScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
     expect(abbrev()).toHaveValue('MINH');
     expect(screen.queryByText('Bỏ thay đổi chưa lưu?')).toBeNull();
+  });
+});
+
+describe('Ts24SettingsScreen: Thử lại', () => {
+  beforeEach(() => vi.restoreAllMocks());
+
+  it('tải trạng thái lỗi', async () => {
+    vi.spyOn(apiClient.ts24, 'settings').mockResolvedValue(SETTINGS);
+    vi.spyOn(apiClient.ts24, 'status').mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue(IN);
+    renderWithUser(<Screen />, ME);
+    await expectRetry(() => screen.findByText('Template của tôi'));
+  });
+
+  it('tải Template lỗi', async () => {
+    vi.spyOn(apiClient.ts24, 'status').mockResolvedValue(IN);
+    vi.spyOn(apiClient.ts24, 'settings').mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue(SETTINGS);
+    renderWithUser(<Screen />, ME);
+    await expectRetry(() => screen.findByText('Template của tôi'));
   });
 });

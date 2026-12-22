@@ -2,6 +2,7 @@
 
 import { toVnDate, type Period, type TeamMemberKpi } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { Avatar } from '../../components/Avatar';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
@@ -14,6 +15,7 @@ const fmtInstant = (iso: string) => `${fmtDate(toVnDate(new Date(iso)))} ${vnTim
 export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string; userId: string; range: Period; onClose: () => void }) {
   const [data, setData] = useState<TeamMemberKpi | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let stale = false;
@@ -26,7 +28,7 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
     return () => {
       stale = true;
     };
-  }, [teamId, userId, range]);
+  }, [teamId, userId, range, reloadKey]);
 
   return (
     <section className="member" aria-label="Chi tiết thành viên">
@@ -39,11 +41,7 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
           Đóng
         </button>
       </div>
-      {error && (
-        <p role="alert" className="banner-error">
-          {error}
-        </p>
-      )}
+      {error && <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
       {data && (
         <table className="sent-table" aria-label="Dòng KPI của thành viên">
           <thead>

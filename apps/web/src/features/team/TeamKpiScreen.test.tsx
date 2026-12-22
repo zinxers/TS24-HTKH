@@ -7,6 +7,7 @@ import { TEAMS, overview, row, teamKpi, trend } from './fixtures.test-utils';
 import { renderWithUser } from '../../test/render-with-user';
 import { saveBlob } from '../reports/saveBlob';
 import { TeamKpiScreen } from './TeamKpiScreen';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 vi.mock('../reports/saveBlob', () => ({ saveBlob: vi.fn().mockResolvedValue(undefined) }));
 
 const MANAGER: CurrentUser = { id: 'm2', email: 'quan.ly.2@example.com', fullName: 'Quản Lý Hai', role: 'manager', teamId: 't2', avatarKey: null };
@@ -190,4 +191,10 @@ describe('TeamKpiScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Xuất Excel' }));
     expect(await screen.findByText('Không có quyền')).toHaveClass('banner-error');
   });
+});
+
+it('Trưởng phòng: tải danh sách team lỗi, Thử lại hiện tab', async () => {
+  vi.mocked(apiClient.teams.list).mockRejectedValueOnce(LOAD_FAIL);
+  renderWithUser(<TeamKpiScreen />, HEAD);
+  await expectRetry(() => screen.findByRole('tab', { name: 'iBHXH' }));
 });

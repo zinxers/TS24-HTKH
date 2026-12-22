@@ -10,6 +10,7 @@ import {
   type YearMonth,
 } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
@@ -55,7 +56,7 @@ export function HolidayPanel({ month, onChanged }: { month: YearMonth; onChanged
     onChanged();
   };
   const groups = list ? holidayGroups(list).filter((g) => g.to >= start) : [];
-  const error = loadError ?? (adding ? null : action.error);
+  const error = adding ? null : action.error;
 
   return (
     <section className="hol-card" aria-labelledby="hol-h">
@@ -72,6 +73,7 @@ export function HolidayPanel({ month, onChanged }: { month: YearMonth; onChanged
           Thêm
         </button>
       </div>
+      {loadError && <LoadError message={loadError} onRetry={() => setReload((n) => n + 1)} />}
       {error && (
         <p role="alert" className="banner-error">
           {error}

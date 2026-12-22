@@ -3,6 +3,7 @@
 import { KENH, KENH_GROUPS, toVnDate, type IsoDate, type Kenh, type RateVersion } from '@ts24-htkh/shared';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
@@ -21,18 +22,17 @@ const parseAmount = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/[.
 
 /** Lịch sử đơn giá (mọi người xem) và nút đổi đơn giá (chỉ Trưởng phòng; API mới là luật). */
 export function RatesPanel() {
-  const { me, setNotice, leave } = useCurrentUser();
+  const { me, leave } = useCurrentUser();
   const [versions, setVersions] = useState<RateVersion[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [editing, setEditing] = useState(false);
   const action = useConfirmAction(() => void leave());
 
   useEffect(() => {
-    apiClient.kpi.rates().then(setVersions, (e: unknown) => {
-      setFailed(true);
-      setNotice(errorMessage(e));
-    });
-  }, [setNotice]);
+    setLoadError(null);
+    apiClient.kpi.rates().then(setVersions, (e: unknown) => setLoadError(errorMessage(e)));
+  }, [reloadKey]);
 
   const today = toVnDate(new Date());
   // Mới nhất trước; hiện hành = phiên bản mới nhất đã có hiệu lực hôm nay.
@@ -66,7 +66,8 @@ export function RatesPanel() {
         )}
       </PageHead>
 
-      {!versions && !failed && <ContentSkeleton />}
+      {loadError && <LoadError message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
+      {!versions && !loadError && <ContentSkeleton />}
       {versions && (
         <div className="table-wrap rate-wrap">
           <table className="rate-table" aria-label="Lịch sử đơn giá">

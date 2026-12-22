@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import { RatesPanel } from './RatesPanel';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 
 const user = (role: CurrentUser['role']): CurrentUser => ({ id: 'u', email: 'a@example.com', fullName: 'Người Dùng', role, teamId: null, avatarKey: null });
@@ -98,4 +99,10 @@ describe('RatesPanel', () => {
     fireEvent.click(within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name: 'Lưu' }));
     expect(await screen.findByText(message)).toBeInTheDocument();
   });
+});
+
+it('tải lỗi: Thử lại tải lại đơn giá', async () => {
+  vi.spyOn(apiClient.kpi, 'rates').mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue([V0, V1]);
+  renderWithUser(<RatesPanel />, user('staff'));
+  await expectRetry(() => screen.findByRole('table', { name: 'Lịch sử đơn giá' }));
 });

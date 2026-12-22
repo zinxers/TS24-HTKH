@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { overview, trend } from './fixtures.test-utils';
 import { DeptOverviewPanel } from './DeptOverviewPanel';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 const RANGE = { start: '2026-10-16', end: '2026-11-15' } as never;
 
@@ -65,3 +66,9 @@ function deferred<T>() {
   const promise = new Promise<T>((r) => (resolve = r));
   return { promise, resolve };
 }
+
+it('tải lỗi: Thử lại hiện bảng Theo team', async () => {
+  vi.mocked(apiClient.kpi.overview).mockRejectedValueOnce(LOAD_FAIL);
+  render(<DeptOverviewPanel range={RANGE} />);
+  await expectRetry(() => screen.findByRole('table', { name: 'Theo team' }));
+});

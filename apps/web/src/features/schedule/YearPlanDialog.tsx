@@ -2,6 +2,7 @@
 
 import { toVnDate, yearPlanRange } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { Field, FormDialog } from '../../components/FormDialog';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { errorMessage } from '../../lib/errors';
@@ -13,22 +14,25 @@ export function YearPlanDialog({ onClose, onAuthLost }: { onClose: () => void; o
   const [year, setYear] = useState(thisYear + 1);
   const [count, setCount] = useState<{ year: number; n: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [error, setError] = useState<string | null>(null); // lỗi tạo file
 
   useEffect(() => {
     let stale = false;
+    setLoadError(null);
     apiClient.holidays.list(yearPlanRange(year)).then(
       (list) => !stale && setCount({ year, n: list.length }),
       (e: unknown) => {
         if (stale) return;
         if (e instanceof ApiError && e.status === 401) onAuthLost();
-        else setError(errorMessage(e));
+        else setLoadError(errorMessage(e));
       },
     );
     return () => {
       stale = true;
     };
-  }, [year, onAuthLost]);
+  }, [year, onAuthLost, reloadKey]);
 
   const shown = count?.year === year ? count.n : null;
   const hint =
@@ -83,6 +87,7 @@ export function YearPlanDialog({ onClose, onAuthLost }: { onClose: () => void; o
           </select>
         )}
       </Field>
+      {loadError && <LoadError message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
     </FormDialog>
   );
 }

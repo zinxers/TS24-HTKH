@@ -10,6 +10,7 @@ import {
 } from '@ts24-htkh/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BusyLabel } from '../../components/BusyLabel';
+import { LoadError } from '../../components/LoadError';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
@@ -37,6 +38,7 @@ export function ScheduleScreen() {
   const [month, setMonth] = useState(() => scheduleMonthOf(toVnDate(new Date())));
   const [view, setView] = useState<ScheduleView | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   // Bản nháp đang sửa trên máy, chưa lưu; null = không có sửa.
   const [edited, setEdited] = useState<SchedulePlan | null>(null);
   const [showDraft, setShowDraft] = useState(true);
@@ -64,7 +66,7 @@ export function ScheduleScreen() {
     return () => {
       stale = true;
     };
-  }, [me.id, month, leave]);
+  }, [me.id, month, leave, reloadKey]);
 
   const dirty = edited !== null;
   const leaving = useRef(false);
@@ -272,9 +274,10 @@ export function ScheduleScreen() {
         edit={drafting ? edit : undefined}
         busy={busy}
       />
-      {(loadError || actions.error) && (
+      {loadError && <LoadError message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
+      {actions.error && (
         <p role="alert" className="banner-error">
-          {loadError ?? actions.error}
+          {actions.error}
         </p>
       )}
       {!view && !loadError && <ContentSkeleton />}

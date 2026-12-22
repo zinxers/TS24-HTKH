@@ -13,12 +13,14 @@ export function useCloseTickets({ onAuth }: { onAuth: () => Promise<boolean> }) 
   const { leave } = useCurrentUser();
   const [mine, setMine] = useState<Ts24Mine | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [states, setStates] = useState<Record<number, CloseState>>({});
   const [running, setRunning] = useState(false);
   const [summary, setSummary] = useState<string | null>(null);
 
   useEffect(() => {
+    setLoadError(null);
     void (async () => {
       try {
         // Chưa đăng nhập TS24 thì đọc không đồng bộ, không tự mở hộp đăng nhập.
@@ -34,7 +36,7 @@ export function useCloseTickets({ onAuth }: { onAuth: () => Promise<boolean> }) 
         setLoadError(errorMessage(e));
       }
     })();
-  }, [leave]);
+  }, [leave, reloadKey]);
 
   const toggle = (id: number) =>
     setChecked((s) => {
@@ -65,5 +67,5 @@ export function useCloseTickets({ onAuth }: { onAuth: () => Promise<boolean> }) 
     if (res.includes('ok')) window.dispatchEvent(new Event('ts24:tickets-changed')); // làm mới số ticket mở ở thanh trên
   }
 
-  return { mine, loadError, checked, states, running, summary, pending, toggle, closeSelected };
+  return { mine, loadError, retry: () => setReloadKey((k) => k + 1), checked, states, running, summary, pending, toggle, closeSelected };
 }

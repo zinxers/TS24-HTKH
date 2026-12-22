@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ApiError, apiClient } from '../../lib/api-client';
 import { CurrentUserContext, type CurrentUserValue } from '../../lib/current-user';
 import { errorMessage } from '../../lib/errors';
+import { LoadError } from '../LoadError';
 import { PageSkeleton } from './PageSkeleton';
 import { activeSection } from './nav';
 import { Rail } from './Rail';
@@ -81,14 +82,7 @@ export function AppShell({ userMenu, badges, children }: AppShellProps) {
   let body: ReactNode;
   if (me) body = children;
   else if (loadError)
-    body = (
-      <div className="load-error">
-        <p role="alert">{loadError}</p>
-        <button type="button" className="text-btn" onClick={retry}>
-          Thử lại
-        </button>
-      </div>
-    );
+    body = <LoadError message={loadError} onRetry={retry} />;
   else body = notice ? null : <PageSkeleton />;
 
   const section = me ? activeSection(pathname) : null;

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { toVnDate, ts24EffectiveTemplate, type Ts24Pick, type Ts24Settings } from '@ts24-htkh/shared';
+import { LoadError } from '../../../components/LoadError';
 import { PageHead } from '../../../components/PageHead';
 import { PageSkeleton } from '../../../components/shell/PageSkeleton';
 import { ApiError, apiClient } from '../../../lib/api-client';
@@ -54,6 +55,10 @@ export function Ts24TicketScreen() {
   useEffect(() => {
     void load();
   }, [load]);
+  const retry = () => {
+    setLoadError(null);
+    void load();
+  };
 
   const tpl = settings && ts24EffectiveTemplate('ticket', settings.templates.ticket, settings.auto);
   const ticketType = pickType ?? tpl?.ticketType ?? null;
@@ -84,7 +89,7 @@ export function Ts24TicketScreen() {
         title="Ticket"
         desc="Mỗi dòng tạo 1 ticket trên TS24, đóng ngay sau khi tạo và thêm dòng nháp vào Báo cáo. Sheet đầu tiên, dòng 1 là tiêu đề; cột A MST, B Kênh tiếp nhận (C hoặc PI), C Nội dung hỗ trợ (tối đa 1000 ký tự); tối đa 300 dòng."
       />
-      {loadError && <p role="alert" className="banner-error">{loadError}</p>}
+      {loadError && <LoadError message={loadError} onRetry={retry} />}
       {tpl && !tpl.team && (
         <p role="alert" className="banner-error">
           Template ticket chưa có Team. Chọn ở <Link href="/ts24/settings?tab=ticket">Cấu hình TS24</Link>.

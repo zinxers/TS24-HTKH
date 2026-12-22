@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import { FollowUpCard } from './FollowUpCard';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 const USER: CurrentUser = {
   id: 'm',
@@ -108,4 +109,10 @@ describe('FollowUpCard', () => {
     const r = renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
     await waitFor(() => expect(r.value.leave).toHaveBeenCalled());
   });
+});
+
+it('tải lỗi: Thử lại hiện bảng theo dõi', async () => {
+  spy.mockRejectedValueOnce(LOAD_FAIL);
+  renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
+  await expectRetry(() => screen.findByRole('table', { name: 'Theo dõi báo cáo' }));
 });

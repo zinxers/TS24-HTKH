@@ -2,6 +2,7 @@
 
 import { KENH_GROUPS, type KenhCounts, type Period, type Team, type TeamKpi } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { Avatar } from '../../components/Avatar';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
@@ -16,6 +17,7 @@ const groupSum = (byKenh: KenhCounts, kenh: readonly (keyof KenhCounts)[]) => ke
 export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Period; onTeam?: (team: Team | null) => void }) {
   const [data, setData] = useState<TeamKpi | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -35,14 +37,9 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
       stale = true;
     };
     // onTeam (null = tải lỗi) chỉ gọi setState của cha, không đưa vào deps để không tải lại.
-  }, [teamId, range]);
+  }, [teamId, range, reloadKey]);
 
-  if (error)
-    return (
-      <p role="alert" className="banner-error">
-        {error}
-      </p>
-    );
+  if (error) return <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />;
   if (!data) return loading ? <ContentSkeleton cards={3} /> : null;
   const { rows, totals } = data;
 

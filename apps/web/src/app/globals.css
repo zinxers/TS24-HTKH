@@ -238,19 +238,6 @@ body::after {
   color: var(--muted);
   margin: 0;
 }
-.load-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.load-error p {
-  color: var(--ink);
-  font-weight: 500;
-}
-.load-error .text-btn {
-  margin-left: -12px;
-}
 .content .banner-error {
   margin: 0 0 16px;
   padding: 10px 14px;
@@ -259,6 +246,16 @@ body::after {
   background: var(--red-bg);
   color: var(--ink);
   font-size: 15px;
+}
+.banner-error.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.banner-error.load-error .text-btn {
+  color: var(--ink);
+  text-decoration: underline;
 }
 
 @media (max-width: 480px) {

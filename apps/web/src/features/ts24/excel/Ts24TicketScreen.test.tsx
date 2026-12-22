@@ -5,6 +5,7 @@ import { apiClient } from '../../../lib/api-client';
 import { renderWithUser } from '../../../test/render-with-user';
 import { clearOdooOptions } from '../useOdooOptions';
 import { Ts24TicketScreen } from './Ts24TicketScreen';
+import { LOAD_FAIL, expectRetry } from '../../../test/retry';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -74,4 +75,11 @@ describe('Ts24TicketScreen', () => {
     expect(await screen.findByText('Đã tạo 1 ticket (đã đóng 1), thêm 1 dòng nháp vào Báo cáo; lỗi 0 dòng.')).toBeInTheDocument();
     expect(createTicket).toHaveBeenCalledWith(expect.objectContaining({ kind: 'excel', autoClose: true, draft: expect.objectContaining({ count: 1 }) }));
   });
+});
+
+it('tải lỗi: Thử lại tải lại Template', async () => {
+  vi.restoreAllMocks();
+  vi.spyOn(apiClient.ts24, 'settings').mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue(settings);
+  renderWithUser(<Ts24TicketScreen />, ME);
+  await expectRetry(() => screen.findByLabelText('Ticket Type'));
 });

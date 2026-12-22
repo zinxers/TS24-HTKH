@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ts24DraftRows, type Ts24MineTicket } from '@ts24-htkh/shared';
+import { LoadError } from '../../../components/LoadError';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { PageHead } from '../../../components/PageHead';
 import { PageSkeleton } from '../../../components/shell/PageSkeleton';
@@ -44,7 +45,7 @@ export function Ts24CloseScreen() {
   return (
     <>
       <PageHead title="Đóng ticket" desc="Đóng ticket TS24 bạn đã tạo từ web" />
-      {t.loadError && <p role="alert" className="banner-error">{t.loadError}</p>}
+      {t.loadError && <LoadError message={t.loadError} onRetry={t.retry} />}
       <p className="ts24-note">
         Ticket bạn tạo từ web và chưa đóng. <b>Thêm lại dòng nháp</b> đưa lại dòng nháp của ticket vào Báo cáo (đúng số dòng lúc tạo) khi dòng nháp bị mất.
       </p>
@@ -53,7 +54,7 @@ export function Ts24CloseScreen() {
       {notice && <p role="status" className="ts24-summary">{notice}</p>}
       <section className="ts24-card">
         <CloseList items={open} open checked={t.checked} states={t.states} running={t.running} onToggle={t.toggle} onRestore={restore} />
-        {open.length === 0 && <p>Không có ticket nào chưa đóng.</p>}
+        {t.mine && open.length === 0 && <p>Không có ticket nào chưa đóng.</p>}
         <button type="button" className="btn btn-primary" disabled={t.running || t.pending.length === 0} onClick={() => setAsk(true)}>
           {`Đóng ${t.pending.length} ticket`}
         </button>
@@ -61,7 +62,7 @@ export function Ts24CloseScreen() {
       <section className="ts24-card">
         <h2>Đã đóng trong 7 ngày gần đây</h2>
         <CloseList items={done} open={false} onRestore={restore} />
-        {done.length === 0 && <p>Chưa có ticket nào đóng trong 7 ngày gần đây.</p>}
+        {t.mine && done.length === 0 && <p>Chưa có ticket nào đóng trong 7 ngày gần đây.</p>}
       </section>
 
       <ConfirmDialog

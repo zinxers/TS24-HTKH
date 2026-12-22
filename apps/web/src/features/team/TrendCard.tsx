@@ -2,6 +2,7 @@
 
 import { tsWeekNumber, type KpiTrend } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtNumber } from '../../lib/format';
@@ -17,6 +18,7 @@ export function TrendCard({ team, title, initialUnit = 'week' }: { team: string;
   const [unit, setUnit] = useState<Unit>(initialUnit);
   const [data, setData] = useState<KpiTrend | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let stale = false;
@@ -28,7 +30,7 @@ export function TrendCard({ team, title, initialUnit = 'week' }: { team: string;
     return () => {
       stale = true;
     };
-  }, [team, unit]);
+  }, [team, unit, reloadKey]);
 
   const cols = (data?.periods ?? []).map((p) => ({
     label: unit === 'week' ? `T${tsWeekNumber(p.from)}` : `T${Number(p.to.slice(5, 7))}`,
@@ -51,11 +53,7 @@ export function TrendCard({ team, title, initialUnit = 'week' }: { team: string;
           ))}
         </div>
       </div>
-      {error && (
-        <p role="alert" className="banner-error">
-          {error}
-        </p>
-      )}
+      {error && <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
       {data?.unit === unit &&
         !error &&
         (max === 0 ? (

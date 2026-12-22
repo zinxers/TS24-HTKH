@@ -5,6 +5,7 @@ import { apiClient } from '../../../lib/api-client';
 import { renderWithUser } from '../../../test/render-with-user';
 import { clearOdooOptions } from '../useOdooOptions';
 import { Ts24ImagesScreen } from './Ts24ImagesScreen';
+import { LOAD_FAIL, expectRetry } from '../../../test/retry';
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
@@ -342,4 +343,11 @@ describe('Ts24ImagesScreen', () => {
     await waitFor(() => expect(close).toHaveBeenCalledWith([11]));
     await waitFor(() => expect(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '[]')).toHaveLength(2));
   });
+});
+
+it('tải lỗi: Thử lại tải lại Template', async () => {
+  vi.restoreAllMocks();
+  vi.spyOn(apiClient.ts24, 'settings').mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue(settings(TICKET));
+  renderWithUser(<Ts24ImagesScreen />, ME);
+  await expectRetry(() => screen.findByLabelText('Ticket Type'));
 });

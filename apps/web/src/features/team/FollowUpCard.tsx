@@ -2,6 +2,7 @@
 
 import type { FollowUp, Period } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
 import { errorMessage } from '../accounts/labels';
@@ -29,6 +30,7 @@ export function FollowUpCard({ teamId, range }: { teamId: string; range: Period 
   const { leave } = useCurrentUser();
   const [data, setData] = useState<FollowUp | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let stale = false;
@@ -45,7 +47,7 @@ export function FollowUpCard({ teamId, range }: { teamId: string; range: Period 
     return () => {
       stale = true;
     };
-  }, [teamId, range.start, range.end, leave]);
+  }, [teamId, range.start, range.end, leave, reloadKey]);
 
   const today = data?.todayMissing;
   return (
@@ -53,11 +55,7 @@ export function FollowUpCard({ teamId, range }: { teamId: string; range: Period 
       <h2 id="fu-h" className="sec-title">
         Theo dõi báo cáo
       </h2>
-      {error && (
-        <p role="alert" className="banner-error">
-          {error}
-        </p>
-      )}
+      {error && <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
       {data && (
         <>
           <p className="fu-sum">

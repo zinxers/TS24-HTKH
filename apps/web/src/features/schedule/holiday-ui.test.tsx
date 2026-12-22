@@ -6,6 +6,7 @@ import { renderWithUser } from '../../test/render-with-user';
 import { HolidayPanel } from './HolidayPanel';
 import { ScheduleTable } from './ScheduleTable';
 import { WeekLine } from './WeekLine';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 const HEAD: CurrentUser = {
   id: 'h',
@@ -140,4 +141,10 @@ describe('WeekLine', () => {
     await waitFor(() => expect(my).toHaveBeenCalled());
     expect(container.textContent).toBe('');
   });
+});
+
+it('HolidayPanel tải lỗi: Thử lại tải lại ngày lễ', async () => {
+  vi.spyOn(apiClient.holidays, 'list').mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue([]);
+  renderWithUser(<HolidayPanel month="2027-04" onChanged={vi.fn()} />, HEAD);
+  await expectRetry(() => screen.findByText('Chưa có ngày nghỉ lễ'));
 });

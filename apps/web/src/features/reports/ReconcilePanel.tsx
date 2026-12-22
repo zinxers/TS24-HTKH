@@ -2,6 +2,7 @@
 
 import { previousPeriod, runningMonthPeriod, toVnDate, type Period, type Reconcile } from '@ts24-htkh/shared';
 import { useEffect, useRef, useState } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtNumber } from '../../lib/format';
@@ -23,7 +24,9 @@ const staffWithTickets = (data: Reconcile) =>
 export function ReconcilePanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const [range, setRange] = useState<Period>(() => previousPeriod(runningMonthPeriod(toVnDate(new Date()))));
   const [data, setData] = useState<Reconcile | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [error, setError] = useState<string | null>(null); // lỗi tải file
   const [downloading, setDownloading] = useState(false);
   const mounted = useRef(false);
 
@@ -35,27 +38,28 @@ export function ReconcilePanel({ onUnauthorized }: { onUnauthorized: () => void 
   }, []);
 
   // Đã rời tab: chỉ còn 401 có ý nghĩa.
-  const fail = (e: unknown) => {
+  const fail = (e: unknown, show = setError) => {
     if (e instanceof ApiError && e.status === 401) onUnauthorized();
-    else if (mounted.current) setError(errorMessage(e));
+    else if (mounted.current) show(errorMessage(e));
   };
 
   useEffect(() => {
     let stale = false;
     setError(null);
+    setLoadError(null);
     setData(null);
     apiClient.reports.reconcile({ from: range.start, to: range.end }).then(
       (d) => !stale && setData(d),
       (e: unknown) => {
         if (stale) return;
         setData(null);
-        fail(e);
+        fail(e, setLoadError);
       },
     );
     return () => {
       stale = true;
     };
-  }, [range]);
+  }, [range, reloadKey]);
 
   const download = () => {
     if (downloading) return;
@@ -64,13 +68,14 @@ export function ReconcilePanel({ onUnauthorized }: { onUnauthorized: () => void 
     apiClient.reports
       .reconcileFile({ from: range.start, to: range.end })
       .then(({ blob, fileName }) => (mounted.current ? saveBlob(blob, fileName) : undefined))
-      .catch(fail)
+      .catch((e: unknown) => fail(e))
       .finally(() => mounted.current && setDownloading(false));
   };
 
   return (
     <>
       <PeriodPicker value={range} onChange={setRange} defaultPreset="Tháng trước" />
+      {loadError && <LoadError message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
       {error && (
         <p role="alert" className="banner-error">
           {error}

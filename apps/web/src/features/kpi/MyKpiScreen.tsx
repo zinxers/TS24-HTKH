@@ -9,6 +9,7 @@ import {
 } from '@ts24-htkh/shared';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { PageHead } from '../../components/PageHead';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
@@ -24,7 +25,9 @@ export function MyKpiScreen() {
   const [teamName, setTeamName] = useState<string | null>(null);
   const [range, setRange] = useState<Period>(defaultPeriod);
   const [kpi, setKpi] = useState<MyKpi | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [error, setError] = useState<string | null>(null); // lỗi xuất file
 
   useEffect(() => {
     if (!me.teamId) return;
@@ -38,14 +41,15 @@ export function MyKpiScreen() {
   useEffect(() => {
     let stale = false;
     setError(null);
+    setLoadError(null);
     apiClient.kpi.mine({ from: range.start, to: range.end }).then(
       (data) => !stale && setKpi(data),
-      (e: unknown) => !stale && (setKpi(null), setError(errorMessage(e))),
+      (e: unknown) => !stale && (setKpi(null), setLoadError(errorMessage(e))),
     );
     return () => {
       stale = true;
     };
-  }, [me, range]);
+  }, [me, range, reloadKey]);
 
   return (
     <>
@@ -66,7 +70,8 @@ export function MyKpiScreen() {
           {error}
         </p>
       )}
-      {!kpi && !error && <ContentSkeleton cards={2} />}
+      {loadError && <LoadError message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
+      {!kpi && !loadError && <ContentSkeleton cards={2} />}
       {kpi && <KpiResult kpi={kpi} />}
     </>
   );

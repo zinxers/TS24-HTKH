@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../lib/api-client';
 import { TEAMS, row, teamKpi, trend } from './fixtures.test-utils';
 import { TeamTable } from './TeamTable';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 const RANGE = { start: '2026-10-16', end: '2026-11-15' } as never;
 let team: ReturnType<typeof vi.spyOn>;
@@ -93,5 +94,28 @@ describe('TeamTable', () => {
     expect(within(panel).getByText('TICKET/88412')).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole('button', { name: 'Đóng' }));
     expect(screen.queryByRole('region', { name: 'Chi tiết thành viên' })).not.toBeInTheDocument();
+  });
+});
+
+describe('TeamTable: Thử lại', () => {
+  it('tải lỗi: Thử lại hiện bảng', async () => {
+    team.mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue(teamKpi([row({})]));
+    render(<TeamTable teamId="t1" range={RANGE} />);
+    await expectRetry(() => screen.findByRole('table', { name: 'Thành viên' }));
+  });
+
+  it('bấm Thử lại rồi đổi kỳ: lần gọi cũ trả về sau không ghi đè', async () => {
+    let finishOld!: (d: unknown) => void;
+    team
+      .mockRejectedValueOnce(LOAD_FAIL)
+      .mockReturnValueOnce(new Promise((r) => (finishOld = r)))
+      .mockResolvedValue(teamKpi([row({ fullName: 'Kỳ Mới' })]));
+    const { rerender } = render(<TeamTable teamId="t1" range={RANGE} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Thử lại' }));
+    rerender(<TeamTable teamId="t1" range={{ start: '2026-11-16', end: '2026-12-15' } as never} />);
+    expect(await screen.findByRole('button', { name: 'Kỳ Mới' })).toBeInTheDocument();
+    await act(async () => finishOld(teamKpi([row({ fullName: 'Kỳ Cũ' })])));
+    expect(screen.getByRole('button', { name: 'Kỳ Mới' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kỳ Cũ' })).toBeNull();
   });
 });

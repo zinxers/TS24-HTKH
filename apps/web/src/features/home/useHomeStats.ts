@@ -22,8 +22,9 @@ async function load(role: CurrentUser['role'], teamId: string | null, today: Iso
 }
 
 /** `cards === null && error === null`: đang tải. */
-export function useHomeStats(user: CurrentUser, today: IsoDate): { cards: StatCard[] | null; error: string | null } {
+export function useHomeStats(user: CurrentUser, today: IsoDate): { cards: StatCard[] | null; error: string | null; retry: () => void } {
   const [state, setState] = useState<{ cards: StatCard[] | null; error: string | null }>({ cards: null, error: null });
+  const [reloadKey, setReloadKey] = useState(0);
   const { role, teamId } = user;
 
   useEffect(() => {
@@ -36,7 +37,7 @@ export function useHomeStats(user: CurrentUser, today: IsoDate): { cards: StatCa
     return () => {
       stale = true;
     };
-  }, [role, teamId, today]);
+  }, [role, teamId, today, reloadKey]);
 
-  return state;
+  return { ...state, retry: () => setReloadKey((k) => k + 1) };
 }

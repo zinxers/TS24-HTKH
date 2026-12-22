@@ -2,6 +2,7 @@
 
 import type { AccountView, Team } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { Avatar } from '../../components/Avatar';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
@@ -28,12 +29,14 @@ export function AccountsScreen() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [form, setForm] = useState<Form | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
 
   const action = useConfirmAction(() => void leave());
 
   useEffect(() => {
+    setLoadError(null);
     Promise.all([apiClient.accounts.list(), apiClient.teams.list()]).then(
       ([list, teamList]) => {
         setAccounts(list);
@@ -45,7 +48,7 @@ export function AccountsScreen() {
         else setLoadError(errorMessage(e));
       },
     );
-  }, [leave]);
+  }, [leave, reloadKey]);
 
   const reload = async () => setAccounts(await apiClient.accounts.list());
   // Khóa/mở khóa xong: nháy nền dòng đó một lần để mắt bắt được thay đổi.
@@ -59,7 +62,7 @@ export function AccountsScreen() {
     await reload();
   };
 
-  if (!loaded) return loadError ? <p role="alert">{loadError}</p> : <PageSkeleton />;
+  if (!loaded) return loadError ? <LoadError message={loadError} onRetry={() => setReloadKey((k) => k + 1)} /> : <PageSkeleton />;
 
   const head = me.role === 'head';
   const ownStaff = (a: AccountView) => me.role === 'manager' && a.role === 'staff' && a.teamId === me.teamId;

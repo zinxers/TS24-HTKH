@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../lib/api-client';
 import { trend } from './fixtures.test-utils';
 import { TrendCard } from './TrendCard';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 let spy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -38,4 +39,10 @@ describe('TrendCard', () => {
     render(<TrendCard team="t1" title="Xu hướng" />);
     expect(await screen.findByText('Chưa có dữ liệu')).toBeInTheDocument();
   });
+});
+
+it('tải lỗi: Thử lại hiện biểu đồ', async () => {
+  spy.mockRejectedValueOnce(LOAD_FAIL);
+  render(<TrendCard team="t1" title="Xu hướng" />);
+  await expectRetry(() => screen.findByRole('list', { name: 'Ticket 12 tuần TS24 gần nhất' }));
 });

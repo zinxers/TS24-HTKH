@@ -2,6 +2,7 @@
 
 import type { Period, Team } from '@ts24-htkh/shared';
 import { useEffect, useState, type KeyboardEvent } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { PageHead } from '../../components/PageHead';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
@@ -32,24 +33,27 @@ export function TeamKpiScreen() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [tab, setTab] = useState<string | null>(null);
   const [ownTeam, setOwnTeam] = useState<Team | null>(); // undefined: đang chờ, null: tải lỗi
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [error, setError] = useState<string | null>(null); // lỗi xuất file
   const isHead = me.role === 'head';
 
   useEffect(() => {
     if (!isHead) return;
     let stale = false;
+    setLoadError(null);
     apiClient.teams.list().then(
       (list) => {
         if (stale) return;
         setTeams(list);
         setTab((t) => t ?? list[0]?.id ?? DEPT);
       },
-      (e: unknown) => !stale && setError(errorMessage(e)),
+      (e: unknown) => !stale && setLoadError(errorMessage(e)),
     );
     return () => {
       stale = true;
     };
-  }, [isHead]);
+  }, [isHead, reloadKey]);
 
   // null = tải lỗi: giữ thẻ đã có, chưa có thì bỏ khung chờ.
   const onOwnTeam = (team: Team | null) => setOwnTeam((cur) => team ?? cur ?? null);
@@ -71,7 +75,7 @@ export function TeamKpiScreen() {
 
   const content = (
     <>
-      {isHead && !tab && !error && <ContentSkeleton cards={3} />}
+      {isHead && !tab && !loadError && <ContentSkeleton cards={3} />}
       {isHead && tab === DEPT && <DeptOverviewPanel range={range} />}
       {teamId && <TeamTable key={teamId} teamId={teamId} range={range} onTeam={isHead ? undefined : onOwnTeam} />}
       {teamId && me.role !== 'staff' && <FollowUpCard key={`fu-${teamId}`} teamId={teamId} range={range} />}
@@ -123,6 +127,7 @@ export function TeamKpiScreen() {
 
       <PeriodPicker value={range} onChange={setRange} />
 
+      {loadError && <LoadError message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
       {error && (
         <p role="alert" className="banner-error">
           {error}
