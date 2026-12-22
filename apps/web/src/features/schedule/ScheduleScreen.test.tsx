@@ -42,9 +42,9 @@ describe('ScheduleScreen', () => {
   it('Trưởng phòng bấm ô T3 → OFF CHIỀU, cảnh báo biến mất', async () => {
     renderWithUser(<ScheduleScreen />, HEAD);
     await screen.findByRole('table');
-    expect(
-      screen.getByText('Nhân Viên Một tuần 1: lệch 40h (làm T7 nhưng không OFF chiều)'),
-    ).toBeInTheDocument();
+    const warn = screen.getByText('Nhân Viên Một tuần 1: lệch 40h (làm T7 nhưng không OFF chiều)');
+    const hol = screen.getByRole('heading', { name: 'Ngày nghỉ lễ' });
+    expect(hol.compareDocumentPosition(warn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
     expect(
       screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: OFF CHIỀU, đã sửa' }),
@@ -217,7 +217,8 @@ describe('ScheduleScreen', () => {
     get.mockResolvedValue(view({ holidays: [{ day: isoDate('2026-12-03'), name: 'Lễ A' }] }));
     renderWithUser(<ScheduleScreen />, HEAD);
     await screen.findByRole('table');
-    expect(screen.getByRole('heading', { name: 'Ngày nghỉ lễ' })).toBeTruthy();
+    const hol = screen.getByRole('heading', { name: 'Ngày nghỉ lễ' });
+    expect(hol.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByLabelText('Cảnh báo lịch')).toBeNull();
     expect(screen.getByText('Lễ · Lễ A')).toBeTruthy();
   });

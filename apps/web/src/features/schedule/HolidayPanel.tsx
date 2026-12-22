@@ -5,6 +5,7 @@ import {
   holidayGroups,
   holidayLabel,
   scheduleWeeks,
+  toVnDate,
   type Holiday,
   type IsoDate,
   type YearMonth,
@@ -22,7 +23,7 @@ const vn = (d: IsoDate) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
 
 /**
  * Khung "Ngày nghỉ lễ" của Trưởng phòng: các đợt nghỉ còn ngày từ thứ Hai tuần đầu tháng đang xem trở đi
- * (đọc 400 ngày, giới hạn của API). Thêm, bỏ xong thì báo `onChanged` để trang tải lại lịch.
+ * (đọc 400 ngày, giới hạn của API). Gập sẵn; lỗi và hộp thoại nằm ngoài `details` để thấy được cả khi đóng. Thêm, bỏ xong thì báo `onChanged` để trang tải lại lịch.
  */
 export function HolidayPanel({ month, onChanged }: { month: YearMonth; onChanged: () => void }) {
   const { leave } = useCurrentUser();
@@ -56,59 +57,70 @@ export function HolidayPanel({ month, onChanged }: { month: YearMonth; onChanged
     onChanged();
   };
   const groups = list ? holidayGroups(list).filter((g) => g.to >= start) : [];
+  const today = toVnDate(new Date());
+  const coming = groups.filter((g) => g.to >= today);
+  const summaryText = coming.length
+    ? `${coming.length} đợt sắp tới: ${holidayLabel(coming[0]!, true)}`
+    : groups.length
+      ? `${groups.length} đợt đã qua`
+      : 'Chưa có ngày nghỉ lễ';
   const error = adding ? null : action.error;
 
   return (
-    <section className="hol-card" aria-labelledby="hol-h">
-      <div className="hol-head">
-        <h2 id="hol-h">Ngày nghỉ lễ</h2>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => {
-            action.setError(null);
-            setAdding(true);
-          }}
-        >
-          Thêm
-        </button>
-      </div>
+    <section aria-labelledby="hol-h">
       {loadError && <LoadError message={loadError} onRetry={() => setReload((n) => n + 1)} />}
       {error && (
         <p role="alert" className="banner-error">
           {error}
         </p>
       )}
-      {list && !groups.length && <p className="hol-empty">Chưa có ngày nghỉ lễ</p>}
-      <ul>
-        {groups.map((g) => {
-          const label = holidayLabel(g, true);
-          return (
-            <li key={g.from}>
-              <span>{label}</span>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                aria-label={`Bỏ ${label}`}
-                onClick={() =>
-                  action.ask({
-                    title: 'Bỏ ngày nghỉ lễ?',
-                    message: `Bỏ đợt “${label}”. Lịch và phần theo dõi báo cáo sẽ tính lại các ngày này là ngày làm việc.`,
-                    confirmLabel: 'Bỏ ngày lễ',
-                    danger: true,
-                    run: async () => {
-                      await apiClient.holidays.remove({ from: g.from, to: g.to });
-                      changed();
-                    },
-                  })
-                }
-              >
-                Bỏ
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <details className="hol-card">
+        <summary>
+          <h2 id="hol-h">Ngày nghỉ lễ</h2>
+          {list && <span>{summaryText}</span>}
+        </summary>
+        <div className="hol-body">
+          <ul>
+            {groups.map((g) => {
+              const label = holidayLabel(g, true);
+              return (
+                <li key={g.from}>
+                  <span>{label}</span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    aria-label={`Bỏ ${label}`}
+                    onClick={() =>
+                      action.ask({
+                        title: 'Bỏ ngày nghỉ lễ?',
+                        message: `Bỏ đợt “${label}”. Lịch và phần theo dõi báo cáo sẽ tính lại các ngày này là ngày làm việc.`,
+                        confirmLabel: 'Bỏ ngày lễ',
+                        danger: true,
+                        run: async () => {
+                          await apiClient.holidays.remove({ from: g.from, to: g.to });
+                          changed();
+                        },
+                      })
+                    }
+                  >
+                    Bỏ
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              action.setError(null);
+              setAdding(true);
+            }}
+          >
+            Thêm
+          </button>
+        </div>
+      </details>
       {adding && (
         <HolidayDialog
           error={action.error}

@@ -296,34 +296,32 @@ export function ScheduleScreen() {
         </p>
       )}
       {!view && !loadError && <ContentSkeleton />}
-      <div className="sch-layout">
-        <div className="sch-main">
-          {view && drafting && <ScheduleWarnings warnings={warnings} plan={draft!} />}
-          {view && shown && (
-            <>
-              <ScheduleTable
-                plan={shown}
-                label={label}
-                holidays={view.holidays}
-                edited={drafting ? changed : undefined}
-                onToggle={drafting ? toggle : undefined}
-              />
-              <ScheduleLegend editing={drafting} />
-            </>
-          )}
-          {view && !shown && isHead && view.status === 'none' && (
-            <div className="sch-empty">
-              <p>Tháng {monthLabel} chưa có lịch.</p>
-              <button type="button" className="btn btn-primary" disabled={busy} onClick={create}>
-                Tạo lịch tháng {monthLabel}
-              </button>
-            </div>
-          )}
-          {view && !shown && !(isHead && view.status === 'none') && (
-            <p className="sch-empty">Tháng này chưa có lịch</p>
-          )}
-        </div>
-        {view && isHead && <HolidayPanel month={month} onChanged={() => void reload()} />}
+      {view && isHead && <HolidayPanel month={month} onChanged={() => void reload()} />}
+      <div className="sch-main">
+        {view && drafting && <ScheduleWarnings warnings={warnings} plan={draft!} />}
+        {view && shown && (
+          <>
+            <ScheduleTable
+              plan={shown}
+              label={label}
+              holidays={view.holidays}
+              edited={drafting ? changed : undefined}
+              onToggle={drafting ? toggle : undefined}
+            />
+            <ScheduleLegend editing={drafting} />
+          </>
+        )}
+        {view && !shown && isHead && view.status === 'none' && (
+          <div className="sch-empty">
+            <p>Tháng {monthLabel} chưa có lịch.</p>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={create}>
+              Tạo lịch tháng {monthLabel}
+            </button>
+          </div>
+        )}
+        {view && !shown && !(isHead && view.status === 'none') && (
+          <p className="sch-empty">Tháng này chưa có lịch</p>
+        )}
       </div>
       <ConfirmDialog {...actions.dialogProps} finalFocus={finalFocus} />
       {yearPlanOpen && (

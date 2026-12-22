@@ -1,6 +1,6 @@
 import { isoDate, type CurrentUser, type Holiday, type SchedulePlan } from '@ts24-htkh/shared';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import { HolidayPanel } from './HolidayPanel';
@@ -35,8 +35,16 @@ const plan: SchedulePlan = {
 };
 const HOLS = [hol('2026-12-04', 'Lễ A'), hol('2026-12-05', 'Lễ B')];
 const dialog = () => screen.getAllByRole('dialog').at(-1)!;
+const details = () => screen.getByRole('heading', { name: 'Ngày nghỉ lễ' }).closest('details')!;
+const summary = () => details().querySelector('summary')!;
+const item = (label: string) => within(details()).findByText(label, { selector: 'li span' });
 
-beforeEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  vi.restoreAllMocks();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2027-04-01T03:00:00Z'));
+});
+afterEach(() => vi.useRealTimers());
 
 describe('ScheduleTable với ngày lễ', () => {
   it('ô T6 ngày lễ ghi Nghỉ lễ và không bấm được; ô T7 trùng lễ vẫn bấm được', () => {
@@ -67,7 +75,7 @@ describe('HolidayPanel', () => {
     const remove = vi.spyOn(apiClient.holidays, 'remove').mockResolvedValue({ ok: true });
     const onChanged = vi.fn();
     renderWithUser(<HolidayPanel month="2027-04" onChanged={onChanged} />, HEAD);
-    await screen.findByText('02/09 → 03/09/2027 · Quốc khánh (2 ngày)');
+    await item('02/09 → 03/09/2027 · Quốc khánh (2 ngày)');
     expect(list).toHaveBeenCalledWith({ from: '2027-02-26', to: '2028-03-31' });
     fireEvent.click(screen.getByRole('button', { name: /^Bỏ/ }));
     expect(
@@ -89,7 +97,7 @@ describe('HolidayPanel', () => {
     ]);
     const remove = vi.spyOn(apiClient.holidays, 'remove').mockResolvedValue({ ok: true });
     renderWithUser(<HolidayPanel month="2027-04" onChanged={vi.fn()} />, HEAD);
-    await screen.findByText('27/03 → 29/03/2027 · Tết (3 ngày)');
+    await item('27/03 → 29/03/2027 · Tết (3 ngày)');
     expect(screen.queryByText(/Cũ/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Bỏ/ }));
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Bỏ ngày lễ' }));
@@ -124,6 +132,65 @@ describe('HolidayPanel', () => {
       }),
     );
     expect(await screen.findByText('Ngày 02/09/2027 đã là ngày nghỉ')).toBeTruthy();
+  });
+});
+
+describe('HolidayPanel gập lại', () => {
+  const TWO = [hol('2027-04-30', 'Giải phóng'), hol('2027-09-02', 'Quốc khánh')];
+
+  it('đóng sẵn, tóm tắt số đợt và đợt gần nhất; mở ra có danh sách, Bỏ, Thêm', async () => {
+    vi.spyOn(apiClient.holidays, 'list').mockResolvedValue(TWO);
+    renderWithUser(<HolidayPanel month="2027-04" onChanged={vi.fn()} />, HEAD);
+    await item('30/04/2027 · Giải phóng');
+    expect(details()).not.toHaveAttribute('open');
+    expect(summary()).toHaveTextContent('2 đợt sắp tới: 30/04/2027 · Giải phóng');
+    fireEvent.click(summary());
+    expect(details()).toHaveAttribute('open');
+    expect(within(details()).getAllByRole('button', { name: /^Bỏ/ })).toHaveLength(2);
+    expect(within(details()).getByRole('button', { name: 'Thêm' })).toBeInTheDocument();
+  });
+
+  it('đợt trong tháng đã qua hôm nay không tính là sắp tới', async () => {
+    vi.setSystemTime(new Date('2027-05-10T03:00:00Z'));
+    const list = vi.spyOn(apiClient.holidays, 'list').mockResolvedValue(TWO);
+    const { unmount } = renderWithUser(<HolidayPanel month="2027-04" onChanged={vi.fn()} />, HEAD);
+    await item('30/04/2027 · Giải phóng');
+    expect(summary()).toHaveTextContent('1 đợt sắp tới: 02/09/2027 · Quốc khánh');
+    unmount();
+    list.mockResolvedValue(TWO.slice(0, 1));
+    renderWithUser(<HolidayPanel month="2027-04" onChanged={vi.fn()} />, HEAD);
+    await item('30/04/2027 · Giải phóng');
+    expect(summary()).toHaveTextContent('1 đợt đã qua');
+  });
+
+  it('chưa có đợt nào: tóm tắt ghi Chưa có ngày nghỉ lễ', async () => {
+    vi.spyOn(apiClient.holidays, 'list').mockResolvedValue([]);
+    renderWithUser(<HolidayPanel month="2027-04" onChanged={vi.fn()} />, HEAD);
+    expect((await screen.findByText('Chưa có ngày nghỉ lễ')).closest('summary')).toBe(summary());
+  });
+
+  it('tải lỗi: báo lỗi nằm ngoài details', async () => {
+    vi.spyOn(apiClient.holidays, 'list').mockRejectedValue(LOAD_FAIL);
+    renderWithUser(<HolidayPanel month="2027-04" onChanged={vi.fn()} />, HEAD);
+    expect((await screen.findByRole('alert')).closest('details')).toBeNull();
+    expect(summary()).not.toHaveTextContent('Chưa có ngày nghỉ lễ');
+  });
+
+  it('bỏ một đợt xong khung vẫn mở; hộp thoại nằm ngoài details', async () => {
+    const list = vi.spyOn(apiClient.holidays, 'list').mockResolvedValue(TWO);
+    vi.spyOn(apiClient.holidays, 'remove').mockResolvedValue({ ok: true });
+    renderWithUser(<HolidayPanel month="2027-04" onChanged={vi.fn()} />, HEAD);
+    await item('30/04/2027 · Giải phóng');
+    fireEvent.click(summary());
+    fireEvent.click(within(details()).getByRole('button', { name: 'Thêm' }));
+    expect(dialog().closest('details')).toBeNull();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Hủy' }));
+    fireEvent.click(within(details()).getByRole('button', { name: /^Bỏ 30/ }));
+    expect(dialog().closest('details')).toBeNull();
+    list.mockResolvedValue(TWO.slice(1));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Bỏ ngày lễ' }));
+    await waitFor(() => expect(summary()).toHaveTextContent('1 đợt sắp tới: 02/09/2027 · Quốc khánh'));
+    expect(details()).toHaveAttribute('open');
   });
 });
 

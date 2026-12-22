@@ -21,7 +21,7 @@ const ROLE: Record<SchedulePerson['role'], string> = {
   staff: 'Nhân viên',
 };
 const CLS = { 'Làm việc': 'w', 'OFF CHIỀU': 'p', OFF: 'o', 'Nghỉ lễ': 'h' } as const;
-const W = { name: 190, role: 110, day: 84, tot: 84 };
+const W = { name: 180, role: 92, day: 76, tot: 76 };
 
 export const ddmm = (d: IsoDate): string => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 /** id ô để khung cảnh báo cuộn và focus tới. */
