@@ -23,7 +23,7 @@ beforeEach(() => {
   vi.spyOn(apiClient.teams, 'list').mockResolvedValue(TEAMS);
   team = vi.spyOn(apiClient.kpi, 'team').mockImplementation(async (id: string) => teamKpi([row({})], TEAMS.find((t) => t.id === id)));
   ov = vi.spyOn(apiClient.kpi, 'overview').mockResolvedValue(overview());
-  vi.spyOn(apiClient.kpi, 'followUp').mockResolvedValue({ workdays: 3, todayMissing: null, people: [] });
+  vi.spyOn(apiClient.kpi, 'followUp').mockResolvedValue({ workdays: 3, todayMissing: null, last8Days: [], people: [] });
   vi.spyOn(apiClient.kpi, 'trend').mockImplementation(async (_t: string, unit: 'week' | 'month') => trend(unit, [1, 2]));
 });
 afterEach(() => vi.useRealTimers());

@@ -46,6 +46,8 @@ export interface FollowUp {
   workdays: number;
   /** null khi hôm nay không phải ngày làm việc của ai. */
   todayMissing: { userId: string; name: string }[] | null;
+  /** Ngày của từng chấm trong `last8`, cùng thứ tự. */
+  last8Days: IsoDate[];
   people: FollowUpPerson[];
 }
 
@@ -86,5 +88,10 @@ export function reportFollowUp(
   });
   people.sort((a, b) => b.missing - a.missing || a.name.localeCompare(b.name, 'vi'));
   // Không ai làm hôm nay (cả team nghỉ theo lịch): như ngày nghỉ, không hiện dòng hôm nay.
-  return { workdays: keys.length, todayMissing: todayPeople ? todayMissing : null, people };
+  return {
+    workdays: keys.length,
+    todayMissing: todayPeople ? todayMissing : null,
+    last8Days: last,
+    people,
+  };
 }

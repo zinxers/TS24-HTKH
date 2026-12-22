@@ -38,6 +38,7 @@ describe('reportFollowUp', () => {
     const rows = [row('a', 'A', ['2026-10-26'])];
     const f = reportFollowUp(rows, d('2026-10-26'), d('2026-11-01'), d('2026-10-28'), [], {});
     expect(f.workdays).toBe(3);
+    expect(f.last8Days).toEqual(['2026-10-26', '2026-10-27', '2026-10-28']);
     expect(f.people).toEqual([
       { userId: 'a', name: 'A', reported: 1, workdays: 3, missing: 2, last8: [true, false, false] },
     ]);
@@ -127,6 +128,14 @@ describe('reportFollowUp', () => {
     expect(f.todayMissing).toBeNull();
     expect(f.people[0]!.missing).toBe(0);
   });
+});
+
+it('last8Days: 8 ngày làm việc cuối, bỏ Chủ nhật và ngày lễ, cùng độ dài với last8', () => {
+  const f = reportFollowUp([row('a', 'A', [])], d('2026-11-16'), d('2026-12-15'), d('2026-11-28'), [d('2026-11-25')], {});
+  expect(f.last8Days).toEqual([
+    '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-23', '2026-11-24', '2026-11-26', '2026-11-27', '2026-11-28',
+  ]);
+  expect(f.people[0]!.last8).toHaveLength(8);
 });
 
 describe('scheduleSatOff', () => {

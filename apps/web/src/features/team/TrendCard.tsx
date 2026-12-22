@@ -39,12 +39,15 @@ export function TrendCard({ team, title, initialUnit = 'week' }: { team: string;
     money: p.money,
   }));
   const max = Math.max(0, ...cols.map((c) => c.total));
-  const name = `Ticket ${UNITS.find((u) => u.unit === unit)!.label} TS24 gần nhất`;
+  const span = UNITS.find((u) => u.unit === unit)!.label;
+  const unitName = unit === 'week' ? 'Tuần' : 'Tháng';
 
   return (
     <>
       <div className="head-row trend-head">
-        <h2 className="sec-title">{title}</h2>
+        <h2 className="sec-title">
+          {title} <span className="muted">{span} gần nhất, không theo kỳ đang chọn</span>
+        </h2>
         <div className="chips" role="group" aria-label="Đơn vị xu hướng">
           {UNITS.map((u) => (
             <button key={u.unit} className="chip" type="button" aria-pressed={unit === u.unit} onClick={() => setUnit(u.unit)}>
@@ -60,19 +63,38 @@ export function TrendCard({ team, title, initialUnit = 'week' }: { team: string;
           <p className="muted">Chưa có dữ liệu</p>
         ) : (
           <>
-            <ul className={unit === 'month' ? 'trend m6' : 'trend'} aria-label={name}>
+            <ul className={unit === 'month' ? 'trend m6' : 'trend'} aria-label={`Ticket ${span} TS24 gần nhất`}>
               {cols.map((c) => (
-                <li
-                  key={c.label}
-                  className={c.running ? 'col running' : 'col'}
-                  title={`${c.label}: ${fmtNumber(c.total)} ticket · ${fmtNumber(c.money)} đ`}
-                >
-                  <span className="b" style={{ height: `${(c.total * 100) / max}%` }} />
+                <li key={c.label} className={c.running ? 'col running' : 'col'}>
+                  <span className="n">{fmtNumber(c.total)}</span>
+                  {/* Chừa 40px cho số và nhãn: để 100% thì các cột cao bị ép về cùng chiều cao. */}
+                  <span className="b" style={{ height: `calc((100% - 40px) * ${c.total / max})` }} />
                   {c.label}
                 </li>
               ))}
             </ul>
-            <p className="muted">Cột mờ là kỳ đang chạy. Rê chuột vào cột để xem số ticket và tiền của kỳ.</p>
+            <p className="muted">Cột mờ là {unitName.toLowerCase()} đang chạy, chưa đủ ngày.</p>
+            <details className="trend-data">
+              <summary>Xem bảng số</summary>
+              <table className="sum-table" aria-label={`Số liệu ${span} TS24 gần nhất`}>
+                <thead>
+                  <tr>
+                    <th scope="col">{unitName}</th>
+                    <th scope="col" className="num">Ticket</th>
+                    <th scope="col" className="num">Tiền</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cols.map((c) => (
+                    <tr key={c.label}>
+                      <td>{`${c.label}${c.running ? ' (đang chạy)' : ''}`}</td>
+                      <td className="num">{fmtNumber(c.total)}</td>
+                      <td className="num">{fmtNumber(c.money)} đ</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
           </>
         ))}
     </>

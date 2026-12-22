@@ -119,3 +119,19 @@ describe('TeamTable: Thử lại', () => {
     expect(screen.queryByRole('button', { name: 'Kỳ Cũ' })).toBeNull();
   });
 });
+
+it('Đóng chi tiết: focus về tên đã bấm', async () => {
+  team.mockResolvedValue(teamKpi([row({}), row({ userId: 'u2', fullName: 'Trần Quốc Cường' })]));
+  render(<TeamTable teamId="t1" range={RANGE} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Trần Quốc Cường' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Đóng' }));
+  expect(screen.getByRole('button', { name: 'Trần Quốc Cường' })).toHaveFocus();
+});
+
+it('kỳ không có báo cáo: một câu thay hàng thẻ số, vẫn có bảng thành viên', async () => {
+  team.mockResolvedValue(teamKpi([row({ total: 0, money: 0, days: 0 })]));
+  render(<TeamTable teamId="t1" range={RANGE} />);
+  expect(await screen.findByText('Kỳ này team chưa có báo cáo nào. Chọn kỳ khác để xem số liệu.')).toBeInTheDocument();
+  expect(screen.queryByText('Người có báo cáo')).toBeNull();
+  expect(screen.getByRole('table', { name: 'Thành viên' })).toBeInTheDocument();
+});

@@ -1,13 +1,14 @@
 'use client';
 
 import { toVnDate, type Period, type TeamMemberKpi } from '@ts24-htkh/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LoadError } from '../../components/LoadError';
 import { Avatar } from '../../components/Avatar';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtDate, fmtNumber } from '../../lib/format';
 
+const PAGE = 50;
 const vnTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const fmtInstant = (iso: string) => `${fmtDate(toVnDate(new Date(iso)))} ${vnTime.format(new Date(iso))}`;
 
@@ -16,11 +17,14 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
   const [data, setData] = useState<TeamMemberKpi | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [limit, setLimit] = useState(PAGE);
+  const countRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     let stale = false;
     setData(null);
     setError(null);
+    setLimit(PAGE);
     apiClient.kpi.member(teamId, userId, { from: range.start, to: range.end }).then(
       (d) => !stale && setData(d),
       (e: unknown) => !stale && setError(errorMessage(e)),
@@ -30,6 +34,8 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
     };
   }, [teamId, userId, range, reloadKey]);
 
+  const total = data?.items.length ?? 0;
+  const rest = total - limit;
   return (
     <section className="member" aria-label="Chi tiết thành viên">
       <div className="head-row">
@@ -54,7 +60,7 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
             </tr>
           </thead>
           <tbody>
-            {data.items.map((i, idx) => (
+            {data.items.slice(0, limit).map((i, idx) => (
               <tr key={`${i.createdAt}-${idx}`}>
                 <td className="d">{fmtInstant(i.createdAt)}</td>
                 <td className="t tk">{i.ticket}</td>
@@ -65,6 +71,25 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
             ))}
           </tbody>
         </table>
+      )}
+      {total > PAGE && (
+        <div className="more-row">
+          {rest > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setLimit(limit + PAGE);
+                if (rest <= PAGE) countRef.current?.focus(); // nút sắp mất
+              }}
+            >
+              Xem thêm {Math.min(PAGE, rest)} dòng
+            </button>
+          )}
+          <span ref={countRef} tabIndex={-1} className="muted">
+            {`Đang hiện ${fmtNumber(Math.min(limit, total))} / ${fmtNumber(total)}`}
+          </span>
+        </div>
       )}
     </section>
   );

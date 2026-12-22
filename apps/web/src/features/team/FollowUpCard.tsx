@@ -1,6 +1,6 @@
 'use client';
 
-import type { FollowUp, Period } from '@ts24-htkh/shared';
+import type { FollowUp, IsoDate, Period } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
 import { LoadError } from '../../components/LoadError';
 import { ApiError, apiClient } from '../../lib/api-client';
@@ -14,12 +14,19 @@ const DOT = (v: boolean | null) =>
       ? { cls: 'd1', label: 'Đã gửi' }
       : { cls: 'd0', label: 'Chưa gửi' };
 
-function Dots({ days }: { days: (boolean | null)[] }) {
+function Dots({ days, dates }: { days: (boolean | null)[]; dates: IsoDate[] }) {
   return (
     <span className="fu-dots">
       {days.map((v, i) => {
         const d = DOT(v);
-        return <i key={i} className={d.cls} title={d.label} aria-label={d.label} role="img" />;
+        const date = dates[i]!;
+        const day = `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+        return (
+          <span key={date} className="fu-day">
+            <i className={d.cls} title={d.label} aria-label={`${day}: ${d.label}`} role="img" />
+            <span aria-hidden="true">{day}</span>
+          </span>
+        );
       })}
     </span>
   );
@@ -101,7 +108,7 @@ export function FollowUpCard({ teamId, range }: { teamId: string; range: Period 
                     </td>
                     <td className={p.missing ? 'miss' : undefined}>{p.missing}</td>
                     <td>
-                      <Dots days={p.last8} />
+                      <Dots days={p.last8} dates={data.last8Days} />
                     </td>
                   </tr>
                 ))}

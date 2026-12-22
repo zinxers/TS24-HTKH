@@ -14,14 +14,16 @@ beforeEach(() => {
 });
 
 describe('TrendCard', () => {
-  it('12 tuần: nhãn T<tuần TS24>, kỳ đang chạy mờ, title có ticket và tiền', async () => {
+  it('12 tuần: nhãn T<tuần TS24>, kỳ đang chạy mờ, có số ticket trên cột', async () => {
     render(<TrendCard team="t1" title="Xu hướng" />);
     const chart = await screen.findByRole('list', { name: 'Ticket 12 tuần TS24 gần nhất' });
     const cols = within(chart).getAllByRole('listitem');
-    expect(cols.map((c) => c.textContent)).toEqual(['T35', 'T36']);
+    expect(cols.map((c) => c.textContent)).toEqual(['10T35', '5T36']);
     expect(cols[1]).toHaveClass('running');
     expect(cols[0]).not.toHaveClass('running');
-    expect(cols[0]).toHaveAttribute('title', 'T35: 10 ticket · 10.000 đ');
+    expect(screen.queryByText(/Rê chuột/)).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Xu hướng 12 tuần gần nhất, không theo kỳ đang chọn' })).toBeInTheDocument();
+    expect(screen.getByText('Cột mờ là tuần đang chạy, chưa đủ ngày.')).toBeInTheDocument();
     expect(spy).toHaveBeenCalledWith('t1', 'week');
   });
 
@@ -30,8 +32,21 @@ describe('TrendCard', () => {
     await screen.findByRole('list', { name: 'Ticket 12 tuần TS24 gần nhất' });
     fireEvent.click(screen.getByRole('button', { name: '6 tháng' }));
     const chart = await screen.findByRole('list', { name: 'Ticket 6 tháng TS24 gần nhất' });
-    await waitFor(() => expect(within(chart).getAllByRole('listitem').map((c) => c.textContent)).toEqual(['T6', 'T7', 'T8', 'T9', 'T10', 'T11']));
+    await waitFor(() => expect(within(chart).getAllByRole('listitem').map((c) => c.textContent)).toEqual(['0T6', '0T7', '0T8', '0T9', '4T10', '8T11']));
     expect(spy).toHaveBeenLastCalledWith('all', 'month');
+    expect(screen.getByRole('heading', { name: 'Xu hướng cả phòng 6 tháng gần nhất, không theo kỳ đang chọn' })).toBeInTheDocument();
+    expect(screen.getByText('Cột mờ là tháng đang chạy, chưa đủ ngày.')).toBeInTheDocument();
+  });
+
+  it('Xem bảng số: có ticket và tiền từng kỳ', async () => {
+    render(<TrendCard team="t1" title="Xu hướng" />);
+    fireEvent.click(await screen.findByText('Xem bảng số'));
+    const rows = within(screen.getByRole('table', { name: 'Số liệu 12 tuần TS24 gần nhất' })).getAllByRole('row');
+    expect(rows.map((r) => [...r.children].map((c) => c.textContent))).toEqual([
+      ['Tuần', 'Ticket', 'Tiền'],
+      ['T35', '10', '10.000 đ'],
+      ['T36 (đang chạy)', '5', '5.000 đ'],
+    ]);
   });
 
   it('không có ticket nào hiện "Chưa có dữ liệu"', async () => {
