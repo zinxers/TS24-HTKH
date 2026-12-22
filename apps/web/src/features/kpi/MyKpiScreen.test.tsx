@@ -6,6 +6,7 @@ import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import { saveBlob } from '../reports/saveBlob';
 import { MyKpiScreen } from './MyKpiScreen';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 vi.mock('../reports/saveBlob', () => ({ saveBlob: vi.fn().mockResolvedValue(undefined) }));
 
@@ -120,4 +121,14 @@ describe('MyKpiScreen', () => {
     expect(alert).toHaveClass('banner-error');
     expect(alert).toHaveTextContent('Không xuất được');
   });
+});
+
+it('tải lỗi: Thử lại tải lại KPI; lỗi xuất file không có Thử lại', async () => {
+  mine.mockRejectedValueOnce(LOAD_FAIL);
+  renderWithUser(<MyKpiScreen />, USER);
+  await expectRetry(() => screen.findByText('TICKET/48102'));
+  vi.spyOn(apiClient.kpi, 'mineFile').mockRejectedValue(new ApiError('INTERNAL', 500, 'Lỗi xuất'));
+  fireEvent.click(screen.getByRole('button', { name: 'Xuất Excel' }));
+  expect(await screen.findByText('Lỗi xuất')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
 });

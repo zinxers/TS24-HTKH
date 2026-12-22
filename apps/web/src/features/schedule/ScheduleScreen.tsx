@@ -5,11 +5,13 @@ import {
   scheduleMonthOf,
   scheduleMonthShift,
   toVnDate,
+  type ScheduleDay,
   type SchedulePlan,
   type ScheduleView,
 } from '@ts24-htkh/shared';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BusyLabel } from '../../components/BusyLabel';
+import { LoadError } from '../../components/LoadError';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
@@ -17,13 +19,15 @@ import { ApiError, apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
 import { errorMessage } from '../../lib/errors';
 import { useConfirmAction } from '../../components/useConfirmAction';
+import { useFocusNext } from '../../components/useFocusNext';
 import { saveBlob } from '../reports/saveBlob';
-import { toggleCell } from './edit-cell';
+import { editedCells, toggleCell } from './edit-cell';
 import { HolidayPanel } from './HolidayPanel';
 import { RecalcOptions, type RecalcChoice } from './RecalcOptions';
 import { ScheduleLegend, ScheduleTable } from './ScheduleTable';
-import { ScheduleToolbar } from './ScheduleToolbar';
-import { ScheduleWarnings } from './ScheduleWarnings';
+import { SCH_STATUS_ID, ScheduleToolbar } from './ScheduleToolbar';
+import { ScheduleWarnings, warningText } from './ScheduleWarnings';
+import { useDirtyGuard } from './useDirtyGuard';
 import { WeekLine } from './WeekLine';
 import { YearPlanDialog } from './YearPlanDialog';
 
@@ -37,6 +41,7 @@ export function ScheduleScreen() {
   const [month, setMonth] = useState(() => scheduleMonthOf(toVnDate(new Date())));
   const [view, setView] = useState<ScheduleView | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   // Bản nháp đang sửa trên máy, chưa lưu; null = không có sửa.
   const [edited, setEdited] = useState<SchedulePlan | null>(null);
   const [showDraft, setShowDraft] = useState(true);
@@ -45,6 +50,7 @@ export function ScheduleScreen() {
   // Ổn định qua các lần render để hộp thoại không tải lại số ngày lễ.
   const authLost = useMemo(() => () => void leave(), [leave]);
   const actions = useConfirmAction(() => void leave());
+  const { focusNext, finalFocus } = useFocusNext();
   const monthLabel = `${month.slice(5)}/${month.slice(0, 4)}`;
   const label = `tháng ${monthLabel}`;
 
@@ -64,40 +70,13 @@ export function ScheduleScreen() {
     return () => {
       stale = true;
     };
-  }, [me.id, month, leave]);
+  }, [me.id, month, leave, reloadKey]);
 
   const dirty = edited !== null;
-  const leaving = useRef(false);
-  useEffect(() => {
-    if (!dirty) return;
-    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', onUnload);
-    // Chuyển trang trong app (Link) không phát beforeunload: chặn link nội bộ, hỏi trước.
-    const onClick = (e: MouseEvent) => {
-      const a = (e.target as Element).closest?.('a[href]');
-      if (!(a instanceof HTMLAnchorElement) || leaving.current) return;
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
-      if (new URL(a.href, location.href).origin !== location.origin) return;
-      e.preventDefault();
-      e.stopPropagation();
-      actions.ask({
-        title: 'Bỏ thay đổi',
-        message: `Bỏ các ô đã sửa ở ${label} và rời trang?`,
-        confirmLabel: 'Bỏ thay đổi',
-        danger: true,
-        run: async () => {
-          leaving.current = true;
-          a.click();
-        },
-      });
-    };
-    document.addEventListener('click', onClick, true);
-    return () => {
-      window.removeEventListener('beforeunload', onUnload);
-      document.removeEventListener('click', onClick, true);
-    };
-  }, [dirty, actions, label]);
-
+  const changed = useMemo(
+    () => (edited && view?.draft ? editedCells(view.draft, edited) : new Set<string>()),
+    [edited, view],
+  );
   const draft = edited ?? view?.draft ?? null;
   const drafting = isHead && showDraft && draft !== null;
   const shown = drafting ? draft : (view?.published ?? null);
@@ -125,16 +104,25 @@ export function ScheduleScreen() {
         else actions.setError(errorMessage(e));
       },
     );
+  // Lưu lỗi thì useConfirmAction hiện lỗi và không gọi go(): ở lại, giữ ô đã sửa.
+  const save = async () => apply(await apiClient.schedule.saveDraft(month, edited!, version));
+  const askLeave = (go: () => void) =>
+    actions.ask({
+      title: `Lưu ${changed.size} ô đã sửa?`,
+      message: `Các ô đã sửa ở ${label} chưa được lưu vào bản nháp.`,
+      cancelLabel: 'Ở lại',
+      alt: { label: 'Bỏ thay đổi', run: async () => go() },
+      confirmLabel: 'Lưu nháp',
+      run: async () => {
+        await save();
+        go();
+      },
+    });
+  useDirtyGuard(dirty, askLeave);
   const shift = (n: number) => {
     const go = () => setMonth((m) => scheduleMonthShift(m, n));
-    if (!dirty) return go();
-    actions.ask({
-      title: 'Bỏ thay đổi',
-      message: `Bỏ các ô đã sửa ở ${label}?`,
-      confirmLabel: 'Bỏ thay đổi',
-      danger: true,
-      run: async () => go(),
-    });
+    if (dirty) askLeave(go);
+    else go();
   };
   const download = () => {
     // Tải bản nháp đã lưu trên server; ô chưa lưu không có trong file nên hỏi trước.
@@ -195,17 +183,41 @@ export function ScheduleScreen() {
       });
     },
     canRecalculate: weeks > 1 || !!view?.hasPrev,
+    onDiscard: () =>
+      actions.ask({
+        title: 'Bỏ thay đổi?',
+        message: `Bỏ ${changed.size} ô đã sửa ở ${label}, trở về bản nháp đã lưu.`,
+        confirmLabel: 'Bỏ thay đổi',
+        danger: true,
+        run: async () => {
+          focusNext([...changed][0]!); // nút Bỏ thay đổi sắp mất: focus về ô đã sửa
+          setEdited(null);
+        },
+      }),
+    canPublish: dirty || view?.status !== 'published',
     onSave: () =>
       actions.ask({
         title: 'Lưu nháp',
         message: `Lưu các ô đã sửa vào bản nháp ${label}.`,
         confirmLabel: 'Lưu nháp',
-        run: async () => apply(await apiClient.schedule.saveDraft(month, edited!, version)),
+        run: async () => {
+          await save();
+          focusNext(SCH_STATUS_ID);
+        },
       }),
     onPublish: () =>
       actions.ask({
-        title: 'Công bố lịch',
-        message: `Công bố lịch ${label} cho mọi người.${dirty ? ' Các ô đã sửa sẽ được lưu trước.' : ''} Còn ${warnings.length} cảnh báo.`,
+        title: `Công bố lịch ${label}?`,
+        message: `Mọi người sẽ thấy lịch này.${dirty ? ` ${changed.size} ô đã sửa được lưu trước.` : ''}`,
+        highlight: warnings.length > 0 ? `Còn ${warnings.length} cảnh báo, vẫn công bố được:` : undefined,
+        body: warnings.length > 0 && (
+          <ul className="list">
+            {warnings.slice(0, 5).map((w, i) => (
+              <li key={i}>{warningText(w, draft!)}</li>
+            ))}
+            {warnings.length > 5 && <li>và {warnings.length - 5} cảnh báo khác</li>}
+          </ul>
+        ),
         confirmLabel: 'Công bố',
         run: async () => {
           let v = version;
@@ -216,6 +228,7 @@ export function ScheduleScreen() {
             v = saved.version!;
           }
           apply(await apiClient.schedule.publish(month, v));
+          focusNext(SCH_STATUS_ID);
         },
       }),
   };
@@ -231,6 +244,10 @@ export function ScheduleScreen() {
       run: async () => apply(await apiClient.schedule.create(month)),
     });
 
+  const toggle = (userId: string, week: number, day: ScheduleDay) => {
+    const next = toggleCell(draft!, userId, week, day);
+    setEdited(editedCells(view!.draft!, next).size > 0 ? next : null); // bấm trả về như cũ thì hết "chưa lưu"
+  };
   const busy = actions.busy || downloading;
   return (
     <>
@@ -266,15 +283,16 @@ export function ScheduleScreen() {
         label={`Tháng ${monthLabel}`}
         onShift={shift}
         status={isHead ? view?.status : undefined}
-        dirty={dirty}
+        editedCount={changed.size}
         showDraft={showDraft}
         onShowDraft={isHead && view?.draft ? setShowDraft : undefined}
         edit={drafting ? edit : undefined}
         busy={busy}
       />
-      {(loadError || actions.error) && (
+      {loadError && <LoadError message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
+      {actions.error && (
         <p role="alert" className="banner-error">
-          {loadError ?? actions.error}
+          {actions.error}
         </p>
       )}
       {!view && !loadError && <ContentSkeleton />}
@@ -287,11 +305,10 @@ export function ScheduleScreen() {
                 plan={shown}
                 label={label}
                 holidays={view.holidays}
-                onToggle={
-                  drafting ? (u, w, d) => setEdited(toggleCell(draft!, u, w, d)) : undefined
-                }
+                edited={drafting ? changed : undefined}
+                onToggle={drafting ? toggle : undefined}
               />
-              <ScheduleLegend />
+              <ScheduleLegend editing={drafting} />
             </>
           )}
           {view && !shown && isHead && view.status === 'none' && (
@@ -308,7 +325,7 @@ export function ScheduleScreen() {
         </div>
         {view && isHead && <HolidayPanel month={month} onChanged={() => void reload()} />}
       </div>
-      <ConfirmDialog {...actions.dialogProps} />
+      <ConfirmDialog {...actions.dialogProps} finalFocus={finalFocus} />
       {yearPlanOpen && (
         <YearPlanDialog onClose={() => setYearPlanOpen(false)} onAuthLost={authLost} />
       )}

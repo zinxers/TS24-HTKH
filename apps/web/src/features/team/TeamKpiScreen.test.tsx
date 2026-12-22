@@ -7,6 +7,7 @@ import { TEAMS, overview, row, teamKpi, trend } from './fixtures.test-utils';
 import { renderWithUser } from '../../test/render-with-user';
 import { saveBlob } from '../reports/saveBlob';
 import { TeamKpiScreen } from './TeamKpiScreen';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 vi.mock('../reports/saveBlob', () => ({ saveBlob: vi.fn().mockResolvedValue(undefined) }));
 
 const MANAGER: CurrentUser = { id: 'm2', email: 'quan.ly.2@example.com', fullName: 'Quản Lý Hai', role: 'manager', teamId: 't2', avatarKey: null };
@@ -22,7 +23,7 @@ beforeEach(() => {
   vi.spyOn(apiClient.teams, 'list').mockResolvedValue(TEAMS);
   team = vi.spyOn(apiClient.kpi, 'team').mockImplementation(async (id: string) => teamKpi([row({})], TEAMS.find((t) => t.id === id)));
   ov = vi.spyOn(apiClient.kpi, 'overview').mockResolvedValue(overview());
-  vi.spyOn(apiClient.kpi, 'followUp').mockResolvedValue({ workdays: 3, todayMissing: null, people: [] });
+  vi.spyOn(apiClient.kpi, 'followUp').mockResolvedValue({ workdays: 3, todayMissing: null, last8Days: [], people: [] });
   vi.spyOn(apiClient.kpi, 'trend').mockImplementation(async (_t: string, unit: 'week' | 'month') => trend(unit, [1, 2]));
 });
 afterEach(() => vi.useRealTimers());
@@ -190,4 +191,10 @@ describe('TeamKpiScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Xuất Excel' }));
     expect(await screen.findByText('Không có quyền')).toHaveClass('banner-error');
   });
+});
+
+it('Trưởng phòng: tải danh sách team lỗi, Thử lại hiện tab', async () => {
+  vi.mocked(apiClient.teams.list).mockRejectedValueOnce(LOAD_FAIL);
+  renderWithUser(<TeamKpiScreen />, HEAD);
+  await expectRetry(() => screen.findByRole('tab', { name: 'iBHXH' }));
 });

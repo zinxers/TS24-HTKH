@@ -62,7 +62,7 @@ describe('KpiEntryScreen', () => {
     await openWithRow();
     fireEvent.click(screen.getByRole('button', { name: '+ Thêm dòng' }));
     fillRow(1, 'TICKET/1');
-    fillRow(2, '48214');
+    fillRow(2, 'TICKET/2');
     const sent = vi.fn(async (rows: unknown[]) => {
       const [a, b] = rows as { rowId: string }[];
       return {
@@ -75,15 +75,15 @@ describe('KpiEntryScreen', () => {
     });
     vi.spyOn(apiClient.kpi, 'submit').mockImplementation(sent);
     fireEvent.click(screen.getByRole('button', { name: 'Gửi 2 dòng' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Gửi' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Gửi \d+ dòng$/ }));
     expect(await screen.findByText('Ticket phải có dạng TICKET/số')).toBeInTheDocument();
     expect(sent.mock.calls[0]![0]).toEqual([
       expect.objectContaining({ ticket: 'TICKET/1', kenh: 'Email Hoàn Thành', phanLoai: 'Hỗ trợ sử dụng', noiDung: 'Hướng dẫn khách' }),
-      expect.objectContaining({ ticket: '48214' }),
+      expect.objectContaining({ ticket: 'TICKET/2' }),
     ]);
     expect((sent.mock.calls[0]![0] as object[])[0]).not.toHaveProperty('errors');
-    expect(screen.getByLabelText('Ticket dòng 1')).toHaveValue('48214');
-    expect(screen.getByText(/1 dòng chưa gửi được/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Ticket dòng 1')).toHaveValue('TICKET/2');
+    expect(screen.getByText(/1 dòng cần sửa/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Vừa gửi' })).toBeInTheDocument();
     expect(screen.getByText('TICKET/1')).toBeInTheDocument();
   });
@@ -93,7 +93,7 @@ describe('KpiEntryScreen', () => {
     fillRow(1, 'TICKET/1');
     vi.spyOn(apiClient.kpi, 'submit').mockRejectedValue(new ApiError('VALIDATION', 400, 'Mỗi lần gửi tối đa 300 dòng'));
     fireEvent.click(screen.getByRole('button', { name: 'Gửi 1 dòng' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Gửi' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Gửi \d+ dòng$/ }));
     expect(await screen.findByText('Mỗi lần gửi tối đa 300 dòng')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('Ticket dòng 1')).toHaveValue('TICKET/1'));
   });
@@ -122,12 +122,15 @@ describe('KpiEntryScreen', () => {
       localStorage.setItem('ts24-htkh:kpi-draft:u1', JSON.stringify(rows));
     }
 
+    // Tìm nút trong chân bảng: getByRole quét cả 650 dòng nháp thì mất vài giây.
+    const foot = () => within(document.querySelector<HTMLElement>('.entry-foot')!);
+
     async function sendAll(n: number) {
       const view = renderWithUser(<KpiEntryScreen />, USER);
-      fireEvent.click(await screen.findByRole('button', { name: `Gửi ${n} dòng` }));
-      const dialog = screen.getByRole('dialog');
+      fireEvent.click(await foot().findByRole('button', { name: `Gửi ${n} dòng` }));
+      const dialog = document.querySelector('dialog')!;
       const msg = dialog.textContent ?? '';
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: /^Gửi \d+ dòng$/ }));
       return { view, msg };
     }
 
@@ -138,7 +141,7 @@ describe('KpiEntryScreen', () => {
       const submit = vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => okAll(rows));
       const { msg } = await sendAll(650);
       expect(msg).toContain('Gửi thành 3 lượt, mỗi lượt tối đa 300 dòng.');
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
+      await waitFor(() => expect(foot().getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
       expect(sizes(submit)).toEqual([300, 300, 50]);
     });
 
@@ -147,7 +150,7 @@ describe('KpiEntryScreen', () => {
       const submit = vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => okAll(rows));
       const { msg } = await sendAll(300);
       expect(msg).not.toContain('lượt');
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
+      await waitFor(() => expect(foot().getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
       expect(sizes(submit)).toEqual([300]);
     });
 
@@ -156,7 +159,7 @@ describe('KpiEntryScreen', () => {
       const submit = vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => okAll(rows));
       const { msg } = await sendAll(301);
       expect(msg).toContain('Gửi thành 2 lượt, mỗi lượt tối đa 300 dòng.');
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
+      await waitFor(() => expect(foot().getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled());
       expect(sizes(submit)).toEqual([300, 1]);
     });
 
@@ -169,7 +172,7 @@ describe('KpiEntryScreen', () => {
       await sendAll(650);
       expect(await screen.findByText('Đã gửi 300/650 dòng. Mất kết nối. Bấm Gửi để gửi tiếp.')).toBeInTheDocument();
       expect(submit).toHaveBeenCalledTimes(2);
-      expect(screen.getByRole('button', { name: 'Gửi 350 dòng' })).toBeInTheDocument();
+      expect(foot().getByRole('button', { name: 'Gửi 350 dòng' })).toBeInTheDocument();
     });
 
     it('lượt 1 có dòng lỗi nghiệp vụ rồi lượt 2 lỗi mạng: chỉ đếm dòng đã ghi', async () => {
@@ -179,7 +182,7 @@ describe('KpiEntryScreen', () => {
         .mockRejectedValueOnce(new ApiError('NETWORK', 0, 'Mất kết nối'));
       await sendAll(650);
       expect(await screen.findByText('Đã gửi 299/650 dòng. Mất kết nối. Bấm Gửi để gửi tiếp.')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Gửi 351 dòng' })).toBeInTheDocument();
+      expect(foot().getByRole('button', { name: 'Gửi 351 dòng' })).toBeInTheDocument();
     });
 
     it('lượt 1 có dòng lỗi nghiệp vụ: vẫn gửi lượt 2, đếm cộng dồn', async () => {
@@ -190,9 +193,9 @@ describe('KpiEntryScreen', () => {
         .mockImplementationOnce(async (rows) => oneError(rows))
         .mockImplementationOnce(async (rows) => okAll(rows));
       await sendAll(650);
-      expect(await screen.findByText(/2 dòng chưa gửi được/)).toBeInTheDocument();
+      expect(await screen.findByText(/2 dòng cần sửa/)).toBeInTheDocument();
       expect(submit).toHaveBeenCalledTimes(3);
-      expect(screen.getByRole('button', { name: 'Gửi 2 dòng' })).toBeInTheDocument();
+      expect(foot().getByRole('button', { name: 'Gửi 2 dòng' })).toBeInTheDocument();
     });
 
     it('lượt 2 trả 401: gọi onAuthLost, lượt 1 đã rời nháp', async () => {
@@ -202,7 +205,7 @@ describe('KpiEntryScreen', () => {
         .mockRejectedValueOnce(new ApiError('UNAUTHENTICATED', 401, 'Hết phiên'));
       const { view } = await sendAll(650);
       await waitFor(() => expect(view.value.leave).toHaveBeenCalled());
-      expect(screen.getByRole('button', { name: 'Gửi 350 dòng' })).toBeInTheDocument();
+      expect(foot().getByRole('button', { name: 'Gửi 350 dòng' })).toBeInTheDocument();
       expect(screen.queryByText(/Hết phiên/)).not.toBeInTheDocument();
     });
   });
@@ -213,11 +216,6 @@ describe('KpiEntryScreen', () => {
       localStorage.setItem('ts24-htkh:kpi-draft:u1', JSON.stringify(rows));
       renderWithUser(<KpiEntryScreen />, USER);
     }
-
-    it('tắt khi nháp trống', async () => {
-      renderWithUser(<KpiEntryScreen />, USER);
-      expect(await screen.findByRole('button', { name: 'Xóa toàn bộ nháp' })).toBeDisabled();
-    });
 
     it('hỏi xác nhận, Hủy giữ nguyên', async () => {
       seed3();
@@ -240,4 +238,189 @@ describe('KpiEntryScreen', () => {
       expect(localStorage.getItem('ts24-htkh:kpi-draft:u1')).toBe('[]');
     });
   });
+});
+
+describe('nhập bằng bàn phím và nhân bản', () => {
+  const blank = (n: number) => ({ rowId: `row-${String(n).padStart(8, '0')}`, ticket: '', kenh: '', phanLoai: '', noiDung: '' });
+  const full = (n: number) => ({ ...blank(n), ticket: `TICKET/${n}`, kenh: 'Email Hoàn Thành', phanLoai: 'Hỗ trợ sử dụng', noiDung: `Việc ${n}` });
+  const open = (rows: object[]) => {
+    localStorage.setItem('ts24-htkh:kpi-draft:u1', JSON.stringify(rows));
+    renderWithUser(<KpiEntryScreen />, USER);
+  };
+  const ticket = (n: number) => screen.getByLabelText(`Ticket dòng ${n}`);
+  const enter = (n: number, init: object = {}) => fireEvent.keyDown(screen.getByLabelText(`Nội dung dòng ${n}`), { key: 'Enter', ...init });
+  const count = () => screen.getAllByLabelText(/^Ticket dòng/).length;
+
+  it('+ Thêm dòng đưa focus vào Ticket dòng mới', async () => {
+    await openWithRow();
+    expect(ticket(1)).toHaveFocus();
+  });
+
+  it('Enter ở Nội dung dòng cuối thêm dòng và focus Ticket; ở dòng giữa chỉ sang dòng dưới', () => {
+    open([full(1)]);
+    enter(1);
+    expect(count()).toBe(2);
+    expect(ticket(2)).toHaveFocus();
+    enter(1);
+    expect(count()).toBe(2);
+    expect(ticket(2)).toHaveFocus();
+  });
+
+  it('Shift+Enter và Enter khi đang gõ dấu không thêm dòng', () => {
+    open([full(1)]);
+    enter(1, { shiftKey: true });
+    enter(1, { isComposing: true });
+    expect(count()).toBe(1);
+  });
+
+  it('Nhân bản: dòng mới ngay dưới, giữ nội dung, Ticket trống và có focus', () => {
+    open([full(1), full(2)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Nhân bản dòng 1' }));
+    expect(count()).toBe(3);
+    expect(ticket(2)).toHaveValue('');
+    expect(ticket(2)).toHaveFocus();
+    expect(screen.getByLabelText('Nội dung dòng 2')).toHaveValue('Việc 1');
+    expect(screen.getByLabelText('Kênh - Tình trạng dòng 2')).toHaveValue('Email Hoàn Thành');
+    expect(ticket(3)).toHaveValue('TICKET/2');
+  });
+
+  it('đủ 1000 dòng: Enter và Nhân bản không thêm', () => {
+    open(Array.from({ length: 1000 }, (_, i) => blank(i)));
+    fireEvent.keyDown(document.querySelector('tbody tr:last-child textarea')!, { key: 'Enter' });
+    const copy = document.querySelector<HTMLButtonElement>('button[aria-label="Nhân bản dòng 1"]')!;
+    expect(copy).toBeDisabled();
+    fireEvent.click(copy);
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(1000);
+  });
+
+  it('xóa dòng trống: mất ngay, không hỏi; focus sang dòng kế, hết dòng về + Thêm dòng', () => {
+    open([blank(1), full(2)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa dòng 1' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(count()).toBe(1);
+    expect(ticket(1)).toHaveValue('TICKET/2');
+    expect(ticket(1)).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa dòng 1' }));
+    expect(screen.getByRole('dialog', { name: 'Xóa dòng 1?' })).toBeInTheDocument();
+  });
+
+  it('xóa dòng có nội dung: hỏi trước; Hủy giữ, Xóa dòng mới xóa và focus về + Thêm dòng', async () => {
+    open([{ ...blank(1), noiDung: 'Hướng dẫn' }]);
+    const del = () => fireEvent.click(screen.getByRole('button', { name: 'Xóa dòng 1' }));
+    del();
+    const dialog = screen.getByRole('dialog', { name: 'Xóa dòng 1?' });
+    expect(dialog).toHaveTextContent('Hướng dẫn. Dòng này chưa gửi và không khôi phục được.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
+    expect(count()).toBe(1);
+    del();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xóa dòng' }));
+    await waitFor(() => expect(screen.queryByLabelText('Ticket dòng 1')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('button', { name: '+ Thêm dòng' })).toHaveFocus());
+  });
+});
+
+describe('kiểm trước khi gửi', () => {
+  const mk = (n: number, over: object = {}) => ({
+    rowId: `row-${String(n).padStart(8, '0')}`, ticket: `TICKET/${n}`, kenh: 'Email Hoàn Thành', phanLoai: 'Hỗ trợ sử dụng', noiDung: 'Hướng dẫn', ...over,
+  });
+  const open = (rows: object[]) => {
+    localStorage.setItem('ts24-htkh:kpi-draft:u1', JSON.stringify(rows));
+    renderWithUser(<KpiEntryScreen />, USER);
+  };
+  const send = (n: number) => fireEvent.click(screen.getByRole('button', { name: `Gửi ${n} dòng` }));
+
+  it('3 đúng 2 sai: hộp ghi rõ dòng ở lại, API chỉ nhận dòng đúng', async () => {
+    const submit = vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => ({
+      createdAt: '2026-12-22T02:00:00Z',
+      results: (rows as { rowId: string }[]).map((r) => ({ rowId: r.rowId, status: 'ok' as const })),
+    }));
+    open([mk(1), mk(2, { ticket: '2' }), mk(3), mk(4, { kenh: '' }), mk(5)]);
+    send(5);
+    const dialog = screen.getByRole('dialog', { name: 'Gửi 3 dòng?' });
+    expect(within(dialog).getByText('2 dòng chưa đủ thông tin sẽ ở lại để sửa: dòng 2, 4.')).toHaveClass('key');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi 3 dòng' }));
+    await waitFor(() => expect(screen.getAllByLabelText(/^Ticket dòng/)).toHaveLength(2));
+    expect((submit.mock.calls[0]![0] as { ticket: string }[]).map((r) => r.ticket)).toEqual(['TICKET/1', 'TICKET/3', 'TICKET/5']);
+    expect(screen.getByText('2 dòng cần sửa trước khi gửi: dòng 1, 2.')).toBeInTheDocument();
+  });
+
+  it('mọi dòng sai: không mở hộp, không gọi API, focus ô sai đầu tiên', () => {
+    const submit = vi.spyOn(apiClient.kpi, 'submit');
+    open([mk(1, { phanLoai: '', noiDung: '' }), mk(2, { ticket: '' })]);
+    send(2);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(submit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Phân loại dòng 1')).toHaveFocus();
+    expect(screen.getByText('Phân loại Ticket không hợp lệ')).toBeInTheDocument();
+  });
+
+  it('quá 10 dòng sai: liệt kê 10 số rồi "và n dòng khác"', () => {
+    open([mk(1), ...Array.from({ length: 12 }, (_, i) => mk(i + 2, { ticket: '' }))]);
+    send(13);
+    expect(within(screen.getByRole('dialog')).getByText('12 dòng chưa đủ thông tin sẽ ở lại để sửa: dòng 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 và 2 dòng khác.')).toBeInTheDocument();
+  });
+
+  it('server trả lỗi: banner trước bảng, nút Tới dòng n focus ô sai; sửa xong banner mất', async () => {
+    vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => ({
+      createdAt: '2026-12-22T02:00:00Z',
+      results: (rows as { rowId: string }[]).map((r, i) =>
+        i === 1 ? { rowId: r.rowId, status: 'error' as const, errors: [{ field: 'noiDung', message: 'Nội dung bị từ chối' }] } : { rowId: r.rowId, status: 'ok' as const },
+      ),
+    }));
+    open([mk(1), mk(2)]);
+    send(2);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Gửi 2 dòng' }));
+    const banner = await screen.findByText('1 dòng cần sửa trước khi gửi: dòng 1.');
+    expect(banner.compareDocumentPosition(screen.getByRole('table'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    fireEvent.click(screen.getByRole('button', { name: 'Tới dòng 1' }));
+    const cell = screen.getByLabelText('Nội dung dòng 1');
+    expect(cell).toHaveFocus();
+    fireEvent.change(cell, { target: { value: 'Sửa lại' } });
+    expect(screen.queryByText(/cần sửa/)).toBeNull();
+  });
+
+  const file = async (rows: object[]) => {
+    vi.spyOn(apiClient.kpi, 'readExcel').mockResolvedValue({ rows, unmatched: 1 } as never);
+    fireEvent.change(screen.getByLabelText('Chọn file Excel'), { target: { files: [new File(['x'], 'a.xlsx')] } });
+  };
+  const row = (over: object) => ({ ticket: 'TICKET/7', kenh: 'Email Hoàn Thành', phanLoai: 'Hỗ trợ sử dụng', noiDung: 'X', ...over });
+
+  it('nhập Excel có dòng thiếu Kênh: focus ô thiếu đầu tiên', async () => {
+    open([]);
+    await file([row({}), row({ kenh: '' })]);
+    await waitFor(() => expect(screen.getByLabelText('Kênh - Tình trạng dòng 2')).toHaveFocus());
+  });
+
+  it('cộng dồn qua hộp thoại: đóng xong vẫn focus ô thiếu', async () => {
+    open([mk(1)]);
+    await file([row({ phanLoai: '' })]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cộng dồn' }));
+    await waitFor(() => expect(screen.getByLabelText('Phân loại dòng 2')).toHaveFocus());
+  });
+
+  it('0 dòng: hiện hướng dẫn, không có Xóa toàn bộ nháp', () => {
+    open([]);
+    expect(screen.getByText('Chưa có dòng nào')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Xóa toàn bộ nháp' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled();
+  });
+});
+
+it('dòng cuối trống hẳn (vừa Enter): không gửi, không báo lỗi, vẫn ở lại', async () => {
+  const submit = vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => ({
+    createdAt: '2026-11-19T02:42:00.000Z',
+    results: (rows as { rowId: string }[]).map((r) => ({ rowId: r.rowId, status: 'ok' as const })),
+  }));
+  await openWithRow();
+  fillRow(1, 'TICKET/1');
+  fireEvent.keyDown(screen.getByLabelText('Nội dung dòng 1'), { key: 'Enter' });
+  fireEvent.click(screen.getByRole('button', { name: 'Gửi 2 dòng' }));
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).not.toHaveTextContent('chưa đủ thông tin');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi 1 dòng' }));
+  await waitFor(() => expect(screen.queryByLabelText('Ticket dòng 2')).toBeNull());
+  expect(submit.mock.calls[0]![0]).toHaveLength(1);
+  expect(screen.getByLabelText('Ticket dòng 1')).toHaveValue('');
+  expect(screen.queryByRole('alert')).toBeNull();
 });

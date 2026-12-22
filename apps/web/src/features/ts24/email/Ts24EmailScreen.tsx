@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { ts24EffectiveTemplate, type Ts24Pick, type Ts24Settings } from '@ts24-htkh/shared';
+import { LoadError } from '../../../components/LoadError';
 import { PageHead } from '../../../components/PageHead';
 import { PageSkeleton } from '../../../components/shell/PageSkeleton';
 import { ApiError, apiClient } from '../../../lib/api-client';
@@ -13,6 +14,7 @@ import { saveBlob } from '../../reports/saveBlob';
 import { ExcelDropZone } from '../excel/ExcelDropZone';
 import { useLoginPrompt } from '../excel/useLoginPrompt';
 import type { ReadyTemplate } from '../images/useTicketBatch';
+import { BatchNotice } from '../BatchNotice';
 import { OdooSelect } from '../OdooSelect';
 import { TemplateField } from '../TemplateField';
 import { TemplateSummary } from '../TemplateSummary';
@@ -54,6 +56,10 @@ export function Ts24EmailScreen() {
   useEffect(() => {
     void load();
   }, [load]);
+  const retry = () => {
+    setLoadError(null);
+    void load();
+  };
 
   const tpl = settings && ts24EffectiveTemplate('email', settings.templates.email, settings.auto);
   const incomplete = !!tpl && !(tpl.ticketType && tpl.team && tpl.tag);
@@ -80,23 +86,21 @@ export function Ts24EmailScreen() {
   return (
     <>
       <PageHead title="Gửi email thông báo từ Excel" desc={DESC} />
-      {loadError && <p role="alert" className="banner-error">{loadError}</p>}
+      {loadError && <LoadError message={loadError} onRetry={retry} />}
       {incomplete && (
         <p role="alert" className="banner-error">
           Vui lòng lưu Template Email thông báo (Ticket Type, Team, Tags) trước khi gửi email{' '}
           <Link className="btn btn-secondary" href="/ts24/settings?tab=email">Sửa template</Link>
         </p>
       )}
-      {running && (
-        <div className="ts24-running" role="status">
-          <span>
-            ⚠ <b>Đang gửi email – giữ tab này mở</b> · {done}/{total}
-          </span>
-          <button type="button" className="btn btn-secondary" onClick={() => setAsk('stop')}>Dừng</button>
-          <progress max={total} value={done} aria-label="Tiến độ" />
-        </div>
-      )}
-      {batch.summary && <p role="status" className="ts24-summary">{batch.summary}</p>}
+      <BatchNotice
+        running={running}
+        label="Đang gửi email, giữ tab này mở"
+        done={done}
+        total={total}
+        onStop={() => setAsk('stop')}
+        summary={batch.summary && <p>{batch.summary}</p>}
+      />
       {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
       {sampleError && <p role="alert" className="banner-error">{sampleError}</p>}
 

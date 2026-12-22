@@ -28,8 +28,11 @@
 .ts24-drop.over { border-color: var(--accent); background: var(--soft-2); }
 .ts24-drop[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 .ts24-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.ts24-drop:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 35%, transparent); }
-.ts24-running { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 14px; border-left: 3px solid var(--red); border-radius: 16px; background: var(--red-bg); color: var(--ink); }
+.ts24-drop:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ts24-running { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 14px; border-left: 3px solid var(--amber); border-radius: 16px; background: var(--amber-bg); color: var(--ink); }
+.ts24-result { display: grid; gap: 10px; margin: 0 0 16px; padding: 14px 16px; border: 1.25px solid var(--edge); border-radius: 16px; background: var(--card); }
+.ts24-result p { margin: 0; color: var(--ink); }
+.ts24-result .chips, .ts24-result .ts24-actions { margin: 0; }
 .ts24-running span { flex: 1 1 240px; }
 .ts24-running progress { flex-basis: 100%; width: 100%; height: 8px; accent-color: var(--green); }
 .ts24-summary { margin: 0 0 16px; padding: 10px 14px; border-radius: 16px; background: var(--fill); }
@@ -104,6 +107,7 @@
 }
 dialog.confirm p { white-space: pre-line; }
 .ts24-xl { min-width: 1100px; }
+.ts24-xl td.c-khach { white-space: normal; overflow: visible; }
 .ts24-xl col.c-nd { width: 340px; }
 .ts24-xl col.c-st { width: 260px; }
 .ts24-excel-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }

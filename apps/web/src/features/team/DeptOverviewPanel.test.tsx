@@ -1,9 +1,10 @@
 import type { DeptOverview } from '@ts24-htkh/shared';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { overview, trend } from './fixtures.test-utils';
 import { DeptOverviewPanel } from './DeptOverviewPanel';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 const RANGE = { start: '2026-10-16', end: '2026-11-15' } as never;
 
@@ -65,3 +66,26 @@ function deferred<T>() {
   const promise = new Promise<T>((r) => (resolve = r));
   return { promise, resolve };
 }
+
+it('tải lỗi: Thử lại hiện bảng Theo team', async () => {
+  vi.mocked(apiClient.kpi.overview).mockRejectedValueOnce(LOAD_FAIL);
+  render(<DeptOverviewPanel range={RANGE} />);
+  await expectRetry(() => screen.findByRole('table', { name: 'Theo team' }));
+});
+
+describe('DeptOverviewPanel: kỳ đang chạy', () => {
+  afterEach(() => vi.useRealTimers());
+  const at = async (iso: string) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(iso));
+    render(<DeptOverviewPanel range={{ start: '2026-12-16', end: '2027-01-15' } as never} />);
+    await screen.findByRole('table', { name: 'Theo team' });
+    return screen.queryByText(/Kỳ đang chạy/)?.textContent ?? null;
+  };
+  it('chưa hết kỳ: nói rõ mới tới hôm nay (giờ VN)', async () => {
+    expect(await at('2026-12-21T17:30:00Z')).toBe('Kỳ đang chạy mới tới 22/12, kỳ trước đã đủ ngày. Cột Thay đổi chưa phản ánh cả kỳ.');
+  });
+  it.each(['2027-01-15T03:00:00Z', '2027-02-01T03:00:00Z', '2026-12-01T03:00:00Z'])('ngày cuối, đã xong hoặc chưa tới (%s): không có câu', async (iso) => {
+    expect(await at(iso)).toBeNull();
+  });
+});

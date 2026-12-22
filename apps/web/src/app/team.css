@@ -9,7 +9,7 @@ div.team-card { max-width: 440px; margin-bottom: 24px; }
 button.team-card { cursor: pointer; transition: transform 200ms var(--ease), box-shadow 200ms var(--ease), border-color 200ms; }
 button.team-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-pop); }
 button.team-card:active { transform: scale(0.98); }
-button.team-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.team-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Thẻ chọn: viền + inset cùng màu để không đổi kích thước; --accent trên --panel 10.8:1 · 9.2:1. */
 .team-card[aria-selected='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-pop); }
@@ -42,7 +42,7 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 .team-table thead th:first-child { text-align: left; }
 .team-table .name { position: sticky; left: 0; z-index: 1; min-width: 180px; background: var(--card-solid); text-align: left; font-weight: 400; }
 .team-table .name button { all: unset; cursor: pointer; color: var(--link); }
-.team-table .name button:focus-visible { outline: 2px solid var(--accent); border-radius: 4px; }
+.team-table .name button:focus-visible { outline: 2px solid var(--focus); border-radius: 4px; }
 .team-table tr.off td, .team-table tr.off .name, .team-table tr.off .name button { color: var(--muted); }
 .team-table tfoot th, .team-table tfoot td { font-weight: 600; border-bottom: 0; }
 .team-tag { display: inline-block; font-size: 12px; border: 1px solid var(--line-2); border-radius: 999px; padding: 0 6px; margin-left: 6px; color: var(--muted); }
@@ -56,11 +56,16 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 .head-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .trend-head { margin-top: 24px; }
 
-.trend { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 160px; margin: 0; padding: 12px; list-style: none; }
+.trend { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 180px; margin: 0; padding: 12px; list-style: none; }
 .trend.m6 { grid-template-columns: repeat(6, 1fr); }
-.trend .col { display: flex; flex-direction: column; align-items: center; justify-content: end; height: 100%; min-width: 0; font-size: 11px; color: var(--muted); gap: 4px; }
+.trend .col { display: flex; flex-direction: column; align-items: center; justify-content: end; height: 100%; min-width: 0; font-size: 12px; color: var(--muted); gap: 4px; }
 .trend .b { width: 100%; max-width: 28px; background: var(--accent); border-radius: 4px 4px 0 0; }
 .trend .col.running .b { opacity: 0.45; }
+.trend .n { color: var(--ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.trend-data { margin-top: 8px; }
+.trend-data summary { width: fit-content; color: var(--link); cursor: pointer; font-size: 15px; }
+.trend-data table { margin-top: 8px; max-width: 460px; }
+.more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; }
 
 /* Mốc 10b: thẻ "Theo dõi báo cáo". Cột: Họ tên 180 · Đã gửi/Ngày làm 150 · Thiếu 80 · 8 ngày 150. */
 .fu-sum { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; color: var(--muted); font-size: 14px; }
@@ -68,13 +73,14 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 .fu-table { min-width: 560px; }
 .fu-table .fu-ratio { width: 150px; }
 .fu-table th:nth-child(3), .fu-table td:nth-child(3) { width: 80px; text-align: right; }
-.fu-table td:last-child, .fu-table th:last-child { width: 150px; text-align: left; }
+.fu-table td:last-child, .fu-table th:last-child { width: 270px; text-align: left; }
 .fu-table td.fu-ratio { text-align: right; }
 .fu-sub { display: none; color: var(--muted); font-size: 13px; }
 .fu-dots, .fu-legend { display: inline-flex; gap: 3px; vertical-align: middle; }
 .fu-card i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
 .fu-card i.d1 { background: var(--green); }
-.fu-card i.d0 { background: var(--red); }
+.fu-card i.d0 { border: 3px solid var(--red); }
+.fu-day { display: inline-grid; justify-items: center; gap: 3px; min-width: 30px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .fu-card i.dn { border: 1.5px dashed var(--muted); }
 .fu-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 .fu-legend i { vertical-align: -1px; }
@@ -95,6 +101,7 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
   .fu-sub { display: block; }
   .team-table .name .team-tag { display: block; width: fit-content; margin: 2px 0 0; }
   .trend { gap: 3px; padding: 8px; }
+  .trend .n { font-size: 10px; letter-spacing: -0.3px; } /* 12 cột 22px: vừa "1.234" */
 }
 
 @media (prefers-reduced-motion: reduce) {

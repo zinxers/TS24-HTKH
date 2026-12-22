@@ -1,9 +1,10 @@
 import type { AccountView, CurrentUser } from '@ts24-htkh/shared';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import { AccountsScreen } from './AccountsScreen';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 const A = 'team-a';
 const B = 'team-b';
@@ -201,4 +202,13 @@ describe('AccountsScreen: thông báo chung', () => {
     act(() => value.setNotice('Lỗi chung'));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+});
+
+it('tải lỗi: Thử lại tải lại danh sách', async () => {
+  const { list } = setup(H, [H, SA]);
+  await screen.findByText('Nhân Viên A');
+  cleanup();
+  list.mockRejectedValueOnce(LOAD_FAIL);
+  renderWithUser(<AccountsScreen />, asUser(H));
+  await expectRetry(() => screen.findByText('Nhân Viên A'));
 });

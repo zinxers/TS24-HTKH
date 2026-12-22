@@ -10,7 +10,7 @@ colors:
   faint-dark: "#9a9187"
   accent: "#14917f"
   accent-dark: "#3fc2ad"
-  focus: "#ef6537"
+  focus: "#a8330d"
   focus-dark: "#f68b5f"
   solid: "#181818"
   solid-dark: "#f5f1ec"
@@ -157,11 +157,11 @@ Mật độ vừa, chữ 14px cho nội dung, điều khiển 44px. Mọi màu k
 
 ## Colors
 
-Trung tính ấm (nâu khói, kem) với một teal; cam chỉ cho vòng focus.
+Trung tính ấm (nâu khói, kem) với một teal; cam chỉ cho vòng focus trong nội dung.
 
 ### Primary
 - **Teal điểm nhấn** (`accent` #14917f sáng / #3fc2ad tối): trạng thái đang chọn, link, vòng xoay. Chữ trắng trên teal sáng chỉ 3.9:1, chỉ dùng cho chữ đậm hoặc UI.
-- **Cam focus** (`focus` #ef6537 / #f68b5f): chỉ vòng `:focus-visible` 2px offset 2px. 3.2:1 trên trắng, đạt ngưỡng 3:1 của UI.
+- **Cam focus** (`--focus-content` #a8330d / #f68b5f): vòng `:focus-visible` 2px offset 2px trong panel và hộp thoại, 3.8:1 trên panel sáng (đo), 7.4:1 tối. Trên kính khói (AppBar, rail, dock) và toast ở nền sáng, vòng focus màu trắng. Cam cũ #ef6537 chỉ 1.8:1 trên panel nên đã bỏ.
 
 ### Neutral
 - **Mực ấm** (`ink` #161412 / #f5f1ec): chữ chính. 17.3:1 và 14.5:1 trên `--glass-strong`.
@@ -179,7 +179,7 @@ Trung tính ấm (nâu khói, kem) với một teal; cam chỉ cho vòng focus.
 ### Named Rules
 **The Alpha Budget Rule.** Alpha kính do độ tương phản chữ quyết định, không do thẩm mỹ. `--panel` sáng .72 để `--muted` đạt ≥5.3:1 trên ảnh nền tối (đo 2026-12-15); `--chrome` sáng .55 để chữ trắng trên AppBar đọc được; `--glass-strong` .94 sáng / .92 tối. Không giảm alpha khi chưa đo lại.
 **The Solid Sticky Rule.** Ô dính trong bảng dùng `--card-solid`, không dùng kính.
-**The One Orange Rule.** Cam chỉ xuất hiện ở vòng focus.
+**The One Orange Rule.** Cam chỉ xuất hiện ở vòng focus; dùng `--focus`, không viết màu riêng (`focus-contrast.css.test.ts` kiểm).
 
 ## Typography
 
@@ -239,8 +239,10 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 - **Card:** nền `--card`, viền 1.25px `--edge`, bo 22px, `--shadow-card`; không blur. Khối lồng trong (ghi chú, cảnh báo, vùng thả, thẻ dòng 375px): bo 16px.
 - **Bảng:** `th` 13px/500 `--muted`; viền dòng 1px `--line`; hover `--soft`; ô dính `--card-solid`; khung cuộn có `position: relative` để `.visually-hidden` trong bảng không thoát vùng cuộn.
 - **Ô nhập riêng trang** (`.kin`, `.nf`, `.ts24-card input`): cao 40px, bo 12px, viền 1.25px `--line-2`, nền `--soft`; focus viền `--ink-2` + vòng 4px cam 35%.
-- **Cảnh báo, lỗi:** nền `--red-bg`/`--amber-bg`, chữ `--ink`, viền trái 3px màu trạng thái, bo 16px. Khối là `<p>` phải có tiền tố `.content` để thắng `.content p`.
-- **Trạng thái dòng** (TS24, lỗi ô KPI, tăng/giảm): chữ `--ink`, chấm/mũi tên/dấu ! mang màu; dòng lỗi nền `--red-bg`, chưa chắc nền `--amber-bg`.
+- **Cảnh báo, lỗi:** nền `--red-bg`/`--amber-bg`, chữ `--ink`, viền trái 3px màu trạng thái, bo 16px. Tải dữ liệu lỗi luôn dùng `components/LoadError` (câu lỗi + nút "Thử lại", bấm xong focus chuyển sang khối chứa nó), không ghi câu "chưa có dữ liệu". Khối là `<p>` phải có tiền tố `.content` để thắng `.content p`.
+- **Trạng thái dòng** (TS24, lỗi ô KPI, tăng/giảm): chữ `--ink`, chấm/mũi tên/dấu ! mang màu; dòng lỗi nền `--red-bg`, chưa chắc nền `--amber-bg`. Lô TS24 đang chạy: khung `BatchNotice` nền `--amber-bg`, xong thì khung kết quả nhận focus. Trong hộp xác nhận, đoạn phải đọc trước khi bấm cũng nền `--amber-bg` (`highlight` của `ConfirmDialog`).
+- **Không chỉ dựa vào màu:** chấm theo dõi báo cáo khác hình (đặc = đã gửi, rỗng = chưa gửi, nét đứt = nghỉ) và ghi ngày dưới chấm; ô lịch lệch 40h có dấu "!", ô vừa sửa gạch chân.
+- **Biểu đồ cột:** số nằm trên cột, kèm "Xem bảng số" (`details`); không giấu số trong chú thích khi rê chuột.
 - **Vùng thả file:** viền 1.25px nét đứt `--line-2`, nền `--soft`, bo 16px.
 - **Màu ca lịch** (`--sch-*`, khai báo ở `.sch-main`): giữ hex riêng, chữ ca trên nền ca ≥ 4.6:1.
 
@@ -268,7 +270,7 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 - **Do** dựng kính bằng `::before` + `backdrop-filter`, cha `isolation: isolate`.
 - **Do** dùng token (`--panel`, `--chrome`, `--glass-strong`, `--card-solid`), không viết rgba tay trong trang.
 - **Do** dùng `--card-solid` cho ô dính; đo lại tương phản khi đổi alpha.
-- **Do** để vòng focus cam 2px offset 2px thấy rõ trên mọi kính.
+- **Do** để vòng focus 2px offset 2px đạt ≥ 3:1 trên mọi nền: cam đậm trong nội dung, trắng trên kính khói.
 - **Do** viết mọi chữ giao diện bằng tiếng Việt có dấu.
 
 ### Don't:

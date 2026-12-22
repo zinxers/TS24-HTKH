@@ -5,6 +5,7 @@ import { apiClient } from '../../../lib/api-client';
 import { renderWithUser } from '../../../test/render-with-user';
 import { clearOdooOptions } from '../useOdooOptions';
 import { Ts24EmailScreen } from './Ts24EmailScreen';
+import { LOAD_FAIL, expectRetry } from '../../../test/retry';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -97,4 +98,11 @@ describe('Ts24EmailScreen', () => {
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Hủy' }));
     expect(send).not.toHaveBeenCalled();
   });
+});
+
+it('tải lỗi: Thử lại tải lại Template', async () => {
+  vi.restoreAllMocks();
+  vi.spyOn(apiClient.ts24, 'settings').mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue(settings(EMAIL));
+  renderWithUser(<Ts24EmailScreen />, ME);
+  await expectRetry(() => screen.findByLabelText('Ticket Type'));
 });

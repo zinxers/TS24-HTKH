@@ -4,6 +4,8 @@ import { ts24Pick } from '../schemas/ts24';
 import { TS24_OPTION_FIELDS, type Ts24OptionField } from './template';
 
 export const TS24_PARALLEL = 4; // đo 2026-12-08, xem docs/specs/ts24.md mục Hiệu năng
+/** Request tạo ticket có thể đã tới TS24: không gửi lại, bảo người dùng tự kiểm. */
+export const TS24_CREATE_UNSURE_MSG = 'Không rõ ticket đã được tạo hay chưa — kiểm tra trên TS24 trước khi tạo lại';
 export const TS24_CLOSE_BATCH = 50;
 export const TS24_LOOKUP_MAX = 200;
 export const TS24_IMAGE_MAX_SIDE = 1600;

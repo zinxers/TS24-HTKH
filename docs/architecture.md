@@ -70,7 +70,7 @@ ts24-htkh/
 │  │  ├─ src/app/api/v1/           route handler mỏng → @ts24-htkh/core
 │  │  │  └─ _lib/                  handle() (lỗi → JSON), parseVi() (thông báo zod tiếng Việt), readJson(), requireUser(), cookie phiên
 │  │  ├─ src/proxy.ts              gợi ý điều hướng theo cookie có/không (lớp giao diện, không phải luật)
-│  │  ├─ src/components/           Avatar (ảnh đại diện, lùi về chữ cái đầu), ConfirmDialog, useConfirmAction (hỏi xác nhận rồi chạy thao tác ghi), FormDialog, PageHead (tiêu đề trang), Sparkline (SVG tay, không thư viện biểu đồ), Logo, DialogClose (nút × của hộp thoại), ThemeMenu, shell/ (AppShell, Rail, TopBar, CommandPalette, SubDock, PageSkeleton, nav.ts, greeting.ts)
+│  │  ├─ src/components/           Avatar (ảnh đại diện, lùi về chữ cái đầu), ConfirmDialog, useConfirmAction (hỏi xác nhận rồi chạy thao tác ghi), FormDialog, LoadError (câu lỗi tải + Thử lại), useFocusNext (đưa focus tới phần tử vừa thêm), PageHead (tiêu đề trang), Sparkline (SVG tay, không thư viện biểu đồ), Logo, DialogClose (nút × của hộp thoại), ThemeMenu, shell/ (AppShell, Rail, TopBar, CommandPalette, SubDock, PageSkeleton, nav.ts, greeting.ts)
 │  │  ├─ public/teams/              icon và ảnh team (webp), gán theo shortName ở features/team/team-art.ts
 │  │  ├─ public/bg/                 ảnh nền khung kính mờ wallpaper.webp (nguồn ở CREDITS.md)
 │  │  ├─ src/features/<nghiệp vụ>/ màn hình + hook: accounts, auth, home, kpi, profile, reports, schedule, team, ts24
@@ -141,6 +141,8 @@ KPI Excel (plan `docs/superpowers/plans/2026-12-17-kpi-excel.md`, `docs/specs/kp
 Chép dữ liệu Sheet (Mốc 15): đã chép xong một lần (tag `v0.15.0`), hệ thống cũ đã dừng; `tools/sheets-migration` và `readSheets` đã xóa (ADR-0016), code còn lấy lại được từ tag.
 
 Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.md`): token, keyframes và quy tắc giảm chuyển động gom ở `apps/web/src/app/motion.css` (nạp cuối). Vào trang: `AppShell` gắn `.content` theo đường dẫn với class `view-enter`; danh sách, biểu đồ, dòng báo gắn bằng bộ chọn CSS. Nút đang chạy dùng `components/BusyLabel.tsx` (vòng xoay + "Đang …", nút tự đặt `aria-busy`). Keyframes theo mẫu kính mờ (`rise`, `cardIn`, `rowIn`, `wordIn`, `popIn`, `railRise`, `dockIn`, `modalIn`, `toastIn`, `fade`); `PageHead` tách tiêu đề thành từng từ (`span.w`). Giảm chuyển động: chỉ mờ dần 200ms. Thư viện `motion` chỉ dùng cho chỉ báo trượt của rail/dock (`layoutId`) và toast thông báo chung trượt ra.
+
+Chịu lỗi giao diện (GĐ 2, plan `docs/superpowers/plans/2026-12-22-impeccable-gd2-chiu-loi.md`, mẫu `docs/superpowers/specs/2026-12-22-gd2-chiu-loi-mockup.html`): `LoadError` dùng ở mọi màn tải dữ liệu; `ConfirmDialog`/`useConfirmAction` có `cancelLabel`, `highlight`, `alt` (nút phụ), `finalFocus`. KPI: `features/kpi/useKpiSend.ts` (kiểm dòng trước khi gửi, chỉ gửi dòng hợp lệ), `SentList.tsx`, `lib/line-list.ts` (gộp số dòng thành câu). TS24: `features/ts24/BatchNotice.tsx` (khung đang chạy và kết quả, dùng cho ba màn lô), `excel/ExcelFilter.tsx` (lọc theo nhóm kết quả), `excel/last-batch.ts` + `LastBatchCard.tsx` (nhớ dòng lỗi, chưa rõ và chưa gửi của lô gần nhất trong `localStorage`). Lịch: `features/schedule/useDirtyGuard.ts` (hỏi lưu nháp trước khi rời). KPI team: `FollowUp.last8Days` (ngày của từng chấm). Ảnh chụp: `docs/superpowers/specs/gd2-shots/`.
 
 ## 4. Luồng một request: nhân viên gửi báo cáo KPI
 

@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../lib/api-client';
 import { TEAMS, row, teamKpi, trend } from './fixtures.test-utils';
 import { TeamTable } from './TeamTable';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 const RANGE = { start: '2026-10-16', end: '2026-11-15' } as never;
 let team: ReturnType<typeof vi.spyOn>;
@@ -94,4 +95,43 @@ describe('TeamTable', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Đóng' }));
     expect(screen.queryByRole('region', { name: 'Chi tiết thành viên' })).not.toBeInTheDocument();
   });
+});
+
+describe('TeamTable: Thử lại', () => {
+  it('tải lỗi: Thử lại hiện bảng', async () => {
+    team.mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue(teamKpi([row({})]));
+    render(<TeamTable teamId="t1" range={RANGE} />);
+    await expectRetry(() => screen.findByRole('table', { name: 'Thành viên' }));
+  });
+
+  it('bấm Thử lại rồi đổi kỳ: lần gọi cũ trả về sau không ghi đè', async () => {
+    let finishOld!: (d: unknown) => void;
+    team
+      .mockRejectedValueOnce(LOAD_FAIL)
+      .mockReturnValueOnce(new Promise((r) => (finishOld = r)))
+      .mockResolvedValue(teamKpi([row({ fullName: 'Kỳ Mới' })]));
+    const { rerender } = render(<TeamTable teamId="t1" range={RANGE} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Thử lại' }));
+    rerender(<TeamTable teamId="t1" range={{ start: '2026-11-16', end: '2026-12-15' } as never} />);
+    expect(await screen.findByRole('button', { name: 'Kỳ Mới' })).toBeInTheDocument();
+    await act(async () => finishOld(teamKpi([row({ fullName: 'Kỳ Cũ' })])));
+    expect(screen.getByRole('button', { name: 'Kỳ Mới' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kỳ Cũ' })).toBeNull();
+  });
+});
+
+it('Đóng chi tiết: focus về tên đã bấm', async () => {
+  team.mockResolvedValue(teamKpi([row({}), row({ userId: 'u2', fullName: 'Trần Quốc Cường' })]));
+  render(<TeamTable teamId="t1" range={RANGE} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Trần Quốc Cường' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Đóng' }));
+  expect(screen.getByRole('button', { name: 'Trần Quốc Cường' })).toHaveFocus();
+});
+
+it('kỳ không có báo cáo: một câu thay hàng thẻ số, vẫn có bảng thành viên', async () => {
+  team.mockResolvedValue(teamKpi([row({ total: 0, money: 0, days: 0 })]));
+  render(<TeamTable teamId="t1" range={RANGE} />);
+  expect(await screen.findByText('Kỳ này team chưa có báo cáo nào. Chọn kỳ khác để xem số liệu.')).toBeInTheDocument();
+  expect(screen.queryByText('Người có báo cáo')).toBeNull();
+  expect(screen.getByRole('table', { name: 'Thành viên' })).toBeInTheDocument();
 });

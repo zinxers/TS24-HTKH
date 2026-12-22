@@ -58,7 +58,7 @@ describe('useHomeStats', () => {
   it('lỗi API: trả thông báo, không có thẻ', async () => {
     vi.mocked(apiClient.kpi.mine).mockRejectedValue(new ApiError('FORBIDDEN', 403, 'Không có quyền'));
     const r = await run(USER);
-    expect(r).toEqual({ cards: null, error: 'Không có quyền' });
+    expect(r).toMatchObject({ cards: null, error: 'Không có quyền' });
   });
 
   it('đổi người dùng khi yêu cầu cũ chưa xong: bỏ kết quả cũ', async () => {

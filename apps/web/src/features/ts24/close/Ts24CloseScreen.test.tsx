@@ -5,6 +5,7 @@ import { ApiError, apiClient } from '../../../lib/api-client';
 import { renderWithUser } from '../../../test/render-with-user';
 import { vnStamp } from './CloseList';
 import { Ts24CloseScreen } from './Ts24CloseScreen';
+import { LOAD_FAIL, expectRetry } from '../../../test/retry';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -159,4 +160,13 @@ describe('Ts24CloseScreen', () => {
     expect(btn).toHaveAttribute('title', 'Ticket tạo trước khi có tính năng này');
     expect(screen.getByText(/TICKET\/1 · Tiêu đề 1/)).toBeInTheDocument();
   });
+});
+
+it('tải lỗi: Thử lại tải lại danh sách; lúc lỗi không ghi "Không có ticket nào"', async () => {
+  vi.restoreAllMocks();
+  vi.spyOn(apiClient.ts24, 'mine').mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue({ items: [ticket(1)], synced: [] });
+  renderWithUser(<Ts24CloseScreen />, ME);
+  await screen.findByText('Lỗi tải giả');
+  expect(screen.queryByText('Không có ticket nào chưa đóng.')).toBeNull();
+  await expectRetry(() => screen.findByRole('checkbox', { name: /TICKET\/1 / }));
 });

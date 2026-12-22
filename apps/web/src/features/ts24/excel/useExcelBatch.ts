@@ -16,11 +16,14 @@ import type { Editable } from '../../kpi/useKpiDraft';
 import { isTs24Auth } from '../ts24-errors';
 import { runTicketBatch } from '../images/ticket-batch';
 import type { ReadyTemplate } from '../images/useTicketBatch';
+import { clearLastBatch, saveLastBatch } from './last-batch';
 import { excelSummary, type ExcelRow } from './excel-status';
 
 type Ctx = { template: ReadyTemplate; dateKey: string; fullName: string; count: 1 | 2 };
 
-export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> }) {
+type Options = { userId: string; addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> };
+
+export function useExcelBatch({ userId, addRows, onAuth }: Options) {
   const [rows, setRows] = useState<ExcelRow[]>([]);
   const [phase, setPhase] = useState<'idle' | 'read' | 'run'>('idle');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -30,7 +33,6 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
   rowsRef.current = rows;
   const signal = useRef({ stopped: false });
   const loads = useRef(0); // file chọn sau thắng file chọn trước mà đọc chậm hơn (Ts24.html:683)
-  const reported = useRef(new Set<string>()); // dòng lỗi đã đếm trong một tổng kết trước
   const running = useRef(false); // ref, không phải state: hai lần gọi trong cùng một tick vẫn thấy nhau
   useEffect(() => () => void (signal.current.stopped = true), []);
 
@@ -40,7 +42,6 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
     setRows([]);
     setSummary(null);
     setError(null);
-    reported.current.clear();
   }
 
   async function load(file: File): Promise<void> {
@@ -78,6 +79,9 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
     setProgress({ done: 0, total: items.length });
     const byId = new Map(items.map((r) => [r.id, r]));
     let drafts = 0;
+    // Chỉ nhớ lô gần nhất. Lô đang chạy ở tab khác tự ghi lại mục của nó ở lần đổi trạng thái kế tiếp.
+    clearLastBatch(userId);
+    const batchId = crypto.randomUUID();
 
     await runTicketBatch({
       items,
@@ -87,6 +91,8 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
       onUpdate: (u) => {
         const r = Object.assign(byId.get(u.id)!, { closed: !!u.result?.closed });
         setRows((rs) => rs.map((x) => (x.id === u.id ? { ...r } : x)));
+        // Chạy trước khi request đi, nên tab đóng giữa chừng vẫn còn dấu dòng đang gửi.
+        saveLastBatch(userId, batchId, rowsRef.current.map((x) => byId.get(x.id) ?? x));
         setProgress({ done: items.filter((i) => i.state === 'ok' || i.state === 'err' || i.state === 'unknown').length, total: items.length });
       },
       send: async (item) => {
@@ -130,13 +136,13 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
 
     const ok = items.filter((i) => i.state === 'ok');
     if (ok.length > 0) window.dispatchEvent(new Event('ts24:tickets-changed')); // làm mới số ticket mở ở thanh trên
-    const final = rowsRef.current.map((r) => byId.get(r.id) ?? r);
-    const bad = final.filter((r) => (r.state === 'err' || r.state === 'unknown') && !reported.current.has(r.id));
-    for (const r of bad) reported.current.add(r.id);
-    setRows(final);
-    setSummary(excelSummary(ok.length, ok.filter((r) => r.closed).length, drafts, bad.length, items.filter((i) => i.state === 'wait').length));
+    setRows(rowsRef.current.map((r) => byId.get(r.id) ?? r));
+    setSummary(excelSummary(ok.length, ok.filter((r) => r.closed).length, drafts, items.filter((i) => i.state === 'wait').length));
     setPhase('idle');
   }
 
-  return { rows, phase, progress, summary, error, load, start, clear: reset, stop: () => void (signal.current.stopped = true) };
+  /** Bỏ các dòng chờ trùng với dòng trước trong file. */
+  const dropDups = () => setRows((rs) => rs.filter((r) => !(r.state === 'wait' && r.dup)));
+
+  return { rows, phase, progress, summary, error, load, start, dropDups, clear: reset, stop: () => void (signal.current.stopped = true) };
 }

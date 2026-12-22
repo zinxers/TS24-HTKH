@@ -1,6 +1,6 @@
 'use client';
 
-import type { KpiRowResult } from '@ts24-htkh/shared';
+import { checkKpiRow, type KpiRowResult } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
 
 /** Dòng nháp: các ô là chuỗi thô ('' = chưa chọn); `errors` theo field từ lần gửi gần nhất. */
@@ -12,6 +12,8 @@ export interface DraftRow {
   noiDung: string;
   errors: Record<string, string>;
 }
+
+const blankRow = (): DraftRow => ({ rowId: crypto.randomUUID(), ticket: '', kenh: '', phanLoai: '', noiDung: '', errors: {} });
 
 export type Editable = Partial<Pick<DraftRow, 'ticket' | 'kenh' | 'phanLoai' | 'noiDung'>>;
 
@@ -53,9 +55,24 @@ export function appendDraftRows(userId: string, add: Editable[]): DraftRow[] {
   return rows;
 }
 
+/** Dòng chưa nhập gì, vd dòng cuối vừa thêm bằng Enter. */
+export const isBlankRow = (r: DraftRow) => ![r.ticket, r.kenh, r.phanLoai, r.noiDung].some((s) => s.trim());
+
 /** Nháp nhập KPI tự lưu ở localStorage theo người dùng; localStorage hỏng thì vẫn dùng được trong phiên. */
 export function useKpiDraft(userId: string) {
   const [rows, setRows] = useState<DraftRow[]>(() => load(userId));
+
+  const applyResults = (results: KpiRowResult[]) =>
+    setRows((rs) =>
+      rs.flatMap((r) => {
+        const res = results.find((x) => x.rowId === r.rowId);
+        if (!res) return [r];
+        if (res.status === 'ok') return [];
+        const errors: Record<string, string> = {};
+        for (const e of res.errors) errors[e.field] ??= e.message;
+        return [{ ...r, errors }];
+      }),
+    );
 
   // Tab khác ghi nháp thì nạp lại; ghi lại cùng nội dung không phát sự kiện nên không lặp.
   useEffect(() => {
@@ -76,18 +93,34 @@ export function useKpiDraft(userId: string) {
 
   return {
     rows,
-    addRow: () =>
-      setRows((rs) => [...rs, { rowId: crypto.randomUUID(), ticket: '', kenh: '', phanLoai: '', noiDung: '', errors: {} }]),
+    /** Thêm dòng trống ở cuối; trả rowId mới. */
+    addRow: () => {
+      const row = blankRow();
+      setRows((rs) => [...rs, row]);
+      return row.rowId;
+    },
+    /** Chèn bản sao ngay dưới dòng gốc, để trống Ticket; trả rowId mới. */
+    duplicateRow: (rowId: string) => {
+      const copy = blankRow();
+      setRows((rs) =>
+        rs.flatMap((r) => (r.rowId === rowId ? [r, { ...copy, kenh: r.kenh, phanLoai: r.phanLoai, noiDung: r.noiDung }] : [r])),
+      );
+      return copy.rowId;
+    },
     /** Nối các dòng có sẵn nội dung (vd ticket TS24 vừa tạo), mỗi dòng một rowId mới. */
     addRows: (add: Editable[]) => {
       const added = appendDraftRows(userId, add);
       setRows((rs) => [...rs, ...added]);
+      return added;
     },
     /** Xóa toàn bộ nháp; effect ghi localStorage `[]`. */
     clearRows: () => setRows([]),
     /** Thay toàn bộ nháp bằng các dòng này (rowId mới); lưu máy qua effect như mọi thay đổi khác. */
-    replaceRows: (add: Editable[]) =>
-      setRows(add.map((r) => ({ rowId: crypto.randomUUID(), ticket: '', kenh: '', phanLoai: '', noiDung: '', ...r, errors: {} }))),
+    replaceRows: (add: Editable[]) => {
+      const added = add.map((r) => ({ ...blankRow(), ...r }));
+      setRows(added);
+      return added;
+    },
     updateRow: (rowId: string, patch: Editable) =>
       setRows((rs) =>
         rs.map((r) => {
@@ -99,16 +132,16 @@ export function useKpiDraft(userId: string) {
       ),
     removeRow: (rowId: string) => setRows((rs) => rs.filter((r) => r.rowId !== rowId)),
     /** Bỏ dòng đã ghi nhận; dòng lỗi ở lại kèm lỗi theo field (lỗi đầu tiên của mỗi field). */
-    applyResults: (results: KpiRowResult[]) =>
-      setRows((rs) =>
-        rs.flatMap((r) => {
-          const res = results.find((x) => x.rowId === r.rowId);
-          if (!res) return [r];
-          if (res.status === 'ok') return [];
-          const errors: Record<string, string> = {};
-          for (const e of res.errors) errors[e.field] ??= e.message;
-          return [{ ...r, errors }];
-        }),
-      ),
+    applyResults,
+    /** Kiểm dòng bằng đúng luật của server, gắn lỗi vào ô; trả về các dòng sai. Bỏ qua dòng trống, trừ khi mọi dòng đều trống. */
+    markErrors: (): KpiRowResult[] => {
+      const filled = rows.filter((r) => !isBlankRow(r));
+      const bad = (filled.length > 0 ? filled : rows).flatMap((r) => {
+        const { errors } = checkKpiRow(toInput(r));
+        return errors.length > 0 ? [{ rowId: r.rowId, status: 'error' as const, errors }] : [];
+      });
+      applyResults(bad);
+      return bad;
+    },
   };
 }

@@ -5,6 +5,7 @@ import { overview, trend } from '../../../features/team/fixtures.test-utils';
 import { ApiError, apiClient } from '../../../lib/api-client';
 import { renderWithUser } from '../../../test/render-with-user';
 import Page from './page';
+import { LOAD_FAIL, expectRetry } from '../../../test/retry';
 
 const USER = {
   id: 'u1',
@@ -85,4 +86,10 @@ describe('trang /: thẻ số liệu theo vai trò', () => {
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(links()).toHaveLength(5);
   });
+});
+
+it('trang /: tải số liệu lỗi, Thử lại hiện thẻ', async () => {
+  vi.mocked(apiClient.kpi.mine).mockRejectedValueOnce(LOAD_FAIL);
+  as('staff');
+  await expectRetry(() => screen.findByText('5'));
 });

@@ -6,6 +6,7 @@ import { renderWithUser } from '../../test/render-with-user';
 import * as save from '../reports/saveBlob';
 import { ScheduleScreen } from './ScheduleScreen';
 import { dialog, get, HEAD, MANAGER, plan, STAFF, useScheduleMocks, view } from './schedule-screen.fixtures';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 useScheduleMocks();
 
@@ -46,7 +47,7 @@ describe('ScheduleScreen', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
     expect(
-      screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: OFF CHIỀU' }),
+      screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: OFF CHIỀU, đã sửa' }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Nhân Viên Một tuần 1: lệch 40h/)).not.toBeInTheDocument();
   });
@@ -61,6 +62,18 @@ describe('ScheduleScreen', () => {
     expect(dialog()).toHaveTextContent('Còn 1 cảnh báo');
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Công bố' }));
     await waitFor(() => expect(publish).toHaveBeenCalledWith('2026-12', 3));
+    // Nút Công bố đã tắt: focus sang nhãn trạng thái mới.
+    await waitFor(() => expect(screen.getByText('Đã công bố')).toHaveFocus());
+  });
+
+  it('Lưu nháp xong: focus sang nhãn trạng thái', async () => {
+    vi.spyOn(apiClient.schedule, 'saveDraft').mockResolvedValue(view({ version: 4 }));
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Lưu nháp' }));
+    await waitFor(() => expect(screen.getByText('Chưa công bố')).toHaveFocus());
   });
 
   const p4 = (): SchedulePlan => {
@@ -197,7 +210,7 @@ describe('ScheduleScreen', () => {
     expect(fireEvent.click(link)).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
     expect(fireEvent.click(link)).toBe(false);
-    expect(dialog()).toHaveTextContent('Bỏ các ô đã sửa');
+    expect(dialog()).toHaveTextContent('Lưu 1 ô đã sửa?');
   });
 
   it('Trưởng phòng: có khung Ngày nghỉ lễ; tuần có lễ không cảnh báo lệch 40h', async () => {
@@ -294,4 +307,18 @@ describe('ScheduleScreen', () => {
       expect(screen.getByRole('heading', { name: 'Kế hoạch năm' })).toBeTruthy();
     });
   });
+});
+
+it('tải lỗi: Thử lại tải lại lịch', async () => {
+  get.mockRejectedValueOnce(LOAD_FAIL);
+  renderWithUser(<ScheduleScreen />, HEAD);
+  await expectRetry(() => screen.findByRole('table'));
+});
+
+it('Kế hoạch năm: tải số ngày lễ lỗi, Thử lại tải lại', async () => {
+  renderWithUser(<ScheduleScreen />, HEAD);
+  await screen.findByRole('table');
+  vi.mocked(apiClient.holidays.list).mockRejectedValueOnce(LOAD_FAIL);
+  fireEvent.click(screen.getByRole('button', { name: 'Kế hoạch năm' }));
+  await expectRetry(() => screen.findByText(/Năm 2027 chưa có ngày lễ/));
 });

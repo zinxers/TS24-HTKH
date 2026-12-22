@@ -5,6 +5,7 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { ReconcilePanel } from './ReconcilePanel';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 const counts = (n: number) => Object.fromEntries(RECONCILE_KENH.map((k) => [k, n])) as Reconcile['totals']['counts'];
 const base: Reconcile = {
@@ -191,4 +192,14 @@ describe('ReconcilePanel', () => {
     render(<ReconcilePanel onUnauthorized={vi.fn()} />);
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
+});
+
+it('tải lỗi: Thử lại tải lại đối soát; lỗi tải file không có Thử lại', async () => {
+  vi.spyOn(apiClient.reports, 'reconcile').mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue(base);
+  vi.spyOn(apiClient.reports, 'reconcileFile').mockRejectedValue(new ApiError('INTERNAL', 500, 'Lỗi file'));
+  render(<ReconcilePanel onUnauthorized={vi.fn()} />);
+  await expectRetry(() => screen.findByRole('table', { name: 'Đối soát KPI theo nhân viên' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tải file xlsx' }));
+  expect(await screen.findByText('Lỗi file')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
 });

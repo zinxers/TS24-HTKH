@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
 import { FollowUpCard } from './FollowUpCard';
+import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
 const USER: CurrentUser = {
   id: 'm',
@@ -18,6 +19,7 @@ const USER: CurrentUser = {
 const RANGE = { start: isoDate('2026-11-16'), end: isoDate('2026-12-15') };
 const data = (over: Partial<FollowUp> = {}): FollowUp => ({
   workdays: 19,
+  last8Days: ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-14', '2026-12-15'].map((x) => isoDate(x)),
   todayMissing: [
     { userId: 'b', name: 'Nhân Viên 1B' },
     { userId: 'a', name: 'Nhân Viên 1A' },
@@ -75,9 +77,11 @@ describe('FollowUpCard', () => {
       'Nhân Viên 1A',
     ]);
     const a = rows[1]!;
-    expect(within(a).getAllByTitle('Đã gửi')).toHaveLength(6);
-    expect(within(a).getAllByTitle('Chưa gửi')).toHaveLength(1);
-    expect(within(a).getAllByTitle('Nghỉ theo lịch')).toHaveLength(1);
+    expect(within(a).getAllByRole('img').map((x) => x.getAttribute('aria-label'))).toEqual([
+      '07/12: Đã gửi', '08/12: Đã gửi', '09/12: Đã gửi', '10/12: Nghỉ theo lịch',
+      '11/12: Đã gửi', '12/12: Chưa gửi', '14/12: Đã gửi', '15/12: Đã gửi',
+    ]);
+    expect(within(a).getByText('12/12')).toBeInTheDocument();
     expect(within(a).getByRole('rowheader').textContent).toContain('18/19');
   });
 
@@ -108,4 +112,10 @@ describe('FollowUpCard', () => {
     const r = renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
     await waitFor(() => expect(r.value.leave).toHaveBeenCalled());
   });
+});
+
+it('tải lỗi: Thử lại hiện bảng theo dõi', async () => {
+  spy.mockRejectedValueOnce(LOAD_FAIL);
+  renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
+  await expectRetry(() => screen.findByRole('table', { name: 'Theo dõi báo cáo' }));
 });

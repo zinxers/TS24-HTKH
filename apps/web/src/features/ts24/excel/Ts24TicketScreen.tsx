@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { toVnDate, ts24EffectiveTemplate, type Ts24Pick, type Ts24Settings } from '@ts24-htkh/shared';
+import { LoadError } from '../../../components/LoadError';
 import { PageHead } from '../../../components/PageHead';
 import { PageSkeleton } from '../../../components/shell/PageSkeleton';
 import { ApiError, apiClient } from '../../../lib/api-client';
@@ -11,6 +12,7 @@ import { errorMessage } from '../../../lib/errors';
 import { useKpiDraft } from '../../kpi/useKpiDraft';
 import { saveBlob } from '../../reports/saveBlob';
 import type { ReadyTemplate } from '../images/useTicketBatch';
+import { BatchNotice } from '../BatchNotice';
 import { OdooSelect } from '../OdooSelect';
 import { TemplateField } from '../TemplateField';
 import { TemplateSummary } from '../TemplateSummary';
@@ -19,7 +21,10 @@ import { Ts24LoginDialog } from '../Ts24LoginDialog';
 import { useLeaveGuard } from '../useLeaveGuard';
 import { ExcelDialogs, type ExcelAsk } from './ExcelDialogs';
 import { ExcelDropZone } from './ExcelDropZone';
+import { excelCounts } from './excel-status';
+import { ExcelFilter, excelFiltered, type ExcelFilterKey } from './ExcelFilter';
 import { ExcelTable } from './ExcelTable';
+import { LastBatchCard } from './LastBatchCard';
 import { useExcelBatch } from './useExcelBatch';
 import { useLoginPrompt } from './useLoginPrompt';
 
@@ -35,9 +40,10 @@ export function Ts24TicketScreen() {
   const [pickType, setPickType] = useState<Ts24Pick | null>(null); // chỉ áp dụng cho đợt, không ghi Template
   const [pickTag, setPickTag] = useState<Ts24Pick | null>(null);
   const [ask, setAsk] = useState<ExcelAsk>(null);
+  const [filter, setFilter] = useState<ExcelFilterKey | null>(null);
   const [sampleError, setSampleError] = useState<string | null>(null);
   const { open: login, ask: askLogin, done: loginDone } = useLoginPrompt();
-  const batch = useExcelBatch({ addRows, onAuth: askLogin });
+  const batch = useExcelBatch({ userId: me.id, addRows, onAuth: askLogin });
   const running = batch.phase === 'run';
   const busy = batch.phase !== 'idle'; // đọc file hoặc đang tạo
   const guard = useLeaveGuard(running);
@@ -54,6 +60,10 @@ export function Ts24TicketScreen() {
   useEffect(() => {
     void load();
   }, [load]);
+  const retry = () => {
+    setLoadError(null);
+    void load();
+  };
 
   const tpl = settings && ts24EffectiveTemplate('ticket', settings.templates.ticket, settings.auto);
   const ticketType = pickType ?? tpl?.ticketType ?? null;
@@ -61,8 +71,10 @@ export function Ts24TicketScreen() {
   const ready = tpl && ticketType && tag && tpl.team ? ({ ...tpl, ticketType, tag } as ReadyTemplate) : null;
   const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.replace(/-/g, '') : '';
   const future = dateKey > toVnDate(new Date()).replace(/-/g, '');
-  const valid = batch.rows.filter((r) => r.state === 'wait').length;
-  const bad = batch.rows.filter((r) => r.state === 'err').length;
+  const counts = excelCounts(batch.rows);
+  const { wait: valid, err: bad } = counts;
+  const needLook = counts.unknown + counts.err + counts.open;
+  const cut = batch.summary?.indexOf(',') ?? 0; // "Đã tạo n ticket" in đậm
   const dups = batch.rows.filter((r) => r.state === 'wait' && r.dup).map((r) => r.line);
   const { done, total } = batch.progress;
 
@@ -80,26 +92,34 @@ export function Ts24TicketScreen() {
   return (
     <>
       <PageHead
-       
         title="Ticket"
         desc="Mỗi dòng tạo 1 ticket trên TS24, đóng ngay sau khi tạo và thêm dòng nháp vào Báo cáo. Sheet đầu tiên, dòng 1 là tiêu đề; cột A MST, B Kênh tiếp nhận (C hoặc PI), C Nội dung hỗ trợ (tối đa 1000 ký tự); tối đa 300 dòng."
       />
-      {loadError && <p role="alert" className="banner-error">{loadError}</p>}
+      {loadError && <LoadError message={loadError} onRetry={retry} />}
       {tpl && !tpl.team && (
         <p role="alert" className="banner-error">
           Template ticket chưa có Team. Chọn ở <Link href="/ts24/settings?tab=ticket">Cấu hình TS24</Link>.
         </p>
       )}
-      {running && (
-        <div className="ts24-running" role="status">
-          <span>
-            ⚠ <b>Đang tạo ticket – giữ tab này mở</b> · {done}/{total}
-          </span>
-          <button type="button" className="btn btn-secondary" onClick={() => setAsk('stop')}>Dừng</button>
-          <progress max={total} value={done} aria-label="Tiến độ" />
-        </div>
-      )}
-      {batch.summary && <p role="status" className="ts24-summary">{batch.summary}</p>}
+      <BatchNotice
+        running={running}
+        label="Đang tạo ticket, giữ tab này mở"
+        done={done}
+        total={total}
+        onStop={() => setAsk('stop')}
+        summary={
+          batch.summary && (
+            <p>
+              <b>{batch.summary.slice(0, cut)}</b>
+              {batch.summary.slice(cut)}
+              {needLook > 0 && ` Còn ${needLook} dòng cần xem.`}
+            </p>
+          )
+        }
+      >
+        <ExcelFilter rows={batch.rows} value={filter} onChange={setFilter} />
+      </BatchNotice>
+      {!running && !batch.summary && <LastBatchCard userId={me.id} />}
       {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
       {sampleError && <p role="alert" className="banner-error">{sampleError}</p>}
 
@@ -148,12 +168,13 @@ export function Ts24TicketScreen() {
           )}
         </div>
       </section>
-      {batch.rows.length > 0 && <ExcelTable rows={batch.rows} />}
+      {batch.rows.length > 0 && <ExcelTable rows={batch.summary ? excelFiltered(batch.rows, filter) : batch.rows} />}
 
       <ExcelDialogs
         ask={ask}
         close={() => setAsk(null)}
         valid={valid}
+        bad={bad}
         rowCount={batch.rows.length}
         date={date}
         future={future}
@@ -164,8 +185,10 @@ export function Ts24TicketScreen() {
         onStay={guard.stay}
         onLeave={guard.leave}
         onCreate={() => {
+          setFilter(null);
           if (ready) void batch.start({ template: ready, dateKey, fullName: me.fullName, count });
         }}
+        onDropDups={batch.dropDups}
         onStop={batch.stop}
         onClear={() => {
           if (batch.phase === 'idle') batch.clear();

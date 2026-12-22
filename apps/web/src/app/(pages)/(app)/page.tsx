@@ -3,6 +3,7 @@
 import { runningMonthPeriod, toVnDate, tsWeekNumber, weekPeriod } from '@ts24-htkh/shared';
 import Link from 'next/link';
 import { useState } from 'react';
+import { LoadError } from '../../../components/LoadError';
 import { NavGlyph } from '../../../components/shell/icons';
 import { navFor } from '../../../components/shell/nav';
 import { ROLE_LABEL } from '../../../features/accounts/labels';
@@ -26,7 +27,7 @@ const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 export default function Page() {
   const { me: user } = useCurrentUser();
   const [today] = useState(() => toVnDate(new Date()));
-  const { cards, error } = useHomeStats(user, today);
+  const { cards, error, retry } = useHomeStats(user, today);
   const month = runningMonthPeriod(today);
   const week = weekPeriod(today);
   const loading = !cards && !error;
@@ -48,7 +49,7 @@ export default function Page() {
         Số liệu
       </h2>
       <section className="home-stats" aria-labelledby="home-stats-h" aria-busy={loading}>
-        {error && <p role="alert" className="banner-error">{error}</p>}
+        {error && <LoadError message={error} onRetry={retry} />}
         {loading && (
           <>
             <span role="status" className="visually-hidden">

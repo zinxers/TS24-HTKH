@@ -1,7 +1,8 @@
 'use client';
 
-import type { DeptLine, DeptOverview, Period } from '@ts24-htkh/shared';
+import { toVnDate, type DeptLine, type DeptOverview, type Period } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
@@ -34,6 +35,7 @@ function LineCells({ l }: { l: DeptLine }) {
 export function DeptOverviewPanel({ range }: { range: Period }) {
   const [data, setData] = useState<DeptOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -50,16 +52,12 @@ export function DeptOverviewPanel({ range }: { range: Period }) {
     return () => {
       stale = true;
     };
-  }, [range]);
+  }, [range, reloadKey]);
 
-  if (error)
-    return (
-      <p role="alert" className="banner-error">
-        {error}
-      </p>
-    );
+  if (error) return <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />;
   if (!data) return loading ? <ContentSkeleton cards={3} /> : null;
   const { teams, noTeam, totals, groups, prev } = data;
+  const today = toVnDate(new Date());
 
   return (
     <section aria-busy={loading}>
@@ -88,6 +86,11 @@ export function DeptOverviewPanel({ range }: { range: Period }) {
       <h2 className="sec-title">
         Theo team <span className="muted">so với {fmtDate(prev.from)} – {fmtDate(prev.to)}</span>
       </h2>
+      {range.start <= today && today < range.end && (
+        <p className="ts24-warn">
+          {`Kỳ đang chạy mới tới ${today.slice(8, 10)}/${today.slice(5, 7)}, kỳ trước đã đủ ngày. Cột Thay đổi chưa phản ánh cả kỳ.`}
+        </p>
+      )}
       <div className="scroll-x">
         <table className="team-table narrow" aria-label="Theo team">
           <thead>

@@ -1,6 +1,8 @@
 'use client';
 
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { lineList } from '../../../lib/line-list';
+import { runningNotice } from '../BatchNotice';
 
 export type ExcelAsk = 'create' | 'stop' | 'clear' | null;
 
@@ -8,6 +10,7 @@ type Props = {
   ask: ExcelAsk;
   close: () => void;
   valid: number;
+  bad: number;
   rowCount: number;
   date: string;
   future: boolean;
@@ -18,27 +21,32 @@ type Props = {
   onStay: () => void;
   onLeave: () => void;
   onCreate: () => void;
+  onDropDups: () => void;
   onStop: () => void;
   onClear: () => void;
 };
 
-/** Các hộp xác nhận của màn Ticket từ Excel (chữ nguyên văn hệ thống cũ). */
+/** Các hộp xác nhận của màn Ticket từ Excel (GĐ 2: mẫu 2026-12-22). */
 export function ExcelDialogs(p: Props) {
   const message = [
-    `Tạo ${p.valid} ticket trên TS24 (mỗi dòng 1 ticket)?`,
-    `Ngày áp dụng: ${p.date.split('-').reverse().join('/')}${p.future ? ' — cảnh báo' : ''}.`,
-    'Mỗi ticket TS24 sẽ gửi email báo đã nhận yêu cầu cho khách.',
-    'Ticket sẽ được đóng ngay sau khi tạo.',
-    `Mỗi ticket thêm ${p.count === 2 ? '2 dòng nháp (tiếp nhận + hoàn thành)' : '1 dòng nháp (chỉ hoàn thành)'} vào Báo cáo.`,
-    ...(p.dups.length ? ['', 'Trùng MST, Kênh và Nội dung trong file (vẫn tạo):', `Dòng ${p.dups.join(', ')}`] : []),
+    `Ngày áp dụng ${p.date.split('-').reverse().join('/')}${p.future ? ' (ở tương lai, kiểm tra lại)' : ''}. Ticket đóng ngay sau khi tạo; mỗi ticket thêm ${p.count} dòng nháp vào Báo cáo.`,
+    ...(p.bad > 0 ? [`Bỏ qua ${p.bad} dòng lỗi.`] : []),
+    ...(p.dups.length > 0 ? [`Dòng ${lineList(p.dups)} trùng MST, Kênh và Nội dung với dòng trước.`] : []),
   ].join('\n');
   return (
     <>
       <ConfirmDialog
         open={p.ask === 'create'}
-        title="Tạo ticket từ Excel"
+        title={`Tạo ${p.valid} ticket trên TS24?`}
+        highlight={`${p.valid} khách sẽ nhận email từ TS24. Không thu hồi được.`}
         message={message}
         confirmLabel={`Tạo ${p.valid} ticket`}
+        finalFocus={runningNotice}
+        altLabel={p.dups.length > 0 ? `Bỏ ${p.dups.length} dòng trùng` : undefined}
+        onAlt={() => {
+          if (p.dups.length === p.valid) p.close(); // không còn dòng nào để tạo
+          p.onDropDups();
+        }}
         onCancel={p.close}
         onConfirm={() => {
           p.close();
@@ -72,7 +80,8 @@ export function ExcelDialogs(p: Props) {
       <ConfirmDialog
         open={p.leaveOpen}
         title="Rời trang?"
-        message={`Đang tạo ${p.progress.done}/${p.progress.total} ticket. Rời trang sẽ dừng các dòng chưa gửi; ticket đang gửi dở có thể đã được tạo. Vẫn rời?`}
+        message={`Đang tạo ${p.progress.done}/${p.progress.total} ticket. Rời trang sẽ dừng các dòng chưa gửi; ticket đang gửi dở có thể đã được tạo.`}
+        cancelLabel="Ở lại"
         confirmLabel="Rời trang"
         danger
         onCancel={p.onStay}

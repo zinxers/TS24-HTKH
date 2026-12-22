@@ -125,4 +125,41 @@ describe('ConfirmDialog', () => {
     setup();
     expect(screen.queryByRole('button', { name: 'Thay mới' })).not.toBeInTheDocument();
   });
+
+  it('cancelLabel thay chữ Hủy, bấm gọi onCancel', () => {
+    const { onCancel } = setup({ cancelLabel: 'Ở lại' });
+    expect(screen.queryByRole('button', { name: 'Hủy' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ở lại' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('highlight hiện trước message; hộp thoại được mô tả bằng cả hai', () => {
+    setup({ highlight: 'Không thu hồi được.' });
+    const key = screen.getByText('Không thu hồi được.');
+    expect(key).toHaveClass('key');
+    expect(key.compareDocumentPosition(screen.getByText('Khóa tài khoản của A?'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription('Không thu hồi được. Khóa tài khoản của A?');
+  });
+
+  it('không có highlight: mô tả là message, không có đoạn .key', () => {
+    setup();
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription('Khóa tài khoản của A?');
+    expect(document.querySelector('.key')).toBeNull();
+  });
+});
+
+it('finalFocus: đóng xong focus vào phần tử được chỉ, không về nút đã mở', () => {
+  const props = { title: 'T', message: 'M', confirmLabel: 'OK', onConfirm: vi.fn(), onCancel: vi.fn(), finalFocus: () => screen.getByRole('textbox') };
+  const ui = (open: boolean) => (
+    <>
+      <button type="button">Mở</button>
+      <input />
+      <ConfirmDialog open={open} {...props} />
+    </>
+  );
+  const { rerender } = render(ui(false));
+  screen.getByRole('button', { name: 'Mở' }).focus();
+  rerender(ui(true));
+  rerender(ui(false));
+  expect(screen.getByRole('textbox')).toHaveFocus();
 });

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Ts24EmailTemplate, Ts24Settings, Ts24Status, Ts24TemplateKind, Ts24TicketTemplate } from '@ts24-htkh/shared';
+import { LoadError } from '../../components/LoadError';
 import { PageHead } from '../../components/PageHead';
 import { PageSkeleton } from '../../components/shell/PageSkeleton';
 import { ApiError, apiClient } from '../../lib/api-client';
@@ -45,6 +46,10 @@ export function Ts24SettingsScreen({ initialTab }: { initialTab?: Ts24TemplateKi
   useEffect(() => {
     void reload();
   }, [reload]);
+  const retry = () => {
+    setLoadError(null);
+    void reload();
+  };
 
   // Hết phiên TS24 khi đang sửa Template: hỏi đăng nhập tại chỗ, không gỡ form để giữ thay đổi chưa lưu.
   const [login, setLogin] = useState(false);
@@ -62,11 +67,11 @@ export function Ts24SettingsScreen({ initialTab }: { initialTab?: Ts24TemplateKi
   const saved = (kind: Ts24TemplateKind, t: Ts24TicketTemplate | Ts24EmailTemplate) =>
     setSettings((s) => s && { ...s, templates: { ...s.templates, [kind]: t } });
 
-  if (!status) return loadError ? <p role="alert">{loadError}</p> : <PageSkeleton />;
+  if (!status) return loadError ? <LoadError message={loadError} onRetry={retry} /> : <PageSkeleton />;
   return (
     <>
       <PageHead title="Cấu hình TS24" desc="Kết nối TS24 và Template mặc định khi tạo ticket" />
-      {loadError && <p role="alert" className="banner-error">{loadError}</p>}
+      {loadError && <LoadError message={loadError} onRetry={retry} />}
       <ConnectionCard status={status} onStatus={apply} onAuthLost={() => void reload()} />
       {status.loggedIn && settings && (
         <TemplateCard settings={settings} initialTab={initialTab} onSaved={saved} onAuthLost={() => void reload()} onTs24Auth={askLogin} />

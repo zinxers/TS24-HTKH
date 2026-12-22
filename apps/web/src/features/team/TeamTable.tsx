@@ -2,6 +2,7 @@
 
 import { KENH_GROUPS, type KenhCounts, type Period, type Team, type TeamKpi } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
+import { LoadError } from '../../components/LoadError';
 import { Avatar } from '../../components/Avatar';
 import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
@@ -16,6 +17,7 @@ const groupSum = (byKenh: KenhCounts, kenh: readonly (keyof KenhCounts)[]) => ke
 export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Period; onTeam?: (team: Team | null) => void }) {
   const [data, setData] = useState<TeamKpi | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -35,16 +37,15 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
       stale = true;
     };
     // onTeam (null = tải lỗi) chỉ gọi setState của cha, không đưa vào deps để không tải lại.
-  }, [teamId, range]);
+  }, [teamId, range, reloadKey]);
 
-  if (error)
-    return (
-      <p role="alert" className="banner-error">
-        {error}
-      </p>
-    );
+  if (error) return <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />;
   if (!data) return loading ? <ContentSkeleton cards={3} /> : null;
   const { rows, totals } = data;
+  const closeMember = () => {
+    document.getElementById(`member-${picked}`)?.focus();
+    setPicked(null);
+  };
 
   return (
     <section aria-busy={loading}>
@@ -53,6 +54,9 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
           Đang tải…
         </p>
       )}
+      {totals.total === 0 ? (
+        <p className="muted">Kỳ này team chưa có báo cáo nào. Chọn kỳ khác để xem số liệu.</p>
+      ) : (
       <div className="stat-row">
         <div className="stat">
           <span className="v">{fmtNumber(totals.total)}</span>
@@ -69,6 +73,7 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
           <span className="l">Người có báo cáo</span>
         </div>
       </div>
+      )}
 
       <h2 className="sec-title">Thành viên</h2>
       {rows.length === 0 ? (
@@ -95,7 +100,7 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
                       <div className="with-avatar">
                         <Avatar userId={r.userId} fullName={r.fullName} avatarKey={r.avatarKey} size={28} />
                         <div>
-                          <button type="button" aria-expanded={picked === r.userId} onClick={() => setPicked(r.userId)}>
+                          <button type="button" id={`member-${r.userId}`} aria-expanded={picked === r.userId} onClick={() => setPicked(r.userId)}>
                             {r.fullName}
                           </button>
                           {r.role === 'manager' && <span className="team-tag">Quản lý</span>}
@@ -132,7 +137,7 @@ export function TeamTable({ teamId, range, onTeam }: { teamId: string; range: Pe
             </table>
           </div>
           <p className="muted">Bấm tên để xem các dòng KPI của người đó. &quot;Ngày có BC&quot; đếm cả dòng gửi khi ở team khác.</p>
-          {picked && <MemberPanel teamId={teamId} userId={picked} range={range} onClose={() => setPicked(null)} />}
+          {picked && <MemberPanel teamId={teamId} userId={picked} range={range} onClose={closeMember} />}
         </>
       )}
 

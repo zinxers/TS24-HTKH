@@ -1,6 +1,6 @@
 import { isoDate, type SchedulePlan } from '@ts24-htkh/shared';
 import { describe, expect, it } from 'vitest';
-import { toggleCell } from './edit-cell';
+import { editedCells, toggleCell } from './edit-cell';
 
 const plan = (): SchedulePlan => ({
   month: '2026-12',
@@ -36,5 +36,18 @@ describe('toggleCell', () => {
     const next = toggleCell(plan(), 'a', 1, 4);
     expect(next.people[0]!.weeks[1]).toEqual({ sat: true, pm: null });
     expect(next.people[0]!.weeks[0]).toEqual({ sat: true, pm: 1 });
+  });
+});
+
+describe('editedCells', () => {
+  const diff = (p: SchedulePlan) => [...editedCells(plan(), p)];
+  it('đổi T7: một ô', () => {
+    expect(diff(toggleCell(plan(), 'a', 1, 4))).toEqual(['sch-a-1-4']);
+  });
+  it('dời OFF chiều T4 sang T5: hai ô', () => {
+    expect(diff(toggleCell(plan(), 'a', 0, 2))).toEqual(['sch-a-0-1', 'sch-a-0-2']);
+  });
+  it('bấm rồi bấm lại: không còn ô nào', () => {
+    expect(diff(toggleCell(toggleCell(plan(), 'a', 1, 3), 'a', 1, 3))).toEqual([]);
   });
 });

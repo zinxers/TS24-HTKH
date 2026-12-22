@@ -114,6 +114,7 @@ Quy tắc chung: mỗi giai đoạn một session, một nhánh, một PR; dừn
 - **Lưu ý:** mỗi lần `critique` dùng 2 subagent. Không bấm tạo ticket hay gửi email thật khi thử.
 - **Xong khi:** có 1 điểm `audit` (/20), 4 điểm `critique` (/40), một danh sách lỗi gộp; người dùng chọn lỗi cần sửa.
 - **Nhánh:** không cần, trừ khi lưu báo cáo vào `docs/`.
+- **Kết quả (2026-12-22):** `audit` 13/20; `/kpi` 24, `/ts24/ticket` 23, `/schedule` 24, `/team` 24 (/40). P0 0, P1 11, P2 21, P3 4. Chi tiết: `docs/superpowers/specs/2026-12-22-impeccable-gd1-ket-qua.md`. Người dùng chọn sửa P1 và P2 của GĐ 2, plan: `docs/superpowers/plans/2026-12-22-impeccable-gd2-chiu-loi.md`.
 
 ### Giai đoạn 2: Chịu lỗi và câu chữ
 
@@ -121,6 +122,7 @@ Quy tắc chung: mỗi giai đoạn một session, một nhánh, một PR; dừn
 - **Việc đã biết:** thêm "Thử lại" khi tải lỗi ở các màn hình nêu ở mục 3, dùng lại mẫu của `AppShell`; nâng tương phản chữ gợi ý ô đăng nhập lên ≥ 4.5:1; sửa P0, P1 từ GĐ 1.
 - **Xong khi:** mỗi trạng thái lỗi có test (viết trước); câu chữ khớp `docs/GLOSSARY.md`; ảnh 1440 và 375 được duyệt.
 - **Nhánh:** `fix/ui-chiu-loi`.
+- **Kết quả (2026-12-22):** xong Task 1–10 của plan GĐ 2 (P1 và P2 trong phạm vi). L8, L11, L26–L28 chuyển GĐ 3; L25, L31, L32 chuyển GĐ 4. `detect` 57, không tăng, không có lỗi chính. Ảnh: `docs/superpowers/specs/gd2-shots/`. Chưa chấm lại điểm `audit`/`critique`.
 
 ### Giai đoạn 3: Đồng bộ hệ thiết kế
 

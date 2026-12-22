@@ -74,7 +74,7 @@ export function Ts24LoginDialog({ open, onDone }: { open: boolean; onDone: (ok: 
       }}
     >
       <h2 id="ts24-login-title">Đăng nhập TS24</h2>
-      <p>Phiên TS24 chưa có hoặc đã hết hạn. Đăng nhập để tiếp tục; ảnh còn chờ sẽ chạy tiếp.</p>
+      <p>Phiên TS24 chưa có hoặc đã hết hạn. Đăng nhập để tiếp tục; dòng còn chờ sẽ chạy tiếp.</p>
       <Ts24LoginForm
         onStatus={(s) => {
           if (s.loggedIn) onDone(true);

@@ -10,10 +10,16 @@ export interface ConfirmDialogProps {
   title: string;
   message: string;
   confirmLabel: string;
+  /** Chữ trên nút hủy; mặc định "Hủy". */
+  cancelLabel?: string;
+  /** Câu quan trọng nhất, đặt trên lời nhắn, nền vàng. */
+  highlight?: string;
   danger?: boolean;
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Phần tử nhận focus khi hộp thoại đóng; trả về null thì về nút đã mở. */
+  finalFocus?: () => HTMLElement | null;
   /** Nút phụ giữa Hủy và nút chính (vd "Thay mới"); chỉ vẽ khi có `altLabel`. */
   altLabel?: string;
   onAlt?: () => void;
@@ -40,6 +46,8 @@ function OpenDialog({
   title,
   message,
   confirmLabel,
+  cancelLabel = 'Hủy',
+  highlight,
   danger,
   busy,
   busyLabel = 'Đang xử lý…',
@@ -47,12 +55,19 @@ function OpenDialog({
   onCancel,
   altLabel,
   onAlt,
+  finalFocus,
   onExited,
   children,
 }: ConfirmDialogProps & { onExited: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
+  const keyId = useId();
+  const messageId = useId();
+  const finalFocusRef = useRef(finalFocus);
+  useEffect(() => {
+    finalFocusRef.current = finalFocus;
+  });
 
   useEffect(() => {
     const dialog = ref.current!;
@@ -61,11 +76,18 @@ function OpenDialog({
     cancelRef.current!.focus();
     return () => {
       dialog.close();
+      const target = finalFocusRef.current?.();
+      if (target) return target.focus();
       // Nút xác nhận bị khóa lúc đang xử lý làm mất focus; đóng xong đưa focus về chỗ đã mở.
       const lost = document.activeElement === document.body || dialog.contains(document.activeElement);
       if (lost && opener?.isConnected) opener.focus();
     };
   }, []);
+
+  // Nút phụ biến mất ngay khi bấm (hộp vẫn mở) thì kéo theo focus.
+  useEffect(() => {
+    if (!altLabel && document.activeElement === document.body) cancelRef.current!.focus();
+  }, [altLabel]);
 
   useEffect(() => {
     // Mở lại khi đang chạy animation đóng: bỏ class để hộp thoại hiện lại bình thường.
@@ -78,17 +100,23 @@ function OpenDialog({
       ref={ref}
       className="confirm"
       aria-labelledby={titleId}
+      aria-describedby={highlight ? `${keyId} ${messageId}` : messageId}
       onCancel={(e) => {
         e.preventDefault();
         if (!busy && open) onCancel();
       }}
     >
       <h2 id={titleId}>{title}</h2>
+      {highlight && (
+        <p id={keyId} className="key">
+          {highlight}
+        </p>
+      )}
       {children}
-      <p>{message}</p>
+      <p id={messageId}>{message}</p>
       <div className="actions">
         <button ref={cancelRef} type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy || !open}>
-          Hủy
+          {cancelLabel}
         </button>
         {altLabel && (
           <button type="button" className="btn btn-secondary" onClick={onAlt} disabled={busy || !open}>

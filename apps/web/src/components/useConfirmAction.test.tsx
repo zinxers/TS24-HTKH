@@ -37,4 +37,29 @@ describe('useConfirmAction', () => {
     await act(async () => result.current.dialogProps.onConfirm());
     expect(result.current.error).toBe('Sai dữ liệu');
   });
+
+  it('chuyển nhãn Hủy, đoạn nhấn mạnh; nút phụ chạy alt.run và không chạy run', async () => {
+    const run = vi.fn(async () => {});
+    const alt = vi.fn(async () => {});
+    const { result } = renderHook(() => useConfirmAction(vi.fn()));
+    act(() => result.current.ask({ ...action(run), cancelLabel: 'Ở lại', highlight: 'Chú ý', alt: { label: 'Lưu nháp', run: alt } }));
+    expect(result.current.dialogProps).toMatchObject({ cancelLabel: 'Ở lại', highlight: 'Chú ý', altLabel: 'Lưu nháp' });
+    await act(async () => result.current.dialogProps.onAlt!());
+    expect(alt).toHaveBeenCalledTimes(1);
+    expect(run).not.toHaveBeenCalled();
+    expect(result.current.dialogProps.open).toBe(false);
+  });
+
+  it('alt.run lỗi 409 thì hiện error, 401 gọi onAuthLost', async () => {
+    const lost = vi.fn();
+    const { result } = renderHook(() => useConfirmAction(lost));
+    const askAlt = (e: ApiError) => act(() => result.current.ask({ ...action(async () => {}), alt: { label: 'Lưu', run: () => Promise.reject(e) } }));
+    askAlt(new ApiError('CONFLICT', 409, 'Người khác vừa sửa'));
+    await act(async () => result.current.dialogProps.onAlt!());
+    expect(result.current.error).toBe('Người khác vừa sửa');
+    askAlt(new ApiError('AUTH', 401, 'Hết phiên'));
+    await act(async () => result.current.dialogProps.onAlt!());
+    expect(lost).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toBeNull();
+  });
 });

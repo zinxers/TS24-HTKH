@@ -181,7 +181,7 @@
   caret-color: var(--l-sky);
   outline: none;
 }
-.login-input input::placeholder { color: var(--l-faint); }
+.login-input input::placeholder { color: var(--l-muted); }
 .login-input input:-webkit-autofill { -webkit-text-fill-color: var(--l-ink); box-shadow: 0 0 0 40px #0e1620 inset; caret-color: var(--l-sky); }
 .login-reveal {
   flex: none;

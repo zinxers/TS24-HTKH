@@ -5,6 +5,7 @@ import { apiClient } from '../../../lib/api-client';
 import { renderWithUser } from '../../../test/render-with-user';
 import { clearOdooOptions } from '../useOdooOptions';
 import { Ts24ImagesScreen } from './Ts24ImagesScreen';
+import { LOAD_FAIL, expectRetry } from '../../../test/retry';
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
@@ -135,7 +136,7 @@ describe('Ts24ImagesScreen', () => {
     vi.spyOn(apiClient.ts24, 'createTicket').mockReturnValue(new Promise(() => {}));
     await drop([img('0101234567-C-A.jpg')]);
     await create(1);
-    expect(await screen.findByText(/Đang tạo ticket – giữ tab này mở/)).toBeInTheDocument();
+    expect(await screen.findByText(/Đang tạo ticket, giữ tab này mở/)).toBeInTheDocument();
     expect(screen.getByText(/0\/1/)).toBeInTheDocument();
     expect(await screen.findByText(/1 đang gửi cùng lúc/)).toBeInTheDocument();
     expect(screen.getByLabelText('Chọn ảnh')).toBeDisabled();
@@ -204,7 +205,7 @@ describe('Ts24ImagesScreen', () => {
       { ticket: 'HT/1', kenh: 'Chat Nhận thông tin' },
       { ticket: 'HT/1', kenh: 'Chat Hoàn Thành' },
     ]);
-    expect(screen.queryByText(/Đang tạo ticket – giữ tab này mở/)).toBeNull();
+    expect(screen.queryByText(/Đang tạo ticket, giữ tab này mở/)).toBeNull();
   });
 
   it('close failure keeps ✓ without đã đóng', async () => {
@@ -296,10 +297,11 @@ describe('Ts24ImagesScreen', () => {
     });
     expect(
       within(dialog()).getByText(
-        'Đang tạo 0/1 ticket. Rời trang sẽ dừng các ảnh chưa gửi; ticket đang gửi dở có thể đã được tạo. Vẫn rời?',
+        'Đang tạo 0/1 ticket. Rời trang sẽ dừng các ảnh chưa gửi; ticket đang gửi dở có thể đã được tạo.',
       ),
     ).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
+    expect(within(dialog()).getByRole('button', { name: 'Ở lại' })).toBeInTheDocument();
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Rời trang' }));
     expect(push).toHaveBeenCalledWith('/kpi');
   });
@@ -342,4 +344,11 @@ describe('Ts24ImagesScreen', () => {
     await waitFor(() => expect(close).toHaveBeenCalledWith([11]));
     await waitFor(() => expect(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '[]')).toHaveLength(2));
   });
+});
+
+it('tải lỗi: Thử lại tải lại Template', async () => {
+  vi.restoreAllMocks();
+  vi.spyOn(apiClient.ts24, 'settings').mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue(settings(TICKET));
+  renderWithUser(<Ts24ImagesScreen />, ME);
+  await expectRetry(() => screen.findByLabelText('Ticket Type'));
 });

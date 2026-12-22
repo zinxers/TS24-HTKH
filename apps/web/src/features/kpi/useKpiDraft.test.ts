@@ -12,14 +12,14 @@ beforeEach(() => {
 describe('useKpiDraft', () => {
   it('addRow thêm dòng trống với rowId UUID', () => {
     const { result } = renderHook(() => useKpiDraft('u1'));
-    act(() => result.current.addRow());
+    act(() => void result.current.addRow());
     expect(result.current.rows).toHaveLength(1);
     expect(result.current.rows[0]!.rowId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
   });
 
   it('addRows nối dòng có nội dung với rowId mới', () => {
     const { result } = renderHook(() => useKpiDraft('u1'));
-    act(() => result.current.addRow());
+    act(() => void result.current.addRow());
     act(() =>
       result.current.addRows([
         { ticket: 'HT/1', kenh: 'Chat Nhận thông tin', phanLoai: 'Hỗ trợ sử dụng', noiDung: 'In HĐ' },
@@ -46,7 +46,7 @@ describe('useKpiDraft', () => {
 
   it('mount lại giữ nháp theo từng người dùng', () => {
     const first = renderHook(() => useKpiDraft('u1'));
-    act(() => first.result.current.addRow());
+    act(() => void first.result.current.addRow());
     const id = first.result.current.rows[0]!.rowId;
     act(() => first.result.current.updateRow(id, { ticket: 'TICKET/1' }));
     first.unmount();
@@ -86,7 +86,7 @@ describe('useKpiDraft', () => {
     });
     const { result } = renderHook(() => useKpiDraft('u1'));
     expect(result.current.rows).toEqual([]);
-    act(() => result.current.addRow());
+    act(() => void result.current.addRow());
     expect(result.current.rows).toHaveLength(1);
   });
 
@@ -146,4 +146,23 @@ describe('useKpiDraft', () => {
     expect(result.current.rows).toEqual([]);
     expect(localStorage.getItem(KEY)).toBe('[]');
   });
+});
+
+it('addRow trả rowId mới; duplicateRow chèn ngay dưới, giữ mọi ô trừ Ticket', () => {
+  localStorage.clear();
+  const { result } = renderHook(() => useKpiDraft('u1'));
+  let a = '';
+  act(() => {
+    a = result.current.addRow();
+    result.current.addRow();
+  });
+  expect(result.current.rows[0]!.rowId).toBe(a);
+  act(() => result.current.updateRow(a, { ticket: 'TICKET/1', kenh: 'Email Hoàn Thành', phanLoai: 'Hỗ trợ sử dụng', noiDung: 'X' }));
+  let copy = '';
+  act(() => {
+    copy = result.current.duplicateRow(a);
+  });
+  expect(result.current.rows).toHaveLength(3);
+  expect(result.current.rows[1]).toEqual({ rowId: copy, ticket: '', kenh: 'Email Hoàn Thành', phanLoai: 'Hỗ trợ sử dụng', noiDung: 'X', errors: {} });
+  expect(copy).not.toBe(a);
 });
