@@ -1,6 +1,10 @@
 import { strFromU8, unzipSync } from 'fflate';
 
 const MAX_ENTRY = 50_000_000;
+// Ma trận được dựng đặc theo vị trí ô: một ô ở rất xa làm hết bộ nhớ dù file chỉ vài trăm byte.
+// shortcut: đọc tối đa 10.000 dòng và 100 cột; nâng khi có file nhập cần nhiều hơn (hiện tối đa 500 dòng, 4 cột).
+const MAX_ROWS = 10_000;
+const MAX_COLS = 100;
 
 function unescapeXml(s: string): string {
   return s
@@ -101,8 +105,12 @@ function parseSheet(sheet: string, shared: string[], pads: number[]): string[][]
       const pad = t === undefined || t === 'n' ? (pads[Number(/\bs="(\d+)"/.exec(attrs)?.[1])] ?? 0) : 0;
       if (pad && /^\d+$/.test(value)) value = value.padStart(pad, '0');
     }
-    const row = (rows[Number(ref[2]) - 1] ??= []);
-    row[colIndex(ref[1]!)] = value;
+    const col = colIndex(ref[1]!);
+    if (!value || col >= MAX_COLS) continue; // ô trống (chỉ có định dạng) và cột quá xa không chiếm chỗ
+    const line = Number(ref[2]);
+    if (line > MAX_ROWS) throw new Error('File có quá nhiều dòng');
+    const row = (rows[line - 1] ??= []);
+    row[col] = value;
   }
   // điền ô thiếu bằng ''
   return Array.from(rows, (r) => Array.from(r ?? [], (c) => c ?? ''));

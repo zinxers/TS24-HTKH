@@ -67,6 +67,17 @@ describe('readFirstSheet', () => {
     expect(readFirstSheet(build(sheet))[1]).toEqual(['x', '', 'z']);
   });
 
+  const x1 = '<c r="A1" t="inlineStr"><is><t>x</t></is></c>';
+
+  it('ô có dữ liệu ở dòng quá xa thì ném, không dựng hàng triệu dòng', () => {
+    expect(() => readFirstSheet(build(x1 + '<c r="A1048576"><v>2</v></c>'))).toThrow('quá nhiều dòng');
+  });
+
+  it('bỏ qua cột quá xa và ô trống chỉ có định dạng ở xa', () => {
+    const sheet = x1 + '<c r="XFD1"><v>2</v></c><c r="AAAAAAAAAA2"><v>3</v></c><c r="A1048576" s="1"/>';
+    expect(readFirstSheet(build(sheet))).toEqual([['x']]);
+  });
+
   it('sheet đầu theo workbook.xml, không theo tên file', () => {
     const sheet = '<row r="1"><c r="A1" t="inlineStr"><is><t>hai</t></is></c></row>';
     expect(readFirstSheet(build(sheet, { target: '/xl/worksheets/sheet2.xml' }))).toEqual([['hai']]);
