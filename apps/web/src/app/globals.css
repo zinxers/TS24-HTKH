@@ -92,6 +92,10 @@
 * {
   box-sizing: border-box;
 }
+/* Rail (dưới 768px) và dock cố định ở đáy: Tab tới đâu thì cuộn ô đó lên trên thanh. */
+html {
+  scroll-padding-bottom: 92px;
+}
 
 body {
   margin: 0;

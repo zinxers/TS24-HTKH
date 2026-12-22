@@ -95,6 +95,7 @@
   .sch-bar { gap: 8px; }
   .sch-sp { display: none; }
   .sch-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .sch-wrap { scroll-padding-left: 138px; } /* cột Họ tên dính trái 130px */
   .sch-table { min-width: var(--sch-min-narrow); }
   .sch-table col.c-nm { width: 130px !important; }
   .sch-table col.c-role { visibility: collapse; }

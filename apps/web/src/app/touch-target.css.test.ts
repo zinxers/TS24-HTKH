@@ -75,3 +75,20 @@ describe('vùng chạm 44px: màn dưới 768px hoặc màn chạm', () => {
     expect(rules(text, '.sch-table td button:focus-visible')).toContain('outline-offset: -2px');
   });
 });
+
+describe('ô đang focus không bị che, không tràn ngang', () => {
+  it('html chừa chỗ cho rail (375px) và dock (1440px) cố định ở đáy', () => {
+    expect(rules(css('globals.css'), 'html')).toContain('scroll-padding-bottom: 92px');
+  });
+
+  it('bảng lịch dưới 768px chừa chỗ cho cột Họ tên dính trái (130px)', () => {
+    const pad = /scroll-padding-left: (\d+)px/.exec(rules(blocks(css('schedule.css'), '@media (max-width: 767px)'), '.sch-wrap'));
+    expect(Number(pad?.[1])).toBeGreaterThan(130);
+  });
+
+  it('320px: tiêu đề cột và "Nhiều mức" của bảng tổng được xuống dòng', () => {
+    const narrow = blocks(css('kpi.css'), '@media (max-width: 360px)');
+    expect(rules(narrow, '.sum-table th.num')).toContain('white-space: normal');
+    expect(rules(narrow, '.sum-table td.multi')).toContain('white-space: normal');
+  });
+});
