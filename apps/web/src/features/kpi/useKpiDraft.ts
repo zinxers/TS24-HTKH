@@ -1,6 +1,6 @@
 'use client';
 
-import type { KpiRowResult } from '@ts24-htkh/shared';
+import { checkKpiRow, type KpiRowResult } from '@ts24-htkh/shared';
 import { useEffect, useState } from 'react';
 
 /** Dòng nháp: các ô là chuỗi thô ('' = chưa chọn); `errors` theo field từ lần gửi gần nhất. */
@@ -59,6 +59,18 @@ export function appendDraftRows(userId: string, add: Editable[]): DraftRow[] {
 export function useKpiDraft(userId: string) {
   const [rows, setRows] = useState<DraftRow[]>(() => load(userId));
 
+  const applyResults = (results: KpiRowResult[]) =>
+    setRows((rs) =>
+      rs.flatMap((r) => {
+        const res = results.find((x) => x.rowId === r.rowId);
+        if (!res) return [r];
+        if (res.status === 'ok') return [];
+        const errors: Record<string, string> = {};
+        for (const e of res.errors) errors[e.field] ??= e.message;
+        return [{ ...r, errors }];
+      }),
+    );
+
   // Tab khác ghi nháp thì nạp lại; ghi lại cùng nội dung không phát sự kiện nên không lặp.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
@@ -96,12 +108,16 @@ export function useKpiDraft(userId: string) {
     addRows: (add: Editable[]) => {
       const added = appendDraftRows(userId, add);
       setRows((rs) => [...rs, ...added]);
+      return added;
     },
     /** Xóa toàn bộ nháp; effect ghi localStorage `[]`. */
     clearRows: () => setRows([]),
     /** Thay toàn bộ nháp bằng các dòng này (rowId mới); lưu máy qua effect như mọi thay đổi khác. */
-    replaceRows: (add: Editable[]) =>
-      setRows(add.map((r) => ({ rowId: crypto.randomUUID(), ticket: '', kenh: '', phanLoai: '', noiDung: '', ...r, errors: {} }))),
+    replaceRows: (add: Editable[]) => {
+      const added = add.map((r) => ({ ...blankRow(), ...r }));
+      setRows(added);
+      return added;
+    },
     updateRow: (rowId: string, patch: Editable) =>
       setRows((rs) =>
         rs.map((r) => {
@@ -113,16 +129,15 @@ export function useKpiDraft(userId: string) {
       ),
     removeRow: (rowId: string) => setRows((rs) => rs.filter((r) => r.rowId !== rowId)),
     /** Bỏ dòng đã ghi nhận; dòng lỗi ở lại kèm lỗi theo field (lỗi đầu tiên của mỗi field). */
-    applyResults: (results: KpiRowResult[]) =>
-      setRows((rs) =>
-        rs.flatMap((r) => {
-          const res = results.find((x) => x.rowId === r.rowId);
-          if (!res) return [r];
-          if (res.status === 'ok') return [];
-          const errors: Record<string, string> = {};
-          for (const e of res.errors) errors[e.field] ??= e.message;
-          return [{ ...r, errors }];
-        }),
-      ),
+    applyResults,
+    /** Kiểm mọi dòng bằng đúng luật của server, gắn lỗi vào ô; trả về các dòng sai. */
+    markErrors: (): KpiRowResult[] => {
+      const bad = rows.flatMap((r) => {
+        const { errors } = checkKpiRow(toInput(r));
+        return errors.length > 0 ? [{ rowId: r.rowId, status: 'error' as const, errors }] : [];
+      });
+      applyResults(bad);
+      return bad;
+    },
   };
 }

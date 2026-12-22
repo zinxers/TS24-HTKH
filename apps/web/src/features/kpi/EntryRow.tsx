@@ -3,10 +3,15 @@
 import { KENH, PHAN_LOAI } from '@ts24-htkh/shared';
 import type { useKpiDraft, DraftRow } from './useKpiDraft';
 
-export type EntryField = 'ticket' | 'kenh' | 'phanLoai' | 'noiDung';
+export const ENTRY_FIELDS = ['ticket', 'kenh', 'phanLoai', 'noiDung'] as const;
+export type EntryField = (typeof ENTRY_FIELDS)[number];
 
 /** `id` của ô, để đưa focus tới. */
 export const rowFieldId = (rowId: string, field: EntryField) => `kpi-${rowId}-${field}`;
+
+/** Đưa con trỏ tới ô sai đầu tiên của dòng. */
+export const focusError = (rowId: string, errors: Record<string, string>) =>
+  document.getElementById(rowFieldId(rowId, ENTRY_FIELDS.find((f) => errors[f]) ?? 'ticket'))?.focus();
 
 interface Props {
   row: DraftRow;

@@ -13,6 +13,8 @@ interface Props {
   busy: boolean;
   onAdd: (rows: KpiImportRow[], replace: boolean) => void;
   onAuthLost: () => void;
+  /** Chỗ nhận focus khi hộp Cộng dồn / Thay mới đóng. */
+  finalFocus?: () => HTMLElement | null;
   /** Cho màn hình đặt các nút vào PageHead; không có thì tự bọc `.page-actions`. */
   renderHead?: (actions: ReactNode) => ReactNode;
 }
@@ -27,7 +29,7 @@ interface Pending {
 const MAX_MSG = `Bản nháp tối đa ${KPI_DRAFT_MAX_ROWS} dòng`;
 
 /** Dán từ Excel / upload .xlsx / tải file mẫu: chỉ thêm vào nháp máy, chưa gửi gì lên server. */
-export function KpiImport({ count, busy, onAdd, onAuthLost, renderHead }: Props) {
+export function KpiImport({ count, busy, onAdd, onAuthLost, finalFocus, renderHead }: Props) {
   const [panel, setPanel] = useState(false);
   const [text, setText] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
@@ -157,6 +159,7 @@ export function KpiImport({ count, busy, onAdd, onAuthLost, renderHead }: Props)
       )}
       <ConfirmDialog
         open={pending !== null}
+        finalFocus={finalFocus}
         busy={busy}
         danger={pending?.replacing}
         title={pending?.replacing ? `Xóa ${count} dòng chưa gửi và thay mới?` : `Thêm ${pending?.rows.length ?? 0} dòng?`}
