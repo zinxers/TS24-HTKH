@@ -274,6 +274,11 @@ Hai họ hình: viên thuốc (999px) cho nút, chip rail/dock/AppBar; góc lớ
 ### Chips
 - Cao 32px, bo 9px, viền 1.25px `--line-2`, nền `--card`. Chọn (`aria-pressed=true` hoặc `aria-selected=true`): nền `--solid`, chữ `--on-solid`, không viền.
 
+### Vùng chạm
+- Dưới 768px hoặc `pointer: coarse` (điện thoại xoay ngang, máy tính bảng): mọi nút, chip, ô nhập, tab con, `summary` cao tối thiểu 44px. Khai báo trong khối `@media (max-width: 767px), (pointer: coarse)` cuối mỗi file CSS; `touch-target.css.test.ts` canh. Chuột ở màn rộng giữ cỡ gọn (chip 32, ô nhập 40, ô lịch 31).
+- Ngoại lệ: nút chữ nằm trong câu ("Khôi phục" cạnh nhãn Template) tối thiểu 24px. Ô lịch chỉ cao 44px ở bản đang sửa; bản chỉ xem giữ hàng gọn.
+- Ô lịch: đệm nằm trong `button` nên cả ô bấm được; viền hover, focus vẽ vào trong (`outline-offset: -2px`).
+
 ### Bộ bề mặt trang (Mốc 13b)
 Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có thành rule nhóm.
 - **Card:** nền `--card`, viền 1.25px `--edge`, bo 22px, `--shadow-card`; không blur. Khối lồng trong (ghi chú, cảnh báo, vùng thả, thẻ dòng 375px): bo 16px.

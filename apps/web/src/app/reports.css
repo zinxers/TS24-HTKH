@@ -58,3 +58,8 @@
 details.items { grid-column: 1 / -1; font-size: var(--fs-small); color: var(--muted); }
 details.items summary { cursor: pointer; color: var(--link); }
 @media (max-width: 600px) { .rc-table { min-width: 1126px; } .rc-table col.c-name { width: 150px; } .rc-table th:first-child, .rc-table td:first-child { white-space: normal; } .flag-list li { grid-template-columns: 1fr; } .flag-list .m { grid-row: auto; grid-column: 1; } }
+/* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
+@media (max-width: 767px), (pointer: coarse) {
+  .pick select, .nf input { min-height: 44px; }
+  details.items summary { min-height: 44px; padding-block: 12px; }
+}

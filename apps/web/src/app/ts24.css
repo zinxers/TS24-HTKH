@@ -130,3 +130,9 @@ dialog.confirm p { white-space: pre-line; }
 .ts24-em col.c-tt { width: 150px; }
 .ts24-em col.c-nd, .ts24-em col.c-st { width: 220px; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; white-space: pre-wrap; }
+/* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
+@media (max-width: 767px), (pointer: coarse) {
+  .ts24-card input:not([type=checkbox], [type=radio], [type=file]), .ts24-card select, .ts24-card .odoo-select-btn, .ts24-fetch .btn, .ts24-ro, label.ts24-tk-main { min-height: 44px; }
+  .ts24-f { grid-template-rows: 24px 44px 18px; }
+  .ts24-f-st .text-btn { height: auto; min-height: 24px; } /* nút chữ trong câu: mức tối thiểu AA */
+}

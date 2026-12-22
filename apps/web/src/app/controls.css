@@ -98,7 +98,7 @@
   color: var(--on-solid);
 }
 
-/* Nút ⋯: 32×32 trên desktop (HIG tối thiểu 28), 44×44 trên màn hẹp. */
+/* Nút ⋯: 32×32 trên desktop (HIG tối thiểu 28), 44×44 trên màn hẹp và màn chạm (cuối file). */
 .icon-btn {
   display: inline-grid;
   place-items: center;
@@ -177,11 +177,6 @@
 
 /* ---------- Màn hẹp ≤ 640px: menu ⋯ thành action sheet ---------- */
 @media (max-width: 640px) {
-  .icon-btn {
-    width: 44px;
-    height: 44px;
-  }
-
   /* Menu ⋯ thành action sheet ở đáy, làm tối nền phía sau. */
   .popover {
     inset: auto 8px calc(8px + env(safe-area-inset-bottom)) 8px !important;
@@ -379,5 +374,15 @@
   }
   .toast {
     background: #181818;
+  }
+}
+/* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
+@media (max-width: 767px), (pointer: coarse) {
+  .chip {
+    min-height: 44px;
+  }
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
   }
 }

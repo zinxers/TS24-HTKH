@@ -125,3 +125,7 @@ textarea.kin { height: 40px; padding: 9px 12px; resize: vertical; line-height: 1
   .sum-table td.kenh { padding-left: 16px; }
   .stat .v { font-size: var(--fs-section); }
 }
+/* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
+@media (max-width: 767px), (pointer: coarse) {
+  .kin { min-height: 44px; }
+}
