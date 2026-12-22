@@ -122,6 +122,14 @@ describe('Ts24TicketService.mine', () => {
     expect(r.items.map((i) => [i.odooId, i.name, i.stage])).toEqual([[1, 'TICKET/77', 'Đang xử lý'], [2, 'TICKET/78', 'Đã đóng']]);
   });
 
+  it('ticket đã đóng chưa có tên không chiếm chỗ đồng bộ của ticket đang mở', async () => {
+    const closed = Array.from({ length: 50 }, (_, i) =>
+      row(i + 1, { name: '', status: 'closed', closedAt: '2026-12-07T00:00:00.000Z' }));
+    const t = setup({ 'helpdesk.ticket/search_read': () => [] }, [...closed, row(99)]);
+    await t.svc.mine(actor, { sync: true });
+    expect((t.calls[0]!.args[0] as [string, string, number[]][])[0]![2]).toContain(99);
+  });
+
   it('mine ghi stage rỗng khi không thấy trên TS24; chỉ đọc 50 ticket mở mới nhất', async () => {
     const many = Array.from({ length: 52 }, (_, i) => row(i + 1));
     const t = setup({ 'helpdesk.ticket/search_read': () => [] }, many);

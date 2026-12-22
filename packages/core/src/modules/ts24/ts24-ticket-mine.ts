@@ -12,17 +12,18 @@ type StageRec = { id: number; name: string; stage_id: [number, string] | false; 
 const utcIso = (s: string) => `${s.replace(' ', 'T')}Z`;
 
 /**
- * Ticket của tôi (mở + đóng trong 7 ngày); sync: đọc trạng thái trên TS24 cho tối đa 50 ticket mới nhất
- * còn mở hoặc chưa có tên (lần đọc tên ngay sau create bị lỗi).
+ * Ticket của tôi (mở + đóng trong 7 ngày); sync: đọc trạng thái trên TS24 cho tối đa 50 ticket mở mới nhất,
+ * và đọc lại tên cho tối đa 50 ticket đã đóng chưa có tên (lần đọc tên ngay sau create bị lỗi).
  */
 export async function ts24MineTickets(deps: Deps, actor: CurrentUser, sync: boolean): Promise<Ts24Mine> {
   const since = new Date(Date.now() - WEEK_MS);
   const rows = await deps.tickets.listMine(actor.id, since);
-  const targets = rows.filter((r) => r.status === 'created' || !r.name).slice(0, SYNC_MAX);
+  const open = rows.filter((r) => r.status === 'created').slice(0, SYNC_MAX);
+  // Hạn mức riêng: ticket đã đóng không lấy được tên không được chiếm chỗ của ticket đang mở.
+  const targets = [...open, ...rows.filter((r) => r.status !== 'created' && !r.name).slice(0, SYNC_MAX)];
   if (!sync || targets.length === 0) return { items: rows.map((r) => ({ ...r, stage: null })), synced: [] };
 
   const ids = targets.map((r) => r.odooId);
-  const open = targets.filter((r) => r.status === 'created');
   const openIds = new Set(open.map((r) => r.odooId));
   const unnamed = new Set(targets.filter((r) => !r.name).map((r) => r.odooId));
   const names = new Map<number, string>();

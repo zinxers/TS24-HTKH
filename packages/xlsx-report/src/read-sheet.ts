@@ -19,7 +19,7 @@ function unescapeXml(s: string): string {
 
 /** Nối mọi `<t>` trong một đoạn XML (hỗ trợ rich text). */
 function joinText(xml: string): string {
-  return [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => unescapeXml(m[1]!)).join('');
+  return Array.from(xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g), (m) => unescapeXml(m[1]!)).join('');
 }
 
 /** "AB" -> 27 (0-based). */
@@ -39,7 +39,7 @@ function zeroPads(styles: string | undefined): number[] {
     if (id && code) pad.set(id, code.length);
   }
   const xfs = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(styles)?.[1] ?? '';
-  return [...xfs.matchAll(/<xf\b[^>]*>/g)].map((m) => pad.get(/\bnumFmtId="(\d+)"/.exec(m[0])?.[1] ?? '') ?? 0);
+  return Array.from(xfs.matchAll(/<xf\b[^>]*>/g), (m) => pad.get(/\bnumFmtId="(\d+)"/.exec(m[0])?.[1] ?? '') ?? 0);
 }
 
 type Book = { text: (name: string) => string | undefined; workbook: string; rels: string; shared: string[]; pads: number[] };
@@ -60,14 +60,13 @@ function openBook(bytes: Uint8Array): Book {
   const rels = text('xl/_rels/workbook.xml.rels');
   if (!workbook || !rels) throw new Error('Không phải file xlsx');
   const sst = text('xl/sharedStrings.xml');
-  const shared = sst ? [...sst.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((m) => joinText(m[1]!)) : [];
+  const shared = sst ? Array.from(sst.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g), (m) => joinText(m[1]!)) : [];
   return { text, workbook, rels, shared, pads: zeroPads(text('xl/styles.xml')) };
 }
 
 /** null khi đích không nằm trong worksheets/ (chartsheet...): không có dữ liệu ô để đọc. */
 function sheetByRid(book: Book, rid: string): string[][] | null {
-  const target = [...book.rels.matchAll(/<Relationship\b[^>]*>/g)]
-    .map((m) => m[0])
+  const target = Array.from(book.rels.matchAll(/<Relationship\b[^>]*>/g), (m) => m[0])
     .find((tag) => new RegExp(`\\bId="${rid}"`).test(tag))
     ?.match(/\bTarget="([^"]+)"/)?.[1];
   if (!target) throw new Error('Không tìm thấy sheet');
