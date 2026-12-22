@@ -1,0 +1,1367 @@
+<!doctype html><html lang="vi" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mẫu GĐ 3: đồng bộ hệ thiết kế</title><style>/* Token kính mờ (Mốc 13a, mẫu duyệt 2026-12-14: docs/superpowers/specs/2026-12-14-moc-13-glassy-ui-mockup.html).
+   Màu khai báo một lần bằng light-dark(sáng, tối); giá trị không phải màu (gradient, bóng) đổi theo khối tối bên dưới.
+   Tỉ lệ tương phản tính theo WCAG 2.x, nền kính coi như trắng/đen đã pha. */
+:root {
+  color-scheme: light dark;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --blur: blur(30px) saturate(1.6);
+  --chrome: light-dark(rgba(98, 90, 82, 0.55), rgba(28, 24, 20, 0.45)); /* AppBar, rail, dock: chữ trắng */
+  --chrome-hover: rgba(255, 255, 255, 0.2);
+  --chrome-inset: light-dark(rgba(70, 64, 58, 0.26), rgba(0, 0, 0, 0.25));
+  --panel: light-dark(rgba(255, 255, 255, 0.72), rgba(20, 18, 16, 0.38)); /* sáng .72 trên ảnh nền tối: chữ --muted ≥4.5:1 */
+  --card: light-dark(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.08));
+  --card-solid: light-dark(#efeae3, #2a2622); /* cột dính trong bảng: đặc để chữ cuộn ngang không hiện xuyên */
+  --soft: light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1));
+  --soft-2: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.16));
+  --edge: light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.16));
+  --edge-soft: light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12));
+  --glass-strong: light-dark(rgba(250, 248, 245, 0.94), rgba(36, 32, 28, 0.92)); /* hộp thoại, menu, tooltip */
+  --ink: light-dark(#161412, #f5f1ec); /* trên --glass-strong: 17.3:1 · 14.5:1 */
+  --ink-2: light-dark(#2f2b27, #e4ddd4);
+  --muted: light-dark(#4b4640, #cac2b8); /* trên --glass-strong: 8.8:1 · 9.0:1. Tối đo trên --card vùng nền sáng nhất ≥ 4.9:1 (#b9b0a5 cũ 3.9:1) */
+  --faint: light-dark(#5f5850, #9a9187); /* chữ phụ. Sáng: 4.8:1 trên --card đặt trên --panel trên nền đen (#6f685f cũ chỉ 3.8:1) · tối 5.3:1 */
+  --line: light-dark(rgba(40, 30, 20, 0.08), rgba(255, 255, 255, 0.08));
+  --line-2: light-dark(rgba(40, 30, 20, 0.12), rgba(255, 255, 255, 0.14));
+  --solid: light-dark(#181818, #f5f1ec); /* nút chính */
+  --on-solid: light-dark(#ffffff, #161412); /* 17.8:1 · 16.3:1 */
+  --btn-soft: light-dark(#f3f3f3, rgba(255, 255, 255, 0.12));
+  --accent: light-dark(#14917f, #3fc2ad);
+  --focus-content: light-dark(#a8330d, #f68b5f); /* vòng focus trong panel, hộp thoại: 3.8:1 trên panel sáng (đo) · 7.4:1 tối */
+  --focus: var(--focus-content);
+  --green: light-dark(#23a15b, #5fd38f);
+  --green-bg: light-dark(#e5f6eb, rgba(35, 161, 91, 0.18));
+  --red: light-dark(#e5484d, #ff8a8d);
+  --red-bg: light-dark(#fde9e9, rgba(229, 72, 77, 0.18));
+  --red-strong: light-dark(#c62f35, #ff8a8d); /* nền nút đỏ, chữ xóa trong menu */
+  --on-red: light-dark(#ffffff, #3a0a0f); /* trên --red-strong: 5.4:1 · 7.5:1 */
+  --amber: light-dark(#b98500, #f5c842);
+  --amber-bg: light-dark(#fdf4d6, rgba(240, 180, 0, 0.16));
+  --veil: linear-gradient(180deg, rgba(40, 30, 20, 0.14), rgba(40, 30, 20, 0.28));
+  --shadow-glass: 0 30px 70px -34px rgba(40, 28, 16, 0.5);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 18px 40px -30px rgba(50, 36, 22, 0.5);
+  --shadow-pop: 0 30px 70px -22px rgba(30, 22, 14, 0.42), 0 4px 14px -6px rgba(30, 22, 14, 0.12);
+  --dot: 0 8px 20px -8px rgba(0, 0, 0, 0.35);
+  --rail-w: 68px;
+  --logo-shield-l: light-dark(#0b3a6f, #ffffff);
+  --logo-shield-r: light-dark(#12a594, #3dd6c0);
+  --logo-check: light-dark(#ffffff, #0b2a4a);
+  --logo-word: light-dark(#0b3a6f, #ffffff);
+  --logo-sub: light-dark(#0e7c70, #9fe7dc);
+  --font: var(--font-inter), -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --link: light-dark(#0b6b61, #3fc2ad); /* link chữ: 6.4:1 trên trắng, đo trên --card ≥ 5.2:1 (#0e7c70 cũ 4.2:1) · tối 6.8:1 */
+  --avatar-bg: #3dd6c0; /* ảnh đại diện chữ cái: cùng màu ở sáng/tối */
+  --on-avatar: #0b2a4a; /* 8.0:1 */
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --veil: linear-gradient(180deg, rgba(10, 8, 6, 0.45), rgba(10, 8, 6, 0.65));
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px -30px rgba(0, 0, 0, 0.7);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --veil: linear-gradient(180deg, rgba(10, 8, 6, 0.45), rgba(10, 8, 6, 0.65));
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px -30px rgba(0, 0, 0, 0.7);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font: 14px/1.4 var(--font);
+  color: var(--ink);
+  background: #1c1c1d; /* màu chờ trong lúc ảnh nền tải (gần màu bàn tối của ảnh) */
+  -webkit-font-smoothing: antialiased;
+}
+/* Ảnh nền: nguồn ở public/bg/CREDITS.md. Lớp phủ --veil giữ chữ trắng trên kính đọc được. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: url('/bg/wallpaper.webp') center / cover;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--veil);
+  transition: background 0.6s;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Khối chỉ nhận focus tạm sau khi bấm Thử lại (LoadError), không phải điều khiển. */
+[data-retry]:focus {
+  outline: none;
+}
+/* Nền tối ở cả hai giao diện: cam đậm chỉ 1.3:1, trắng ≥ 5.4:1. */
+.topbar,
+.rail,
+.dock,
+.toast {
+  --focus: light-dark(#ffffff, #f68b5f);
+}
+.topbar dialog {
+  --focus: var(--focus-content);
+}
+
+/* ---------- tiêu đề trang, ô nhóm (FormDialog) ---------- */
+.content h1 {
+  font-size: 34px;
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  margin: 0 0 6px;
+}
+.group {
+  background: var(--soft-2);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.group:not(:has(.avatar-pick)):focus-within {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 35%, transparent);
+}
+.field {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 16px;
+}
+.field + .field {
+  border-top: 0.5px solid var(--line-2);
+  margin-left: 16px;
+  padding-left: 0;
+}
+.field label {
+  flex: 0 0 96px;
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  outline: none;
+}
+.field input::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+/* .content .error: hộp thoại render trong .content, phải thắng .content p (chữ --muted, margin 0). */
+.error,
+.content .error {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--red);
+  border-radius: 16px;
+  background: var(--red-bg);
+  color: var(--ink);
+  font-size: 15px;
+}
+.error svg {
+  flex: none;
+  margin-top: 2px;
+}
+/* Vòng xoay theo màu chữ của nút chứa nó, hợp mọi kiểu nút. */
+.spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+[aria-busy='true']:has(> .spinner) {
+  gap: 8px;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--avatar-bg);
+  color: var(--on-avatar);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  position: relative;
+  overflow: hidden;
+}
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.avatar.s28 { width: 28px; height: 28px; font-size: 11px; }
+.avatar.s40 { width: 40px; height: 40px; font-size: 15px; }
+.avatar.s96 { width: 96px; height: 96px; font-size: 34px; }
+.with-avatar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.text-btn {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.text-btn:hover {
+  background: var(--line-2);
+}
+/* Đầu trang nằm thẳng trên panel: --link sáng chỉ 3.6:1. */
+.page-actions .text-btn {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.content p {
+  color: var(--muted);
+  margin: 0;
+}
+.content .banner-error {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--red);
+  border-radius: 16px;
+  background: var(--red-bg);
+  color: var(--ink);
+  font-size: 15px;
+}
+.banner-error.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.banner-error.load-error .text-btn {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .content h1 {
+    font-size: 28px;
+  }
+}
+
+/* Điều khiển dùng chung: nút, chip, menu, thông báo (kính mờ, Mốc 13a; mẫu 2026-12-14). */
+:root {
+  --fill: light-dark(rgba(40, 30, 20, 0.06), rgba(255, 255, 255, 0.08)); /* nền hover/nhấn */
+  --fill-strong: light-dark(rgba(40, 30, 20, 0.1), rgba(255, 255, 255, 0.14));
+  --elevated: var(--glass-strong); /* lớp nổi: menu */
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* gần đường cong sheet của iOS */
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Nút: viên thuốc. .btn 44 cho trang dày dữ liệu và hộp thoại; .btn-lg 48 cho thẻ và đăng nhập. ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.25s var(--ease), background 0.25s, box-shadow 0.25s;
+}
+.btn-lg {
+  height: 48px;
+  padding: 0 22px;
+  font-size: 17px;
+}
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn:active:not([disabled]) {
+  transform: scale(0.97);
+}
+.text-btn:active,
+.icon-btn:active {
+  opacity: 0.6;
+}
+.btn-primary {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+.btn-primary:hover:not([disabled]) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--solid) 70%, transparent);
+}
+.btn-secondary {
+  background: var(--btn-soft);
+  color: var(--ink-2);
+}
+.btn-secondary:hover:not([disabled]) {
+  background: var(--soft-2);
+}
+.btn-danger {
+  background: var(--red-strong);
+  color: var(--on-red);
+}
+.btn-danger:hover:not([disabled]) {
+  transform: translateY(-1px);
+}
+
+/* Chip lọc nhanh: chọn = nền đặc như nút chính. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1.25px solid var(--line-2);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.chip:hover {
+  background: var(--soft-2);
+}
+.chip[aria-pressed='true'],
+.chip[aria-selected='true'] {
+  border-color: transparent;
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+/* Nút ⋯: 32×32 trên desktop (HIG tối thiểu 28), 44×44 trên màn hẹp. */
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.icon-btn:hover,
+.icon-btn[aria-expanded='true'] {
+  background: var(--fill-strong);
+  color: var(--ink);
+}
+
+/* ---------- Menu kéo xuống ---------- */
+.popover {
+  position: fixed;
+  z-index: 40; /* trên rail và AppBar */
+  width: 200px;
+  padding: 5px;
+  border: 1.25px solid var(--edge);
+  border-radius: 14px;
+  background: var(--glass-strong);
+  backdrop-filter: var(--blur);
+ 
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+  transform-origin: top right;
+  animation: pop-in 160ms var(--ease-out);
+}
+.popover button {
+  position: relative;
+  display: flex;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: default;
+}
+.popover button:hover,
+.popover button:focus-visible,
+.popover button[aria-checked='true'] {
+  outline: none;
+  background: var(--soft);
+}
+.popover .destructive {
+  margin-top: 11px;
+  color: var(--red-strong); /* chữ: 5.1:1 trên --glass-strong sáng */
+}
+.popover .destructive::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 10px;
+  right: 10px;
+  border-top: 0.5px solid var(--line-2);
+}
+.popover .destructive:hover,
+.popover .destructive:focus-visible {
+  background: var(--red-bg);
+}
+.popover .cancel {
+  display: none;
+}
+
+/* ---------- Màn hẹp ≤ 640px: menu ⋯ thành action sheet ---------- */
+@media (max-width: 640px) {
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Menu ⋯ thành action sheet ở đáy, làm tối nền phía sau. */
+  .popover {
+    inset: auto 8px calc(8px + env(safe-area-inset-bottom)) 8px !important;
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+   
+    box-shadow: 0 0 0 100vmax rgba(20, 14, 8, 0.3);
+    transform-origin: bottom center;
+    animation: slide-up 380ms var(--ease-out);
+  }
+  .popover .items {
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--elevated);
+  }
+  .popover button {
+    justify-content: center;
+    height: 56px;
+    padding: 0;
+    border-radius: 0;
+    color: var(--ink);
+    font-size: 20px;
+  }
+  .popover .items button + button {
+    border-top: 0.5px solid var(--line-2);
+  }
+  .popover .destructive {
+    margin-top: 0;
+  }
+  .popover .destructive::before {
+    display: none;
+  }
+  .popover button:hover,
+  .popover button:focus-visible {
+    background: var(--fill);
+    color: var(--ink);
+  }
+  .popover .destructive:hover,
+  .popover .destructive:focus-visible {
+    background: var(--fill);
+    color: var(--red-strong); /* chữ: 5.1:1 trên --glass-strong sáng */
+  }
+  .popover .cancel {
+    display: flex;
+    margin-top: 8px;
+    border-radius: 14px;
+    background: var(--elevated);
+    font-weight: 600;
+  }
+}
+
+/* Giảm chuyển động: chỉ mờ dần, ngắn. */
+@media (prefers-reduced-motion: reduce) {
+  .popover {
+    animation: fade-in 120ms linear !important;
+  }
+}
+
+/* ---------- Chọn giao diện (ThemeMenu) ---------- */
+.theme-btn {
+  color: #141414; /* trên nút tròn trắng */
+}
+/* Hiện đúng một icon theo html[data-theme] (không có = Theo hệ thống); không chờ JS nên không chớp. */
+.theme-btn svg {
+  display: none;
+}
+:root:not([data-theme]) .theme-btn [data-icon='system'],
+:root[data-theme='light'] .theme-btn [data-icon='light'],
+:root[data-theme='dark'] .theme-btn [data-icon='dark'] {
+  display: block;
+}
+.popover.theme {
+  position: fixed;
+}
+.popover.theme button {
+  gap: 8px;
+  align-items: center;
+}
+.popover.theme .tick {
+  width: 16px;
+  text-align: center;
+}
+.popover.theme button[aria-checked='false'] .tick {
+  visibility: hidden;
+}
+@media (max-width: 640px) {
+  .popover.theme button {
+    gap: 10px;
+  }
+  .popover.theme .tick {
+    display: none;
+  }
+  .popover.theme button[aria-checked='true'] {
+    font-weight: 600;
+  }
+}
+
+/* ---------- Menu tài khoản (UserMenu); nút .hello ở shell.css ---------- */
+.popover.user {
+  width: 260px;
+}
+.popover.user .meta {
+  padding: 8px 10px 10px;
+  margin-bottom: 5px;
+  border-bottom: 0.5px solid var(--line-2);
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.popover.user .meta b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+}
+@media (max-width: 640px) {
+  .popover.user {
+    width: auto;
+  }
+  .popover.user .meta {
+    margin: 0;
+    padding: 14px 16px;
+    text-align: center;
+  }
+}
+
+/* ---------- Thông báo (toast) góc dưới phải; AppShell đặt trong .toasts ---------- */
+.toasts {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60; /* trên dock (20) và rail */
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, #181818 84%, transparent);
+  backdrop-filter: var(--blur);
+ 
+  color: #fff;
+  box-shadow: var(--shadow-pop);
+  animation: toastIn 0.5s var(--spring) both;
+}
+.toast .ti {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.toast .msg {
+  flex: 1;
+  min-width: 0;
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+.toast > button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.toast > button:hover,
+.toast > button:focus-visible {
+  opacity: 1;
+}
+
+/* Giảm trong suốt: menu và thông báo bỏ blur, nền đặc. */
+@media (prefers-reduced-transparency: reduce) {
+  .popover,
+  .toast {
+    backdrop-filter: none;
+   
+  }
+  .popover {
+    background: light-dark(#faf8f5, #241f1c);
+  }
+  .toast {
+    background: #181818;
+  }
+}
+
+/* Hộp thoại kính mờ (Mốc 13a, mẫu 2026-12-14): xác nhận và form. Keyframes modalIn ở motion.css; fade-in, pop-in… ở đây dùng chung với menu. */
+dialog.confirm,
+dialog.form-dialog {
+  position: fixed;
+  margin: auto; /* giữa màn; thắng margin của class thẻ dùng kèm (vd .ts24-card) */
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  padding: 22px;
+  border: 1.25px solid var(--edge);
+  border-radius: 24px;
+  background: var(--glass-strong);
+  backdrop-filter: var(--blur);
+ 
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+}
+dialog.confirm {
+  width: min(440px, calc(100vw - 32px));
+}
+dialog::backdrop {
+  background: rgba(20, 14, 8, 0.22);
+  backdrop-filter: blur(6px);
+ 
+}
+dialog h2 {
+  margin: 0;
+  padding-right: 40px;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+dialog.confirm p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+/* Câu quan trọng nhất của hộp xác nhận. */
+dialog.confirm .key {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--amber-bg);
+  color: var(--ink);
+  font-weight: 500;
+}
+dialog.confirm ul.list {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+dialog .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+dialog.form-dialog .group {
+  margin-top: 16px;
+}
+/* Nút × tròn góc phải; nằm cuối DOM để focus đầu vẫn là ô nhập/nút Hủy. */
+.dialog-x {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.3s var(--spring);
+}
+.dialog-x:hover:not([disabled]) {
+  background: var(--soft-2);
+  transform: rotate(90deg);
+}
+.dialog-x[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.field select {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  outline: none;
+}
+.form-dialog .field label {
+  flex-basis: 104px;
+}
+.form-dialog .hint {
+  margin: 8px 16px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.avatar-pick { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 20px 16px; }
+.avatar-pick .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.avatar-pick .remove { background: var(--red-bg); color: var(--ink); }
+
+/* Vào modalIn .45s lò xo; đóng .18s mờ + trượt xuống (class .closing do animateOut gắn). */
+dialog[open] {
+  animation: modalIn 0.45s var(--spring);
+}
+dialog[open]::backdrop {
+  animation: fade-in 0.3s ease-out;
+}
+dialog.closing {
+  animation: dialog-out 0.18s ease-in forwards;
+}
+dialog.closing::backdrop {
+  animation: fade-out 0.18s ease-in forwards;
+}
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  dialog .actions .btn {
+    flex: 1;
+  }
+}
+
+/* Giảm chuyển động: chỉ mờ dần, ngắn. */
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: fade-in 120ms linear !important;
+  }
+  dialog.closing {
+    animation: fade-out 100ms linear forwards !important;
+  }
+}
+
+/* Lựa chọn trong hộp xác nhận (Tính lại lịch). */
+dialog.confirm .recalc-opts { display: grid; gap: 8px; margin: 12px 0; text-align: left; }
+dialog.confirm .recalc-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--soft); cursor: pointer; }
+dialog.confirm .recalc-opt[data-disabled] { opacity: 0.5; cursor: default; }
+dialog.confirm .recalc-opt input { margin: 3px 0 0; }
+dialog.confirm .recalc-opt b { display: block; font-size: 14px; }
+dialog.confirm .recalc-opt small { display: block; color: var(--muted); font-size: 13px; }
+
+/* Giảm trong suốt: bỏ blur, nền đặc hơn. */
+@media (prefers-reduced-transparency: reduce) {
+  dialog.confirm,
+  dialog.form-dialog,
+  dialog::backdrop {
+    backdrop-filter: none;
+   
+  }
+  dialog.confirm,
+  dialog.form-dialog {
+    background: light-dark(#faf8f5, #241f1c);
+  }
+}
+
+/* Khung app kính mờ (Mốc 13a, mẫu 2026-12-14: docs/superpowers/specs/2026-12-14-moc-13-glassy-ui-mockup.html). Token ở globals.css. */
+/* ---------- Khung: ~88% màn hình, cả trang cuộn; rail nằm giữa mép trái panel ---------- */
+.shell { width: min(100% - 2 * clamp(16px, 6vw, 140px), 1720px); margin: 0 auto; padding: 18px 0 120px; display: grid; gap: 18px; }
+.shell > * { min-width: 0; }
+.frame { position: relative; padding-left: calc(var(--rail-w) / 2); }
+.panel { position: relative; min-height: 70vh; padding: 38px 38px 46px 72px; border-radius: 42px; isolation: isolate; }
+.panel::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--panel); backdrop-filter: blur(44px) saturate(1.5); border: 1.25px solid var(--edge); box-shadow: var(--shadow-glass); }
+
+/* ---------- Dock tab con: viên thuốc kính khói cố định giữa đáy ---------- */
+.dock { position: fixed; left: 50%; bottom: 22px; z-index: 20; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 7px; display: flex; gap: 4px; border-radius: 999px; color: #fff; isolation: isolate; }
+.dock::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--chrome); backdrop-filter: var(--blur); border: 1.25px solid var(--edge); box-shadow: var(--shadow-glass); }
+.dock a { position: relative; flex: none; height: 40px; padding: 0 22px; display: flex; align-items: center; gap: 8px; border-radius: 999px; color: #fff; font-size: 15px; font-weight: 500; white-space: nowrap; text-decoration: none; transition: background 0.25s, color 0.35s; }
+.dock a:hover:not([aria-current]) { background: var(--chrome-hover); }
+.dock a[aria-current] { color: #141414; }
+.dock-ind { position: absolute; inset: -5px 0; z-index: -1; border-radius: 999px; background: #fff; box-shadow: var(--dot); }
+.dock .badge { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; background: rgba(255, 255, 255, 0.22); color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dock a[aria-current] .badge { background: #141414; color: #fff; }
+
+/* khung chờ: tiêu đề + 4 thẻ + 1 bảng */
+.sk { display: block; border-radius: 10px; background: linear-gradient(100deg, var(--line-2) 30%, var(--line) 50%, var(--line-2) 70%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.sk-title { width: 280px; max-width: 60%; height: 34px; margin-bottom: 24px; }
+.sk-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.sk-cards .sk { height: 96px; border-radius: 16px; }
+.sk-tbl { display: grid; gap: 14px; padding: 16px 20px; background: var(--card); border: 1.25px solid var(--edge); border-radius: 22px; }
+.sk-tbl .sk { height: 18px; }
+
+/* ---------- Rail điều hướng (Mốc 13a, mẫu 2026-12-14): viên thuốc kính khói, tâm nằm trên mép trái panel ---------- */
+.rail { position: absolute; left: 0; top: 52px; z-index: 2; width: var(--rail-w); padding: 9px; display: flex; flex-direction: column; gap: 12px; border-radius: 999px; color: #fff; isolation: isolate; }
+.rail::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--chrome); backdrop-filter: var(--blur); border: 1.25px solid var(--edge); box-shadow: var(--shadow-glass); }
+.rail-logo { height: 50px; display: grid; place-items: center; }
+.rail-logo svg { width: 30px; height: 36px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25)); }
+.rail a { position: relative; z-index: 1; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; color: #fff; transition: background 0.25s, transform 0.3s var(--spring), color 0.35s; }
+.rail a > svg { position: relative; z-index: 1; }
+.rail a:hover:not([aria-current]) { background: var(--chrome-hover); transform: scale(1.06); }
+.rail a[aria-current] { color: #141414; }
+.rail-ind { position: absolute; inset: 0; border-radius: 50%; background: #fff; box-shadow: var(--dot); }
+.rail .tip { position: absolute; left: 62px; z-index: 2; white-space: nowrap; padding: 6px 10px; border-radius: 10px; background: var(--glass-strong); backdrop-filter: var(--blur); color: var(--ink); font-size: 13px; font-weight: 500; box-shadow: var(--shadow-pop); opacity: 0; transform: translateX(-6px); pointer-events: none; transition: opacity 0.2s, transform 0.3s var(--ease); }
+.rail a:hover .tip, .rail a:focus-visible .tip { opacity: 1; transform: none; }
+@media (max-width: 767px) {
+  .rail { position: fixed; top: auto; left: 12px; right: 12px; bottom: 14px; z-index: 30; width: auto; padding: 7px; flex-direction: row; justify-content: space-between; }
+  .rail-logo, .rail .tip { display: none; }
+  .rail a { width: 46px; height: 46px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .rail::before { backdrop-filter: none; background: light-dark(#5f5850, #1c1814); }
+  .rail .tip { backdrop-filter: none; background: light-dark(#faf8f5, #241f1c); }
+}
+
+/* ---------- AppBar (Mốc 13a): thẳng mép trái panel, kính khói chữ trắng ---------- */
+.topbar { position: relative; margin-left: calc(var(--rail-w) / 2); height: 62px; padding: 0 4px; display: flex; align-items: center; gap: 14px; border-radius: 999px; color: #fff; isolation: isolate; }
+.topbar::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--chrome); backdrop-filter: var(--blur); border: 1.25px solid var(--edge); box-shadow: var(--shadow-glass); }
+.hello { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 4px 14px 4px 4px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.25s; }
+.hello:hover, .hello[aria-expanded='true'] { background: var(--chrome-hover); }
+.hello .avatar { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
+.hello-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.hello-text small { font-size: 12.5px; opacity: 0.8; }
+.hello-text b { font-size: 21px; font-weight: 600; letter-spacing: -0.3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar.s54 { width: 54px; height: 54px; font-size: 18px; font-weight: 600; }
+.ask { flex: 0 1 512px; margin-inline: auto; height: 43px; padding: 0 10px 0 4px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 999px; background: var(--chrome-inset); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08); color: rgba(255, 255, 255, 0.9); font: inherit; cursor: pointer; transition: background 0.25s, transform 0.35s var(--spring); }
+.ask:hover { background: rgba(70, 64, 58, 0.4); }
+.ask:active { transform: scale(0.98); }
+.orb { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 55%, #1b4a44, #0b2622 70%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 4px 14px -4px rgba(63, 194, 173, 0.7); color: #bff3ea; }
+.ask-hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+kbd { padding: 3px 7px; border-radius: 7px; background: rgba(255, 255, 255, 0.16); color: #fff; font: 500 11.5px var(--font); }
+.round { flex: none; width: 54px; height: 54px; margin-left: auto; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: #fff; color: #141414; box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.35); cursor: pointer; transition: transform 0.3s var(--spring); }
+.ask + .round { margin-left: 0; }
+.round:hover { transform: scale(1.06); }
+.round:active { transform: scale(0.94); }
+
+/* ---------- Bảng lệnh Ctrl+K ---------- */
+dialog.palette { width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh - 140px); margin: 108px auto auto; padding: 0; overflow: hidden; border: 1.25px solid var(--edge); border-radius: 24px; background: var(--glass-strong); backdrop-filter: var(--blur); color: var(--ink); box-shadow: var(--shadow-pop); }
+.p-in { height: 64px; padding: 0 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1.25px solid var(--line); color: var(--muted); }
+.p-in input { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 17px; outline: none; }
+.p-in input::placeholder { color: var(--faint); }
+.p-in kbd { background: var(--soft); color: var(--muted); }
+.p-list { max-height: 420px; padding: 8px; overflow: auto; }
+.p-grp { padding: 10px 12px 6px; color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; }
+.p-row { min-height: 54px; padding: 9px 12px; display: flex; align-items: center; gap: 12px; border-radius: 14px; cursor: pointer; transition: background 0.12s; }
+.p-row.on { background: var(--soft); }
+.p-row .ic { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1.25px solid var(--line); border-radius: 10px; background: var(--card); }
+.p-row .ic svg { width: 17px; height: 17px; }
+/* chuột bấm vào dòng, pick() bấm <a> bằng code để chặn rời trang luôn bắt được và bảng lệnh đóng */
+.p-row a { color: inherit; text-decoration: none; pointer-events: none; }
+.p-row b { display: block; font-weight: 500; }
+.p-row small { color: var(--muted); font-size: 12px; }
+.p-empty { padding: 18px 12px; color: var(--muted); }
+
+@media (max-width: 767px) {
+  .topbar { height: auto; margin-left: 0; padding: 8px; gap: 8px; flex-wrap: wrap; border-radius: 30px; }
+  .hello { flex: 1; padding: 0; }
+  .hello-text b { font-size: 17px; }
+  .avatar.s54, .round { width: 46px; height: 46px; }
+  .ask { order: 3; flex: 1 1 100%; margin: 0; }
+  .ask kbd { display: none; }
+  dialog.palette { margin-top: 24px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .topbar::before { backdrop-filter: none; background: light-dark(#5f5850, #1c1814); }
+  dialog.palette { backdrop-filter: none; background: light-dark(#faf8f5, #241f1c); }
+}
+
+@media (max-width: 767px) {
+  .shell { width: auto; padding: 12px 12px 110px; gap: 12px; }
+  .frame { padding: 0; }
+  .panel { padding: 22px 16px 28px; border-radius: 28px; }
+  .dock { position: relative; left: auto; bottom: auto; transform: none; max-width: none; justify-self: start; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .dock::-webkit-scrollbar { display: none; }
+  .dock-ind { inset: 0; }
+  .toasts { right: 16px; bottom: 92px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .panel::before { backdrop-filter: none; background: light-dark(#ebe5dd, #1e1a17); }
+  .dock::before { backdrop-filter: none; background: light-dark(#5f5850, #1c1814); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; } /* shimmer đứng yên */
+}
+
+/* Mốc 4: nhập KPI, KPI của tôi, đơn giá. Theo mẫu đã duyệt. */
+.sec-title { margin: 28px 0 8px; font-size: 20px; }
+.muted { color: var(--muted); font-size: 15px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+
+.kin { width: 100%; min-width: 0; height: 40px; padding: 0 12px; border: 1.25px solid var(--line-2); border-radius: 12px; background: var(--soft); color: var(--ink); font: inherit; font-size: 15px; outline: none; }
+textarea.kin { height: 40px; padding: 9px 12px; resize: vertical; line-height: 1.3; }
+.kin:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 35%, transparent); border-color: var(--ink-2); }
+.kin.invalid { border-color: var(--red); background: var(--red-bg); }
+/* Lỗi ô: chữ --ink, dấu ! màu đỏ (chữ thường không dùng --red). */
+.cell-err { display: block; margin-top: 4px; color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.3; }
+.cell-err::before { content: '! '; color: var(--red); font-weight: 600; }
+
+.entry-table { width: 100%; min-width: 924px; table-layout: fixed; border-collapse: collapse; font-size: 15px; }
+.entry-table col.c-no { width: 44px; }
+.entry-table col.c-ticket { width: 170px; }
+.entry-table col.c-kenh { width: 230px; }
+.entry-table col.c-loai { width: 220px; }
+.entry-table col.c-nd { width: 210px; }
+.entry-table col.c-x { width: 88px; }
+.entry-table th { padding: 10px 12px; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; }
+.entry-table td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+.entry-table td.no { padding: 20px 4px 0 12px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+.entry-table td.x { padding: 6px; text-align: center; white-space: nowrap; }
+.entry-table .icon-btn svg { display: block; width: 16px; height: 16px; }
+.entry-table .icon-btn:disabled { opacity: 0.45; cursor: default; }
+/* Bảng vừa khung (không cuộn ngang) thì tiêu đề dính khi cuộn trang. */
+@media (min-width: 1240px) {
+  .table-wrap.entry-wrap { overflow: visible; }
+  .entry-table thead th { position: sticky; top: 0; z-index: 2; background: var(--card-solid); }
+  .entry-table thead th:first-child { border-top-left-radius: 21px; }
+  .entry-table thead th:last-child { border-top-right-radius: 21px; }
+}
+.entry-table tr.has-error { background: var(--red-bg); }
+.entry-empty { display: grid; gap: 4px; padding: 32px 20px; text-align: center; }
+.entry-empty b { color: var(--ink); font-size: 15px; font-weight: 600; }
+.entry-foot .grow { flex: 1; }
+.entry-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-top: 1px solid var(--line); }
+.entry-foot .hint-line { color: var(--muted); font-size: 13px; }
+
+/* Bộ bề mặt 13b: card kính. */
+.sent,
+.stat { border: 1.25px solid var(--edge); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
+.sent-row { display: grid; grid-template-columns: 24px 1fr auto; gap: 2px 10px; align-items: baseline; padding: 12px 16px; }
+.sent-row + .sent-row { border-top: 1px solid var(--line); margin-left: 16px; padding-left: 0; }
+.sent-row .tick { color: var(--ink); font-weight: 600; } /* --green sáng chỉ 2.3:1 trên kính */
+.sent-row .main { font-size: 15px; }
+.sent-row .meta { grid-column: 2 / 4; color: var(--muted); font-size: 13px; }
+.sent-row .when { color: var(--muted); font-size: 13px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.range { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 20px; }
+.range label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+.range .kin { width: 160px; height: 40px; }
+.range-note { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 13px; }
+
+.stat-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.stat { flex: 1 1 140px; padding: 14px 18px; }
+.stat .v { display: block; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat .l { color: var(--muted); font-size: 13px; }
+
+.sum-table, .rate-table, .sent-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.sum-table th, .rate-table th, .sent-table th { padding: 10px 12px; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; }
+.sum-table th.num { text-align: right; }
+.sum-table td, .rate-table td, .sent-table td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.sum-table tr.grp th { padding: 10px 12px; border-top: 0.5px solid var(--line-2); background: var(--fill); color: var(--ink); font-size: 14px; }
+.sum-table tr.grp td { background: var(--fill); font-weight: 600; }
+.sum-table td.kenh { padding-left: 24px; }
+.sum-table tfoot td, .sum-table tfoot th { border-top: 1px solid var(--line-2); color: var(--ink); font-size: 16px; font-weight: 600; }
+.multi { color: var(--muted); font-style: italic; }
+.sent-table .tk { font-weight: 600; white-space: nowrap; }
+
+.rate-table th.ver { text-align: right; white-space: nowrap; }
+.rate-table th.ver small { display: block; font-weight: 400; }
+.rate-table td.cur, .rate-table th.cur { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.rate-table td.kenh { overflow-wrap: normal; }
+.badge { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: var(--solid); color: var(--on-solid); font-size: 11px; font-weight: 600; vertical-align: middle; }
+.rate-table tr.grp th { padding: 8px 12px; border-top: 0.5px solid var(--line-2); background: var(--fill); color: var(--ink); font-size: 13px; }
+
+.field .unit { padding-right: 16px; color: var(--muted); font-size: 15px; }
+.form-dialog .field input.amt { text-align: right; }
+.form-dialog .group-cap { margin: 14px 16px 6px; color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+.form-dialog .group + .group { margin-top: 0; }
+
+
+/* Dán từ Excel: card như .sent/.stat, ô nhập cao theo nội dung (không dùng .kin cố định chiều cao). */
+.import-panel { display: grid; gap: 12px; margin-bottom: 16px; padding: 16px; border: 1.25px solid var(--edge); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
+.import-text { width: 100%; min-height: 7.5em; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--soft); color: var(--ink); font: inherit; resize: vertical; }
+.import-text::placeholder { color: var(--muted); opacity: 1; }
+.import-btns { display: flex; justify-content: flex-end; gap: 8px; }
+.import-status { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+
+/* ----- ≤ 640px ----- */
+@media (max-width: 640px) {
+  .entry-wrap { border: 0; background: transparent; box-shadow: none; overflow: visible; }
+  .entry-table, .entry-table tbody { display: block; min-width: 0; }
+  .entry-table colgroup, .entry-table thead { display: none; }
+  .entry-table tr { display: block; margin-bottom: 12px; padding: 4px 0; border: 1.25px solid var(--edge); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
+  .entry-table tr.has-error { border-color: var(--red); background: var(--red-bg); }
+  .entry-table td { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: start; padding: 8px 16px; border: 0; }
+  .entry-table td::before { content: attr(data-label); padding-top: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .entry-table td.no { padding: 8px 16px; color: var(--ink); font-weight: 600; text-align: left; }
+  .entry-table td.no::before { padding-top: 0; }
+  .entry-table td.x { display: block; padding: 0 12px 6px; text-align: right; }
+  .entry-table td.x::before { content: none; }
+  .entry-foot { padding: 0; border: 0; }
+  .entry-foot .btn { flex: 1; }
+  .entry-foot .hint-line { order: 3; flex-basis: 100%; }
+  .import-btns .btn { flex: 1; }
+  .range .kin { width: 100%; }
+  .range label { flex: 1 1 140px; }
+  .rate-wrap { overflow-x: auto; }
+  .rate-table { min-width: 400px; }
+  .sent-table, .sent-table tbody { display: block; }
+  .sent-table thead { display: none; }
+  .sent-table tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 12px 16px; }
+  .sent-table tr + tr { margin-left: 16px; padding-left: 0; border-top: 1px solid var(--line); }
+  .sent-table td { display: block; padding: 0; border: 0; }
+  .sent-table td.d { grid-column: 2; grid-row: 1; color: var(--muted); font-size: 13px; }
+  .sent-table td.t { grid-column: 1; grid-row: 1; }
+  .sent-table td.k { grid-column: 1 / 3; color: var(--muted); font-size: 13px; }
+  .sent-table td.n { grid-column: 1 / 3; font-size: 15px; }
+  .sum-table th, .sum-table td { padding-left: 8px; padding-right: 8px; }
+  .sum-table td.kenh { padding-left: 16px; }
+  .stat .v { font-size: 20px; }
+}
+
+/* Trang /team (mẫu duyệt 2026-11-20). Dùng lại .chip, .stat, .sent-table, .num, .muted từ kpi.css. */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 8px 0 16px; padding-bottom: 8px; }
+.tabs .chip.dept { font-weight: 600; }
+
+/* Thẻ team (mockup duyệt 2026-11-30). Nút = tab của Trưởng phòng; div = thẻ team mình, không bấm được. */
+.team-cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 24px; }
+.team-card { position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 112px; padding: 16px; border: 1.25px solid var(--edge); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); color: var(--ink); font: inherit; text-align: left; }
+div.team-card { max-width: 440px; margin-bottom: 24px; }
+button.team-card { cursor: pointer; transition: transform 200ms var(--ease), box-shadow 200ms var(--ease), border-color 200ms; }
+button.team-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-pop); }
+button.team-card:active { transform: scale(0.98); }
+button.team-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Thẻ chọn: viền + inset cùng màu để không đổi kích thước; --accent trên --panel 10.8:1 · 9.2:1. */
+.team-card[aria-selected='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-pop); }
+/* Ảnh cắt trong phần tử con để không cắt vòng focus của thẻ. */
+.team-card-art { position: absolute; inset: 0; border-radius: 21px; overflow: hidden; pointer-events: none; }
+.team-card-art img { position: absolute; right: 0; top: 0; width: 50%; height: 100%; object-fit: cover; opacity: 0.6; -webkit-mask-image: linear-gradient(to right, transparent 40%, #000 100%); mask-image: linear-gradient(to right, transparent 40%, #000 100%); }
+.team-card-ic { position: relative; z-index: 1; flex: none; width: 56px; height: 56px; border-radius: 30%; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: 24px; font-weight: 600; }
+.team-card-ic img { width: 100%; height: 100%; display: block; }
+/* Nền --card mờ biên sau chữ: ảnh không làm chữ xuống dưới 4.5:1. */
+.team-card-tx { position: relative; min-width: 0; max-width: 58%; line-height: 1.45; background: var(--card); box-shadow: 0 0 8px 6px var(--card); }
+.team-card-tx b { display: block; font-size: 17px; }
+.team-card-tx span { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.team-card:not(:has(.team-card-art)) .team-card-tx { max-width: none; }
+/* Khung giữ chỗ thẻ team khi đang tải. */
+.team-card-ic.sk { border-radius: 30%; } /* .sk (shell.css) đặt 10px, giữ cùng góc với thẻ thật */
+.team-card-sk { display: grid; gap: 8px; flex: 1; }
+.team-card-sk .sk { width: 60%; height: 14px; }
+.team-card-sk .sk:first-child { width: 40%; height: 18px; }
+
+/* Bảng cuộn ngang trong khung; cột Họ tên cố định bên trái. min-width theo mẫu duyệt. */
+/* Bộ bề mặt 13b: khung bảng, thẻ thành viên, biểu đồ là card kính. */
+.scroll-x,
+.member,
+.trend { border: 1.25px solid var(--edge); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
+.scroll-x { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.team-table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 15px; }
+.team-table.narrow { min-width: 620px; }
+.team-table th, .team-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.team-table thead th { font-size: 13px; color: var(--muted); font-weight: 500; text-align: right; }
+.team-table thead th:first-child { text-align: left; }
+.team-table .name { position: sticky; left: 0; z-index: 1; min-width: 180px; background: var(--card-solid); text-align: left; font-weight: 400; }
+.team-table .name button { all: unset; cursor: pointer; color: var(--link); }
+.team-table .name button:focus-visible { outline: 2px solid var(--focus); border-radius: 4px; }
+.team-table tr.off td, .team-table tr.off .name, .team-table tr.off .name button { color: var(--muted); }
+.team-table tfoot th, .team-table tfoot td { font-weight: 600; border-bottom: 0; }
+.team-tag { display: inline-block; font-size: 12px; border: 1px solid var(--line-2); border-radius: 999px; padding: 0 6px; margin-left: 6px; color: var(--muted); }
+/* Tăng/giảm: chữ --ink (đã có dấu +/−), chấm màu bên trái. */
+.team-up::before, .team-down::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; vertical-align: 2px; }
+.team-up::before { background: var(--green); }
+.team-down::before { background: var(--red); }
+
+.member { margin-top: 16px; padding: 18px; }
+.member h3 { margin: 0; font-size: 17px; }
+.head-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.trend-head { margin-top: 24px; }
+
+.trend { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 180px; margin: 0; padding: 12px; list-style: none; }
+.trend.m6 { grid-template-columns: repeat(6, 1fr); }
+.trend .col { display: flex; flex-direction: column; align-items: center; justify-content: end; height: 100%; min-width: 0; font-size: 12px; color: var(--muted); gap: 4px; }
+.trend .b { width: 100%; max-width: 28px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.trend .col.running .b { opacity: 0.45; }
+.trend .n { color: var(--ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.trend-data { margin-top: 8px; }
+.trend-data summary { width: fit-content; color: var(--link); cursor: pointer; font-size: 15px; }
+.trend-data table { margin-top: 8px; max-width: 460px; }
+.more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; }
+
+/* Mốc 10b: thẻ "Theo dõi báo cáo". Cột: Họ tên 180 · Đã gửi/Ngày làm 150 · Thiếu 80 · 8 ngày 150. */
+.fu-sum { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.fu-card .miss { color: var(--ink); font-weight: 600; }
+.fu-table { min-width: 560px; }
+.fu-table .fu-ratio { width: 150px; }
+.fu-table th:nth-child(3), .fu-table td:nth-child(3) { width: 80px; text-align: right; }
+.fu-table td:last-child, .fu-table th:last-child { width: 270px; text-align: left; }
+.fu-table td.fu-ratio { text-align: right; }
+.fu-sub { display: none; color: var(--muted); font-size: 13px; }
+.fu-dots, .fu-legend { display: inline-flex; gap: 3px; vertical-align: middle; }
+.fu-card i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
+.fu-card i.d1 { background: var(--green); }
+.fu-card i.d0 { border: 3px solid var(--red); }
+.fu-day { display: inline-grid; justify-items: center; gap: 3px; min-width: 30px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fu-card i.dn { border: 1.5px dashed var(--muted); }
+.fu-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.fu-legend i { vertical-align: -1px; }
+
+@media (max-width: 640px) {
+  /* Lưới 2×2: icon trên, chữ dưới, ảnh góc trên phải. */
+  .team-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .team-cards .team-card { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; min-height: 124px; }
+  .team-cards .team-card-ic { width: 44px; height: 44px; font-size: 20px; }
+  .team-cards .team-card-tx { max-width: 100%; }
+  .team-cards .team-card-tx b { font-size: 15px; }
+  .team-cards .team-card-tx span { font-size: 12px; }
+  .team-cards .team-card-art img { width: 62%; height: 72px; -webkit-mask-image: linear-gradient(to right, transparent 10%, #000 80%); mask-image: linear-gradient(to right, transparent 10%, #000 80%); }
+  .team-table th, .team-table td { padding-left: 8px; padding-right: 8px; }
+  .team-table .name { min-width: 140px; }
+  .fu-table { min-width: 370px; }
+  .fu-table .fu-ratio { display: none; }
+  .fu-sub { display: block; }
+  .team-table .name .team-tag { display: block; width: fit-content; margin: 2px 0 0; }
+  .trend { gap: 3px; padding: 8px; }
+  .trend .n { font-size: 10px; letter-spacing: -0.3px; } /* 12 cột 22px: vừa "1.234" */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.team-card:hover, button.team-card:active { transform: none; }
+}
+
+/* Trang /schedule (mẫu duyệt 2026-12-02). Dùng lại .chip, .chips, .btn, .icon-btn, .text-btn. */
+.sch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
+.sch-mon { display: flex; align-items: center; gap: 4px; }
+.sch-mon-label { min-width: 116px; text-align: center; font-weight: 600; font-size: 16px; }
+/* Chip trạng thái: cỡ .chip (32px, bo 9px), chữ --ink trên nền trạng thái. */
+.sch-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 500; background: var(--fill); color: var(--ink-2); }
+.sch-chip.changed, .sch-chip.draft { background: var(--red-bg); color: var(--ink); }
+.sch-chip.published { background: var(--green-bg); color: var(--ink); }
+.sch-sp { flex: 1; }
+.sch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sch-warn { border-left: 3px solid var(--red); background: var(--red-bg); color: var(--ink); border-radius: 16px; padding: 12px 14px; margin: 0 0 16px; font-size: 14px; }
+.content .sch-warn p { margin: 0 0 4px; color: var(--ink); }
+.sch-warn b { color: var(--ink); font-weight: 600; }
+.sch-warn ul { margin: 0; padding-left: 18px; }
+.sch-warn .text-btn { display: inline; padding: 2px 0; text-align: left; color: var(--ink); text-decoration: underline dotted; }
+/* Bộ bề mặt 13b: card kính. */
+.sch-wrap,
+.hol-card { border: 1.25px solid var(--edge); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); }
+.sch-wrap { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* Màu ca: khai báo ở .sch-main (chứa cả bảng và chú giải). Chữ ca trên nền ca: PM 6.8 · 8.1, OFF 4.6 · 6.9, lễ 6.1 · 7.7 (sáng · tối). */
+.sch-main {
+  --sch-pm: light-dark(#fff4d6, #4a3a12); --sch-pm-t: light-dark(#7a4b00, #ffd88a);
+  --sch-off: light-dark(#e7ecf2, #24405f); --sch-off-t: light-dark(#5b6b7f, #c5d2e2);
+  --sch-peak: light-dark(#92400e, #fbbf24); /* chữ "cao điểm" trên card: 4.9:1 · 9.0:1 (#b45309 cũ 3.6:1) */
+  --sch-hol: light-dark(#e8f5ec, #163d2a); --sch-hol-t: light-dark(#16683a, #8be0ad);
+}
+.sch-table {
+  border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; min-width: var(--sch-min); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.sch-table th, .sch-table td { padding: 6px 6px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.sch-table thead th { color: var(--muted); font-size: 12px; font-weight: 500; white-space: normal; background: var(--card); }
+.sch-table thead tr.grp th { color: var(--ink); }
+.sch-table .nm { position: sticky; left: 0; z-index: 1; background: var(--card-solid); text-align: left; box-shadow: 1px 0 0 var(--line-2); }
+.sch-table tbody th.nm { font-weight: 400; }
+.sch-table tr.mgr th.nm { font-weight: 600; }
+.sch-table tr.team td { background: linear-gradient(var(--fill), var(--fill)), var(--card); font-weight: 600; text-align: left; overflow: visible; }
+.sch-table tr.team td span { position: sticky; left: 10px; }
+.sch-table td.p { background: var(--sch-pm); color: var(--sch-pm-t); font-weight: 600; }
+.sch-table td.o { background: var(--sch-off); color: var(--sch-off-t); font-weight: 600; }
+.sch-table td.h { background: var(--sch-hol); color: var(--sch-hol-t); font-weight: 600; }
+.sch-table td.bad { position: relative; box-shadow: inset 0 0 0 2px var(--red); }
+.sch-table td.bad::after, .sch-legend i.bad::after { content: '!'; color: var(--ink); font-weight: 700; }
+.sch-table td.bad::after { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); font-size: 13px; }
+.sch-table td.edited button { text-decoration: underline 2px; text-underline-offset: 4px; }
+.sch-table td button { all: unset; display: block; width: 100%; cursor: pointer; border-radius: 4px; }
+.sch-table td button:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sch-table td button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.sch-table th:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.sch-table .pk { display: block; color: var(--sch-peak); font-size: 11px; font-weight: 600; }
+.sch-table .hl { display: block; color: var(--sch-hol-t); font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sch-table tfoot td, .sch-table tfoot th { font-weight: 600; color: var(--muted); background: linear-gradient(var(--fill), var(--fill)), var(--card); }
+.sch-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.sch-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; border: 1px solid var(--line-2); background: var(--card); }
+.sch-legend i.p { background: var(--sch-pm); }
+.sch-legend i.o { background: var(--sch-off); }
+.sch-legend i.h { background: var(--sch-hol); }
+.sch-legend i.bad { display: inline-grid; place-items: center; border: 2px solid var(--red); font-size: 12px; font-style: normal; }
+.sch-legend .u { color: var(--ink); text-decoration: underline 2px; text-underline-offset: 4px; }
+/* Mốc 10b: dòng "Tuần này" (trang chủ, /schedule) và khung "Ngày nghỉ lễ". */
+.week-line { margin: 0 0 16px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 1.25px solid var(--edge); border-left: 4px solid var(--accent); box-shadow: var(--shadow-card); font-size: 14px; }
+.week-line b { color: var(--ink); font-weight: 600; }
+.sch-layout { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.sch-main { flex: 3 1 560px; min-width: 0; }
+.hol-card { flex: 1 1 280px; padding: 14px 16px; font-size: 14px; }
+.hol-head { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.hol-head h2 { flex: 1; margin: 0; font-size: 15px; }
+.hol-card .btn { min-height: 0; height: 30px; padding: 0 12px; font-size: 13px; }
+.hol-card ul { list-style: none; margin: 0; padding: 0; }
+.hol-card li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.hol-card li span { flex: 1; }
+.hol-empty { margin: 0; color: var(--muted); }
+.sch-empty { padding: 24px 0; color: var(--muted); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.sch-empty p { margin: 0; }
+@media (max-width: 767px) {
+  .sch-bar { gap: 8px; }
+  .sch-sp { display: none; }
+  .sch-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .sch-table { min-width: var(--sch-min-narrow); }
+  .sch-table col.c-nm { width: 130px !important; }
+  .sch-table col.c-role { visibility: collapse; }
+  .sch-table .nm { white-space: normal; }
+}
+
+/* ===== CSS MỚI đề xuất ở GĐ 3 ===== */
+:root{--font-inter:Inter,'Segoe UI';
+  --fs-badge:12px;--fs-small:13px;--fs-body:14px;--fs-control:15px;--fs-lead:17px;--fs-section:20px;--fs-stat:24px;--fs-display:28px;--fs-title:34px;
+  --r-xs:4px;--r-menu:8px;--r-chip:9px;--r-input:12px;--r-popover:14px;--r-block:16px;--r-toast:18px;--r-card:22px;--r-dialog:24px;--r-panel:42px;--r-pill:999px;
+}
+/* L8 */
+.fu-card{margin:20px 0 24px;padding:16px 18px;border:1.25px solid var(--edge);border-radius:var(--r-card);background:var(--card);box-shadow:var(--shadow-card)}
+.fu-card .sec-title{margin:0 0 6px;font-size:var(--fs-lead)}
+.content .fu-today{margin:0;color:var(--ink);font-size:var(--fs-control)}
+.fu-today b{font-weight:600}
+.fu-card summary{width:fit-content;margin-top:10px;color:var(--link);cursor:pointer;font-size:var(--fs-control)}
+.fu-card .fu-sum{margin:10px 0}
+.fu-card .scroll-x{border-radius:var(--r-block);box-shadow:none}
+/* L28 */
+.team-table thead button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:24px}
+.team-table thead button:hover{color:var(--ink)}
+.team-table thead button:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r-xs)}
+.team-table thead th[aria-sort] button{color:var(--ink);font-weight:600}
+.team-table .arr{width:1em;text-align:center}
+/* Chú thích dưới bảng, biểu đồ không dính khung */
+.content .scroll-x+p,.content .sch-wrap+p{margin-top:12px}
+/* L11 */
+.sch-table th,.sch-table td{padding:6px 3px}
+.sch-table .nm{padding-left:10px}
+.sch-table td.p{font-size:var(--fs-badge)}
+.hol-card{margin:0 0 16px;padding:0 16px;border-radius:var(--r-block)}
+.hol-card summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:44px;cursor:pointer;list-style:none}
+.hol-card summary::-webkit-details-marker{display:none}
+.hol-card summary::before{content:'›';width:1em;text-align:center;font-size:var(--fs-lead);transition:transform 160ms var(--ease)}
+.hol-card[open] summary::before{transform:rotate(90deg)}
+.hol-card summary b{font-weight:600}
+.hol-body{padding:0 0 14px}.hol-body .btn-primary{margin-top:10px}
+/* L26 */
+@media(min-width:768px){
+  .sch-wrap{overflow:auto;max-height:calc(100dvh - 120px)}
+  .sch-table thead th{position:sticky;top:0;z-index:2;background:var(--card-solid)}
+  .sch-table thead tr.grp th{height:48px}
+  .sch-table thead tr:nth-child(2) th{top:48px}
+  .sch-table thead th.nm{z-index:3}
+}
+.sch-table tr.me th.nm{font-weight:600;box-shadow:inset 3px 0 0 var(--accent),1px 0 0 var(--line-2)}
+.sch-table tr.me td,.sch-table tr.me th{border-top:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent)}
+.sch-table .you{color:var(--muted);font-weight:400}
+/* L27: đỏ chỉ còn cho lỗi hệ thống và nút xóa */
+.sch-chip.draft{background:var(--fill,var(--soft));color:var(--ink)}
+.sch-chip.changed{background:var(--amber-bg)}
+.sch-warn{background:var(--amber-bg);border-left-color:var(--amber)}
+.sch-table td.bad{box-shadow:inset 0 0 0 2px var(--amber)}
+.sch-legend i.bad{border-color:var(--amber)}
+.sch-bar .chips{margin:0}
+.sch-table .pk,.sch-table .hl{font-size:var(--fs-badge)}
+/* chỉ của trang mẫu */
+body{background:#77706a}:root[data-theme=dark] body{background:#1c1c1d}
+.mk{max-width:1234px;margin:24px auto;padding:38px;border-radius:42px;background:light-dark(#c4c2bf,#24211e)}
+.mk .nt{color:var(--muted);font-size:14px;max-width:80ch;margin:4px 0 12px}
+.mk .h{margin:44px 0 4px;font-size:24px}.mk .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.map{border-collapse:collapse;width:100%;font-size:14px}.map th,.map td{padding:8px 10px;border-bottom:1px solid var(--line-2);text-align:left;vertical-align:middle}
+.rad{display:inline-block;width:52px;height:36px;border:1.5px solid var(--ink);background:var(--soft)}
+@media(max-width:767px){.mk{padding:22px 16px;margin:12px 10px;border-radius:24px}}
+</style></head><body><main class="mk content">
+<div class="top"><h1>Mẫu GĐ 3</h1><button class="btn btn-secondary" id="theme" type="button">Đổi sáng / tối</button></div>
+<p class="nt">Dữ liệu giả. Phần trong mục 1 và 2 bấm được: gập/mở, sắp xếp cột, cuộn bảng.</p>
+<h2 class="h">1. KPI theo team</h2><p class="nt">L8: "Theo dõi báo cáo" lên ngay dưới bộ chọn kỳ, nói tên người chưa gửi hôm nay. Bảng chi tiết gập lại; kỳ không chứa hôm nay thì mở sẵn.</p>
+<section class="fu-card"><h2 class="sec-title">Theo dõi báo cáo</h2><p class="fu-today">Hôm nay còn <b>2</b> người chưa gửi: <b>Quản Lý Một, Nhân Viên 1B</b></p><details><summary>Xem từng người</summary><p class="fu-sum">5 ngày làm việc (trừ Chủ nhật, ngày lễ; T7 nghỉ theo lịch không tính)</p><div class="scroll-x"><table class="team-table fu-table"><thead><tr><th class="name">Họ tên</th><th class="fu-ratio">Đã gửi / Ngày làm</th><th>Thiếu</th><th>8 ngày gần nhất</th></tr></thead><tbody><tr><th class="name"><span>Nhân Viên 1B</span><span class="fu-sub">3/5</span></th><td class="fu-ratio">3/5</td><td class="miss">2</td><td><span class="fu-dots"><span class="fu-day"><i class="d1"></i><span>16/12</span></span><span class="fu-day"><i class="d0"></i><span>17/12</span></span><span class="fu-day"><i class="d1"></i><span>18/12</span></span><span class="fu-day"><i class="d1"></i><span>21/12</span></span><span class="fu-day"><i class="d0"></i><span>22/12</span></span></span></td></tr><tr><th class="name"><span>Quản Lý Một</span><span class="fu-sub">3/5</span></th><td class="fu-ratio">3/5</td><td class="miss">2</td><td><span class="fu-dots"><span class="fu-day"><i class="d1"></i><span>16/12</span></span><span class="fu-day"><i class="d1"></i><span>17/12</span></span><span class="fu-day"><i class="d0"></i><span>18/12</span></span><span class="fu-day"><i class="d1"></i><span>21/12</span></span><span class="fu-day"><i class="d0"></i><span>22/12</span></span></span></td></tr><tr><th class="name"><span>Nhân Viên 1A</span><span class="fu-sub">5/5</span></th><td class="fu-ratio">5/5</td><td class="">0</td><td><span class="fu-dots"><span class="fu-day"><i class="d1"></i><span>16/12</span></span><span class="fu-day"><i class="d1"></i><span>17/12</span></span><span class="fu-day"><i class="d1"></i><span>18/12</span></span><span class="fu-day"><i class="d1"></i><span>21/12</span></span><span class="fu-day"><i class="d1"></i><span>22/12</span></span></span></td></tr><tr><th class="name"><span>Nhân Viên 1C</span><span class="fu-sub">5/5</span></th><td class="fu-ratio">5/5</td><td class="">0</td><td><span class="fu-dots"><span class="fu-day"><i class="d1"></i><span>16/12</span></span><span class="fu-day"><i class="d1"></i><span>17/12</span></span><span class="fu-day"><i class="d1"></i><span>18/12</span></span><span class="fu-day"><i class="d1"></i><span>21/12</span></span><span class="fu-day"><i class="d1"></i><span>22/12</span></span></span></td></tr><tr><th class="name"><span>Nhân Viên 1D</span><span class="fu-sub">4/4</span></th><td class="fu-ratio">4/4</td><td class="">0</td><td><span class="fu-dots"><span class="fu-day"><i class="dn"></i><span>16/12</span></span><span class="fu-day"><i class="d1"></i><span>17/12</span></span><span class="fu-day"><i class="d1"></i><span>18/12</span></span><span class="fu-day"><i class="d1"></i><span>21/12</span></span><span class="fu-day"><i class="d1"></i><span>22/12</span></span></span></td></tr></tbody></table></div><p class="fu-legend"><span><i class="d1"></i> Đã gửi</span><span><i class="d0"></i> Chưa gửi</span><span><i class="dn"></i> Nghỉ theo lịch</span></p></details></section>
+<p class="nt">L28: bấm tiêu đề cột để sắp xếp. Tổng và Tiền đứng ngay sau Họ tên, nên thấy được ở 375px. Dòng Tổng luôn ở cuối.</p>
+<h2 class="sec-title">Thành viên</h2><div class="scroll-x"><table class="team-table" id="tt"></table></div><p class="muted">Bấm tên để xem các dòng KPI của người đó.</p>
+<h2 class="h">2. Lịch làm việc</h2><p class="nt">L27: nền vàng cho việc cần để ý (có thay đổi, cảnh báo, lệch 40h), nền trung tính cho "Chưa công bố". Đỏ chỉ còn cho lỗi hệ thống.</p>
+<div class="sch-bar"><div class="sch-mon"><button class="icon-btn" aria-label="Tháng trước">‹</button><span class="sch-mon-label" style="font-size:17px">Tháng 12/2026</span><button class="icon-btn" aria-label="Tháng sau">›</button></div><span class="sch-chip draft">Chưa công bố</span><span class="sch-chip changed">1 ô sửa chưa lưu</span><div class="chips"><button class="chip" aria-pressed="false">Bản công bố</button><button class="chip" aria-pressed="true">Bản nháp</button></div><span class="sch-sp"></span><div class="sch-actions"><button class="btn btn-secondary">Cập nhật nhân sự</button><button class="btn btn-secondary">Tính lại</button><button class="text-btn">Bỏ thay đổi</button><button class="btn btn-secondary">Lưu nháp</button><button class="btn btn-primary">Công bố</button></div></div>
+<p class="nt">L11: khung Ngày nghỉ lễ thành một dòng gập, bảng dùng hết bề rộng. Cột ngày từ 84 còn 76px.</p>
+<details class="hol-card"><summary><b>Ngày nghỉ lễ</b> <span class="muted">1 đợt sắp tới: Tết Dương lịch 01/01/2027</span></summary><div class="hol-body"><ul><li><span>Tết Dương lịch 01/01/2027</span><button class="btn btn-secondary">Bỏ</button></li></ul><button class="btn btn-primary">Thêm</button></div></details>
+<section class="sch-warn"><p><b>1 cảnh báo</b> (không chặn công bố)</p><ul><li><button class="text-btn">Nguyễn Văn Trưởng tuần 2: lệch 40h (OFF chiều nhưng không làm T7)</button></li></ul></section>
+<p class="nt">L26: cuộn trong bảng thì hàng tuần và ngày đứng yên. Hàng của người đang xem có viền teal và chữ "(bạn)".</p><div class="sch-main" style="flex:none"><div class="sch-wrap"><table class="sch-table" style="--sch-min:1944px;--sch-min-narrow:1802px"><colgroup><col class="c-nm" style="width:180px"><col class="c-role" style="width:92px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:76px"></colgroup><thead><tr class="grp"><th rowspan="2" class="nm">Họ tên</th><th rowspan="2" class="role">Chức vụ</th><th colspan="5">TUẦN 1 (30/11 - 05/12)</th><th colspan="5">TUẦN 2 (07/12 - 12/12)</th><th colspan="5">TUẦN 3 (14/12 - 19/12)<span class="pk">Cao điểm</span></th><th colspan="5">TUẦN 4 (21/12 - 26/12)</th><th rowspan="2">Số T7 làm</th><th rowspan="2">Số buổi OFF chiều</th></tr><tr><th>T3 01/12</th><th>T4 02/12</th><th>T5 03/12</th><th>T6 04/12</th><th>T7 05/12</th><th>T3 08/12</th><th>T4 09/12</th><th>T5 10/12</th><th>T6 11/12</th><th>T7 12/12</th><th>T3 15/12</th><th>T4 16/12</th><th>T5 17/12</th><th>T6 18/12</th><th>T7 19/12</th><th>T3 22/12</th><th>T4 23/12</th><th>T5 24/12</th><th>T6 25/12</th><th>T7 26/12</th></tr></thead><tbody><tr class="mgr me"><th scope="row" class="nm">Nguyễn Văn Trưởng <span class="you">(bạn)</span></th><td class="role">Quản lý (TP)</td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o bad"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td>2</td><td>3</td></tr><tr class="team"><td colspan="24"><span>Team A</span></td></tr><tr class="mgr"><th scope="row" class="nm">Quản Lý Một</th><td class="role">Quản lý (PP)</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 1A</th><td class="role">Nhân viên</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p edited"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 1B</th><td class="role">Nhân viên</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 1C</th><td class="role">Nhân viên</td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 1D</th><td class="role">Nhân viên</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td>2</td><td>2</td></tr><tr class="team"><td colspan="24"><span>Team B</span></td></tr><tr class="mgr"><th scope="row" class="nm">Quản Lý Hai</th><td class="role">Quản lý (PP)</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 2A</th><td class="role">Nhân viên</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 2B</th><td class="role">Nhân viên</td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 2C</th><td class="role">Nhân viên</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 2D</th><td class="role">Nhân viên</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 2E</th><td class="role">Nhân viên</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td>2</td><td>2</td></tr><tr class="team"><td colspan="24"><span>Team C</span></td></tr><tr class="mgr"><th scope="row" class="nm">Quản Lý Ba</th><td class="role">Quản lý (PP)</td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 3A</th><td class="role">Nhân viên</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 3B</th><td class="role">Nhân viên</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 3C</th><td class="role">Nhân viên</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 3D</th><td class="role">Nhân viên</td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td>2</td><td>2</td></tr><tr class=""><th scope="row" class="nm">Nhân Viên 3E</th><td class="role">Nhân viên</td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="o"><button type="button">OFF</button></td><td class="p"><button type="button">OFF CHIỀU</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td class="w"><button type="button">Làm việc</button></td><td>2</td><td>2</td></tr></tbody></table></div>
+<p class="sch-legend"><span><i class="w"></i> Làm việc (08 - 17h, T7 08 - 12h)</span><span><i class="p"></i> OFF CHIỀU (nghỉ 13 - 17h)</span><span><i class="o"></i> OFF T7</span><span><i class="h"></i> Nghỉ lễ</span><span><i class="bad"></i> Lệch 40h: làm T7 thì phải OFF 1 buổi chiều, và ngược lại</span><span><span class="u">Gạch chân</span> Đã sửa, chưa lưu</span></p></div>
+<h2 class="h">3. Thang chữ và bo góc</h2><p class="nt">Mỗi mức thành một token CSS. Cột cuối là giá trị lệch được gộp vào mức đó. Ngoại lệ duy nhất: số 10px trên cột biểu đồ xu hướng ở điện thoại (12 cột, mỗi cột 22px; số đầy đủ ở "Xem bảng số").</p>
+<div class="scroll-x"><table class="map"><thead><tr><th>Token</th><th>Mẫu</th><th>Dùng cho</th><th>Gộp từ (px)</th></tr></thead><tbody><tr><td>--fs-badge<br>12px</td><td style="font-size:12px">Lịch làm việc 12/2026</td><td>Huy hiệu, nhãn trong bảng</td><td>11 · 11.5</td></tr><tr><td>--fs-small<br>13px</td><td style="font-size:13px">Lịch làm việc 12/2026</td><td>Chip, tiêu đề cột</td><td>12.5</td></tr><tr><td>--fs-body<br>14px</td><td style="font-size:14px">Lịch làm việc 12/2026</td><td>Nội dung</td><td>—</td></tr><tr><td>--fs-control<br>15px</td><td style="font-size:15px">Lịch làm việc 12/2026</td><td>Nút, ô nhập</td><td>—</td></tr><tr><td>--fs-lead<br>17px</td><td style="font-size:17px">Lịch làm việc 12/2026</td><td>Tên thẻ, tháng, tổng tiền</td><td>16 · 18</td></tr><tr><td>--fs-section<br>20px</td><td style="font-size:20px">Lịch làm việc 12/2026</td><td>Tiêu đề mục, hộp thoại</td><td>19 · 21 · 22</td></tr><tr><td>--fs-stat<br>24px</td><td style="font-size:24px">Lịch làm việc 12/2026</td><td>Số trong thẻ</td><td>—</td></tr><tr><td>--fs-display<br>28px</td><td style="font-size:28px">Lịch làm việc 12/2026</td><td>Số trang chủ, h1 điện thoại</td><td>30</td></tr><tr><td>--fs-title<br>34px</td><td style="font-size:34px">Lịch làm việc 12/2026</td><td>Tiêu đề trang</td><td>—</td></tr></tbody></table></div><br>
+<div class="scroll-x"><table class="map"><thead><tr><th>Token</th><th>Mẫu</th><th>Dùng cho</th><th>Gộp từ (px)</th></tr></thead><tbody><tr><td>--r-xs<br>4px</td><td><span class="rad" style="border-radius:4px"></span></td><td>Ô nhỏ, cột biểu đồ, chú giải</td><td>3</td></tr><tr><td>--r-menu<br>8px</td><td><span class="rad" style="border-radius:8px"></span></td><td>Nút ⋯, huy hiệu, dòng chọn</td><td>6 · 7</td></tr><tr><td>--r-chip<br>9px</td><td><span class="rad" style="border-radius:9px"></span></td><td>Chip, mục menu, icon, tooltip</td><td>10</td></tr><tr><td>--r-input<br>12px</td><td><span class="rad" style="border-radius:12px"></span></td><td>Ô nhập</td><td>—</td></tr><tr><td>--r-popover<br>14px</td><td><span class="rad" style="border-radius:14px"></span></td><td>Menu</td><td>—</td></tr><tr><td>--r-block<br>16px</td><td><span class="rad" style="border-radius:16px"></span></td><td>Khối trong thẻ</td><td>—</td></tr><tr><td>--r-toast<br>18px</td><td><span class="rad" style="border-radius:18px"></span></td><td>Thông báo</td><td>—</td></tr><tr><td>--r-card<br>22px</td><td><span class="rad" style="border-radius:22px"></span></td><td>Thẻ, bảng</td><td>21 (tính từ 22 - 1)</td></tr><tr><td>--r-dialog<br>24px</td><td><span class="rad" style="border-radius:24px"></span></td><td>Hộp thoại; panel và AppBar điện thoại</td><td>28 · 30</td></tr><tr><td>--r-panel<br>42px</td><td><span class="rad" style="border-radius:42px"></span></td><td>Panel</td><td>—</td></tr><tr><td>--r-pill<br>999px</td><td><span class="rad" style="border-radius:999px"></span></td><td>Nút viên thuốc</td><td>—</td></tr></tbody></table></div>
+</main><script>
+const P=[["Nhân Viên 1A",132,660000,[80,20,12,10,6,4],4],["Nhân Viên 1B",96,512000,[50,16,14,8,5,3],3],["Quản Lý Một",21,98000,[10,4,3,2,1,1],2],["Nhân Viên 1C",118,604000,[70,18,12,9,5,4],4],["Nhân Viên 1D",74,371000,[40,12,10,7,3,2],3]],H=["PI / PO","Teamviewer","Email","Chat","Trường hợp khó","Chăm sóc KH"],f=n=>n.toLocaleString('vi-VN');let k=null,desc=true;
+const cols=[['Họ tên',p=>p[0]],['Tổng',p=>p[1]],['Tiền',p=>p[2]],...H.map((h,i)=>[h,p=>p[3][i]]),['Ngày có BC',p=>p[4]]];
+function draw(foc){const g=k===null?null:cols[k][1];const l=g?[...P].sort((a,b)=>{const x=g(a),y=g(b);const c=typeof x==='string'?x.localeCompare(y,'vi'):x-y;return desc?-c:c}):P;
+tt.innerHTML='<thead><tr>'+cols.map(([h],i)=>'<th scope="col"'+(i?'':' class="name"')+(k===i?' aria-sort="'+(desc?'descending':'ascending')+'"':'')+'><button type="button" data-i="'+i+'">'+h+'<span class="arr" aria-hidden="true">'+(k===i?(desc?'↓':'↑'):'')+'</span></button></th>').join('')+'</tr></thead><tbody>'+l.map(p=>'<tr>'+cols.map(([,v],i)=>i?'<td class="num">'+f(v(p))+'</td>':'<th scope="row" class="name"><button type="button">'+p[0]+'</button></th>').join('')+'</tr>').join('')+'</tbody><tfoot><tr>'+cols.map(([,v],i)=>i===0?'<th class="name">Tổng</th>':'<td class="num">'+(i===cols.length-1?'—':f(P.reduce((s,p)=>s+v(p),0)))+'</td>').join('')+'</tr></tfoot>';
+if(foc!=null)tt.querySelector('[data-i="'+foc+'"]').focus()}
+tt.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(k===i)desc=!desc;else{k=i;desc=i!==0}draw(i)};draw();
+theme.onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'};
+</script></body></html>
