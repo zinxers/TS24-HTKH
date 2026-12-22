@@ -18,6 +18,8 @@ export interface ConfirmDialogProps {
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Phần tử nhận focus khi hộp thoại đóng; trả về null thì về nút đã mở. */
+  finalFocus?: () => HTMLElement | null;
   /** Nút phụ giữa Hủy và nút chính (vd "Thay mới"); chỉ vẽ khi có `altLabel`. */
   altLabel?: string;
   onAlt?: () => void;
@@ -53,6 +55,7 @@ function OpenDialog({
   onCancel,
   altLabel,
   onAlt,
+  finalFocus,
   onExited,
   children,
 }: ConfirmDialogProps & { onExited: () => void }) {
@@ -61,6 +64,10 @@ function OpenDialog({
   const titleId = useId();
   const keyId = useId();
   const messageId = useId();
+  const finalFocusRef = useRef(finalFocus);
+  useEffect(() => {
+    finalFocusRef.current = finalFocus;
+  });
 
   useEffect(() => {
     const dialog = ref.current!;
@@ -69,6 +76,8 @@ function OpenDialog({
     cancelRef.current!.focus();
     return () => {
       dialog.close();
+      const target = finalFocusRef.current?.();
+      if (target) return target.focus();
       // Nút xác nhận bị khóa lúc đang xử lý làm mất focus; đóng xong đưa focus về chỗ đã mở.
       const lost = document.activeElement === document.body || dialog.contains(document.activeElement);
       if (lost && opener?.isConnected) opener.focus();

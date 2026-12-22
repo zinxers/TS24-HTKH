@@ -147,3 +147,19 @@ describe('ConfirmDialog', () => {
     expect(document.querySelector('.key')).toBeNull();
   });
 });
+
+it('finalFocus: đóng xong focus vào phần tử được chỉ, không về nút đã mở', () => {
+  const props = { title: 'T', message: 'M', confirmLabel: 'OK', onConfirm: vi.fn(), onCancel: vi.fn(), finalFocus: () => screen.getByRole('textbox') };
+  const ui = (open: boolean) => (
+    <>
+      <button type="button">Mở</button>
+      <input />
+      <ConfirmDialog open={open} {...props} />
+    </>
+  );
+  const { rerender } = render(ui(false));
+  screen.getByRole('button', { name: 'Mở' }).focus();
+  rerender(ui(true));
+  rerender(ui(false));
+  expect(screen.getByRole('textbox')).toHaveFocus();
+});

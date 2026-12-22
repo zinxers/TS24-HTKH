@@ -13,6 +13,8 @@ export interface DraftRow {
   errors: Record<string, string>;
 }
 
+const blankRow = (): DraftRow => ({ rowId: crypto.randomUUID(), ticket: '', kenh: '', phanLoai: '', noiDung: '', errors: {} });
+
 export type Editable = Partial<Pick<DraftRow, 'ticket' | 'kenh' | 'phanLoai' | 'noiDung'>>;
 
 /** Phần gửi lên API / lưu máy: bỏ `errors`. */
@@ -76,8 +78,20 @@ export function useKpiDraft(userId: string) {
 
   return {
     rows,
-    addRow: () =>
-      setRows((rs) => [...rs, { rowId: crypto.randomUUID(), ticket: '', kenh: '', phanLoai: '', noiDung: '', errors: {} }]),
+    /** Thêm dòng trống ở cuối; trả rowId mới. */
+    addRow: () => {
+      const row = blankRow();
+      setRows((rs) => [...rs, row]);
+      return row.rowId;
+    },
+    /** Chèn bản sao ngay dưới dòng gốc, để trống Ticket; trả rowId mới. */
+    duplicateRow: (rowId: string) => {
+      const copy = blankRow();
+      setRows((rs) =>
+        rs.flatMap((r) => (r.rowId === rowId ? [r, { ...copy, kenh: r.kenh, phanLoai: r.phanLoai, noiDung: r.noiDung }] : [r])),
+      );
+      return copy.rowId;
+    },
     /** Nối các dòng có sẵn nội dung (vd ticket TS24 vừa tạo), mỗi dòng một rowId mới. */
     addRows: (add: Editable[]) => {
       const added = appendDraftRows(userId, add);

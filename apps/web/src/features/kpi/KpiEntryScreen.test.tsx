@@ -241,3 +241,82 @@ describe('KpiEntryScreen', () => {
     });
   });
 });
+
+describe('nhập bằng bàn phím và nhân bản', () => {
+  const blank = (n: number) => ({ rowId: `row-${String(n).padStart(8, '0')}`, ticket: '', kenh: '', phanLoai: '', noiDung: '' });
+  const full = (n: number) => ({ ...blank(n), ticket: `TICKET/${n}`, kenh: 'Email Hoàn Thành', phanLoai: 'Hỗ trợ sử dụng', noiDung: `Việc ${n}` });
+  const open = (rows: object[]) => {
+    localStorage.setItem('ts24-htkh:kpi-draft:u1', JSON.stringify(rows));
+    renderWithUser(<KpiEntryScreen />, USER);
+  };
+  const ticket = (n: number) => screen.getByLabelText(`Ticket dòng ${n}`);
+  const enter = (n: number, init: object = {}) => fireEvent.keyDown(screen.getByLabelText(`Nội dung dòng ${n}`), { key: 'Enter', ...init });
+  const count = () => screen.getAllByLabelText(/^Ticket dòng/).length;
+
+  it('+ Thêm dòng đưa focus vào Ticket dòng mới', async () => {
+    await openWithRow();
+    expect(ticket(1)).toHaveFocus();
+  });
+
+  it('Enter ở Nội dung dòng cuối thêm dòng và focus Ticket; ở dòng giữa chỉ sang dòng dưới', () => {
+    open([full(1)]);
+    enter(1);
+    expect(count()).toBe(2);
+    expect(ticket(2)).toHaveFocus();
+    enter(1);
+    expect(count()).toBe(2);
+    expect(ticket(2)).toHaveFocus();
+  });
+
+  it('Shift+Enter và Enter khi đang gõ dấu không thêm dòng', () => {
+    open([full(1)]);
+    enter(1, { shiftKey: true });
+    enter(1, { isComposing: true });
+    expect(count()).toBe(1);
+  });
+
+  it('Nhân bản: dòng mới ngay dưới, giữ nội dung, Ticket trống và có focus', () => {
+    open([full(1), full(2)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Nhân bản dòng 1' }));
+    expect(count()).toBe(3);
+    expect(ticket(2)).toHaveValue('');
+    expect(ticket(2)).toHaveFocus();
+    expect(screen.getByLabelText('Nội dung dòng 2')).toHaveValue('Việc 1');
+    expect(screen.getByLabelText('Kênh - Tình trạng dòng 2')).toHaveValue('Email Hoàn Thành');
+    expect(ticket(3)).toHaveValue('TICKET/2');
+  });
+
+  it('đủ 1000 dòng: Enter và Nhân bản không thêm', () => {
+    open(Array.from({ length: 1000 }, (_, i) => blank(i)));
+    fireEvent.keyDown(document.querySelector('tbody tr:last-child textarea')!, { key: 'Enter' });
+    const copy = document.querySelector<HTMLButtonElement>('button[aria-label="Nhân bản dòng 1"]')!;
+    expect(copy).toBeDisabled();
+    fireEvent.click(copy);
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(1000);
+  });
+
+  it('xóa dòng trống: mất ngay, không hỏi; focus sang dòng kế, hết dòng về + Thêm dòng', () => {
+    open([blank(1), full(2)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa dòng 1' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(count()).toBe(1);
+    expect(ticket(1)).toHaveValue('TICKET/2');
+    expect(ticket(1)).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa dòng 1' }));
+    expect(screen.getByRole('dialog', { name: 'Xóa dòng 1?' })).toBeInTheDocument();
+  });
+
+  it('xóa dòng có nội dung: hỏi trước; Hủy giữ, Xóa dòng mới xóa và focus về + Thêm dòng', async () => {
+    open([{ ...blank(1), noiDung: 'Hướng dẫn' }]);
+    const del = () => fireEvent.click(screen.getByRole('button', { name: 'Xóa dòng 1' }));
+    del();
+    const dialog = screen.getByRole('dialog', { name: 'Xóa dòng 1?' });
+    expect(dialog).toHaveTextContent('Hướng dẫn. Dòng này chưa gửi và không khôi phục được.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
+    expect(count()).toBe(1);
+    del();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xóa dòng' }));
+    await waitFor(() => expect(screen.queryByLabelText('Ticket dòng 1')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('button', { name: '+ Thêm dòng' })).toHaveFocus());
+  });
+});

@@ -8,11 +8,12 @@ import { PageHead } from '../../components/PageHead';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { errorMessage } from '../../lib/errors';
 import { useConfirmAction } from '../../components/useConfirmAction';
+import { useFocusNext } from '../../components/useFocusNext';
 import { useCurrentUser } from '../../lib/current-user';
-import { EntryRow } from './EntryRow';
+import { EntryRow, rowFieldId } from './EntryRow';
 import { KpiImport } from './KpiImport';
 import { chunk } from './submit-batches';
-import { toInput, useKpiDraft } from './useKpiDraft';
+import { toInput, useKpiDraft, type DraftRow } from './useKpiDraft';
 
 interface SentRow {
   rowId: string;
@@ -22,6 +23,8 @@ interface SentRow {
   noiDung: string;
   when: string;
 }
+
+const ADD_ID = 'kpi-add-row';
 
 const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -38,8 +41,37 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
   const [sent, setSent] = useState<SentRow[]>([]);
   const [failed, setFailed] = useState(0);
   const [progress, setProgress] = useState<string | null>(null);
+  const { focusNext, finalFocus } = useFocusNext();
   const { rows } = draft;
   const n = rows.length;
+  const full = n >= KPI_DRAFT_MAX_ROWS;
+
+  const add = () => focusNext(rowFieldId(draft.addRow(), 'ticket'));
+
+  /** Enter ở Nội dung: sang Ticket dòng dưới; đang ở dòng cuối thì thêm dòng. */
+  function enter(i: number) {
+    const below = rows[i + 1];
+    if (below) document.getElementById(rowFieldId(below.rowId, 'ticket'))?.focus();
+    else if (!full) add();
+  }
+
+  function remove(row: DraftRow, i: number) {
+    const drop = () => {
+      const near = rows[i + 1] ?? rows[i - 1];
+      focusNext(near ? rowFieldId(near.rowId, 'ticket') : ADD_ID);
+      draft.removeRow(row.rowId);
+    };
+    const filled = [row.ticket, row.noiDung, row.kenh, row.phanLoai].map((s) => s.trim()).filter(Boolean);
+    if (filled.length === 0) return drop();
+    const what = filled.slice(0, 2).join(' · ');
+    action.ask({
+      title: `Xóa dòng ${i + 1}?`,
+      message: `${what.length > 120 ? `${what.slice(0, 120)}…` : what}. Dòng này chưa gửi và không khôi phục được.`,
+      confirmLabel: 'Xóa dòng',
+      danger: true,
+      run: async () => drop(),
+    });
+  }
 
   function send() {
     const snapshot = rows;
@@ -96,8 +128,9 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
       />
 
       <div className="table-wrap entry-wrap">
-        <table className="entry-table">
+        <table className="entry-table" aria-label="Dòng nháp KPI">
           <colgroup>
+            <col className="c-no" />
             <col className="c-ticket" />
             <col className="c-kenh" />
             <col className="c-loai" />
@@ -106,23 +139,33 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
           </colgroup>
           <thead>
             <tr>
+              <th className="num">#</th>
               <th>Ticket</th>
               <th>Kênh - Tình trạng</th>
               <th>Phân loại</th>
               <th>Nội dung</th>
               <th>
-                <span className="visually-hidden">Xóa dòng</span>
+                <span className="visually-hidden">Thao tác</span>
               </th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <EntryRow key={r.rowId} row={r} index={i + 1} draft={draft} />
+              <EntryRow
+                key={r.rowId}
+                row={r}
+                index={i + 1}
+                draft={draft}
+                full={full}
+                onEnter={() => enter(i)}
+                onDuplicate={() => focusNext(rowFieldId(draft.duplicateRow(r.rowId), 'ticket'))}
+                onRemove={() => remove(r, i)}
+              />
             ))}
           </tbody>
         </table>
         <div className="entry-foot">
-          <button className="btn btn-secondary" type="button" disabled={n >= KPI_DRAFT_MAX_ROWS} onClick={draft.addRow}>
+          <button id={ADD_ID} className="btn btn-secondary" type="button" disabled={full} onClick={add}>
             + Thêm dòng
           </button>
           <button
@@ -178,7 +221,7 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
           </div>
         </>
       )}
-      <ConfirmDialog {...action.dialogProps} busyLabel={progress ?? undefined} />
+      <ConfirmDialog {...action.dialogProps} busyLabel={progress ?? undefined} finalFocus={finalFocus} />
     </>
   );
 }
