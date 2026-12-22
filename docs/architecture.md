@@ -85,15 +85,14 @@ ts24-htkh/
 │  ├─ db/  storage/  xlsx-report/  shared/  config/
 │  └─ platform/                   Platform, webPlatform, tauriPlatform, getPlatform
 ├─ tools/
-│  ├─ set-password/               CLI đặt mật khẩu khẩn cấp; đường chính là trang /accounts (runbooks/dat-mat-khau.md)
-│  └─ backup-verify/              (chưa dựng)
+│  └─ set-password/               CLI đặt mật khẩu khẩn cấp; đường chính là trang /accounts (runbooks/dat-mat-khau.md)
 ├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate, report_note, work_schedule, holiday, ts24_session, ts24_template, ts24_ticket; view kpi_report_priced), seed.sql, config.toml
 ├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, doi-soat.xlsx, lich-lam-viec.xlsx, ke-hoach-nam.xlsx, ts24-ticket-mau.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
 ├─ docs/                          architecture.md, adr/, specs/, superpowers/ (specs/, plans/ theo mốc), runbooks/, GLOSSARY.md
 ├─ .claude/rules/                 quy tắc cho Claude Code theo vùng code
-├─ .github/workflows/             ci.yml (job `check`, job `desktop` Windows chỉ khi đổi `apps/desktop`/`packages/platform`); release-desktop.yml (tag `desktop-v*`); backup.yml (sao lưu DB production hằng ngày, ADR-0017). Không có deploy.yml: Vercel tự deploy `main`. Ruleset: .github/rulesets/
+├─ .github/workflows/             ci.yml (job `check`, job `desktop` Windows chỉ khi đổi `apps/desktop`/`packages/platform`); release-desktop.yml (tag `desktop-v*`); backup.yml (sao lưu DB production hằng ngày, ADR-0017); restore.yml (phục hồi DB production, chạy tay, chờ duyệt, ADR-0018). Không có deploy.yml: Vercel tự deploy `main`. Ruleset: .github/rulesets/
 ├─ tests/                         test luật depcruise và phụ thuộc workspace
-├─ scripts/                       backup-db.sh (pg_dump → mã hóa gpg, backup.yml gọi)
+├─ scripts/                       backup-db.sh (pg_dump → mã hóa gpg, backup.yml gọi); fetch-backup.sh, restore-check.sh, restore-db.sh (lấy, nạp thử, nạp bản sao lưu, restore.yml gọi); row-counts.sql; test-restore.sh (`pnpm test:restore`)
 ├─ .dependency-cruiser.cjs  pnpm-workspace.yaml  turbo.json  package.json  .env.example
 └─ CLAUDE.md
 ```
@@ -160,4 +159,4 @@ Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.
 
 Không có môi trường staging riêng. Preview của PR dùng chung DB production: migration theo expand → contract (thêm trước khi push nhánh, bỏ sau khi merge), không thử thao tác ghi trên Preview, thử ghi bằng local.
 
-Cấu hình và cách vận hành production: `docs/runbooks/production.md`. Khôi phục từ bản sao lưu: `docs/runbooks/khoi-phuc-backup.md`.
+Cấu hình và cách vận hành production: `docs/runbooks/production.md`. Khôi phục từ bản sao lưu (workflow Restore, ADR-0018): `docs/runbooks/khoi-phuc-backup.md`.

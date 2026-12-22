@@ -4,6 +4,44 @@ Bản sao lưu do `.github/workflows/backup.yml` tạo hằng ngày (cấu hình
 `ts24-htkh-<UTC yyyymmdd-HHMM>.dump.gpg`: `pg_dump` định dạng custom của schema `public` và `supabase_migrations`,
 mã hóa gpg AES256. Không có trong bản sao lưu: file Storage (`avatars`), cấu hình Supabase/Vercel, biến môi trường.
 
+**Cách chính là workflow Restore ngay dưới đây.** Mục 1 đến 5 là quy trình tay, dự phòng khi GitHub không dùng được
+hoặc Restore dừng ở bước sao lưu hiện trạng.
+
+## Phục hồi bằng workflow Restore
+
+Cấu hình một lần: `production.md` mục 2. Cần Trưởng phòng đồng ý: dữ liệu nhập sau lúc sao lưu sẽ **mất hết**.
+
+1. Báo cả phòng ngừng dùng web và app desktop tới khi xong.
+2. Chỉ khi dùng file trên máy: GitHub → Releases → release nháp `restore-upload` → Edit, kéo thả file `.dump.gpg` hoặc
+   `.zip` (nguyên như GitHub cho tải), bấm **Save draft**, không bấm Publish. Giữ nguyên tên file
+   (`ts24-htkh-20261220-2207.dump.gpg`); trình duyệt thêm ` (1)` vào tên thì đổi lại trước khi tải lên.
+3. Actions → **Restore** → **Run workflow**, nhánh `main`:
+   - `backup`: số của lần chạy Backup (số cuối trong link của lần chạy đó), hoặc tên file vừa tải lên;
+   - `confirm`: gõ `ts24-htkh`. Gõ sai hoặc chọn nhánh khác thì cả hai job bị bỏ qua (Skipped).
+4. Chờ job **Kiểm tra** xanh. Mở trang tóm tắt của lần chạy, xem bảng số dòng và các dòng **Cảnh báo**. Job này đỏ thì
+   production chưa bị đụng tới.
+5. **Review deployments** → chọn `production-restore` → **Approve and deploy** để ghi production, hoặc **Reject** để dừng.
+6. Job **Phục hồi** sao lưu hiện trạng, rồi nạp. Đọc câu lỗi nếu đỏ:
+   - "đã hoàn tác; dữ liệu cũ giữ nguyên": production không đổi.
+   - "Đã nạp nhưng ...": dữ liệu **đã** thay. Số dòng lệch thường do còn người đang ghi; bảng tắt RLS thì bật lại ngay.
+7. Xanh thì đăng nhập web, xem KPI một nhân viên. **Khóa lại tài khoản của người đã nghỉ** nếu họ bị khóa sau lúc sao
+   lưu: tài khoản, mật khẩu và phiên đăng nhập đều quay về lúc đó. Rồi báo phòng dùng lại.
+8. Xóa file trong release nháp.
+
+**Diễn tập** (mỗi tháng): làm bước 2 tới 4 rồi **Reject**. Production không đổi, không cần báo phòng ngừng dùng.
+
+**Hoàn tác một lần phục hồi nhầm:** chạy Restore lần nữa, ô `backup` điền số của **lần chạy Restore** trước. Artifact của
+lần đó là bản sao lưu hiện trạng ngay trước khi nạp, giữ 30 ngày.
+
+**File cũ dùng mật khẩu gpg cũ:** thêm secret `RESTORE_GPG_PASSPHRASE` (Settings → Secrets and variables → Actions) với mật
+khẩu cũ, chạy Restore, xong thì xóa secret. Bản sao lưu hiện trạng vẫn mã hóa bằng mật khẩu hiện hành.
+
+**Project Supabase mới:** làm đủ `production.md` mục 5 (migration, role `ts24_app`, `ts24_backup`) và cập nhật cả
+`PROD_BACKUP_DATABASE_URL` lẫn `PROD_RESTORE_DATABASE_URL` trước khi chạy Restore. Chạy migration bằng `supabase db push`,
+không dán từng file vào SQL Editor: Restore cần bảng `supabase_migrations.schema_migrations`.
+
+## Quy trình tay (dự phòng)
+
 Các lệnh dưới đã chạy thử ngày 2026-12-17 trên DB local (container Supabase, Postgres 17), kết quả khớp nguồn
 (số dòng và md5 từng bảng). Cần `gpg` (có trong Git Bash), `docker`, `pnpm supabase start` đang chạy.
 
@@ -41,7 +79,7 @@ gpgconf --kill gpg-agent
 Hộp thoại "pinentry" có thể nằm sau cửa sổ khác: xem thanh taskbar. Dán mật khẩu bằng nút sao chép của trình quản lý
 mật khẩu (bôi đen bằng chuột dễ dính dấu cách). `Bad session key` mà không có `cancelled by user` là sai mật khẩu.
 
-## 3. Thử khôi phục vào local (sau lần chạy đầu tiên và mỗi tháng)
+## 3. Thử khôi phục vào local
 
 Khôi phục cả schema lẫn dữ liệu vào DB tạm `restore_check` trong container local:
 
@@ -62,7 +100,7 @@ docker exec $C psql -U postgres -d restore_check -At -c "select table_name, (xpa
 
 Dọn: `docker exec $C dropdb -U postgres restore_check`, `docker exec $C rm /tmp/ts24.dump`, xóa `ts24.dump` trên máy (mục 5).
 
-## 4. Khôi phục thật (mất dữ liệu production)
+## 4. Khôi phục thật bằng tay (mất dữ liệu production)
 
 Cần Trưởng phòng đồng ý: thao tác này **xóa toàn bộ dữ liệu `public` hiện có** của DB đích rồi nạp bản sao lưu.
 

@@ -66,6 +66,24 @@ grant pg_read_all_data to ts24_backup;
 
 Đổi mật khẩu: `alter role ts24_backup with password '<mật khẩu mới>';` rồi cập nhật secret `PROD_BACKUP_DATABASE_URL`. Nghi lộ: đổi ngay; thu hồi hẳn: `drop role ts24_backup;`.
 
+### Khóa ghi cho workflow Restore (ADR-0018)
+
+Người vận hành tự làm một lần, theo đúng thứ tự:
+
+1. Bật xác thực hai lớp cho tài khoản GitHub của chủ repo.
+2. GitHub → Settings → Environments → New environment `production-restore`: **Required reviewers** là chính mình, **không**
+   bật "Prevent self-review", nhánh được phép chỉ `main`. Làm xong bước này mới thêm secret.
+3. Trong Environment đó (không phải secret của repo) thêm `PROD_RESTORE_DATABASE_URL`:
+   `postgresql://postgres.uakaccibucgboyhbzyzt:<mật khẩu postgres>@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres`.
+   Mật khẩu có ký tự đặc biệt thì mã hóa URL (`encodeURIComponent`).
+4. Releases → Draft a new release: tag `restore-upload`, đánh dấu **pre-release**, bấm **Save draft**. Không bao giờ
+   bấm Publish.
+5. Diễn tập hai lần (`khoi-phuc-backup.md`, mục đầu): một lần với số lần chạy Backup, một lần với file tải lên; xem bảng
+   rồi **Reject**.
+
+Nghi lộ khóa: đổi mật khẩu `postgres` trên Supabase (phần cài đặt Database, Reset database password) ngay, rồi cập nhật
+secret. App dùng role `ts24_app` nên không bị ảnh hưởng.
+
 ## 3. Migration
 
 Vercel tự deploy mỗi lần push `main`, nhưng **không tự chạy migration**. Không có `deploy.yml` (ADR-0017). Mỗi PR có file mới trong `supabase/migrations/`:
@@ -98,12 +116,12 @@ Tạo một lần: Supabase → Storage → New bucket, tên `avatars`, **Public
 
 ## 5. Dựng lại từ đầu
 
-Mất project hay mất dữ liệu: làm theo `khoi-phuc-backup.md` (tạo project, chạy migration, nạp bản sao lưu mới nhất). Sau đó:
+Mất project hay mất dữ liệu: tạo project, chạy migration (mục 3), làm các bước dưới, rồi nạp bản sao lưu mới nhất bằng workflow Restore (`khoi-phuc-backup.md`). Chỉ mất dữ liệu, project còn nguyên: chạy thẳng Restore.
 
 1. Tạo bucket `avatars` (mục 3); ảnh đại diện không nằm trong bản sao lưu, người dùng đặt lại.
 2. Đặt mật khẩu `ts24_app` và tạo `ts24_backup` (mục 2).
 3. Vercel: cập nhật `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` nếu ref đổi (mục 2), deploy lại `main`.
-4. Cập nhật bảng mục 1 và secret `PROD_BACKUP_DATABASE_URL` nếu ref, host hay URL đổi.
+4. Cập nhật bảng mục 1, secret `PROD_BACKUP_DATABASE_URL` và `PROD_RESTORE_DATABASE_URL` (mục 2) nếu ref, host hay URL đổi.
 
 ## 6. Sao lưu
 
@@ -121,6 +139,6 @@ GitHub Secrets (Settings → Secrets and variables → Actions), người vận 
 Vận hành:
 - Lỗi: GitHub gửi email cho chủ repo. Xem log run, chạy lại bằng tay.
 - GitHub tự tắt workflow `schedule` của repo public sau 60 ngày repo không có commit (sẽ báo qua email). Bật lại: Actions → Backup → Enable workflow.
-- Thử khôi phục vào local mỗi tháng (`khoi-phuc-backup.md` mục 3).
+- Phục hồi: workflow Restore. Mỗi tháng diễn tập một lần rồi Reject (`khoi-phuc-backup.md`, mục đầu).
 - Gói free: Supabase tạm dừng project sau khoảng 7 ngày không có hoạt động (vd kỳ nghỉ Tết). [Chưa kiểm] lượt `pg_dump` hằng ngày có được tính là hoạt động không. Bị dừng thì app và sao lưu đều lỗi: bật lại ở Supabase Dashboard → project → Restore.
 - Không sao lưu: file Storage (`avatars`), cấu hình Supabase/Vercel, biến môi trường.
