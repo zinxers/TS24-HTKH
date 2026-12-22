@@ -14,7 +14,7 @@ export function POST(req: Request): Promise<Response> {
     const user = await requireUser();
     if (req.headers.get('content-type') !== XLSX) throw new ValidationError('Chỉ nhận file Excel .xlsx');
     const bytes = await readBytes(req, TS24_EXCEL_MAX_BYTES).catch((e: unknown) => {
-      throw e instanceof ValidationError ? new ValidationError('File quá lớn (tối đa 5 MB)') : e;
+      throw e instanceof ValidationError ? new ValidationError('File quá lớn (tối đa 4 MB)') : e;
     });
     return Response.json(await getContainer().ts24TicketService.readEmailExcel(user, bytes));
   });

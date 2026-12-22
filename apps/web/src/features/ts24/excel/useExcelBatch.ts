@@ -47,7 +47,7 @@ export function useExcelBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
     if (running.current) return; // Ts24.html:682
     reset();
     const my = loads.current;
-    if (file.size > TS24_EXCEL_MAX_BYTES) return setError('File quá lớn (tối đa 5 MB)');
+    if (file.size > TS24_EXCEL_MAX_BYTES) return setError('File quá lớn (tối đa 4 MB)');
     setPhase('read');
     const read = () => apiClient.ts24.excelTicket(file);
     try {

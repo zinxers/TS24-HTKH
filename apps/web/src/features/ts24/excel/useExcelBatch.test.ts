@@ -38,11 +38,11 @@ beforeEach(() => {
 });
 
 describe('useExcelBatch.load', () => {
-  it('file > 5 MB báo lỗi, không gọi API', async () => {
+  it('file > 4 MB báo lỗi, không gọi API', async () => {
     const read = vi.spyOn(apiClient.ts24, 'excelTicket');
     const { hook } = setup();
-    await act(() => hook.result.current.load(file(5 * 1024 * 1024 + 1)));
-    expect(hook.result.current.error).toBe('File quá lớn (tối đa 5 MB)');
+    await act(() => hook.result.current.load(file(4 * 1024 * 1024 + 1)));
+    expect(hook.result.current.error).toBe('File quá lớn (tối đa 4 MB)');
     expect(read).not.toHaveBeenCalled();
   });
 

@@ -1,7 +1,7 @@
 import { TS24_EMAIL_RE } from './email';
 import { ts24Norm } from './ticket';
 
-export const TS24_EXCEL_MAX_BYTES = 5 * 1024 * 1024;
+export const TS24_EXCEL_MAX_BYTES = 4 * 1024 * 1024; // Vercel chặn body quá 4,5 MB
 export const TS24_SHEET_MAX_ROWS = 300;
 
 export type Ts24SheetRow = {

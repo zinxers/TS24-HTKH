@@ -64,7 +64,7 @@ export function KpiImport({ count, busy, onAdd, onAuthLost, renderHead }: Props)
     if (!file) return;
     setError(null);
     setStatus(null);
-    if (file.size > KPI_EXCEL_MAX_BYTES) return setError('File quá lớn (tối đa 5 MB)');
+    if (file.size > KPI_EXCEL_MAX_BYTES) return setError('File quá lớn (tối đa 4 MB)');
     setLoading(true);
     try {
       const { rows, unmatched } = await apiClient.kpi.readExcel(file);
