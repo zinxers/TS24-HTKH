@@ -85,7 +85,7 @@ describe('FollowUpCard', () => {
     expect(details()).not.toHaveAttribute('open');
   });
 
-  it('kỳ không chứa hôm nay (todayMissing null): details mở sẵn', async () => {
+  it('không có câu "Hôm nay" (todayMissing null): details mở sẵn', async () => {
     spy.mockResolvedValue(data({ todayMissing: null }));
     renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
     await screen.findByText('Xem từng người');

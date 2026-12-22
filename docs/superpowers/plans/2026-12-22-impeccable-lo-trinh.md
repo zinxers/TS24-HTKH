@@ -131,6 +131,7 @@ Quy tắc chung: mỗi giai đoạn một session, một nhánh, một PR; dừn
 - **Xong khi:** không còn cảnh báo `design-system-radius`, `design-system-font-size` ngoài ngoại lệ; so ảnh trước/sau cho 13 trang, sáng/tối; người dùng duyệt.
 - **Rủi ro:** thay đổi nhỏ nhưng chạm nhiều trang. Không đổi alpha kính (The Alpha Budget Rule).
 - **Nhánh:** `chore/ui-token`.
+- **Kết quả (2026-12-22):** xong Task 1–7 của plan GĐ 3 (L8, L11, L26–L28). `detect` từ 57 mục còn 1 (chữ 10px ở `team.css`, ngoại lệ đã ghi). Ảnh trước/sau 13 trang và 4 trạng thái: `docs/superpowers/specs/gd3-shots/`. Đã xem `/team`, `/schedule` trong `tauri dev`. Chưa chấm lại điểm `audit`/`critique`; chưa thử trên điện thoại thật.
 
 ### Giai đoạn 4: Điện thoại, hiệu năng, desktop
 

@@ -82,7 +82,7 @@ export function FollowUpCard({ teamId, range }: { teamId: string; range: Period 
               )}
             </p>
           )}
-          {/* Kỳ không chứa hôm nay thì không có câu tóm tắt: mở sẵn. Người dùng tự đóng, mở thì React giữ nguyên. */}
+          {/* todayMissing null (kỳ không chứa hôm nay, Chủ nhật, ngày lễ, cả team nghỉ) thì không có câu tóm tắt: mở sẵn. Người dùng tự đóng, mở thì React giữ nguyên. */}
           <details open={!today}>
             <summary>Xem từng người</summary>
             <p className="fu-sum">
