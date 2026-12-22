@@ -406,3 +406,21 @@ describe('kiểm trước khi gửi', () => {
     expect(screen.getByRole('button', { name: 'Gửi 0 dòng' })).toBeDisabled();
   });
 });
+
+it('dòng cuối trống hẳn (vừa Enter): không gửi, không báo lỗi, vẫn ở lại', async () => {
+  const submit = vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => ({
+    createdAt: '2026-11-19T02:42:00.000Z',
+    results: (rows as { rowId: string }[]).map((r) => ({ rowId: r.rowId, status: 'ok' as const })),
+  }));
+  await openWithRow();
+  fillRow(1, 'TICKET/1');
+  fireEvent.keyDown(screen.getByLabelText('Nội dung dòng 1'), { key: 'Enter' });
+  fireEvent.click(screen.getByRole('button', { name: 'Gửi 2 dòng' }));
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).not.toHaveTextContent('chưa đủ thông tin');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi 1 dòng' }));
+  await waitFor(() => expect(screen.queryByLabelText('Ticket dòng 2')).toBeNull());
+  expect(submit.mock.calls[0]![0]).toHaveLength(1);
+  expect(screen.getByLabelText('Ticket dòng 1')).toHaveValue('');
+  expect(screen.queryByRole('alert')).toBeNull();
+});

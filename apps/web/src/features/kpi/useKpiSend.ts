@@ -9,7 +9,7 @@ import { lineList } from '../../lib/line-list';
 import { focusError } from './EntryRow';
 import type { SentRow } from './SentList';
 import { chunk } from './submit-batches';
-import { toInput, type useKpiDraft } from './useKpiDraft';
+import { isBlankRow, toInput, type useKpiDraft } from './useKpiDraft';
 
 const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -23,7 +23,7 @@ export function useKpiSend(draft: ReturnType<typeof useKpiDraft>, ask: (action: 
   function send() {
     const bad = draft.markErrors();
     const badIds = new Set(bad.map((b) => b.rowId));
-    const good = rows.filter((r) => !badIds.has(r.rowId));
+    const good = rows.filter((r) => !badIds.has(r.rowId) && !isBlankRow(r));
     const first = bad[0];
     if (good.length === 0) {
       if (first?.status === 'error') focusError(first.rowId, Object.fromEntries(first.errors.map((e) => [e.field, e.message])));

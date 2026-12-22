@@ -55,6 +55,9 @@ export function appendDraftRows(userId: string, add: Editable[]): DraftRow[] {
   return rows;
 }
 
+/** Dòng chưa nhập gì, vd dòng cuối vừa thêm bằng Enter. */
+export const isBlankRow = (r: DraftRow) => ![r.ticket, r.kenh, r.phanLoai, r.noiDung].some((s) => s.trim());
+
 /** Nháp nhập KPI tự lưu ở localStorage theo người dùng; localStorage hỏng thì vẫn dùng được trong phiên. */
 export function useKpiDraft(userId: string) {
   const [rows, setRows] = useState<DraftRow[]>(() => load(userId));
@@ -130,9 +133,10 @@ export function useKpiDraft(userId: string) {
     removeRow: (rowId: string) => setRows((rs) => rs.filter((r) => r.rowId !== rowId)),
     /** Bỏ dòng đã ghi nhận; dòng lỗi ở lại kèm lỗi theo field (lỗi đầu tiên của mỗi field). */
     applyResults,
-    /** Kiểm mọi dòng bằng đúng luật của server, gắn lỗi vào ô; trả về các dòng sai. */
+    /** Kiểm dòng bằng đúng luật của server, gắn lỗi vào ô; trả về các dòng sai. Bỏ qua dòng trống, trừ khi mọi dòng đều trống. */
     markErrors: (): KpiRowResult[] => {
-      const bad = rows.flatMap((r) => {
+      const filled = rows.filter((r) => !isBlankRow(r));
+      const bad = (filled.length > 0 ? filled : rows).flatMap((r) => {
         const { errors } = checkKpiRow(toInput(r));
         return errors.length > 0 ? [{ rowId: r.rowId, status: 'error' as const, errors }] : [];
       });

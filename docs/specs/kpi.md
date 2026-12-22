@@ -92,7 +92,7 @@ vì `handle()` chỉ trả thông báo chung cho `ZodError`.
 
 ## Giao diện (người dùng quyết định 2026-11-19)
 
-- `/kpi`: nhập và gửi (bảng nhiều dòng, nháp `localStorage`, gửi qua `ConfirmDialog`). GĐ 2 (2026-12-22): kiểm dòng ngay trên máy bằng `checkKpiRow` trước khi gửi, chỉ gửi dòng hợp lệ, dòng chưa đạt ở lại nháp kèm nút tới dòng đó; Enter ở Nội dung thêm dòng, Shift+Enter xuống hàng; có nút nhân bản dòng.
+- `/kpi`: nhập và gửi (bảng nhiều dòng, nháp `localStorage`, gửi qua `ConfirmDialog`). GĐ 2 (2026-12-22): kiểm dòng ngay trên máy bằng `checkKpiRow` trước khi gửi, chỉ gửi dòng hợp lệ (dòng trống hẳn ở lại, không báo lỗi), dòng chưa đạt ở lại nháp kèm nút tới dòng đó; Enter ở Nội dung thêm dòng, Shift+Enter xuống hàng; có nút nhân bản dòng.
 - `/kpi/mine`: KPI của tôi, có hai ô tổng hợp ở đầu trang; chọn kỳ nhanh hoặc từ ngày – đến ngày; bảng 11 kênh gom 6 nhóm; danh sách dòng đã gửi.
 - `/kpi/rates`: đơn giá, **trang riêng**. Mọi người xem lịch sử, mỗi phiên bản là một cột; chỉ Trưởng phòng thấy nút "Đổi đơn giá".
   (Design ban đầu để phần đơn giá trong `/kpi` hoặc `/kpi/mine` và chỉ Trưởng phòng thấy; người dùng đổi sang trang riêng, mọi người xem.)
