@@ -122,6 +122,7 @@ Quy tắc chung: mỗi giai đoạn một session, một nhánh, một PR; dừn
 - **Việc đã biết:** thêm "Thử lại" khi tải lỗi ở các màn hình nêu ở mục 3, dùng lại mẫu của `AppShell`; nâng tương phản chữ gợi ý ô đăng nhập lên ≥ 4.5:1; sửa P0, P1 từ GĐ 1.
 - **Xong khi:** mỗi trạng thái lỗi có test (viết trước); câu chữ khớp `docs/GLOSSARY.md`; ảnh 1440 và 375 được duyệt.
 - **Nhánh:** `fix/ui-chiu-loi`.
+- **Kết quả (2026-12-22):** xong Task 1–10 của plan GĐ 2 (P1 và P2 trong phạm vi). L8, L11, L26–L28 chuyển GĐ 3; L25, L31, L32 chuyển GĐ 4. `detect` 57, không tăng, không có lỗi chính. Ảnh: `docs/superpowers/specs/gd2-shots/`. Chưa chấm lại điểm `audit`/`critique`.
 
 ### Giai đoạn 3: Đồng bộ hệ thiết kế
 
