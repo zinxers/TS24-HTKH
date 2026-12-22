@@ -34,7 +34,7 @@ textarea.kin { height: 40px; padding: 9px 12px; resize: vertical; line-height: 1
 }
 .entry-table tr.has-error { background: var(--red-bg); }
 .entry-empty { display: grid; gap: 4px; padding: 32px 20px; text-align: center; }
-.entry-empty b { color: var(--ink); font-size: 16px; font-weight: 600; }
+.entry-empty b { color: var(--ink); font-size: 15px; font-weight: 600; }
 .entry-foot .grow { flex: 1; }
 .entry-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-top: 1px solid var(--line); }
 .entry-foot .hint-line { color: var(--muted); font-size: 13px; }
