@@ -18,11 +18,12 @@ describe('màu trạng thái trang lịch: đỏ chỉ dành cho lỗi hệ th�
     expect(text).not.toMatch(/--red\b/);
   });
 
-  it('cảnh báo và "có thay đổi" dùng --amber; "Chưa công bố" dùng nền trung tính', () => {
+  it('cảnh báo và "có thay đổi" dùng --amber', () => {
     expect(rules('.sch-warn')).toContain('var(--amber-bg)');
     expect(rules('.sch-warn')).toContain('solid var(--amber)');
     expect(rules('.sch-chip.changed')).toContain('var(--amber-bg)');
-    expect(rules('.sch-chip.draft')).toContain('var(--fill)');
+    expect(rules('.sch-status')).not.toContain('background'); // trạng thái không giống nút chọn phiên bản bên cạnh
+    expect(rules('.sch-status.changed::before')).toContain('var(--amber)');
   });
 
   it('hết cảnh báo khi danh sách đang mở: giấu khung vàng trống nhưng vẫn giữ chỗ', () => {
@@ -38,6 +39,17 @@ describe('màu trạng thái trang lịch: đỏ chỉ dành cho lỗi hệ th�
   it('team.css, home.css không dùng --red: chưa gửi và giảm so kỳ trước không phải lỗi', () => {
     expect(css('team.css')).not.toMatch(/--red\b/);
     expect(css('home.css')).not.toMatch(/--red\b/);
+  });
+});
+
+describe('bảng gọn từ 1024px', () => {
+  const wide = text.slice(text.indexOf('@media (min-width: 1024px)'));
+  it('chữ gọn không đọc lặp, chữ đủ vẫn còn cho trình đọc', () => {
+    expect(wide).toContain("content: attr(data-s) / ''");
+    expect(wide).not.toMatch(/\[data-s\][^{]*\{[^}]*display: none/);
+  });
+  it('cột ngày co theo khung', () => {
+    expect(wide).toMatch(/col\.c-day \{ width: auto !important; \}/);
   });
 });
 

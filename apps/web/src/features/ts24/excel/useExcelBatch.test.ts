@@ -3,7 +3,7 @@ import { ts24DraftRows, ts24KenhRows, ts24Stamp, ts24Title, type Ts24ExcelRow } 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../../lib/api-client';
 import type { ReadyTemplate } from '../images/useTicketBatch';
-import { loadLastBatch } from './last-batch';
+import { loadLastBatch, saveLastBatch } from './last-batch';
 import { useExcelBatch } from './useExcelBatch';
 
 const P = (id: number, name: string) => ({ id, name });
@@ -213,4 +213,92 @@ it('bắt đầu lô mới thì bỏ danh sách của lô trước', async () =>
   expect(loadLastBatch('u1')).not.toBeNull();
   await run(hook);
   expect(loadLastBatch('u1')).toBeNull();
+});
+
+describe('useExcelBatch.restore', () => {
+  const seed = () =>
+    saveLastBatch('u1', 'cu', [
+      { ...xrow(1), id: 'a', state: 'unknown', closed: false },
+      { ...xrow(2), id: 'b', state: 'wait', closed: false },
+      { ...xrow(3, { dup: 3 }), id: 'c', state: 'wait', closed: false },
+    ]);
+  const waiting = () => loadLastBatch('u1')!.rows.filter((r) => r.state === 'wait');
+
+  it('chỉ nạp dòng chưa gửi, chưa gọi TS24; tạo xong thì dòng chưa rõ của lô cũ còn nhớ', async () => {
+    seed();
+    const create = vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation(async (i) => created(i.mst));
+    const { hook } = setup();
+    await act(() => hook.result.current.restore(waiting()));
+    expect(hook.result.current.rows.map((r) => [r.mst, r.state, r.dup])).toEqual([['M2', 'wait', undefined], ['M3', 'wait', 3]]);
+    expect(hook.result.current.restored).toBe(true);
+    expect(create).not.toHaveBeenCalled();
+    await run(hook);
+    expect(create.mock.calls.map(([i]) => [i.mst, i.partnerId])).toEqual([['M2', 2], ['M3', 3]]);
+    expect(loadLastBatch('u1')!.rows.map((r) => r.mst)).toEqual(['M1']);
+  });
+
+  it('hai tab nạp cùng danh sách: tab bấm sau bị chặn, không tạo trùng', async () => {
+    seed();
+    const create = vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation(async (i) => created(i.mst));
+    const [a, b] = [setup().hook, setup().hook];
+    await act(() => a.result.current.restore(waiting()));
+    await act(() => b.result.current.restore(waiting()));
+    await run(a);
+    await run(b);
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(b.result.current.error).toBe('Danh sách lô trước đã đổi ở tab khác nên không tạo, tránh trùng ticket. Kiểm tra trên TS24.');
+  });
+
+  it('lô đang chạy ở tab khác: không cho nạp lại', async () => {
+    seed();
+    vi.stubGlobal('navigator', { ...navigator, locks: { query: async () => ({ held: [{ name: 'ts24-htkh:ts24-batch:u1' }] }), request: vi.fn() } });
+    const { hook } = setup();
+    await act(() => hook.result.current.restore(waiting()));
+    vi.unstubAllGlobals();
+    expect(hook.result.current.rows).toEqual([]);
+    expect(hook.result.current.error).toBe('Một lô đang chạy ở tab khác. Đợi lô đó xong rồi nạp lại.');
+  });
+
+  it('dừng giữa chừng rồi tạo tiếp: không nhớ lặp dòng chưa gửi', async () => {
+    seed();
+    const { hook } = setup();
+    vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValue(AUTH);
+    const h2 = setup(vi.fn(async () => false)).hook;
+    void hook;
+    await act(() => h2.result.current.restore(waiting()));
+    await run(h2);
+    const left = loadLastBatch('u1')!.rows.filter((r) => r.state === 'wait').length;
+    await run(h2);
+    expect(loadLastBatch('u1')!.rows.filter((r) => r.state === 'wait')).toHaveLength(left);
+    expect(loadLastBatch('u1')!.rows.some((r) => r.mst === 'M1')).toBe(true);
+  });
+
+  it('tab cũ dừng lô, tab khác nạp lại và tạo xong: tab cũ bấm Tạo tiếp bị chặn, không trùng ticket', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1), xrow(2)]);
+    const create = vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValue(AUTH);
+    const a = setup(vi.fn(async () => false)).hook;
+    await act(() => a.result.current.load(file()));
+    await run(a); // hết phiên, không đăng nhập lại: cả hai dòng về chờ
+    const b = setup().hook;
+    create.mockReset().mockImplementation(async (i) => created(i.mst));
+    await act(() => b.result.current.restore(waiting()));
+    await run(b);
+    await run(a);
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(a.result.current.error).toMatch(/đã đổi ở tab khác/);
+  });
+
+  it('localStorage hỏng: dừng rồi tạo tiếp vẫn được', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1)]);
+    const create = vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValueOnce(AUTH).mockImplementation(async (i) => created(i.mst));
+    const { hook } = setup(vi.fn(async () => false));
+    await act(() => hook.result.current.load(file()));
+    await run(hook);
+    await run(hook);
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.rows[0]!.state).toBe('ok');
+  });
 });

@@ -117,34 +117,34 @@ export function FollowUpCard({
                 {data.workdays} ngày làm việc (trừ Chủ nhật, ngày lễ; T7 nghỉ theo lịch không tính)
               </p>
               <div className="scroll-x">
-                <table className="team-table fu-table" aria-label="Theo dõi báo cáo">
-                  <thead>
-                    <tr>
-                      <th scope="col" className="name">
+                <table role="table" className="team-table fu-table" aria-label="Theo dõi báo cáo">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th role="columnheader" scope="col" className="name">
                         Họ tên
                       </th>
-                      <th scope="col" className="fu-ratio">
+                      <th role="columnheader" scope="col" className="fu-ratio">
                         Đã gửi / Ngày làm
                       </th>
-                      <th scope="col">Thiếu</th>
-                      <th scope="col">8 ngày gần nhất</th>
+                      <th role="columnheader" scope="col">Thiếu</th>
+                      <th role="columnheader" scope="col">8 ngày gần nhất</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {data.people.map((p) => (
-                      <tr key={p.userId}>
-                        <th scope="row" className="name">
+                      <tr role="row" key={p.userId}>
+                        <th role="rowheader" scope="row" className="name">
                           <span>{p.name}</span>
                           {/* Màn hẹp ẩn cột Đã gửi / Ngày làm, hiện số dưới tên (team.css). */}
                           <span className="fu-sub">
                             {p.reported}/{p.workdays}
                           </span>
                         </th>
-                        <td className="fu-ratio">
+                        <td role="cell" className="fu-ratio">
                           {p.reported}/{p.workdays}
                         </td>
-                        <td className={p.missing ? 'miss' : undefined}>{p.missing}</td>
-                        <td>
+                        <td role="cell" className={p.missing ? 'miss' : undefined}>{p.missing}</td>
+                        <td role="cell">
                           <Dots days={p.last8} dates={data.last8Days} />
                         </td>
                       </tr>

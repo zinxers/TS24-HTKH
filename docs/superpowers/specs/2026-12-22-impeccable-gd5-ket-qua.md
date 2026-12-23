@@ -94,10 +94,13 @@ P2 đã sửa (2026-12-23), đo lại trên trang:
 - `/team`: đổi kỳ khi mạng chậm thì số kỳ cũ thành khối xám, trang không dịch (0px).
 - Khung app: nút "Bỏ qua tới nội dung" ở lần Tab đầu; khung chờ quá 2 giây hiện "Mạng chậm, vẫn đang tải…".
 
-P2 đổi bố cục hoặc thêm nút, **chờ người dùng duyệt mẫu** (`gd5-shots/p2-mau`):
+P2 đổi bố cục hoặc thêm nút, người dùng duyệt sáu mẫu (`gd5-shots/p2-mau`) ngày 2026-12-23, đã làm và đo lại trên trang (`gd5-shots/p2-sau`):
 
-- `/schedule`: bảng gọn ở 1440 và trạng thái tách khỏi nút chọn phiên bản (mẫu 1); thanh điều khiển 375 (mẫu 2); Nhân viên thấy trạng thái và đường tới tháng đã công bố (mẫu 3); hộp ngày lễ bỏ quầng cam quanh cả nhóm ô (mẫu 4).
-- `/team` 375: thẻ team thấp hơn, chấm 8 ngày xuống dòng dưới tên (mẫu 5).
-- `/ts24/ticket`: nút "Nạp lại n dòng chưa gửi" ở thẻ Lô trước (mẫu 6).
+- `/schedule` 1440: cả tháng 4 tuần vừa khung (1121/1121px), chữ trong ô rút gọn, trình đọc vẫn đọc chữ đủ; trạng thái là chấm kèm chữ cạnh tháng, tách khỏi "Đang xem". 1280 và 1920 cũng không cuộn ngang.
+- `/schedule` 375: bốn việc ít dùng gom vào "Thêm"; đầu bảng 671 → 575px. Sửa ô khi mở cảnh báo: bảng vẫn dịch 0px ở 1440, 1024, 375.
+- `/schedule` vai Nhân viên: thấy trạng thái tháng; tháng chưa công bố thì có nút tới tháng liền trước nếu tháng đó đã công bố.
+- Hộp ngày lễ: bỏ quầng cam quanh cả nhóm ô.
+- `/team` 375: thẻ team cao 56px, chấm 8 ngày xuống dòng dưới tên; thẻ theo dõi 937 → 741px.
+- `/ts24/ticket`: nút "Nạp lại n dòng chưa gửi"; chặn nạp lại khi lô đang chạy ở tab khác và chặn tạo khi tab khác đã nhận các dòng đó.
 
 Cách đo như mục 5. App Tauri đã chạy thử `/kpi`, `/team`, `/schedule` (trước lượt sửa cuối, TS24 bị chặn). **Chưa kiểm:** điện thoại thật, trình đọc màn hình thật, lịch đã công bố với vai Nhân viên, huy hiệu dock ở 375. Ảnh: `gd5-shots/truoc`, `gd5-shots/sau`, `gd5-shots/tauri.webp`.

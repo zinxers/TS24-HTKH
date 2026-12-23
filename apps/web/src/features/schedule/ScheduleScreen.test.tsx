@@ -58,9 +58,50 @@ describe('ScheduleScreen', () => {
   it('Nhân viên: tháng chưa công bố → chỉ nói chưa công bố, không để lộ có bản nháp', async () => {
     get.mockResolvedValue(view({ draft: undefined, version: undefined }));
     renderWithUser(<ScheduleScreen />, STAFF);
-    expect(await screen.findByText('Lịch tháng này chưa được công bố.')).toBeInTheDocument();
+    expect(await screen.findByText('Lịch tháng 12/2026 chưa được công bố.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByText(/bản nháp/i)).toBeNull();
+  });
+
+  it('Nhân viên: thấy trạng thái tháng; chưa công bố thì có nút tới tháng trước đã công bố', async () => {
+    get.mockImplementation(async (m) =>
+      m === '2026-11' ? view({ month: m, status: 'published', published: plan(), draft: undefined }) : view({ month: m, status: 'none', draft: undefined, version: undefined }),
+    );
+    renderWithUser(<ScheduleScreen />, STAFF);
+    expect(await screen.findByText('Chưa công bố')).toHaveClass('sch-status');
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem tháng 11/2026 (đã công bố)' }));
+    expect(await screen.findByText('Đã công bố')).toBeInTheDocument();
+    expect(screen.getByText('Tháng 11/2026')).toHaveFocus();
+  });
+
+  it('Nhân viên: tháng trước chưa công bố hoặc tải lỗi thì không có nút', async () => {
+    get.mockResolvedValueOnce(view({ status: 'none', draft: undefined })).mockRejectedValue(LOAD_FAIL);
+    renderWithUser(<ScheduleScreen />, STAFF);
+    await screen.findByText('Lịch tháng 12/2026 chưa được công bố.');
+    await waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(1));
+    expect(screen.queryByRole('button', { name: /^Xem tháng/ })).toBeNull();
+  });
+
+  it('Trưởng phòng: menu Thêm (màn hẹp) có đủ bốn việc ít dùng và chạy được', async () => {
+    get.mockResolvedValue(view({ hasPrev: true }));
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('grid');
+    const more = screen.getByRole('button', { name: 'Thêm việc với lịch' });
+    expect(more.closest('.sch-narrow')).not.toBeNull();
+    for (const name of ['Tải Excel', 'Kế hoạch năm', 'Cập nhật nhân sự']) expect(screen.getByRole('button', { name }).closest('.sch-wide')).not.toBeNull();
+    fireEvent.click(more);
+    expect(screen.getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Tải Excel', 'Kế hoạch năm', 'Cập nhật nhân sự', 'Tính lại']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cập nhật nhân sự' }));
+    expect(screen.getByRole('dialog', { name: 'Cập nhật nhân sự' })).toBeInTheDocument();
+  });
+
+  it('ô mang chữ gọn cho màn rộng; tên đọc được giữ nguyên', () => {
+    render(<ScheduleTable plan={plan()} label="tháng 12/2026" />);
+    const cells = [...screen.getByRole('rowheader', { name: 'Trưởng Phòng' }).closest('tr')!.querySelectorAll('[data-s]')];
+    expect(cells.map((c) => [c.textContent, c.getAttribute('data-s')])).toEqual([
+      ['OFF CHIỀU', '½'], ['Làm việc', 'Làm'], ['Làm việc', 'Làm'], ['Làm việc', 'Làm'], ['Làm việc', 'Làm'],
+    ]);
+    expect(screen.getByRole('columnheader', { name: 'T3 01/12' })).toBeInTheDocument();
   });
 
   it('Trưởng phòng có bản nháp mà xem Bản công bố: chỉ chỗ xem bản nháp', async () => {

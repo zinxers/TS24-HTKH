@@ -60,6 +60,10 @@ dialog .actions {
 dialog.form-dialog .group {
   margin-top: 16px;
 }
+/* Chỉ ô đang nhập có vòng cam: quầng quanh cả nhóm trông như form lỗi. */
+dialog.form-dialog .group:focus-within {
+  box-shadow: none;
+}
 /* Nút × tròn góc phải; nằm cuối DOM để focus đầu vẫn là ô nhập/nút Hủy. */
 .dialog-x {
   position: absolute;

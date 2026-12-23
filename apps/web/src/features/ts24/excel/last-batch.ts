@@ -1,10 +1,13 @@
 import { TS24_CREATE_UNSURE_MSG } from '@ts24-htkh/shared';
 import { excelStatus, type ExcelRow } from './excel-status';
 
-/** Dòng cần xem của lô Excel gần nhất, lưu trên máy đang dùng; chỉ để xem, không bao giờ gửi lại. */
+/** Phần cần thêm để nạp lại một dòng chưa gửi. */
+type Sendable = Pick<ExcelRow, 'kenhCode' | 'dup'> & { partner: NonNullable<ExcelRow['partner']> };
+
+/** Dòng cần xem của lô Excel gần nhất, lưu trên máy đang dùng. Chỉ dòng `wait` (chắc chắn chưa gửi) có `send` và nạp lại được. */
 export type LastBatch = {
   at: string;
-  rows: { line: number; mst: string; khach: string; noiDung: string; state: 'unknown' | 'err' | 'wait'; text: string }[];
+  rows: { line: number; mst: string; khach: string; noiDung: string; state: 'unknown' | 'err' | 'wait'; text: string; send?: Sendable }[];
 };
 
 /** Mỗi lô một mục: hai tab chạy cùng lúc không ghi đè nhau. */
@@ -29,7 +32,7 @@ export function saveLastBatch(userId: string, batchId: string, rows: ExcelRow[])
     if (r.state === 'ok') return [];
     const state = r.state === 'run' ? 'unknown' : r.state;
     const text = state === 'err' ? excelStatus(r).text.slice(2) : state === 'wait' ? 'Chưa gửi' : TS24_CREATE_UNSURE_MSG;
-    return [{ line: r.line, mst: r.mst, khach: r.partner?.name ?? '', noiDung: r.noiDung, state, text }];
+    return [{ line: r.line, mst: r.mst, khach: r.partner?.name ?? '', noiDung: r.noiDung, state, text, ...(state === 'wait' && r.partner && { send: { kenhCode: r.kenhCode, partner: r.partner, dup: r.dup } }) }];
   });
   const next = read(userId);
   if (keep.length > 0) next[batchId] = { at: new Date().toISOString(), rows: keep };
@@ -46,6 +49,33 @@ export function loadLastBatch(userId: string): LastBatch | null {
   const batches = Object.values(read(userId)).filter((b) => b && !Number.isNaN(Date.parse(b.at)) && Array.isArray(b.rows));
   const rows = batches.flatMap((b) => b.rows.filter((r) => ['unknown', 'err', 'wait'].includes(r?.state)));
   return rows.length > 0 ? { at: batches.map((b) => b.at).sort().at(-1)!, rows } : null;
+}
+
+/** Dòng chưa gửi mà lô `batchId` đang nhớ. */
+export const waitingOf = (userId: string, batchId: string): LastBatch['rows'] => read(userId)[batchId]?.rows.filter((r) => r.state === 'wait') ?? [];
+
+/**
+ * Nhận các dòng chưa gửi để tạo: bỏ chúng khỏi bộ nhớ, giữ mọi dòng khác. Trả false khi thiếu dòng nào
+ * (tab khác đã nhận hoặc đã chạy) hoặc không ghi được: khi đó không được tạo, sẽ trùng ticket.
+ */
+export function claimWaiting(userId: string, waiting: LastBatch['rows']): boolean {
+  const need = waiting.map((r) => JSON.stringify(r));
+  const left = Object.entries(read(userId)).flatMap(([id, b]) => {
+    if (!Array.isArray(b?.rows)) return [];
+    const rows = b.rows.filter((r) => {
+      const i = need.indexOf(JSON.stringify(r));
+      if (i >= 0) need.splice(i, 1);
+      return i < 0;
+    });
+    return rows.length > 0 ? [[id, { ...b, rows }]] : [];
+  });
+  if (need.length > 0) return false;
+  try {
+    localStorage.setItem(keyOf(userId), JSON.stringify(Object.fromEntries(left)));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function clearLastBatch(userId: string): void {

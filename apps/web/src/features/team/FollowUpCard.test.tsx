@@ -83,6 +83,15 @@ describe('FollowUpCard', () => {
     expect(spy).toHaveBeenCalledWith('t1', { from: '2026-11-16', to: '2026-12-15' });
   });
 
+  it('hàng đổi sang lưới ở màn hẹp nên bảng khai rõ vai trò', async () => {
+    renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
+    await screen.findByText(/19 ngày làm việc/);
+    const table = document.querySelector('.fu-table')!;
+    expect(table).toHaveAttribute('role', 'table');
+    for (const tr of table.querySelectorAll('tr')) expect(tr).toHaveAttribute('role', 'row');
+    for (const c of table.querySelectorAll('th, td')) expect(c.getAttribute('role')).toMatch(/^(cell|rowheader|columnheader)$/);
+  });
+
   it('todayMissing null thì không có dòng hôm nay', async () => {
     spy.mockResolvedValue(data({ todayMissing: null }));
     renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);

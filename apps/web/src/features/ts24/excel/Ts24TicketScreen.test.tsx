@@ -296,4 +296,20 @@ describe('Ts24TicketScreen: dòng trùng và lô trước', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Xem 3 dòng' }));
     expect(screen.getAllByText('Chưa gửi')).toHaveLength(2);
   });
+
+  it('lô trước có dòng chưa gửi đủ dữ liệu: Nạp lại đưa vào danh sách, vẫn phải bấm Tạo', async () => {
+    const old = (line: number, state: string) => ({
+      line, mst: String(line), khach: 'Cty', noiDung: 'ND', state, text: 'x', ...(state === 'wait' && { send: { kenhCode: 'C', partner: P(line, 'Cty') } }),
+    });
+    localStorage.setItem(KEY, JSON.stringify({ b1: { at: '2026-12-22T02:41:00.000Z', rows: [old(4, 'unknown'), old(5, 'wait'), old(6, 'wait')] } }));
+    vi.spyOn(apiClient.ts24, 'settings').mockResolvedValue(settings);
+    const createTicket = vi.spyOn(apiClient.ts24, 'createTicket');
+    renderWithUser(<Ts24TicketScreen />, ME);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nạp lại 2 dòng chưa gửi' }));
+    expect(await screen.findByRole('button', { name: 'Tạo 2 ticket' })).toBeEnabled();
+    expect([...document.querySelectorAll('td.c-no')].map((c) => c.textContent)).toEqual(['5', '6']);
+    expect(screen.queryByRole('region', { name: 'Lô trước' })).toBeNull();
+    expect(screen.getByLabelText('Chọn file')).toHaveFocus();
+    expect(createTicket).not.toHaveBeenCalled();
+  });
 });

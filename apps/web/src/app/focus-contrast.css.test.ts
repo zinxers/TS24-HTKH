@@ -87,6 +87,9 @@ describe('tương phản nền sáng và dấu chỗ đang đứng', () => {
     expect(r).toContain('outline: 2px solid var(--focus)');
     expect(r).not.toContain('outline: none');
   });
+  it('hộp thoại form: chỉ ô đang nhập có vòng cam, không quầng quanh cả nhóm (trông như lỗi)', () => {
+    expect(rules('dialogs.css', 'dialog.form-dialog .group:focus-within')).toContain('box-shadow: none');
+  });
   it('menu nằm trong AppBar dùng màu focus của nội dung', () => {
     expect(rules('globals.css', '.topbar .popover')).toContain('--focus: var(--focus-content)');
   });

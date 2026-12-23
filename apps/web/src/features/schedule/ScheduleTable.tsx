@@ -22,6 +22,8 @@ const ROLE: Record<SchedulePerson['role'], string> = {
   staff: 'Nhân viên',
 };
 const CLS = { 'Làm việc': 'w', 'OFF CHIỀU': 'p', OFF: 'o', 'Nghỉ lễ': 'h' } as const;
+/** Chữ trong ô khi bảng gọn (schedule.css, từ 1024px): cả tháng vừa khung. */
+const SHORT = { 'Làm việc': 'Làm', 'OFF CHIỀU': '½', OFF: 'OFF', 'Nghỉ lễ': 'Lễ' } as const;
 const W = { name: 180, role: 92, day: 76, tot: 76 };
 
 export const ddmm = (d: IsoDate): string => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -77,6 +79,7 @@ export function ScheduleTable({ plan, label, holidays = [], onToggle, edited, me
         style={
           {
             '--sch-min': `${minWidth}px`,
+            '--sch-min-fit': `${168 + cols * 34 + 96}px`,
             '--sch-min-narrow': `${minWidth - W.role - 60}px`,
           } as CSSProperties
         }
@@ -85,10 +88,10 @@ export function ScheduleTable({ plan, label, holidays = [], onToggle, edited, me
           <col className="c-nm" style={{ width: W.name }} />
           <col className="c-role" style={{ width: W.role }} />
           {Array.from({ length: cols }, (_, i) => (
-            <col key={i} style={{ width: W.day }} />
+            <col key={i} className="c-day" style={{ width: W.day }} />
           ))}
-          <col style={{ width: W.tot }} />
-          <col style={{ width: W.tot }} />
+          <col className="c-tot" style={{ width: W.tot }} />
+          <col className="c-tot" style={{ width: W.tot }} />
         </colgroup>
         <thead>
           <tr className="grp">
@@ -117,7 +120,11 @@ export function ScheduleTable({ plan, label, holidays = [], onToggle, edited, me
             {plan.weeks.map((f, w) =>
               DAYS.map((d) => (
                 <th key={`${w}-${d}`} id={headId(w, d)} tabIndex={-1} scope="col">
-                  T{d + 3} {ddmm(scheduleDay(f, d))}
+                  T{d + 3}{' '}
+                  <span className="dm">
+                    {scheduleDay(f, d).slice(8, 10)}
+                    <span className="mm">/{scheduleDay(f, d).slice(5, 7)}</span>
+                  </span>
                   {isHol(f, d) ? (
                     <span className="hl" title={hol.get(scheduleDay(f, d))}>
                       Lễ · {hol.get(scheduleDay(f, d))}
@@ -160,12 +167,14 @@ export function ScheduleTable({ plan, label, holidays = [], onToggle, edited, me
                         // Ô Nghỉ lễ không bấm được; giữ id để cảnh báo cuộn tới.
                         id={onToggle && text === 'Nghỉ lễ' ? id : undefined}
                         tabIndex={onToggle && text === 'Nghỉ lễ' ? -1 : undefined}
+                        data-s={onToggle && text !== 'Nghỉ lễ' ? undefined : SHORT[text]}
                         className={`${CLS[text]}${off40 ? ' bad' : ''}${changed ? ' edited' : ''}`}
                       >
                         {onToggle && text !== 'Nghỉ lễ' ? (
                           <button
                             type="button"
                             id={id}
+                            data-s={SHORT[text]}
                             tabIndex={-1} // useCellGrid chọn một ô nhận Tab
                             aria-label={`${p.name}, Thứ ${d + 3} ${ddmm(scheduleDay(f, d))}: ${text}${off40 ? ', lệch 40h' : ''}${changed ? ', đã sửa' : ''}`}
                             onClick={() => onToggle(p.userId, w, d)}

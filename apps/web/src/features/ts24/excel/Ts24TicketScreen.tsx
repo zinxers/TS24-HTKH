@@ -47,6 +47,10 @@ export function Ts24TicketScreen() {
   const [sampleError, setSampleError] = useState<string | null>(null);
   const { open: login, ask: askLogin, done: loginDone } = useLoginPrompt();
   const batch = useExcelBatch({ userId: me.id, addRows, onAuth: askLogin });
+  // Thẻ Lô trước mất sau khi nạp lại: đưa focus tới ô chọn file, ngay trên nút Tạo.
+  useEffect(() => {
+    if (batch.restored) document.querySelector<HTMLElement>('.ts24-drop input')?.focus();
+  }, [batch.restored]);
   const running = batch.phase === 'run';
   const busy = batch.phase !== 'idle'; // đọc file hoặc đang tạo
   const guard = useLeaveGuard(running);
@@ -107,7 +111,9 @@ export function Ts24TicketScreen() {
           Template ticket chưa có Team. Chọn ở <Link href="/ts24/settings?tab=ticket">Cấu hình TS24</Link>.
         </p>
       )}
-      {!running && !batch.summary && <LastBatchCard userId={me.id} />}
+      {!running && !batch.summary && !batch.restored && (
+        <LastBatchCard userId={me.id} onReload={batch.phase === 'idle' && batch.rows.length === 0 ? (r) => void batch.restore(r) : undefined} />
+      )}
       {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
       {sampleError && <p role="alert" className="banner-error">{sampleError}</p>}
 
