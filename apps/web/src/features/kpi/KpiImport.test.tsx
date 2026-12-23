@@ -120,6 +120,16 @@ describe('KpiImport', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Đã thêm 2 dòng từ ds.xlsx');
   });
 
+  it('đang đọc file: nút Upload báo "Đang đọc file…"', async () => {
+    let done!: () => void;
+    vi.spyOn(apiClient.kpi, 'readExcel').mockReturnValue(new Promise((res) => (done = () => res({ rows: ROWS as never, unmatched: 0 }))));
+    setup();
+    upload();
+    expect(await screen.findByRole('button', { name: 'Đang đọc file…' })).toHaveAttribute('aria-busy', 'true');
+    done();
+    expect(await screen.findByRole('button', { name: 'Upload file' })).toBeEnabled();
+  });
+
   it('upload lỗi 400 hiện đúng chữ server; 401 gọi onAuthLost', async () => {
     const spy = vi.spyOn(apiClient.kpi, 'readExcel').mockRejectedValueOnce(new ApiError('VALIDATION', 400, 'File không có dòng dữ liệu'));
     const { onAdd, onAuthLost } = setup();

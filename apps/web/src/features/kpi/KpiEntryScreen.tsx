@@ -2,7 +2,7 @@
 
 import { KPI_DRAFT_MAX_ROWS, type KpiImportRow } from '@ts24-htkh/shared';
 import Link from 'next/link';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
 import { lineList } from '../../lib/line-list';
@@ -16,6 +16,8 @@ import { useKpiDraft } from './useKpiDraft';
 import { useKpiSend } from './useKpiSend';
 
 const ADD_ID = 'kpi-add-row';
+const SEND_ID = 'kpi-send';
+const ERROR_ID = 'kpi-send-error';
 
 /** Màn hình nhập KPI: nháp tự lưu trên máy; gửi qua ConfirmDialog, lỗi hiện cạnh từng ô. */
 export function KpiEntryScreen() {
@@ -31,6 +33,13 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
   const { rows } = draft;
   const n = rows.length;
   const full = n >= KPI_DRAFT_MAX_ROWS;
+
+  // Bảng dài thì câu lỗi gửi nằm ngoài tầm nhìn: hộp thoại đóng xong đưa focus tới đó (trình duyệt cuộn theo).
+  useEffect(() => {
+    if (action.error) focusNext(ERROR_ID);
+  }, [action.error, focusNext]);
+  /** Gửi hết nháp thì nút Gửi mất theo: focus về Thêm dòng. */
+  const afterDialog = () => finalFocus() ?? (document.getElementById(SEND_ID) ? null : document.getElementById(ADD_ID));
 
   const add = () => focusNext(rowFieldId(draft.addRow(), 'ticket'));
 
@@ -79,11 +88,11 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
     [],
   );
 
-  /** Thêm dòng nhập từ Excel rồi đưa con trỏ tới ô còn thiếu đầu tiên. */
+  /** Thêm dòng nhập từ Excel rồi đưa con trỏ tới ô sai đầu tiên. */
   function importRows(add: KpiImportRow[], replace: boolean) {
     const added = replace ? draft.replaceRows(add) : draft.addRows(add);
     for (const r of added) {
-      const field = ENTRY_FIELDS.find((f) => !r[f].trim());
+      const field = ENTRY_FIELDS.find((f) => r.errors[f]);
       if (field) return focusNext(rowFieldId(r.rowId, field));
     }
   }
@@ -109,7 +118,7 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
       />
 
       {action.error && (
-        <p role="alert" className="banner-error">
+        <p id={ERROR_ID} tabIndex={-1} role="alert" className="banner-error">
           {action.error}
         </p>
       )}
@@ -171,6 +180,7 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
             + Thêm dòng
           </button>
           {n > 0 && <span className="hint-line">Tối đa {KPI_DRAFT_MAX_ROWS} dòng nháp</span>}
+          {n > 0 && <span className="hint-line key-hint">Enter: sang dòng dưới · Shift+Enter: xuống dòng</span>}
           <span className="grow" />
           {n > 0 && (
             <button
@@ -193,14 +203,16 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
               Xóa toàn bộ nháp
             </button>
           )}
-          <button className="btn btn-primary" type="button" disabled={n === 0 || action.busy} onClick={send}>
-            Gửi {n} dòng
-          </button>
+          {n > 0 && (
+            <button id={SEND_ID} className="btn btn-primary" type="button" disabled={action.busy} onClick={send}>
+              Gửi {n} dòng
+            </button>
+          )}
         </div>
       </div>
 
       <SentList rows={sent} />
-      <ConfirmDialog {...action.dialogProps} busyLabel={progress ?? undefined} finalFocus={finalFocus} />
+      <ConfirmDialog {...action.dialogProps} busyLabel={progress ?? undefined} finalFocus={afterDialog} />
     </>
   );
 }
