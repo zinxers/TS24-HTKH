@@ -36,7 +36,7 @@ flowchart TB
 Package dùng chung:
 - `packages/shared`: logic thuần (kỳ, quý, tuần lịch), hằng số, schema zod. Không IO, không phụ thuộc package nào.
 - `packages/xlsx-report`: điền mẫu WR/MR/QR, đối soát, lịch làm việc bằng sửa XML ô.
-- `packages/platform`: interface `Platform` (hiện chỉ `saveFile`: lưu file) + `WebPlatform`, `TauriPlatform`, chọn lúc chạy bằng `getPlatform()`.
+- `packages/platform`: interface `Platform` (hiện chỉ `saveFile`: lưu file) + `webPlatform`, `tauriPlatform`, chọn lúc chạy bằng `getPlatform()`.
 - `packages/config`: tsconfig, eslint, prettier.
 
 ## 2. Quy tắc phụ thuộc
