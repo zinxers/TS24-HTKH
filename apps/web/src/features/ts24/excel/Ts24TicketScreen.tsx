@@ -12,6 +12,7 @@ import { errorMessage } from '../../../lib/errors';
 import { useKpiDraft } from '../../kpi/useKpiDraft';
 import { saveBlob } from '../../reports/saveBlob';
 import type { ReadyTemplate } from '../images/useTicketBatch';
+import { BatchActions, batchCounts } from '../BatchActions';
 import { BatchNotice } from '../BatchNotice';
 import { OdooSelect } from '../OdooSelect';
 import { TemplateField } from '../TemplateField';
@@ -28,6 +29,8 @@ import { LastBatchCard } from './LastBatchCard';
 import { useExcelBatch } from './useExcelBatch';
 import { useLoginPrompt } from './useLoginPrompt';
 
+const COLUMNS =
+  'Sheet đầu tiên, dòng 1 là tiêu đề; cột A MST, B Kênh tiếp nhận (C hoặc PI), C Nội dung hỗ trợ (tối đa 1000 ký tự); tối đa 300 dòng.';
 const SAMPLE_ERROR = 'Không tạo được file mẫu, vui lòng thử lại';
 
 export function Ts24TicketScreen() {
@@ -76,6 +79,9 @@ export function Ts24TicketScreen() {
   const needLook = counts.unknown + counts.err + counts.open;
   const cut = batch.summary?.indexOf(',') ?? 0; // "Đã tạo n ticket" in đậm
   const dups = batch.rows.filter((r) => r.state === 'wait' && r.dup).map((r) => r.line);
+  // Đang chạy hoặc đã có tổng kết thì khung lô (BatchNotice) nói thay.
+  const status =
+    batch.phase === 'read' ? 'Đang đọc file…' : batch.phase === 'idle' && batch.rows.length > 0 && !batch.summary ? batchCounts('dòng', batch.rows.length, valid, dups.length, bad) : '';
   const { done, total } = batch.progress;
 
   async function downloadSample() {
@@ -93,7 +99,7 @@ export function Ts24TicketScreen() {
     <>
       <PageHead
         title="Ticket"
-        desc="Mỗi dòng tạo 1 ticket trên TS24, đóng ngay sau khi tạo và thêm dòng nháp vào Báo cáo. Sheet đầu tiên, dòng 1 là tiêu đề; cột A MST, B Kênh tiếp nhận (C hoặc PI), C Nội dung hỗ trợ (tối đa 1000 ký tự); tối đa 300 dòng."
+        desc="Mỗi dòng tạo 1 ticket trên TS24, đóng ngay sau khi tạo và thêm dòng nháp vào Báo cáo."
       />
       {loadError && <LoadError message={loadError} onRetry={retry} />}
       {tpl && !tpl.team && (
@@ -101,24 +107,6 @@ export function Ts24TicketScreen() {
           Template ticket chưa có Team. Chọn ở <Link href="/ts24/settings?tab=ticket">Cấu hình TS24</Link>.
         </p>
       )}
-      <BatchNotice
-        running={running}
-        label="Đang tạo ticket, giữ tab này mở"
-        done={done}
-        total={total}
-        onStop={() => setAsk('stop')}
-        summary={
-          batch.summary && (
-            <p>
-              <b>{batch.summary.slice(0, cut)}</b>
-              {batch.summary.slice(cut)}
-              {needLook > 0 && ` Còn ${needLook} dòng cần xem.`}
-            </p>
-          )
-        }
-      >
-        <ExcelFilter rows={batch.rows} value={filter} onChange={setFilter} />
-      </BatchNotice>
       {!running && !batch.summary && <LastBatchCard userId={me.id} />}
       {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
       {sampleError && <p role="alert" className="banner-error">{sampleError}</p>}
@@ -153,21 +141,41 @@ export function Ts24TicketScreen() {
         </div>
         <p className="ts24-note">Ngày trong tiêu đề và log note của cả đợt</p>
         {future && <p className="ts24-warn">Ngày áp dụng ở tương lai — kiểm tra lại</p>}
-        <ExcelDropZone disabled={busy} onFile={(f) => void batch.load(f)} />
+        <ExcelDropZone columns={COLUMNS} disabled={busy} onFile={(f) => void batch.load(f)} />
         <div className="ts24-excel-tools">
           <button type="button" className="btn btn-secondary" onClick={() => void downloadSample()}>Tải file mẫu</button>
         </div>
-        {batch.phase === 'read' && <p className="muted">Đang đọc file…</p>}
-        {batch.rows.length > 0 && <p className="muted">{batch.rows.length} dòng · {valid} hợp lệ · {bad} lỗi</p>}
-        <div className="ts24-actions">
-          <button type="button" className="btn btn-primary" disabled={busy || valid === 0 || !ready || !dateKey} onClick={() => setAsk('create')}>
-            Tạo {valid} ticket
-          </button>
-          {batch.rows.length > 0 && (
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setAsk('clear')}>Xóa danh sách</button>
-          )}
-        </div>
+        <BatchActions
+          status={status}
+          valid={valid}
+          label={(n) => `Tạo ${n} ticket`}
+          emptyLabel="Tạo ticket"
+          emptyHint="Nạp file Excel trước"
+          hasRows={batch.rows.length > 0}
+          busy={busy}
+          ready={!!ready && !!dateKey}
+          onCreate={() => setAsk('create')}
+          onClear={() => setAsk('clear')}
+        />
       </section>
+      <BatchNotice
+        running={running}
+        label="Đang tạo ticket, giữ tab này mở"
+        done={done}
+        total={total}
+        onStop={() => setAsk('stop')}
+        summary={
+          batch.summary && (
+            <p>
+              <b>{batch.summary.slice(0, cut)}</b>
+              {batch.summary.slice(cut)}
+              {needLook > 0 && ` Còn ${needLook} dòng cần xem.`}
+            </p>
+          )
+        }
+      >
+        <ExcelFilter rows={batch.rows} value={filter} onChange={setFilter} />
+      </BatchNotice>
       {batch.rows.length > 0 && <ExcelTable rows={batch.summary ? excelFiltered(batch.rows, filter) : batch.rows} />}
 
       <ExcelDialogs

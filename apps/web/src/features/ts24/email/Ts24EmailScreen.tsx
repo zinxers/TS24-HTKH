@@ -14,6 +14,7 @@ import { saveBlob } from '../../reports/saveBlob';
 import { ExcelDropZone } from '../excel/ExcelDropZone';
 import { useLoginPrompt } from '../excel/useLoginPrompt';
 import type { ReadyTemplate } from '../images/useTicketBatch';
+import { BatchActions, batchCounts } from '../BatchActions';
 import { BatchNotice } from '../BatchNotice';
 import { OdooSelect } from '../OdooSelect';
 import { TemplateField } from '../TemplateField';
@@ -26,8 +27,10 @@ import { EmailTable } from './EmailTable';
 import { useEmailBatch } from './useEmailBatch';
 
 const SAMPLE_ERROR = 'Không tạo được file mẫu, vui lòng thử lại';
+const COLUMNS =
+  'Sheet đầu tiên, dòng 1 là tiêu đề; cột A MST, B Email nhận, C Tiêu đề (tối đa 200 ký tự), D Nội dung email thông báo (tối đa 10000 ký tự); tối đa 300 dòng.';
 const DESC =
-  'Mỗi dòng tạo 1 ticket trên TS24, gửi mail thông báo cho khách, đóng ticket và thêm 1 dòng nháp vào Báo cáo. Sheet đầu tiên, dòng 1 là tiêu đề; cột A MST, B Email nhận, C Tiêu đề (tối đa 200 ký tự), D Nội dung email thông báo (tối đa 10000 ký tự); tối đa 300 dòng. Email chưa có trong liên hệ của MST trên TS24 thì web tạo liên hệ mới (tên là email) thuộc công ty có MST đó. Tiêu đề mail khách nhận do TS24 đặt (Re: TICKET/…); Tiêu đề trong file là tiêu đề ticket và dòng đầu in đậm của mail.';
+  'Mỗi dòng tạo 1 ticket trên TS24, gửi mail thông báo cho khách, đóng ticket và thêm 1 dòng nháp vào Báo cáo. Email chưa có trong liên hệ của MST trên TS24 thì web tạo liên hệ mới (tên là email) thuộc công ty có MST đó. Tiêu đề mail khách nhận do TS24 đặt (Re: TICKET/…); Tiêu đề trong file là tiêu đề ticket và dòng đầu in đậm của mail.';
 
 export function Ts24EmailScreen() {
   const { me, leave } = useCurrentUser();
@@ -70,6 +73,9 @@ export function Ts24EmailScreen() {
   const bad = batch.rows.filter((r) => r.state === 'err').length;
   const dups = waiting.filter((r) => r.dup).map((r) => ({ line: r.line, dup: r.dup! }));
   const fresh = new Set(waiting.filter((r) => r.newContact).map((r) => `${r.mst}|${r.email.toLowerCase()}`)).size;
+  // Đang chạy hoặc đã có tổng kết thì khung lô (BatchNotice) nói thay.
+  const status =
+    batch.phase === 'read' ? 'Đang đọc file…' : batch.phase === 'idle' && batch.rows.length > 0 && !batch.summary ? batchCounts('dòng', batch.rows.length, waiting.length, dups.length, bad) : '';
   const { done, total } = batch.progress;
 
   async function downloadSample() {
@@ -93,14 +99,6 @@ export function Ts24EmailScreen() {
           <Link className="btn btn-secondary" href="/ts24/settings?tab=email">Sửa template</Link>
         </p>
       )}
-      <BatchNotice
-        running={running}
-        label="Đang gửi email, giữ tab này mở"
-        done={done}
-        total={total}
-        onStop={() => setAsk('stop')}
-        summary={batch.summary && <p>{batch.summary}</p>}
-      />
       {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
       {sampleError && <p role="alert" className="banner-error">{sampleError}</p>}
 
@@ -116,22 +114,32 @@ export function Ts24EmailScreen() {
             </TemplateField>
           </div>
           <p className="ts24-note">Đổi Ticket Type, Tags ở đây chỉ áp dụng cho đợt này, không đổi Template.</p>
-          <ExcelDropZone disabled={busy} onFile={(f) => void batch.load(f)} />
+          <ExcelDropZone columns={COLUMNS} disabled={busy} onFile={(f) => void batch.load(f)} />
           <div className="ts24-excel-tools">
             <button type="button" className="btn btn-secondary" onClick={() => void downloadSample()}>Tải file mẫu</button>
           </div>
-          {batch.phase === 'read' && <p className="muted">Đang đọc file…</p>}
-          {batch.rows.length > 0 && <p className="muted">{batch.rows.length} dòng · {waiting.length} hợp lệ · {bad} lỗi</p>}
-          <div className="ts24-actions">
-            <button type="button" className="btn btn-primary" disabled={busy || waiting.length === 0 || !ready} onClick={() => setAsk('create')}>
-              Tạo và gửi {waiting.length} email
-            </button>
-            {batch.rows.length > 0 && (
-              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setAsk('clear')}>Xóa danh sách</button>
-            )}
-          </div>
+          <BatchActions
+            status={status}
+            valid={waiting.length}
+            label={(n) => `Tạo và gửi ${n} email`}
+            emptyLabel="Tạo và gửi email"
+            emptyHint="Nạp file Excel trước"
+            hasRows={batch.rows.length > 0}
+            busy={busy}
+            ready={!!ready}
+            onCreate={() => setAsk('create')}
+            onClear={() => setAsk('clear')}
+          />
         </section>
       )}
+      <BatchNotice
+        running={running}
+        label="Đang gửi email, giữ tab này mở"
+        done={done}
+        total={total}
+        onStop={() => setAsk('stop')}
+        summary={batch.summary && <p>{batch.summary}</p>}
+      />
       {batch.rows.length > 0 && <EmailTable rows={batch.rows} />}
 
       <EmailDialogs
