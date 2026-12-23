@@ -85,7 +85,7 @@ export function AppShell({ userMenu, badges, children }: AppShellProps) {
     body = <LoadError message={loadError} onRetry={retry} />;
   else body = notice ? null : <PageSkeleton />;
 
-  const section = me ? activeSection(pathname) : null;
+  const section = activeSection(pathname);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -94,6 +94,8 @@ export function AppShell({ userMenu, badges, children }: AppShellProps) {
           <TopBar role={role} userMenu={menu} />
           {/* Một dock duy nhất: desktop cố định giữa đáy, màn hẹp nằm ngay dưới AppBar. */}
           {me && section && <SubDock section={section} role={me.role} badges={badges} />}
+          {/* Màn hẹp: dock nằm trong dòng trang, giữ sẵn chỗ để trang không bị đẩy xuống khi có người dùng. */}
+          {!me && !loadError && section?.tabs && <div className="dock-hold" aria-hidden="true" />}
           <div className="frame">
             <Rail role={role} />
             <main className="panel">

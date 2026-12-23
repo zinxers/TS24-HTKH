@@ -99,6 +99,7 @@
 .ts24-foot-r { display: flex; gap: 8px; }
 .ts24-pickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .ts24-template-strip { margin: 0 0 12px; font-size: var(--fs-body); }
+.ts24-template-strip a { color: var(--link); }
 .ts24-note { margin: 0 0 12px; color: var(--muted); }
 .ts24-tks { list-style: none; margin: 0 0 12px; padding: 0; }
 .ts24-tk { display: grid; grid-template-columns: minmax(0, 1fr) 150px 190px auto; align-items: center; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--line-2); }
@@ -136,6 +137,8 @@ dialog.confirm p { white-space: pre-line; }
 /* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
 @media (max-width: 767px), (pointer: coarse) {
   .ts24-card input:not([type=checkbox], [type=radio], [type=file]), .ts24-card select, .ts24-card .odoo-select-btn, .ts24-fetch .btn, .ts24-ro, label.ts24-tk-main, .link-btn { min-height: 44px; }
+  .odoo-select-pop li, .ts24-template-strip a { display: flex; align-items: center; min-height: 44px; }
+  .ts24-template-strip a { width: fit-content; }
   .ts24-f { grid-template-rows: 24px 44px 18px; }
   .ts24-f-st .text-btn { height: auto; min-height: 24px; } /* nút chữ trong câu: mức tối thiểu AA */
 }

@@ -47,11 +47,11 @@ export function LastBatchCard({ userId }: { userId: string }) {
                 </colgroup>
                 <thead>
                   <tr>
-                    <th>Dòng</th>
-                    <th>MST</th>
-                    <th>Khách</th>
-                    <th>Nội dung</th>
-                    <th>Trạng thái</th>
+                    <th scope="col">Dòng</th>
+                    <th scope="col">MST</th>
+                    <th scope="col">Khách</th>
+                    <th scope="col">Nội dung</th>
+                    <th scope="col">Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody>

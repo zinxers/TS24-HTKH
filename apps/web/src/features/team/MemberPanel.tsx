@@ -59,11 +59,11 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
         <table className="sent-table" aria-label="Dòng KPI của thành viên">
           <thead>
             <tr>
-              <th style={{ width: 150 }}>Thời điểm</th>
-              <th style={{ width: 140 }}>Ticket</th>
-              <th style={{ width: 200 }}>Kênh - Tình trạng</th>
-              <th style={{ width: 220 }}>Phân loại</th>
-              <th>Nội dung</th>
+              <th scope="col" style={{ width: 150 }}>Thời điểm</th>
+              <th scope="col" style={{ width: 140 }}>Ticket</th>
+              <th scope="col" style={{ width: 200 }}>Kênh - Tình trạng</th>
+              <th scope="col" style={{ width: 220 }}>Phân loại</th>
+              <th scope="col">Nội dung</th>
             </tr>
           </thead>
           <tbody>

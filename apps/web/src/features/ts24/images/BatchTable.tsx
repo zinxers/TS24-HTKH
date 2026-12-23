@@ -20,7 +20,7 @@ export function rowStatus(r: ImageRow): string {
 export function BatchTable({ rows }: { rows: ImageRow[] }) {
   return (
     <div className="ts24-batch-wrap">
-      <table className="ts24-batch">
+      <table className="ts24-batch" aria-label="Ảnh trong lô">
         <colgroup>
           <col className="c-no" />
           <col className="c-name" />
@@ -31,12 +31,12 @@ export function BatchTable({ rows }: { rows: ImageRow[] }) {
         </colgroup>
         <thead>
           <tr>
-            <th>#</th>
-            <th>Ảnh</th>
-            <th>MST</th>
-            <th>Kênh</th>
-            <th>Khách</th>
-            <th>Trạng thái</th>
+            <th scope="col">#</th>
+            <th scope="col">Ảnh</th>
+            <th scope="col">MST</th>
+            <th scope="col">Kênh</th>
+            <th scope="col">Khách</th>
+            <th scope="col">Trạng thái</th>
           </tr>
         </thead>
         <tbody>

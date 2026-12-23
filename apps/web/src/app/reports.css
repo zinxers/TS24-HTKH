@@ -35,6 +35,7 @@
 .rc-table col.c-name { width: 220px; } .rc-table col.c-tot { width: 64px; } .rc-table col.c-k { width: 72px; } .rc-table col.c-kpi { width: 120px; }
 .rc-table th, .rc-table td { padding: 8px 10px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rc-table th:first-child, .rc-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--card-solid); z-index: 1; box-shadow: 1px 0 0 var(--line-2); }
+.rc-table thead td { border-top: 0; }
 .rc-table thead th { border-top: 0; color: var(--muted); font-size: var(--fs-badge); font-weight: 500; white-space: normal; vertical-align: bottom; }
 .rc-table thead tr.grp th { text-align: left; color: var(--ink); }
 .rc-table thead tr.grp th.g { border-bottom: 2px solid var(--accent); }

@@ -17,6 +17,7 @@
 .dock-ind { position: absolute; inset: -5px 0; z-index: -1; border-radius: var(--r-pill); background: #fff; box-shadow: var(--dot); }
 .dock .badge { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.14); color: #fff; font-size: var(--fs-badge); font-weight: 600; font-variant-numeric: tabular-nums; }
 .dock a[aria-current] .badge { background: #141414; color: #fff; }
+.dock-hold { display: none; }
 
 /* khung chờ: tiêu đề + 4 thẻ + 1 bảng */
 .sk { display: block; border-radius: var(--r-chip); background: linear-gradient(100deg, var(--line-2) 30%, var(--line) 50%, var(--line-2) 70%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
@@ -89,7 +90,8 @@ dialog.palette { width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh 
 .p-empty { padding: 18px 12px; color: var(--muted); }
 
 @media (max-width: 767px) {
-  .topbar { height: auto; margin-left: 0; padding: 8px; gap: 8px; flex-wrap: wrap; border-radius: var(--r-dialog); }
+  /* 114px = hàng tài khoản 46 + bảng lệnh 44 + khe 8 + đệm 16: giữ đủ chỗ khi chưa tải người dùng. */
+  .topbar { height: auto; min-height: 114px; margin-left: 0; padding: 8px; gap: 8px; flex-wrap: wrap; align-content: flex-start; border-radius: var(--r-dialog); }
   .hello { flex: 1; padding: 0; }
   .hello-text b { font-size: var(--fs-lead); }
   .avatar.s54, .round { width: 46px; height: 46px; }
@@ -108,6 +110,7 @@ dialog.palette { width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh 
   .panel { padding: 22px 16px 28px; border-radius: var(--r-dialog); }
   .dock { position: relative; left: auto; bottom: auto; transform: none; max-width: none; justify-self: start; width: 100%; overflow-x: auto; scrollbar-width: none; }
   .dock::-webkit-scrollbar { display: none; }
+  .dock-hold { display: block; height: 58px; } /* bằng dock: tab 44 + đệm 14 */
   .dock-ind { inset: 0; }
   .toasts { right: 16px; bottom: 92px; }
 }

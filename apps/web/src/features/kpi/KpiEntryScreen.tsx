@@ -151,12 +151,12 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
             </colgroup>
             <thead>
               <tr>
-                <th className="num">#</th>
-                <th>Ticket</th>
-                <th>Kênh - Tình trạng</th>
-                <th>Phân loại</th>
-                <th>Nội dung</th>
-                <th>
+                <th scope="col" className="num">#</th>
+                <th scope="col">Ticket</th>
+                <th scope="col">Kênh - Tình trạng</th>
+                <th scope="col">Phân loại</th>
+                <th scope="col">Nội dung</th>
+                <th scope="col">
                   <span className="visually-hidden">Thao tác</span>
                 </th>
               </tr>
