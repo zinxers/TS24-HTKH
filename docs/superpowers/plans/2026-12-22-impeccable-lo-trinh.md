@@ -1,6 +1,6 @@
 # Impeccable: tính năng và lộ trình áp dụng cho TS24-HTKH
 
-Ngày: 2026-12-22. Bản plugin: impeccable 4.13.16 (cài mức user). Trạng thái: lộ trình đã duyệt, **GĐ 0 xong** trên nhánh `chore/impeccable-nen`; chưa sửa giao diện.
+Ngày: 2026-12-22. Bản plugin: impeccable 4.13.16 (cài mức user). Trạng thái: **xong GĐ 0–5**, người dùng nghiệm thu ngày 2026-12-23, tag `v1.2.0`.
 
 ## 1. Kết luận
 
@@ -147,8 +147,9 @@ Quy tắc chung: mỗi giai đoạn một session, một nhánh, một PR; dừn
 - **Xong khi:** không còn P0, P1; điểm từng màn hình không thấp hơn GĐ 1, mục tiêu ≥ 28/40 và `audit` ≥ 14/20 (mức "Good" của impeccable).
 - **Quy trình về sau:** màn hình mới chạy `shape` → duyệt mẫu → code → `critique` → `polish`. Hook giữ nguyên.
 - **Chưa đề xuất:** đưa `detect` vào CI. Hook đã bắt lỗi lúc sửa; thêm CI là thêm một công cụ phải ghim phiên bản.
-- **Kết quả (2026-12-23):** xong Task 1–7 của plan GĐ 5 trên nhánh `fix/ui-polish`, chờ duyệt giao diện. Chấm lại: `/kpi` 28, `/ts24/ticket` 30, `/schedule` 29, `/team` 30, `audit` 15/20; 2 P1 tìm thấy đã sửa và đo lại. Chi tiết: `docs/superpowers/specs/2026-12-22-impeccable-gd5-ket-qua.md` mục 6.
-- **Sau khi merge và chạy ổn:** đề xuất tag `v1.2.0`.
+- **Kết quả (2026-12-23):** xong Task 1–7 của plan GĐ 5 trên nhánh `fix/ui-polish`, người dùng đã duyệt giao diện, PR #73 đã merge. Chấm lại: `/kpi` 28, `/ts24/ticket` 30, `/schedule` 29, `/team` 30, `audit` 15/20; 2 P1 tìm thấy đã sửa và đo lại. Chi tiết: `docs/superpowers/specs/2026-12-22-impeccable-gd5-ket-qua.md` mục 6.
+- **Nghiệm thu (2026-12-23):** đã gắn tag `v1.2.0`.
+- **Bỏ hẳn, không làm (người dùng quyết định 2026-12-23):** tổng hợp "ai chưa gửi" toàn phòng và nút "Chép tên" ở `/team`; nút Lưu dính đáy ở 375px, Ctrl+S và hoàn tác từng ô ở `/schedule`.
 
 ## 5. Cần người dùng quyết
 
