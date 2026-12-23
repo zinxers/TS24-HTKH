@@ -139,6 +139,15 @@ describe('FollowUpCard', () => {
     expect(details().open).toBe(want);
   });
 
+  it('0 ngày làm việc: một câu, không có bảng và chú giải', async () => {
+    spy.mockResolvedValue(data({ workdays: 0, todayMissing: null }));
+    renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
+    expect(await screen.findByText('Kỳ này chưa có ngày làm việc nào để theo dõi.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByText('Xem từng người')).toBeNull();
+    expect(document.querySelector('.fu-legend')).toBeNull();
+  });
+
   it('đang tải: có khung chờ giữ chỗ, tải xong thì mất', async () => {
     let finish!: (d: FollowUp) => void;
     spy.mockReturnValue(new Promise((r) => (finish = r)));

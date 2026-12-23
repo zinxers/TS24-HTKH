@@ -57,7 +57,7 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 .team-up::before { background: var(--green); }
 .team-down::before { background: var(--amber); }
 
-.member { margin-top: 16px; padding: 18px; }
+.member { margin-top: 16px; padding: 18px; scroll-margin-top: 16px; }
 .member h3 { margin: 0; font-size: var(--fs-lead); }
 .head-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .trend-head { margin-top: 24px; }

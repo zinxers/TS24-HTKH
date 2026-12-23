@@ -141,13 +141,6 @@ describe('TeamKpiScreen', () => {
       expect(cards()[0]).toHaveTextContent('iBHXH');
     });
 
-    it('Nhân viên có team: không có khung khi đang tải', () => {
-      pending();
-      renderWithUser(<TeamKpiScreen />, { ...MANAGER, role: 'staff' });
-      expect(team).toHaveBeenCalled();
-      expect(cards()).toHaveLength(0);
-    });
-
     it('Trưởng phòng: không có khung', async () => {
       pending();
       renderWithUser(<TeamKpiScreen />, HEAD);
@@ -157,13 +150,55 @@ describe('TeamKpiScreen', () => {
     });
   });
 
-  it('Nhân viên: hiện thông báo 403 của API', async () => {
-    team.mockRejectedValue(new ApiError('FORBIDDEN', 403, 'Bạn không có quyền xem báo cáo team'));
-    renderWithUser(<TeamKpiScreen />, { ...MANAGER, role: 'staff' });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Bạn không có quyền xem báo cáo team');
+  it.each([
+    ['Nhân viên', { ...MANAGER, role: 'staff' as const }],
+    ['Quản lý chưa có team', { ...MANAGER, teamId: null }],
+  ])('%s: chỉ thấy câu quyền, không có bộ chọn kỳ, nút xuất hay Thử lại, không gọi API', (_, user) => {
+    renderWithUser(<TeamKpiScreen />, user);
+    expect(screen.getByRole('alert')).toHaveTextContent('Bạn không có quyền xem báo cáo team');
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByLabelText('Từ ngày')).toBeNull();
     expect(document.querySelector('.team-card')).toBeNull();
+    expect(team).not.toHaveBeenCalled();
     expect(apiClient.kpi.followUp).not.toHaveBeenCalled();
-    expect(screen.queryByRole('heading', { name: 'Theo dõi báo cáo' })).toBeNull();
+  });
+
+  describe('thẻ theo dõi và bảng cùng tải lỗi', () => {
+    const FAIL = new ApiError('INTERNAL', 500, 'Lỗi hệ thống');
+
+    it('một khối lỗi; Thử lại tải lại cả hai', async () => {
+      team.mockRejectedValueOnce(FAIL);
+      vi.mocked(apiClient.kpi.followUp).mockRejectedValueOnce(FAIL);
+      renderWithUser(<TeamKpiScreen />, MANAGER);
+      await waitFor(() => expect(screen.getAllByText('Lỗi hệ thống')).toHaveLength(1));
+      expect(screen.queryByRole('heading', { name: 'Theo dõi báo cáo' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+      expect(await screen.findByRole('table', { name: 'Thành viên' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Theo dõi báo cáo' })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(team).toHaveBeenCalledTimes(2);
+      expect(apiClient.kpi.followUp).toHaveBeenCalledTimes(2);
+    });
+
+    it('đổi kỳ sau khi cùng lỗi: hiện lại cả hai phần', async () => {
+      team.mockRejectedValueOnce(FAIL);
+      vi.mocked(apiClient.kpi.followUp).mockRejectedValueOnce(FAIL);
+      renderWithUser(<TeamKpiScreen />, MANAGER);
+      await screen.findByRole('button', { name: 'Thử lại' });
+      fireEvent.click(screen.getByRole('button', { name: 'Tháng trước' }));
+      expect(await screen.findByRole('table', { name: 'Thành viên' })).toBeInTheDocument();
+      expect(screen.queryByText('Lỗi hệ thống')).toBeNull();
+    });
+
+    it.each(['theo dõi', 'bảng'])('chỉ %s lỗi: phần kia vẫn hiện', async (which) => {
+      if (which === 'bảng') team.mockRejectedValue(FAIL);
+      else vi.mocked(apiClient.kpi.followUp).mockRejectedValue(FAIL);
+      renderWithUser(<TeamKpiScreen />, MANAGER);
+      expect(await screen.findByText('Lỗi hệ thống')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Theo dõi báo cáo' })).toBeInTheDocument();
+      if (which === 'theo dõi') expect(await screen.findByRole('table', { name: 'Thành viên' })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Thử lại' })).toHaveLength(1);
+    });
   });
 
   it('Quản lý: thẻ Theo dõi báo cáo đứng trước bảng team, theo kỳ đang chọn', async () => {

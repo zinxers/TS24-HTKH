@@ -30,8 +30,25 @@ function sortRows(rows: TeamKpiRow[], sort: { col: string; desc: boolean } | nul
   return [...rows].sort((a, b) => (sort.desc ? cmp(b, a) : cmp(a, b)));
 }
 
-/** Tab một team: 3 thẻ số, bảng thành viên, chi tiết người được bấm, xu hướng team. Chỉ xem. */
-export function TeamTable({ teamId, range, hold = false, onTeam }: { teamId: string; range: Period; hold?: boolean; onTeam?: (team: Team | null) => void }) {
+/**
+ * Tab một team: 3 thẻ số, bảng thành viên, chi tiết người được bấm, xu hướng team. Chỉ xem.
+ * `onTeam` báo team đã tải, hoặc null kèm câu lỗi; `hide` khi cha đã hiện một khối lỗi chung; đổi `reload` thì tải lại.
+ */
+export function TeamTable({
+  teamId,
+  range,
+  hold = false,
+  reload = 0,
+  hide = false,
+  onTeam,
+}: {
+  teamId: string;
+  range: Period;
+  hold?: boolean;
+  reload?: number;
+  hide?: boolean;
+  onTeam?: (team: Team | null, error: string | null) => void;
+}) {
   const [data, setData] = useState<TeamKpi | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -47,19 +64,21 @@ export function TeamTable({ teamId, range, hold = false, onTeam }: { teamId: str
     apiClient.kpi
       .team(teamId, { from: range.start, to: range.end })
       .then(
-        (d) => !stale && (setData(d), onTeam?.(d.team)),
-        (e: unknown) => !stale && (setData(null), setError(errorMessage(e)), onTeam?.(null)),
+        (d) => !stale && (setData(d), onTeam?.(d.team, null)),
+        (e: unknown) => !stale && (setData(null), setError(errorMessage(e)), onTeam?.(null, errorMessage(e))),
       )
       .finally(() => !stale && setLoading(false));
     return () => {
       stale = true;
     };
     // onTeam (null = tải lỗi) chỉ gọi setState của cha, không đưa vào deps để không tải lại.
-  }, [teamId, range, reloadKey]);
+  }, [teamId, range, reloadKey, reload]);
 
+  if (hide) return null;
   if (error) return <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />;
   if (!data || hold) return loading || hold ? <ContentSkeleton cards={3} /> : null;
   const { rows, totals } = data;
+  const allZero = rows.length > 0 && rows.every((r) => r.total === 0 && r.days === 0); // days đếm cả dòng gửi khi ở team khác
   // Cột mới: số giảm dần, tên tăng dần; bấm lại thì đảo chiều.
   const sortBy = (col: string) => setSort((s) => ({ col, desc: s?.col === col ? !s.desc : col !== NAME }));
   const closeMember = () => {
@@ -95,8 +114,8 @@ export function TeamTable({ teamId, range, hold = false, onTeam }: { teamId: str
       </div>
       )}
 
-      <h2 className="sec-title">Thành viên</h2>
-      {rows.length === 0 ? (
+      {!allZero && <h2 className="sec-title">Thành viên</h2>}
+      {allZero ? null : rows.length === 0 ? (
         <p className="muted">Chưa có dữ liệu</p>
       ) : (
         <>
@@ -159,7 +178,7 @@ export function TeamTable({ teamId, range, hold = false, onTeam }: { teamId: str
               </tfoot>
             </table>
           </div>
-          <p className="muted">Bấm tên để xem các dòng KPI của người đó. &quot;Ngày có BC&quot; đếm cả dòng gửi khi ở team khác.</p>
+          <p className="muted">Bấm tên để xem các dòng KPI của người đó. Bấm tiêu đề cột để sắp xếp. &quot;Ngày có BC&quot; đếm cả dòng gửi khi ở team khác.</p>
           {picked && <MemberPanel teamId={teamId} userId={picked} range={range} onClose={closeMember} />}
         </>
       )}

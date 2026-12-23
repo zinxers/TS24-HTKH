@@ -18,7 +18,14 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [limit, setLimit] = useState(PAGE);
+  const panelRef = useRef<HTMLElement>(null);
   const countRef = useRef<HTMLSpanElement>(null);
+
+  // Khung nằm dưới bảng, có thể ngoài tầm nhìn: đưa người dùng tới đó. Nút Đóng trả focus về tên đã bấm (TeamTable).
+  useEffect(() => {
+    panelRef.current?.focus({ preventScroll: true });
+    panelRef.current?.scrollIntoView({ block: 'start' });
+  }, [userId]);
 
   useEffect(() => {
     let stale = false;
@@ -37,7 +44,7 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
   const total = data?.items.length ?? 0;
   const rest = total - limit;
   return (
-    <section className="member" aria-label="Chi tiết thành viên">
+    <section ref={panelRef} tabIndex={-1} className="member" aria-label="Chi tiết thành viên">
       <div className="head-row">
         <div className="with-avatar">
           {data && <Avatar userId={data.userId} fullName={data.fullName} avatarKey={data.avatarKey} size={40} />}

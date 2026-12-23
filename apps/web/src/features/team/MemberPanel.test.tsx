@@ -42,6 +42,20 @@ it('tải lỗi: Thử lại hiện dòng KPI', async () => {
   await expectRetry(() => screen.findByRole('table', { name: 'Dòng KPI của thành viên' }));
 });
 
+it('mở chi tiết, đổi người: cuộn tới khung và đưa focus vào khung', async () => {
+  vi.spyOn(apiClient.kpi, 'member').mockResolvedValue({ team: TEAMS[0]!, userId: 'u1', fullName: 'Lê Thị An', avatarKey: null, money: 0, items: [] });
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+  const { rerender } = render(<MemberPanel teamId="t1" userId="u1" range={RANGE} onClose={() => undefined} />);
+  const panel = screen.getByRole('region', { name: 'Chi tiết thành viên' });
+  expect(scroll.mock.contexts).toEqual([panel]);
+  expect(panel).toHaveFocus();
+  await screen.findByRole('table');
+  expect(scroll).toHaveBeenCalledTimes(1);
+  rerender(<MemberPanel teamId="t1" userId="u2" range={RANGE} onClose={() => undefined} />);
+  await screen.findByRole('table');
+  expect(scroll).toHaveBeenCalledTimes(2);
+});
+
 describe('MemberPanel: nhiều dòng', () => {
   const mock = (n: number) =>
     vi.spyOn(apiClient.kpi, 'member').mockImplementation(async (_t, userId) => ({
