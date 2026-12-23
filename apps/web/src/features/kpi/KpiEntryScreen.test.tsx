@@ -94,7 +94,7 @@ describe('KpiEntryScreen', () => {
     vi.spyOn(apiClient.kpi, 'submit').mockRejectedValue(new ApiError('VALIDATION', 400, 'Mỗi lần gửi tối đa 300 dòng'));
     fireEvent.click(screen.getByRole('button', { name: 'Gửi 1 dòng' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Gửi \d+ dòng$/ }));
-    expect(await screen.findByText('Mỗi lần gửi tối đa 300 dòng')).toBeInTheDocument();
+    expect(await screen.findByText('Gửi chưa xong 1 dòng, nháp vẫn còn trên máy này. Mỗi lần gửi tối đa 300 dòng.')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('Ticket dòng 1')).toHaveValue('TICKET/1'));
   });
 
@@ -351,7 +351,8 @@ describe('kiểm trước khi gửi', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(submit).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Phân loại dòng 1')).toHaveFocus();
-    expect(screen.getByText('Phân loại Ticket không hợp lệ')).toBeInTheDocument();
+    expect(screen.getByText('Chưa chọn phân loại')).toBeInTheDocument();
+    expect(screen.queryByText(/không hợp lệ/)).toBeNull();
   });
 
   it('quá 10 dòng sai: liệt kê 10 số rồi "và n dòng khác"', () => {
@@ -414,7 +415,7 @@ describe('kiểm trước khi gửi', () => {
   it('ô Ticket có gợi ý định dạng; chân bảng nói phím Enter', () => {
     open([mk(1)]);
     expect(screen.getByLabelText('Ticket dòng 1')).toHaveAttribute('placeholder', 'TICKET/123456');
-    expect(screen.getByText('Enter: sang dòng dưới · Shift+Enter: xuống dòng')).toHaveClass('key-hint');
+    expect(screen.getByText('Enter: sang dòng dưới · Shift+Enter: xuống dòng · Ctrl+Enter: gửi')).toHaveClass('key-hint');
   });
 
   it('gửi lỗi: hộp thoại đóng thì tới câu lỗi', async () => {
@@ -422,7 +423,26 @@ describe('kiểm trước khi gửi', () => {
     open([mk(1)]);
     fireEvent.click(screen.getByRole('button', { name: 'Gửi 1 dòng' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Gửi 1 dòng' }));
-    await waitFor(() => expect(screen.getByText('Mất kết nối')).toHaveFocus());
+    await waitFor(() => expect(screen.getByText(/Mất kết nối/)).toHaveFocus());
+  });
+
+  it('mất mạng: nói rõ nháp còn, nguyên nhân và gửi lại không bị tính hai lần', async () => {
+    vi.spyOn(apiClient.kpi, 'submit').mockRejectedValue(new TypeError('Failed to fetch'));
+    open([mk(1)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi 1 dòng' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Gửi 1 dòng' }));
+    const text = 'Gửi chưa xong 1 dòng, nháp vẫn còn trên máy này. Không kết nối được máy chủ, hãy kiểm tra mạng. Bấm Gửi để thử lại, dòng đã ghi nhận không bị tính hai lần.';
+    await waitFor(() => expect(screen.getByText(text)).toHaveFocus());
+  });
+
+  it('Ctrl+Enter ở ô bất kỳ mở hộp Gửi, không nhảy dòng', () => {
+    open([mk(1), mk(2)]);
+    for (const label of ['Ticket dòng 1', 'Nội dung dòng 2']) {
+      fireEvent.keyDown(screen.getByLabelText(label), { key: 'Enter', ctrlKey: true });
+      const dialog = screen.getByRole('dialog', { name: 'Gửi 2 dòng?' });
+      expect(screen.getAllByLabelText(/^Ticket dòng/)).toHaveLength(2);
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
+    }
   });
 
   it('lượt 1 đạt, lượt 2 lỗi: focus tới câu Đã gửi x/y', async () => {

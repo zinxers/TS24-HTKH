@@ -85,6 +85,27 @@ describe('Ts24TicketScreen', () => {
   });
 });
 
+it('có dòng hợp lệ mà chưa tạo được: nút khóa nêu lý do ngay cạnh', async () => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+  clearOdooOptions();
+  await setup([row(2, '1')]);
+  const button = await screen.findByRole('button', { name: 'Tạo 1 ticket' });
+  expect(button).toBeEnabled();
+  fireEvent.change(screen.getByLabelText('Ngày áp dụng'), { target: { value: '' } });
+  expect(button).toBeDisabled();
+  expect(button).toHaveAccessibleDescription('Chọn ngày trước.');
+});
+
+it('không có phiên TS24: nút Tạo nêu lý do', async () => {
+  vi.restoreAllMocks();
+  vi.spyOn(apiClient.ts24, 'settings').mockRejectedValue(LOAD_FAIL);
+  renderWithUser(<Ts24TicketScreen />, ME);
+  expect(await screen.findByRole('button', { name: 'Tạo ticket' })).toHaveAccessibleDescription(
+    'Chưa đọc được Template từ TS24. Bấm Thử lại ở đầu trang để đăng nhập hoặc tải lại.',
+  );
+});
+
 it('tải lỗi: Thử lại tải lại Template', async () => {
   vi.restoreAllMocks();
   vi.spyOn(apiClient.ts24, 'settings').mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue(settings);

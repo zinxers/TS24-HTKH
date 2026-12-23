@@ -2,7 +2,7 @@
 
 import { KPI_DRAFT_MAX_ROWS, type KpiImportRow } from '@ts24-htkh/shared';
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PageHead } from '../../components/PageHead';
 import { lineList } from '../../lib/line-list';
@@ -97,6 +97,14 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
     }
   }
 
+  /** Ctrl+Enter ở ô bất kỳ: Gửi, không phải Tab qua mọi dòng. Bắt ở pha capture, trước Enter của ô Nội dung. */
+  function sendKey(e: KeyboardEvent) {
+    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.nativeEvent.isComposing || n === 0 || action.busy) return;
+    e.preventDefault();
+    e.stopPropagation();
+    send();
+  }
+
   const wrong = rows.flatMap((r, i) => (Object.keys(r.errors).length > 0 ? [i] : []));
 
   return (
@@ -133,7 +141,7 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
         </div>
       )}
 
-      <div className="table-wrap entry-wrap">
+      <div className="table-wrap entry-wrap" onKeyDownCapture={sendKey}>
         {n === 0 ? (
           <div className="entry-empty">
             <b>Chưa có dòng nào</b>
@@ -180,7 +188,7 @@ function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => v
             + Thêm dòng
           </button>
           {n > 0 && <span className="hint-line">Tối đa {KPI_DRAFT_MAX_ROWS} dòng nháp</span>}
-          {n > 0 && <span className="hint-line key-hint">Enter: sang dòng dưới · Shift+Enter: xuống dòng</span>}
+          {n > 0 && <span className="hint-line key-hint">Enter: sang dòng dưới · Shift+Enter: xuống dòng · Ctrl+Enter: gửi</span>}
           <span className="grow" />
           {n > 0 && (
             <button

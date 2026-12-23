@@ -89,10 +89,12 @@ export function TeamTable({
   return (
     <section aria-busy={loading}>
       {loading && (
-        <p className="muted" role="status">
+        <p className="visually-hidden" role="status">
           Đang tải…
         </p>
       )}
+      {/* Kỳ mới chưa về: che số kỳ cũ, giữ chỗ để trang không nhảy. */}
+      <div className={loading ? 'stale' : undefined} inert={loading} aria-hidden={loading || undefined}>
       {totals.total === 0 ? (
         <p className="muted">Kỳ này team chưa có báo cáo nào. Chọn kỳ khác để xem số liệu.</p>
       ) : (
@@ -182,6 +184,8 @@ export function TeamTable({
           {picked && <MemberPanel teamId={teamId} userId={picked} range={range} onClose={closeMember} />}
         </>
       )}
+
+      </div>
 
       <TrendCard team={teamId} title="Xu hướng" />
     </section>

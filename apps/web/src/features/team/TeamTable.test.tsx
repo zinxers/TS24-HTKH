@@ -221,6 +221,17 @@ describe('TeamTable: cột và sắp xếp', () => {
     expect(member).toHaveBeenCalledTimes(1);
   });
 
+  it('đổi kỳ khi mạng chậm: che số kỳ cũ, giữ bố cục và biểu đồ', async () => {
+    const { rerender } = await open();
+    team.mockReturnValue(new Promise(() => undefined));
+    rerender(<TeamTable teamId="t1" range={{ start: '2026-11-16', end: '2026-12-15' } as never} />);
+    const table = screen.getByRole('table', { name: 'Thành viên', hidden: true });
+    expect(table.closest('.stale')).toHaveAttribute('aria-hidden', 'true');
+    expect(table.closest('.stale')).toHaveAttribute('inert');
+    expect(screen.getByText('Ticket', { selector: '.l' }).closest('.stale')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: /Xu hướng/ })).toBeInTheDocument();
+  });
+
   it('đổi kỳ giữ cách sắp xếp', async () => {
     const { rerender } = await open();
     sortBy('Tổng');

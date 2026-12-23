@@ -62,10 +62,12 @@ export function DeptOverviewPanel({ range }: { range: Period }) {
   return (
     <section aria-busy={loading}>
       {loading && (
-        <p className="muted" role="status">
+        <p className="visually-hidden" role="status">
           Đang tải…
         </p>
       )}
+      {/* Kỳ mới chưa về: che số kỳ cũ, giữ chỗ để trang không nhảy. */}
+      <div className={loading ? 'stale' : undefined} inert={loading} aria-hidden={loading || undefined}>
       <div className="stat-row">
         <div className="stat">
           <span className="v">{fmtNumber(totals.total)}</span>
@@ -162,6 +164,8 @@ export function DeptOverviewPanel({ range }: { range: Period }) {
             ))}
           </tbody>
         </table>
+      </div>
+
       </div>
 
       <TrendCard team="all" title="Xu hướng cả phòng" initialUnit="month" />

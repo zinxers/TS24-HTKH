@@ -20,15 +20,18 @@ export type Editable = Partial<Pick<DraftRow, 'ticket' | 'kenh' | 'phanLoai' | '
 /** Phần gửi lên API / lưu máy: bỏ `errors`. */
 export const toInput = ({ rowId, ticket, kenh, phanLoai, noiDung }: DraftRow) => ({ rowId, ticket, kenh, phanLoai, noiDung });
 
+/** Ô chọn còn trống: server chỉ nói "không hợp lệ", ở đây nói đúng việc phải làm. */
+const EMPTY_MSG: Record<string, string> = { kenh: 'Chưa chọn kênh - tình trạng', phanLoai: 'Chưa chọn phân loại' };
+
 /** Lỗi đầu tiên của mỗi field. */
-function firstErrors(list: { field: string; message: string }[]): Record<string, string> {
+function firstErrors(list: { field: string; message: string }[], row: DraftRow): Record<string, string> {
   const errors: Record<string, string> = {};
-  for (const e of list) errors[e.field] ??= e.message;
+  for (const e of list) errors[e.field] ??= (!row[e.field as 'kenh'] && EMPTY_MSG[e.field]) || e.message;
   return errors;
 }
 
 /** Gắn lỗi theo luật của server ngay khi thêm dòng có sẵn nội dung (Excel): thấy ô thiếu trước khi bấm Gửi. */
-const withErrors = (r: DraftRow): DraftRow => ({ ...r, errors: firstErrors(checkKpiRow(toInput(r)).errors) });
+const withErrors = (r: DraftRow): DraftRow => ({ ...r, errors: firstErrors(checkKpiRow(toInput(r)).errors, r) });
 
 const keyOf = (userId: string) => `ts24-htkh:kpi-draft:${userId}`;
 
@@ -78,7 +81,7 @@ export function useKpiDraft(userId: string) {
         const res = results.find((x) => x.rowId === r.rowId);
         if (!res) return [r];
         if (res.status === 'ok') return [];
-        return [{ ...r, errors: firstErrors(res.errors) }];
+        return [{ ...r, errors: firstErrors(res.errors, r) }];
       }),
     );
 

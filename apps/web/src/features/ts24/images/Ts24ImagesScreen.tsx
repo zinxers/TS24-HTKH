@@ -11,7 +11,7 @@ import { ApiError, apiClient } from '../../../lib/api-client';
 import { useCurrentUser } from '../../../lib/current-user';
 import { errorMessage } from '../../../lib/errors';
 import { useKpiDraft } from '../../kpi/useKpiDraft';
-import { BatchActions, batchCounts } from '../BatchActions';
+import { BatchActions, batchBlocked, batchCounts } from '../BatchActions';
 import { BatchNotice, runningNotice } from '../BatchNotice';
 import { Ts24LoginDialog } from '../Ts24LoginDialog';
 import { OdooSelect } from '../OdooSelect';
@@ -124,7 +124,7 @@ export function Ts24ImagesScreen() {
           emptyHint="Thả ảnh vào trước"
           hasRows={batch.rows.length > 0}
           busy={batch.phase !== 'idle'}
-          ready={!!ready && !!dateKey}
+          blocked={batchBlocked(tpl, !!ticketType && !!tag, !!dateKey)}
           onCreate={() => setAsk('create')}
           onClear={() => setAsk('clear')}
         />

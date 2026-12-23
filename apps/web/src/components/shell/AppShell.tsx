@@ -44,6 +44,7 @@ export function AppShell({ userMenu, badges, children }: AppShellProps) {
 
   // Mỗi lần tải (hoặc gỡ khung) tăng `gen`; phản hồi của lần cũ bị bỏ, tránh setState sau unmount và leave() chạy đôi dưới StrictMode.
   const gen = useRef(0);
+  const main = useRef<HTMLElement>(null);
   const load = useCallback(() => {
     const mine = ++gen.current;
     apiClient.auth.me().then(
@@ -90,6 +91,9 @@ export function AppShell({ userMenu, badges, children }: AppShellProps) {
   return (
     <MotionConfig reducedMotion="user">
       <CurrentUserContext.Provider value={value}>
+        <button type="button" className="btn btn-primary skip" onClick={() => main.current!.focus()}>
+          Bỏ qua tới nội dung
+        </button>
         <div className="shell">
           <TopBar role={role} userMenu={menu} />
           {/* Một dock duy nhất: desktop cố định giữa đáy, màn hẹp nằm ngay dưới AppBar. */}
@@ -98,7 +102,7 @@ export function AppShell({ userMenu, badges, children }: AppShellProps) {
           {!me && !loadError && section?.tabs && <div className="dock-hold" aria-hidden="true" />}
           <div className="frame">
             <Rail role={role} />
-            <main className="panel">
+            <main ref={main} tabIndex={-1} className="panel">
               {/* Chỉ phần này có transform; AppBar, rail ở ngoài để menu position:fixed đo đúng. */}
               <div key={pathname} className="content wide view-enter">
                 {body}

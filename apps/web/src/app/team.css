@@ -134,3 +134,8 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
   /* Nút đã cao 44px: bỏ đệm ô để hàng không cao thêm. */
   .team-table.members thead th, .team-table.members tbody .name { padding-block: 2px; }
 }
+
+/* Số của kỳ trước trong lúc chờ kỳ mới (TeamTable, DeptOverviewPanel): thành khối xám như khung chờ, giữ nguyên chỗ. */
+.stale :is(.stat .v, td.num) { color: transparent; background: linear-gradient(var(--line-2), var(--line-2)) center / calc(100% - 16px) 14px no-repeat; }
+.stale :is(td.num)::before { visibility: hidden; }
+.stale > p, .stale h2 .muted { visibility: hidden; }

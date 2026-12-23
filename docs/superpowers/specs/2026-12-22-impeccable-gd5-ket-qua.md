@@ -87,12 +87,17 @@ Review cả nhánh: 0 Critical, 1 Important (màn Ảnh: câu "Chưa đóng đư
 
 Lỗi nhỏ đã sửa sau đó theo yêu cầu người dùng: mở danh sách cảnh báo rồi sửa ô thì bảng không dịch (0px ở 1440, 1024, 375); hai API `/team` lỗi khác nhau thì khối chung nêu cả hai câu; menu tài khoản và giao diện không tự đóng khi ô nhập tự cuộn (`usePopover.ts`); thêm test focus cho ca gửi KPI lượt 1 đạt, lượt 2 lỗi.
 
-Còn lại, chưa sửa (P2):
+P2 đã sửa (2026-12-23), đo lại trên trang:
 
-- `/kpi`: câu lỗi gửi chung chung; ô trống báo "không hợp lệ"; dùng bàn phím phải Tab qua mọi dòng mới tới nút Gửi.
-- `/ts24/ticket`: thiếu phiên TS24 thì nút Tạo khóa mà không nêu lý do cạnh nút; tải lại trang phải tự dựng file cho dòng chưa gửi.
-- `/schedule`: Nhân viên không biết tháng nào đã công bố; chip "Chưa công bố" sát nút chọn phiên bản; 1440 phải cuộn ngang; ô trong hộp ngày lễ khi focus trông như lỗi; tải chậm không có chữ; 375 thanh điều khiển chiếm màn đầu.
-- `/team`: đổi kỳ khi mạng chậm còn hiện số cũ; cột "8 ngày gần nhất" bị cắt ở 375; thẻ team chiếm màn đầu ở 375.
-- Khung app: chưa có link bỏ qua tới nội dung.
+- `/kpi`: câu lỗi gửi nói nháp còn, nguyên nhân và gửi lại không bị tính hai lần; ô chọn trống báo "Chưa chọn…"; Ctrl+Enter ở ô bất kỳ mở hộp Gửi.
+- Ba màn lô TS24: nút Tạo bị khóa thì nêu lý do ngay cạnh (`batchBlocked`).
+- `/team`: đổi kỳ khi mạng chậm thì số kỳ cũ thành khối xám, trang không dịch (0px).
+- Khung app: nút "Bỏ qua tới nội dung" ở lần Tab đầu; khung chờ quá 2 giây hiện "Mạng chậm, vẫn đang tải…".
+
+P2 đổi bố cục hoặc thêm nút, **chờ người dùng duyệt mẫu** (`gd5-shots/p2-mau`):
+
+- `/schedule`: bảng gọn ở 1440 và trạng thái tách khỏi nút chọn phiên bản (mẫu 1); thanh điều khiển 375 (mẫu 2); Nhân viên thấy trạng thái và đường tới tháng đã công bố (mẫu 3); hộp ngày lễ bỏ quầng cam quanh cả nhóm ô (mẫu 4).
+- `/team` 375: thẻ team thấp hơn, chấm 8 ngày xuống dòng dưới tên (mẫu 5).
+- `/ts24/ticket`: nút "Nạp lại n dòng chưa gửi" ở thẻ Lô trước (mẫu 6).
 
 Cách đo như mục 5. App Tauri đã chạy thử `/kpi`, `/team`, `/schedule` (trước lượt sửa cuối, TS24 bị chặn). **Chưa kiểm:** điện thoại thật, trình đọc màn hình thật, lịch đã công bố với vai Nhân viên, huy hiệu dock ở 375. Ảnh: `gd5-shots/truoc`, `gd5-shots/sau`, `gd5-shots/tauri.webp`.

@@ -12,7 +12,7 @@ import { errorMessage } from '../../../lib/errors';
 import { useKpiDraft } from '../../kpi/useKpiDraft';
 import { saveBlob } from '../../reports/saveBlob';
 import type { ReadyTemplate } from '../images/useTicketBatch';
-import { BatchActions, batchCounts } from '../BatchActions';
+import { BatchActions, batchBlocked, batchCounts } from '../BatchActions';
 import { BatchNotice } from '../BatchNotice';
 import { OdooSelect } from '../OdooSelect';
 import { TemplateField } from '../TemplateField';
@@ -153,7 +153,7 @@ export function Ts24TicketScreen() {
           emptyHint="Nạp file Excel trước"
           hasRows={batch.rows.length > 0}
           busy={busy}
-          ready={!!ready && !!dateKey}
+          blocked={batchBlocked(tpl, !!ticketType && !!tag, !!dateKey)}
           onCreate={() => setAsk('create')}
           onClear={() => setAsk('clear')}
         />

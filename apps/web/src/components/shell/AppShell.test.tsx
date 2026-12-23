@@ -55,6 +55,22 @@ describe('AppShell', () => {
     expect(screen.queryByText('menu')).toBeNull();
   });
 
+  it('nút đầu trang bỏ qua thanh điều hướng, đưa focus vào nội dung', async () => {
+    vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
+    shell();
+    await screen.findByText(/^Tên:/);
+    const skip = screen.getByRole('button', { name: 'Bỏ qua tới nội dung' });
+    expect(document.querySelector('button, a[href]')).toBe(skip);
+    fireEvent.click(skip);
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+
+  it('khung chờ có câu báo tải lâu', () => {
+    vi.spyOn(apiClient.auth, 'me').mockReturnValue(new Promise(() => {}));
+    shell();
+    expect(screen.getByText('Mạng chậm, vẫn đang tải…')).toHaveClass('sk-slow');
+  });
+
   it('me manager ở /kpi: con thấy người dùng, dock có KPI theo team, có userMenu', async () => {
     vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
     path.current = '/kpi';

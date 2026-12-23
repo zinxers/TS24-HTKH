@@ -54,9 +54,16 @@ export function useKpiSend(draft: ReturnType<typeof useKpiDraft>, ask: (action: 
             x += done.length;
           }
         } catch (e) {
-          if ((e instanceof ApiError && e.status === 401) || i === 0) throw e;
+          if (e instanceof ApiError && e.status === 401) throw e;
           const api = e instanceof ApiError ? e : null;
-          throw new ApiError(api?.code ?? 'PARTIAL', api?.status ?? 0, `Đã gửi ${x}/${good.length} dòng. ${errorMessage(e)}. Bấm Gửi để gửi tiếp.`);
+          // Không có phản hồi thì chưa chắc server chưa ghi; gửi lại an toàn vì server bỏ qua row_id đã có.
+          const why = api ? errorMessage(e) : 'Không kết nối được máy chủ, hãy kiểm tra mạng';
+          const refused = api !== null && api.status >= 400 && api.status < 500; // gửi lại y nguyên vẫn bị từ chối
+          const text =
+            i > 0
+              ? `Đã gửi ${x}/${good.length} dòng. ${why}. Bấm Gửi để gửi tiếp.`
+              : `Gửi chưa xong ${good.length} dòng, nháp vẫn còn trên máy này. ${why}.${refused ? '' : ' Bấm Gửi để thử lại, dòng đã ghi nhận không bị tính hai lần.'}`;
+          throw new ApiError(api?.code ?? 'PARTIAL', api?.status ?? 0, text);
         } finally {
           setProgress(null);
         }

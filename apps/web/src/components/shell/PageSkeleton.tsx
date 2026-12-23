@@ -15,6 +15,8 @@ function Blocks({ cards }: { cards: number }) {
         ))}
         <span className="sk" style={{ width: '70%' }} />
       </div>
+      {/* CSS cho hiện sau 2 giây. */}
+      <p className="sk-slow">Mạng chậm, vẫn đang tải…</p>
     </>
   );
 }

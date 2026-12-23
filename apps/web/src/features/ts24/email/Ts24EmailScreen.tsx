@@ -14,7 +14,7 @@ import { saveBlob } from '../../reports/saveBlob';
 import { ExcelDropZone } from '../excel/ExcelDropZone';
 import { useLoginPrompt } from '../excel/useLoginPrompt';
 import type { ReadyTemplate } from '../images/useTicketBatch';
-import { BatchActions, batchCounts } from '../BatchActions';
+import { BatchActions, batchBlocked, batchCounts } from '../BatchActions';
 import { BatchNotice } from '../BatchNotice';
 import { OdooSelect } from '../OdooSelect';
 import { TemplateField } from '../TemplateField';
@@ -126,7 +126,7 @@ export function Ts24EmailScreen() {
             emptyHint="Nạp file Excel trước"
             hasRows={batch.rows.length > 0}
             busy={busy}
-            ready={!!ready}
+            blocked={batchBlocked(tpl, !!ticketType && !!tag)}
             onCreate={() => setAsk('create')}
             onClear={() => setAsk('clear')}
           />
