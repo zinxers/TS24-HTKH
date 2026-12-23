@@ -230,6 +230,8 @@ describe('Ts24ImagesScreen', () => {
     expect(screen.getByText('✓ HT/9')).toBeInTheDocument();
     expect(screen.queryByText(/đã đóng$/)).toBeNull();
     expect(JSON.parse(localStorage.getItem(DRAFT_KEY)!)).toHaveLength(2);
+    // Xong lô màn hình cuộn tới khung kết quả: lý do phải nằm trong khung, không ở trên form.
+    expect(document.querySelector('.ts24-result')).toContainElement(screen.getByText(/^Chưa đóng được ticket: /));
   });
 
   it('ảnh lỗi và không rõ đếm vào lỗi Y, không bao giờ gửi lại', async () => {

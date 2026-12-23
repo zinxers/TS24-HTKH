@@ -59,6 +59,7 @@ export function ScheduleToolbar(p: Props) {
         </button>
       </div>
       {p.status && <span id={SCH_STATUS_ID} role="status" tabIndex={-1} className={`sch-chip ${p.status}`}>{STATUS[p.status]}</span>}
+      {p.showDraft === false && p.editedCount > 0 && <span className="sch-chip changed">{p.editedCount} ô sửa chưa lưu</span>}
       {p.onShowDraft && (
         <div className="chips" role="group" aria-label="Phiên bản">
           <button

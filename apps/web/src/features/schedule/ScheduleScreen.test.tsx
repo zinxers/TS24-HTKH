@@ -93,6 +93,18 @@ describe('ScheduleScreen', () => {
     expect(document.querySelector('.sch-bar')).not.toHaveTextContent(/chưa lưu|Bỏ thay đổi/);
   });
 
+  it('còn ô chưa lưu mà xem Bản công bố: chip hiện ở thanh công cụ, không lặp ở bản nháp', async () => {
+    get.mockResolvedValue(view({ status: 'changed', published: plan() }));
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('group', { name: 'Phiên bản' });
+    fireEvent.click(screen.getByRole('button', { name: 'Bản nháp' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bản công bố' }));
+    expect(document.querySelector('.sch-bar')).toHaveTextContent('1 ô sửa chưa lưu');
+    fireEvent.click(screen.getByRole('button', { name: 'Bản nháp' }));
+    expect(screen.getAllByText('1 ô sửa chưa lưu')).toHaveLength(1);
+  });
+
   it('bản công bố và Nhân viên không có hàng trạng thái', async () => {
     get.mockResolvedValue(view({ status: 'published', published: plan(), draft: undefined }));
     renderWithUser(<ScheduleScreen />, STAFF);

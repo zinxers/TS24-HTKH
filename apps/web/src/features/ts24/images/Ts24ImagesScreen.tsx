@@ -91,7 +91,7 @@ export function Ts24ImagesScreen() {
           Template ticket chưa có Team. Chọn ở <Link href="/ts24/settings?tab=ticket">Cấu hình TS24</Link>.
         </p>
       )}
-      {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
+      {batch.error && !batch.summary && <p role="alert" className="banner-error">{batch.error}</p>}
 
       {tpl && <TemplateSummary kind="ticket" template={tpl} />}
       <section className="ts24-card">
@@ -137,7 +137,9 @@ export function Ts24ImagesScreen() {
         note={`${sending} đang gửi cùng lúc`}
         onStop={() => setAsk('stop')}
         summary={batch.summary && <p>{batch.summary}</p>}
-      />
+      >
+        {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
+      </BatchNotice>
       {batch.rows.length > 0 && <BatchTable rows={batch.rows} />}
 
       <ConfirmDialog

@@ -93,8 +93,14 @@ describe('tương phản nền sáng và dấu chỗ đang đứng', () => {
   it('ô KPI lỗi đang focus: viền --ink-2, không phải viền đỏ', () => {
     expect(rules('kpi.css', '.kin.invalid:focus-visible')).toContain('border-color: var(--ink-2)');
   });
-  it.each(['.sch-state .text-btn', '.entry-foot .text-btn', '.trend-data summary'])('%s nằm thẳng trên panel: --ink gạch chân', (sel) => {
+  it.each(['.sch-state .text-btn', '.entry-foot .text-btn', '.trend-data summary', '.ts24-template-strip a'])('%s nằm thẳng trên panel: --ink gạch chân', (sel) => {
     expect(rules('globals.css', sel)).toMatch(/color: var\(--ink\);\s*text-decoration: underline/);
+  });
+  it('ts24.css không ghi đè màu link "Sửa template"', () => {
+    expect(rules('ts24.css', '.ts24-template-strip a')).not.toContain('color:');
+  });
+  it('số đếm trên dock: nền tối ở giao diện sáng, chữ trắng đủ đậm cả khi dock đè bảng sáng', () => {
+    expect(rules('shell.css', '.dock .badge')).toContain('background: light-dark(rgba(0, 0, 0,');
   });
   it('team.css không ghi đè màu "Xem bảng số"', () => {
     expect(rules('team.css', '.trend-data summary')).not.toContain('color:');

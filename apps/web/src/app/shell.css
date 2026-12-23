@@ -15,7 +15,7 @@
 .dock a:hover:not([aria-current]) { background: var(--chrome-hover); }
 .dock a[aria-current] { color: #141414; }
 .dock-ind { position: absolute; inset: -5px 0; z-index: -1; border-radius: var(--r-pill); background: #fff; box-shadow: var(--dot); }
-.dock .badge { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.14); color: #fff; font-size: var(--fs-badge); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dock .badge { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: light-dark(rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.14)); color: #fff; font-size: var(--fs-badge); font-weight: 600; font-variant-numeric: tabular-nums; }
 .dock a[aria-current] .badge { background: #141414; color: #fff; }
 .dock-hold { display: none; }
 
