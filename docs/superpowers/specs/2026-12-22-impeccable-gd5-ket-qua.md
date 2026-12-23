@@ -85,12 +85,14 @@ Review cả nhánh: 0 Critical, 1 Important (màn Ảnh: câu "Chưa đóng đư
 | Như trên: `/`, `/schedule`, `/accounts` | 0.060 | 0 |
 | Chữ trên dock, nền sáng | 2.8 | ≥ 4.9 |
 
-Còn lại, chưa sửa (P2 và lỗi nhỏ từ review):
+Lỗi nhỏ đã sửa sau đó theo yêu cầu người dùng: mở danh sách cảnh báo rồi sửa ô thì bảng không dịch (0px ở 1440, 1024, 375); hai API `/team` lỗi khác nhau thì khối chung nêu cả hai câu; menu tài khoản và giao diện không tự đóng khi ô nhập tự cuộn (`usePopover.ts`); thêm test focus cho ca gửi KPI lượt 1 đạt, lượt 2 lỗi.
+
+Còn lại, chưa sửa (P2):
 
 - `/kpi`: câu lỗi gửi chung chung; ô trống báo "không hợp lệ"; dùng bàn phím phải Tab qua mọi dòng mới tới nút Gửi.
 - `/ts24/ticket`: thiếu phiên TS24 thì nút Tạo khóa mà không nêu lý do cạnh nút; tải lại trang phải tự dựng file cho dòng chưa gửi.
-- `/schedule`: Nhân viên không biết tháng nào đã công bố; chip "Chưa công bố" sát nút chọn phiên bản; 1440 phải cuộn ngang; ô trong hộp ngày lễ khi focus trông như lỗi; tải chậm không có chữ; 375 thanh điều khiển chiếm màn đầu; mở danh sách cảnh báo rồi sửa ô thì bảng vẫn dịch.
-- `/team`: đổi kỳ khi mạng chậm còn hiện số cũ; cột "8 ngày gần nhất" bị cắt ở 375; thẻ team chiếm màn đầu ở 375; hai API lỗi khác nhau thì chỉ hiện câu của bảng.
-- Khung app: chưa có link bỏ qua tới nội dung; menu tài khoản và giao diện tự đóng ở lần bấm đầu nếu vừa gõ chữ dài vào ô nhập (`usePopover.ts`).
+- `/schedule`: Nhân viên không biết tháng nào đã công bố; chip "Chưa công bố" sát nút chọn phiên bản; 1440 phải cuộn ngang; ô trong hộp ngày lễ khi focus trông như lỗi; tải chậm không có chữ; 375 thanh điều khiển chiếm màn đầu.
+- `/team`: đổi kỳ khi mạng chậm còn hiện số cũ; cột "8 ngày gần nhất" bị cắt ở 375; thẻ team chiếm màn đầu ở 375.
+- Khung app: chưa có link bỏ qua tới nội dung.
 
 Cách đo như mục 5. App Tauri đã chạy thử `/kpi`, `/team`, `/schedule` (trước lượt sửa cuối, TS24 bị chặn). **Chưa kiểm:** điện thoại thật, trình đọc màn hình thật, lịch đã công bố với vai Nhân viên, huy hiệu dock ở 375. Ảnh: `gd5-shots/truoc`, `gd5-shots/sau`, `gd5-shots/tauri.webp`.

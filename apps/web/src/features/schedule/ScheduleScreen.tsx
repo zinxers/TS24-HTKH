@@ -302,7 +302,7 @@ export function ScheduleScreen() {
       )}
       <div className="sch-main">
         {view && drafting && (
-          <ScheduleWarnings warnings={warnings} plan={draft!} editedCount={changed.size} busy={busy} onDiscard={discard} />
+          <ScheduleWarnings key={month} warnings={warnings} plan={draft!} editedCount={changed.size} busy={busy} onDiscard={discard} />
         )}
         {view && shown && (
           <>

@@ -180,6 +180,14 @@ describe('TeamKpiScreen', () => {
       expect(apiClient.kpi.followUp).toHaveBeenCalledTimes(2);
     });
 
+    it('hai lỗi khác nhau: một khối, đủ cả hai câu', async () => {
+      team.mockRejectedValueOnce(FAIL);
+      vi.mocked(apiClient.kpi.followUp).mockRejectedValueOnce(new ApiError('NETWORK', 0, 'Mất kết nối'));
+      renderWithUser(<TeamKpiScreen />, MANAGER);
+      expect(await screen.findByText('Bảng team: Lỗi hệ thống. Theo dõi báo cáo: Mất kết nối.')).toBeInTheDocument();
+      expect(screen.getAllByRole('alert')).toHaveLength(1);
+    });
+
     it('đổi kỳ sau khi cùng lỗi: hiện lại cả hai phần', async () => {
       team.mockRejectedValueOnce(FAIL);
       vi.mocked(apiClient.kpi.followUp).mockRejectedValueOnce(FAIL);

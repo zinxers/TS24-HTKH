@@ -93,6 +93,25 @@ describe('ScheduleScreen', () => {
     expect(document.querySelector('.sch-bar')).not.toHaveTextContent(/chưa lưu|Bỏ thay đổi/);
   });
 
+  it('danh sách cảnh báo đang mở: sửa ô thì khung giữ nguyên chiều cao, hết cảnh báo cũng không mất', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(120);
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('grid');
+    const details = document.querySelector<HTMLDetailsElement>('.sch-state details')!;
+    // Hàng "ô sửa chưa lưu" giữ sẵn chỗ: khi danh sách mở nó nằm hàng riêng.
+    expect(document.querySelector('.sch-state .sch-edited')).toBeEmptyDOMElement();
+    details.open = true;
+    fireEvent(details, new Event('toggle'));
+    const list = screen.getByRole('list', { name: 'Cảnh báo lịch' });
+    expect(list).toHaveStyle({ height: '120px' });
+    fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
+    expect(details).toBeInTheDocument();
+    expect(details.open).toBe(true);
+    expect(details.querySelector('summary')).toHaveTextContent('Không có cảnh báo');
+    expect(list).toBeInTheDocument();
+    expect(list).toHaveStyle({ height: '120px' });
+  });
+
   it('còn ô chưa lưu mà xem Bản công bố: chip hiện ở thanh công cụ, không lặp ở bản nháp', async () => {
     get.mockResolvedValue(view({ status: 'changed', published: plan() }));
     renderWithUser(<ScheduleScreen />, HEAD);

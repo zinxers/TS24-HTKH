@@ -88,7 +88,12 @@ export function TeamKpiScreen() {
   const failKey = [teamId, range.start, range.end, reload].join();
   const setFail = (part: 'follow' | 'table', message: string | null) =>
     setFails((f) => ({ ...(f.key === failKey ? f : undefined), key: failKey, [part]: message }));
-  const bothFailed = fails.key === failKey && fails.follow && fails.table ? fails.table : null;
+  const bothFailed =
+    fails.key === failKey && fails.follow && fails.table
+      ? fails.follow === fails.table
+        ? fails.table
+        : `Bảng team: ${fails.table}. Theo dõi báo cáo: ${fails.follow}.`
+      : null;
   const retryBoth = () => {
     setFollowedTeam(null);
     setReload((k) => k + 1);

@@ -425,6 +425,19 @@ describe('kiểm trước khi gửi', () => {
     await waitFor(() => expect(screen.getByText('Mất kết nối')).toHaveFocus());
   });
 
+  it('lượt 1 đạt, lượt 2 lỗi: focus tới câu Đã gửi x/y', async () => {
+    vi.spyOn(apiClient.kpi, 'submit')
+      .mockImplementationOnce(async (rows) => ({
+        createdAt: '2026-11-19T02:42:00.000Z',
+        results: (rows as { rowId: string }[]).map((x) => ({ rowId: x.rowId, status: 'ok' as const })),
+      }))
+      .mockRejectedValueOnce(new ApiError('NETWORK', 0, 'Mất kết nối'));
+    open(Array.from({ length: 301 }, (_, i) => mk(i + 1)));
+    fireEvent.click(screen.getByText('Gửi 301 dòng', { selector: 'button' }));
+    fireEvent.click(within(document.querySelector('dialog')!).getByText('Gửi 301 dòng', { selector: 'button' }));
+    await waitFor(() => expect(screen.getByText(/^Đã gửi 300\/301 dòng\./)).toHaveFocus());
+  }, 15_000);
+
   it('gửi hết nháp: nút Gửi mất, focus về Thêm dòng', async () => {
     vi.spyOn(apiClient.kpi, 'submit').mockImplementation(async (rows) => ({
       createdAt: '2026-11-19T02:42:00.000Z',

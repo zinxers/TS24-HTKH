@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 
 /**
  * Trạng thái menu kéo xuống: Esc đóng và trả focus về nút; mũi tên lên/xuống chuyển mục
- * `[role^=menuitem]`; không đủ chỗ bên dưới thì mở lên trên; Tab, bấm ra ngoài, cuộn hoặc đổi cỡ cửa sổ thì đóng.
+ * `[role^=menuitem]`; không đủ chỗ bên dưới thì mở lên trên; Tab, bấm ra ngoài, cuộn trang (hoặc khung chứa nút) hoặc đổi cỡ cửa sổ thì đóng.
  */
 export function usePopover(width: number) {
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -25,14 +25,19 @@ export function usePopover(width: number) {
     const dismiss = (e: Event) => {
       if (!menuRef.current?.contains(e.target as Node) && !triggerRef.current?.contains(e.target as Node)) setPos(null);
     };
-    const onScroll = () => setPos(null);
+    const onResize = () => setPos(null);
+    const onScroll = (e: Event) => {
+      // Ô nhập có chữ dài tự cuộn khi mất focus: nút không dời chỗ nên menu vẫn mở.
+      if (e.target instanceof Element && !e.target.contains(triggerRef.current)) return;
+      setPos(null);
+    };
     document.addEventListener('pointerdown', dismiss);
     window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', onScroll);
+    window.addEventListener('resize', onResize);
     return () => {
       document.removeEventListener('pointerdown', dismiss);
       window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onResize);
     };
   }, [open]);
 

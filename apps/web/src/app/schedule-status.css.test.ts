@@ -25,6 +25,10 @@ describe('màu trạng thái trang lịch: đỏ chỉ dành cho lỗi hệ th�
     expect(rules('.sch-chip.draft')).toContain('var(--fill)');
   });
 
+  it('hết cảnh báo khi danh sách đang mở: giấu khung vàng trống nhưng vẫn giữ chỗ', () => {
+    expect(rules('.sch-warn:empty')).toContain('visibility: hidden');
+  });
+
   // --amber sáng trên nền ô chỉ 2.3:1 (đo 2026-12-22), dưới 3:1; --ink ≥ 9.4:1 ở cả hai giao diện.
   it('viền ô lệch 40h và chú giải dùng --ink', () => {
     expect(rules('.sch-table td.bad')).toContain('var(--ink)');

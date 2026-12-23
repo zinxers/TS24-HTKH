@@ -16,7 +16,8 @@
 .sch-state summary .sch-chip { gap: 4px; }
 .sch-state details[open] { flex-basis: 100%; }
 .sch-edited { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.sch-warn { border-left: 3px solid var(--amber); background: var(--amber-bg); color: var(--ink); border-radius: var(--r-block); padding: 12px 14px 12px 32px; margin: 8px 0 4px; font-size: var(--fs-body); }
+.sch-warn { border-left: 3px solid var(--amber); background: var(--amber-bg); color: var(--ink); border-radius: var(--r-block); padding: 12px 14px 12px 32px; margin: 8px 0 4px; font-size: var(--fs-body); overflow-y: auto; }
+.sch-warn:empty { visibility: hidden; } /* giữ chỗ để bảng không dịch */
 .sch-warn .text-btn { display: inline; padding: 2px 0; text-align: left; color: var(--ink); text-decoration: underline dotted; }
 /* Bộ bề mặt 13b: card kính. */
 .sch-wrap,

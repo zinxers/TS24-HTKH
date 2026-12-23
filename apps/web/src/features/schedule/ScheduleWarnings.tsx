@@ -1,6 +1,7 @@
 'use client';
 
 import type { SchedulePlan, ScheduleWarning } from '@ts24-htkh/shared';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import { cellId, headId } from './ScheduleTable';
 
 /** Cảnh báo có người → ô của người đó (lệch 40h: ô T7); không có người → tiêu đề ngày. */
@@ -23,7 +24,7 @@ function jump(id: string) {
 
 /**
  * Hàng trạng thái trên bảng nháp: cảnh báo (gập, chỉ cảnh báo, không chặn lưu hay công bố) và ô sửa chưa lưu.
- * Luôn có mặt và cao cố định khi đang gập, để sửa ô không đẩy bảng.
+ * Luôn có mặt và cao cố định, để sửa ô không đẩy bảng. Danh sách giữ chiều cao lúc vừa mở, dài hơn thì cuộn bên trong.
  */
 export function ScheduleWarnings({
   warnings,
@@ -39,16 +40,31 @@ export function ScheduleWarnings({
   busy: boolean;
   onDiscard: () => void;
 }) {
+  const list = useRef<HTMLUListElement>(null);
+  const [opened, setOpened] = useState(false); // đã mở lần nào: hết cảnh báo cũng giữ khung, không mất chỗ và focus
+
+  function onToggle(e: SyntheticEvent<HTMLDetailsElement>) {
+    if (!e.currentTarget.open) return;
+    const ul = list.current!;
+    ul.style.height = '';
+    ul.style.height = `${ul.offsetHeight}px`;
+    setOpened(true);
+  }
+
   return (
     <div className="sch-state">
-      {warnings.length > 0 ? (
-        <details>
+      {warnings.length > 0 || opened ? (
+        <details onToggle={onToggle}>
           <summary>
-            <span className="sch-chip changed">
-              <b>{warnings.length} cảnh báo</b> (không chặn công bố)
-            </span>
+            {warnings.length > 0 ? (
+              <span className="sch-chip changed">
+                <b>{warnings.length} cảnh báo</b> (không chặn công bố)
+              </span>
+            ) : (
+              <span className="muted">Không có cảnh báo</span>
+            )}
           </summary>
-          <ul className="sch-warn" aria-label="Cảnh báo lịch">
+          <ul ref={list} className="sch-warn" aria-label="Cảnh báo lịch">
             {warnings.map((w, i) => (
               <li key={i}>
                 <button type="button" className="text-btn" onClick={() => jump(target(w))}>
@@ -61,14 +77,16 @@ export function ScheduleWarnings({
       ) : (
         <span className="muted">Không có cảnh báo</span>
       )}
-      {editedCount > 0 && (
-        <div className="sch-edited">
-          <span className="sch-chip changed">{editedCount} ô sửa chưa lưu</span>
-          <button type="button" className="text-btn" disabled={busy} onClick={onDiscard}>
-            Bỏ thay đổi
-          </button>
-        </div>
-      )}
+      <div className="sch-edited">
+        {editedCount > 0 && (
+          <>
+            <span className="sch-chip changed">{editedCount} ô sửa chưa lưu</span>
+            <button type="button" className="text-btn" disabled={busy} onClick={onDiscard}>
+              Bỏ thay đổi
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 }
