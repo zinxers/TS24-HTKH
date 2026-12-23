@@ -57,3 +57,40 @@ Bốn mục đầu đã đối chiếu với mã; P5–P8 là số đo điểm �
 - Web local bản dev, DB seed (10 người), Chromium headless. Bốn agent chấm thiết kế độc lập, một agent đo kỹ thuật; hai nhóm không thấy kết quả của nhau và không đọc điểm GĐ 1.
 - TS24 là giả lập; không lệnh nào tới TS24 thật, Preview hay production. Không ghi KPI hay lịch.
 - **Chưa kiểm:** app Tauri, điện thoại thật, trình đọc màn hình, trạng thái lỗi và chậm của `/ts24/ticket`, lịch đã công bố với vai Nhân viên (seed không có).
+
+## 6. Sau khi sửa (2026-12-23, nhánh `fix/ui-polish`)
+
+Chấm bởi năm agent mới, không đọc điểm cũ; tổng đã cộng lại từ điểm thành phần. Chấm trước lượt sửa cuối, không chấm thêm lần nữa sau đó.
+
+| Đối tượng | Trước | Sau | Mục tiêu | Điểm thành phần |
+|---|---|---|---|---|
+| `audit apps/web` | 14/20 | **15/20** | ≥ 14 | 3 3 3 3 3 |
+| `/kpi` | 29/40 | **28/40** | ≥ 28, vừa đủ | 3 3 3 3 3 3 3 3 2 2 |
+| `/ts24/ticket` | 29/40 | **30/40** | ≥ 28 | 3 3 3 3 4 3 2 3 3 3 |
+| `/schedule` | 28/40 | **29/40** | ≥ 28 | 3 3 3 3 3 3 3 3 3 2 |
+| `/team` | 27/40 | **30/40** | ≥ 28 | 3 3 3 3 3 3 3 3 3 3 |
+| P0 / P1 | 0 / 8 | **0 / 2**, cả 2 đã sửa | 0 / 0 | |
+
+Hai P1 mới tìm thấy, sửa bằng test trước và đo lại trên trang:
+
+- Tổng quan phòng ở 375px: bảng "Theo team" chỉ thấy cột Team. Nay tên xuống dòng, thấy trọn Ticket và Kỳ trước; các cột sau vẫn vuốt ngang.
+- Link "Sửa template" 3.4–3.7:1 → ≥ 9.7:1.
+
+Review cả nhánh: 0 Critical, 1 Important (màn Ảnh: câu "Chưa đóng được ticket" ở ngoài khung nhìn sau khi xong lô), đã sửa. Sửa thêm: chip "ô sửa chưa lưu" bị mất khi xem Bản công bố; huy hiệu số trên dock 3.8 → ≥ 8.1:1 ở 1440.
+
+| Số đo | Trước | Sau |
+|---|---|---|
+| Đầu bảng lịch dịch khi sửa ô | 137–170px | 0px (1440, 1024, 375, app Tauri) |
+| CLS 375px, bản production local, API người dùng chậm 500ms: `/kpi`, `/team`, `/ts24/ticket` | 0.142 | 0 |
+| Như trên: `/`, `/schedule`, `/accounts` | 0.060 | 0 |
+| Chữ trên dock, nền sáng | 2.8 | ≥ 4.9 |
+
+Còn lại, chưa sửa (P2 và lỗi nhỏ từ review):
+
+- `/kpi`: câu lỗi gửi chung chung; ô trống báo "không hợp lệ"; dùng bàn phím phải Tab qua mọi dòng mới tới nút Gửi.
+- `/ts24/ticket`: thiếu phiên TS24 thì nút Tạo khóa mà không nêu lý do cạnh nút; tải lại trang phải tự dựng file cho dòng chưa gửi.
+- `/schedule`: Nhân viên không biết tháng nào đã công bố; chip "Chưa công bố" sát nút chọn phiên bản; 1440 phải cuộn ngang; ô trong hộp ngày lễ khi focus trông như lỗi; tải chậm không có chữ; 375 thanh điều khiển chiếm màn đầu; mở danh sách cảnh báo rồi sửa ô thì bảng vẫn dịch.
+- `/team`: đổi kỳ khi mạng chậm còn hiện số cũ; cột "8 ngày gần nhất" bị cắt ở 375; thẻ team chiếm màn đầu ở 375; hai API lỗi khác nhau thì chỉ hiện câu của bảng.
+- Khung app: chưa có link bỏ qua tới nội dung; menu tài khoản và giao diện tự đóng ở lần bấm đầu nếu vừa gõ chữ dài vào ô nhập (`usePopover.ts`).
+
+Cách đo như mục 5. App Tauri đã chạy thử `/kpi`, `/team`, `/schedule` (trước lượt sửa cuối, TS24 bị chặn). **Chưa kiểm:** điện thoại thật, trình đọc màn hình thật, lịch đã công bố với vai Nhân viên, huy hiệu dock ở 375. Ảnh: `gd5-shots/truoc`, `gd5-shots/sau`, `gd5-shots/tauri.webp`.

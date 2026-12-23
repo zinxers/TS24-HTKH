@@ -147,6 +147,7 @@ Quy tắc chung: mỗi giai đoạn một session, một nhánh, một PR; dừn
 - **Xong khi:** không còn P0, P1; điểm từng màn hình không thấp hơn GĐ 1, mục tiêu ≥ 28/40 và `audit` ≥ 14/20 (mức "Good" của impeccable).
 - **Quy trình về sau:** màn hình mới chạy `shape` → duyệt mẫu → code → `critique` → `polish`. Hook giữ nguyên.
 - **Chưa đề xuất:** đưa `detect` vào CI. Hook đã bắt lỗi lúc sửa; thêm CI là thêm một công cụ phải ghim phiên bản.
+- **Kết quả (2026-12-23):** xong Task 1–7 của plan GĐ 5 trên nhánh `fix/ui-polish`, chờ duyệt giao diện. Chấm lại: `/kpi` 28, `/ts24/ticket` 30, `/schedule` 29, `/team` 30, `audit` 15/20; 2 P1 tìm thấy đã sửa và đo lại. Chi tiết: `docs/superpowers/specs/2026-12-22-impeccable-gd5-ket-qua.md` mục 6.
 - **Sau khi merge và chạy ổn:** đề xuất tag `v1.2.0`.
 
 ## 5. Cần người dùng quyết

@@ -58,6 +58,8 @@ Mốc 10b thêm ngày lễ, dòng "Tuần này" và theo dõi báo cáo (mục c
 
 Khóa lạc quan bằng `version`: lệch thì 409 `Lịch vừa được sửa ở nơi khác, tải lại trang`. Trạng thái: `none`, `draft` (chưa công bố), `published`, `changed` (nháp khác bản công bố); hai trạng thái nháp chỉ Trưởng phòng thấy. Công bố khi còn ô chưa lưu: lưu nháp trước, màn hình nhận ngay bản vừa lưu nên công bố lỗi thì bấm lại được, không báo 409 giả.
 
+Hàng trạng thái ngay trên bảng nháp luôn có mặt: số cảnh báo (bấm để xem danh sách) hoặc "Không có cảnh báo", số ô sửa chưa lưu và nút Bỏ thay đổi; sửa ô không làm bảng đổi chỗ khi danh sách cảnh báo đang gập. Xem Bản công bố khi còn ô chưa lưu thì số ô chưa lưu hiện ở thanh công cụ. Tháng chưa công bố: Trưởng phòng thấy lời mời sang Bản nháp, người khác thấy "Lịch tháng này chưa được công bố."
+
 Bàn phím trong bảng đang sửa (`features/schedule/useCellGrid.ts`): cả bảng là một điểm Tab. ← → ↑ ↓ sang ô kề, qua ranh giới tuần và bỏ qua dòng tên team, tới mép thì đứng yên; Home, End về đầu, cuối hàng; Ctrl+Home, Ctrl+End về ô đầu, cuối bảng; Enter hoặc Space đổi ca, focus ở lại ô. Ô Nghỉ lễ đi tới được nhưng không đổi được. Ô bấm chuột hoặc mở từ cảnh báo thành điểm Tab. Bản chỉ xem là bảng thường. Giới hạn: hàng quân số và hai cột tổng không nằm trong đường đi phím mũi tên; bộ đọc màn hình phải chuyển sang chế độ duyệt để đọc.
 
 ## File Excel

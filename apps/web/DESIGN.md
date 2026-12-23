@@ -334,7 +334,7 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 
 - Đo tương phản 2026-12-15 (Playwright, nền lấy mẫu dưới chữ, phân vị 10/50/90, 1440px): `--muted` sáng 5.2–8.1, tối 4.8–10.4; `--link` 5.3 / 6.8; chữ `--ink` trên `--red-bg`/`--amber-bg` sáng 15.8–16.7, tối 7.2–14.8. Tauri: chưa kiểm.
 - Dấu ✓ (đo lại 2026-12-15, cùng cách, phân vị 10/50/90): "Vừa gửi" trang `/kpi` (`.sent-row .tick`) với `--green` chỉ đạt sáng 2.34–2.84 (dưới 3:1), tối 4.4–8.8; đổi sang `--ink`: sáng 12.9–15.7, tối 7.4–14.6. "✓ Đã đóng" trang `/ts24/close` (`.ts24-tk-state`, chữ thừa hưởng `--ink`): sáng 9.8–10.5, tối 15.9–17.0, giữ nguyên.
-- Đo 2026-12-23 (Playwright, phân vị 5 nền dưới chữ, 1440 và 375, nhiều vị trí cuộn), nền sáng: chữ dock ≥ 4.9, huy hiệu ≥ 5.4, icon rail ≥ 5.0, "Xem bảng số" ≥ 10.2, "Xóa toàn bộ nháp" ≥ 9.8, dấu `*` ≥ 13.1, lời chào khi mở menu ≥ 5.4; nền tối đều ≥ 9.3.
+- Đo 2026-12-23 (Playwright, phân vị 5 nền dưới chữ, 1440 và 375, nhiều vị trí cuộn), nền sáng: chữ dock ≥ 4.9, huy hiệu ≥ 8.1 (nền tối ở giao diện sáng, đo cả khi dock đè bảng TS24; chỉ đo ở 1440), icon rail ≥ 5.0, "Xem bảng số" ≥ 10.2, "Xóa toàn bộ nháp" ≥ 9.8, dấu `*` ≥ 13.1, lời chào khi mở menu ≥ 5.4; nền tối đều ≥ 9.3.
 - `--avatar-bg` #3dd6c0 là giá trị gõ tay, ngoài token kính.
 
 ## Trang đăng nhập (2026-12-15)
