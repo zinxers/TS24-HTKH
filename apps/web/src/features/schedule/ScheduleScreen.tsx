@@ -151,6 +151,17 @@ export function ScheduleScreen() {
       setDownloading(false);
     }
   };
+  const discard = () =>
+    actions.ask({
+      title: 'Bỏ thay đổi?',
+      message: `Bỏ ${changed.size} ô đã sửa ở ${label}, trở về bản nháp đã lưu.`,
+      confirmLabel: 'Bỏ thay đổi',
+      danger: true,
+      run: async () => {
+        focusNext([...changed][0]!); // nút Bỏ thay đổi sắp mất: focus về ô đã sửa
+        setEdited(null);
+      },
+    });
   const edit = {
     onSync: () =>
       actions.ask({
@@ -184,17 +195,6 @@ export function ScheduleScreen() {
       });
     },
     canRecalculate: weeks > 1 || !!view?.hasPrev,
-    onDiscard: () =>
-      actions.ask({
-        title: 'Bỏ thay đổi?',
-        message: `Bỏ ${changed.size} ô đã sửa ở ${label}, trở về bản nháp đã lưu.`,
-        confirmLabel: 'Bỏ thay đổi',
-        danger: true,
-        run: async () => {
-          focusNext([...changed][0]!); // nút Bỏ thay đổi sắp mất: focus về ô đã sửa
-          setEdited(null);
-        },
-      }),
     canPublish: dirty || view?.status !== 'published',
     onSave: () =>
       actions.ask({
@@ -301,7 +301,9 @@ export function ScheduleScreen() {
         <HolidayPanel month={month} open={holidayOpen} onOpen={setHolidayOpen} onChanged={() => void reload()} />
       )}
       <div className="sch-main">
-        {view && drafting && <ScheduleWarnings warnings={warnings} plan={draft!} />}
+        {view && drafting && (
+          <ScheduleWarnings warnings={warnings} plan={draft!} editedCount={changed.size} busy={busy} onDiscard={discard} />
+        )}
         {view && shown && (
           <>
             <ScheduleTable
@@ -324,7 +326,9 @@ export function ScheduleScreen() {
           </div>
         )}
         {view && !shown && !(isHead && view.status === 'none') && (
-          <p className="sch-empty">Tháng này chưa có lịch</p>
+          <p className="sch-empty">
+            {isHead ? 'Tháng này chưa có bản công bố. Chuyển sang Bản nháp để xem.' : 'Lịch tháng này chưa được công bố.'}
+          </p>
         )}
       </div>
       <ConfirmDialog {...actions.dialogProps} finalFocus={finalFocus} />

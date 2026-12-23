@@ -27,7 +27,6 @@ interface Props {
     onRecalculate: () => void;
     /** Ẩn khi tháng chỉ có 1 tuần và tháng trước chưa có lịch. */
     canRecalculate: boolean;
-    onDiscard: () => void;
     onSave: () => void;
     /** Có gì mới để công bố. */
     canPublish: boolean;
@@ -59,8 +58,7 @@ export function ScheduleToolbar(p: Props) {
           ›
         </button>
       </div>
-      {p.status && <span id={SCH_STATUS_ID} tabIndex={-1} className={`sch-chip ${p.status}`}>{STATUS[p.status]}</span>}
-      {p.editedCount > 0 && <span className="sch-chip changed">{p.editedCount} ô sửa chưa lưu</span>}
+      {p.status && <span id={SCH_STATUS_ID} role="status" tabIndex={-1} className={`sch-chip ${p.status}`}>{STATUS[p.status]}</span>}
       {p.onShowDraft && (
         <div className="chips" role="group" aria-label="Phiên bản">
           <button
@@ -100,11 +98,6 @@ export function ScheduleToolbar(p: Props) {
               onClick={p.edit.onRecalculate}
             >
               Tính lại
-            </button>
-          )}
-          {p.editedCount > 0 && (
-            <button type="button" className="text-btn" disabled={p.busy} onClick={p.edit.onDiscard}>
-              Bỏ thay đổi
             </button>
           )}
           <button

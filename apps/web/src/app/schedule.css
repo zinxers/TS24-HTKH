@@ -10,10 +10,13 @@
 .sch-chip.published { background: var(--green-bg); color: var(--ink); }
 .sch-sp { flex: 1; }
 .sch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.sch-warn { border-left: 3px solid var(--amber); background: var(--amber-bg); color: var(--ink); border-radius: var(--r-block); padding: 12px 14px; margin: 0 0 16px; font-size: var(--fs-body); }
-.content .sch-warn p { margin: 0 0 4px; color: var(--ink); }
-.sch-warn b { color: var(--ink); font-weight: 600; }
-.sch-warn ul { margin: 0; padding-left: 18px; }
+/* Hàng trạng thái trên bảng nháp: cao cố định khi cảnh báo gập, sửa ô không đẩy bảng. */
+.sch-state { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 44px; margin: 0 0 12px; }
+.sch-state summary { width: fit-content; min-height: 44px; padding-block: 6px; cursor: pointer; }
+.sch-state summary .sch-chip { gap: 4px; }
+.sch-state details[open] { flex-basis: 100%; }
+.sch-edited { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.sch-warn { border-left: 3px solid var(--amber); background: var(--amber-bg); color: var(--ink); border-radius: var(--r-block); padding: 12px 14px 12px 32px; margin: 8px 0 4px; font-size: var(--fs-body); }
 .sch-warn .text-btn { display: inline; padding: 2px 0; text-align: left; color: var(--ink); text-decoration: underline dotted; }
 /* Bộ bề mặt 13b: card kính. */
 .sch-wrap,
@@ -94,6 +97,9 @@
 @media (max-width: 767px) {
   .sch-bar { gap: 8px; }
   .sch-sp { display: none; }
+  .sch-state { align-content: flex-start; min-height: 88px; } /* hai hàng: cảnh báo, ô sửa chưa lưu */
+  .sch-state > :first-child { flex-basis: 100%; }
+  .sch-state > .muted { line-height: 44px; }
   .sch-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .sch-wrap { scroll-padding-left: 138px; } /* cột Họ tên dính trái 130px */
   .sch-table { min-width: var(--sch-min-narrow); }
@@ -112,6 +118,7 @@
 /* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
 @media (max-width: 767px), (pointer: coarse) {
   .sch-chip, .hol-card .btn, .sch-table td button { min-height: 44px; }
+  .sch-state summary { padding-block: 0; } /* chip bên trong đã cao 44px */
   .sch-warn .text-btn { padding: 12px 0; }
   .sch-keys { display: none; } /* màn chạm không có phím mũi tên */
 }

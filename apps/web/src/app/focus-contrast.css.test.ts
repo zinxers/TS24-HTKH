@@ -93,7 +93,7 @@ describe('tương phản nền sáng và dấu chỗ đang đứng', () => {
   it('ô KPI lỗi đang focus: viền --ink-2, không phải viền đỏ', () => {
     expect(rules('kpi.css', '.kin.invalid:focus-visible')).toContain('border-color: var(--ink-2)');
   });
-  it.each(['.sch-actions .text-btn', '.entry-foot .text-btn', '.trend-data summary'])('%s nằm thẳng trên panel: --ink gạch chân', (sel) => {
+  it.each(['.sch-state .text-btn', '.entry-foot .text-btn', '.trend-data summary'])('%s nằm thẳng trên panel: --ink gạch chân', (sel) => {
     expect(rules('globals.css', sel)).toMatch(/color: var\(--ink\);\s*text-decoration: underline/);
   });
   it('team.css không ghi đè màu "Xem bảng số"', () => {

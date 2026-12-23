@@ -21,29 +21,54 @@ function jump(id: string) {
   el?.focus();
 }
 
-/** Khung cảnh báo bản nháp; chỉ cảnh báo, không chặn lưu hay công bố. */
+/**
+ * Hàng trạng thái trên bảng nháp: cảnh báo (gập, chỉ cảnh báo, không chặn lưu hay công bố) và ô sửa chưa lưu.
+ * Luôn có mặt và cao cố định khi đang gập, để sửa ô không đẩy bảng.
+ */
 export function ScheduleWarnings({
   warnings,
   plan,
+  editedCount,
+  busy,
+  onDiscard,
 }: {
   warnings: ScheduleWarning[];
   plan: SchedulePlan;
+  /** Số ô đã sửa, chưa lưu. */
+  editedCount: number;
+  busy: boolean;
+  onDiscard: () => void;
 }) {
-  if (!warnings.length) return null;
   return (
-    <section className="sch-warn" aria-label="Cảnh báo lịch">
-      <p>
-        <b>{warnings.length} cảnh báo</b> (không chặn công bố)
-      </p>
-      <ul>
-        {warnings.map((w, i) => (
-          <li key={i}>
-            <button type="button" className="text-btn" onClick={() => jump(target(w))}>
-              {warningText(w, plan)}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className="sch-state">
+      {warnings.length > 0 ? (
+        <details>
+          <summary>
+            <span className="sch-chip changed">
+              <b>{warnings.length} cảnh báo</b> (không chặn công bố)
+            </span>
+          </summary>
+          <ul className="sch-warn" aria-label="Cảnh báo lịch">
+            {warnings.map((w, i) => (
+              <li key={i}>
+                <button type="button" className="text-btn" onClick={() => jump(target(w))}>
+                  {warningText(w, plan)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : (
+        <span className="muted">Không có cảnh báo</span>
+      )}
+      {editedCount > 0 && (
+        <div className="sch-edited">
+          <span className="sch-chip changed">{editedCount} ô sửa chưa lưu</span>
+          <button type="button" className="text-btn" disabled={busy} onClick={onDiscard}>
+            Bỏ thay đổi
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

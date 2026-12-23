@@ -74,10 +74,6 @@ describe('bộ bề mặt chung', () => {
     expect(css(file)).toContain(sel);
   });
 
-  it('schedule.css: chữ <p> trong cảnh báo lịch là --ink, thắng .content p', () => {
-    expect(rule(css('schedule.css'), '.content .sch-warn p')).toContain('color: var(--ink)');
-  });
-
   // FormDialog render trong .content (AccountsScreen…), nên <p class="error"> cũng bị .content p đè.
   it('globals.css: .error thắng .content p', () => {
     expect(css('globals.css')).toMatch(/\.error,\s*\.content \.error \{[^}]*color: var\(--ink\)/);

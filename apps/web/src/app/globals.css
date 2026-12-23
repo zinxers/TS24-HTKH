@@ -265,7 +265,7 @@ body::after {
   background: var(--line-2);
 }
 /* Chữ bấm nằm thẳng trên panel: --link sáng chỉ 3.4–3.8:1. */
-.sch-actions .text-btn,
+.sch-state .text-btn,
 .entry-foot .text-btn,
 .trend-data summary,
 .page-actions .text-btn {
