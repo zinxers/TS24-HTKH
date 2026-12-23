@@ -12,7 +12,7 @@ paths:
 - Bật CSP; tắt DevTools ở bản release; điều hướng sang tên miền khác thì mở bằng trình duyệt ngoài.
 - Không có secret trong file cài; không nối thẳng DB; log không ghi cookie, mật khẩu, dữ liệu khách hàng.
 - Mất kết nối: hiện `src/offline.html` có nút thử lại.
-- `packages/platform`: interface `Platform` + `WebPlatform` + `TauriPlatform`; chọn bản theo môi trường chạy lúc khởi động.
+- `packages/platform`: interface `Platform` + `webPlatform` + `tauriPlatform`; `getPlatform()` chọn bản mỗi lần gọi.
 
 ## Ký code và phát hành
 - Bản cài NSIS `currentUser` (không admin) + updater Tauri; không ký code (Authenticode), không MSIX/Store, không MSI (ADR-0013).

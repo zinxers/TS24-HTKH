@@ -1,9 +1,9 @@
 # TS24-HTKH
 
 Hệ thống báo cáo hỗ trợ khách hàng của Phòng HTKH, Công ty CP TS24: web (Next.js) và app desktop Windows (Tauri 2), monorepo pnpm + Turborepo, PostgreSQL. Người dùng giao tiếp bằng tiếng Việt.
-**Dự án mới hoàn toàn, repo riêng `ts24-htkh`**, thay thế dần hệ thống cũ HTKH-KPI (Google Apps Script + Google Sheet).
+Repo riêng `ts24-htkh`, đã thay thế hệ thống cũ HTKH-KPI (Google Apps Script + Google Sheet).
 
-Kiến trúc (nguồn chuẩn, đọc trước khi thiết kế hay thêm file): @docs/architecture.md
+Kiến trúc (nguồn chuẩn, mở đọc trước khi thiết kế hay thêm file): `docs/architecture.md`
 Quyết định kiến trúc: `docs/adr/` · Thuật ngữ: `docs/GLOSSARY.md` · Spec: `docs/specs/` · Vận hành: `docs/runbooks/`.
 Quy tắc riêng theo vùng code nằm trong `.claude/rules/` (tự nạp khi làm việc với file tương ứng).
 
@@ -90,7 +90,7 @@ Hệ thống cũ **đã dừng 2026-12-17**; TS24-HTKH chạy production (ADR-00
 - Trước khi sửa code: `git status` sạch. Mỗi thay đổi một nhánh `feat/...`, `fix/...`, `chore/...`.
 - Conventional Commits, scope là package: `feat(core): soft delete tài khoản`.
 - Không push thẳng `main`; mọi thay đổi qua PR, CI đạt, ít nhất 0 review.
-- **Tag theo mốc, không theo PR:** sau khi mốc merge vào `main`, CI xanh và production chạy ổn, đề xuất gắn annotated tag (`git tag -a`) lên merge commit, message ghi tên mốc (vd `Mốc 7b: ảnh đại diện`). Chỉ gắn cho bản đã nghiệm thu; PR docs/chore lẻ không tag. SemVer: xong mốc `v0.N.0`, sửa lỗi sau mốc `v0.N.1`, chuyển hẳn từ hệ thống cũ `v1.0.0`. Chỉ push tag khi người dùng đồng ý. Tag mốc `v*` không kích hoạt workflow nào (không có `deploy.yml`: Vercel tự deploy `main`, ADR-0017). Tag phát hành desktop `desktop-vX.Y.Z` tách khỏi tag mốc `v*`; đẩy tag `desktop-v*` đăng GitHub Release công khai, cần người dùng đồng ý (`docs/runbooks/phat-hanh-desktop.md`).
+- **Tag theo mốc, không theo PR:** sau khi mốc merge vào `main`, CI xanh và production chạy ổn, đề xuất gắn annotated tag (`git tag -a`) lên merge commit, message ghi tên mốc (vd `Mốc 7b: ảnh đại diện`). Chỉ gắn cho bản đã nghiệm thu; PR docs/chore lẻ không tag. SemVer: xong mốc `v1.N.0`, sửa lỗi sau mốc `v1.N.P`. Chỉ push tag khi người dùng đồng ý. Tag mốc `v*` không kích hoạt workflow nào (không có `deploy.yml`: Vercel tự deploy `main`, ADR-0017). Tag phát hành desktop `desktop-vX.Y.Z` tách khỏi tag mốc `v*`; đẩy tag `desktop-v*` đăng GitHub Release công khai, cần người dùng đồng ý (`docs/runbooks/phat-hanh-desktop.md`).
 - Commit `pnpm-lock.yaml` cùng thay đổi dependency. Không commit `.env*` (trừ `.env.example`), dữ liệu thật, file backup, `src-tauri/target/`.
 - Kiểu xuống dòng LF.
 
@@ -102,7 +102,7 @@ Hệ thống cũ **đã dừng 2026-12-17**; TS24-HTKH chạy production (ADR-00
 4. Có thay đổi server/phân quyền: có test cho tài khoản bị chặn và tài khoản được phép.
 5. Có thay đổi `apps/desktop` hoặc `packages/platform`: chạy thử `tauri dev` trên Windows.
 6. Có ít nhất một lượt review (subagent reviewer hoặc `/code-review`) trước khi báo xong.
-7. Báo rõ cái chưa kiểm tra được (vd chưa chạy trên production, chưa thử Windows 10).
+7. Báo rõ cái chưa kiểm tra được (vd chưa chạy trên production, chưa thử điện thoại thật).
 8. Báo cáo, recap và câu hỏi gửi người dùng viết bằng tiếng Việt.
 
 ## Thực thi plan của một mốc

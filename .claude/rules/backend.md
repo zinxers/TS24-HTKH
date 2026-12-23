@@ -16,5 +16,5 @@ paths:
 - Ma trận quyền ở `src/policies/permissions.ts`. Mỗi action có test cho tài khoản được phép và tài khoản bị chặn.
 - Không import `react`, `next`, `@ts24-htkh/platform`. Đầu file dùng `import 'server-only'` ở điểm vào package.
 - Test service bằng repository giả (class cài cùng interface), không cần DB.
-- Env đọc và kiểm tra ở `src/config/env.ts`; thiếu biến thì dừng lúc khởi động.
+- Env đọc và kiểm tra ở `src/config/env.ts` lúc cần, không đọc lúc import; thiếu biến thì ném lỗi ở lần dùng đầu. Biến của Storage và TS24 đọc riêng, thiếu thì chỉ hỏng route tương ứng.
 - TS24 (`src/integrations/ts24/`): không lưu/log mật khẩu; `session_id` mã hóa, chỉ ở server; hết phiên ném lỗi mã `TS24_AUTH`; không tự gửi lại lệnh tạo ticket.

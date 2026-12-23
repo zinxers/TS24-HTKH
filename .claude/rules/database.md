@@ -13,19 +13,19 @@ paths:
 - Không chạy migration hay ghi dữ liệu trên production khi người dùng chưa yêu cầu.
 
 ## Schema
-- Mọi bảng có `id uuid`, `created_at`, `updated_at`; bảng cho phép xóa có `deleted_at`, `deleted_by`.
+- Bảng mới có `id uuid`, `created_at`, `updated_at`; bảng cho phép xóa có `deleted_at`, `deleted_by`. Ngoại lệ đang có: `work_schedule` (khóa `month`), `ts24_session` và `ts24_template` (khóa theo `user_id`), `ts24_ticket` (`id bigint`), `report_note` (không có `created_at`).
 - Unique trên bảng có soft delete là partial index `where deleted_at is null`. Khóa ngoại `on delete restrict`.
 - Quy tắc nghiệp vụ quan trọng đặt cả ở DB: `ux_one_head` (đúng một Trưởng phòng), trigger chặn đổi email.
 - RLS bật cho **mọi** bảng trong `public` (mặc định chặn hết); `pnpm check:rls` phải sạch.
 
 ## Soft delete
 - Mặc định soft delete. Hard delete chỉ qua job dọn dẹp đã duyệt, cho bảng phụ.
-- `kpi_report`, `periodic_report`: soft delete, bắt buộc `delete_reason`.
+- `kpi_report`: soft delete, bắt buộc `delete_reason`.
 - `audit_log`: chỉ thêm; revoke `update`, `delete`.
 - `work_schedule`: không xóa, giữ bản nháp và bản công bố theo version.
 - Yêu cầu xóa dữ liệu cá nhân: ẩn danh hóa, hỏi phòng pháp lý trước.
 
 ## Repository (`packages/db/src/repositories/`)
-- Kế thừa `BaseRepository`: mọi câu đọc lọc `deleted_at is null`; `softDelete(id, actorId)`.
+- Mọi câu đọc bảng có soft delete lọc `deleted_at is null`. `BaseRepository` có sẵn `findById`, `softDelete(id, actorId)`; hiện chỉ `UserRepository` kế thừa, repository khác tự lọc hoặc đọc view `kpi_report_priced` (đã lọc sẵn).
 - Chỉ đọc/ghi một bảng (hoặc bảng phụ gắn chặt); không chứa luật nghiệp vụ.
 - Câu SQL dùng tham số (`$1`), không ghép chuỗi giá trị từ input.

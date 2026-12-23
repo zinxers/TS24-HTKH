@@ -17,7 +17,7 @@ paths:
 - Không bật remote cache khi người dùng chưa đồng ý.
 
 ## Workflows
-- `ci.yml` (mọi PR): `pnpm install --frozen-lockfile` → `turbo lint typecheck test --filter=...[origin/main]` → `supabase db reset` + test integration → `pnpm test:restore` → `pnpm depcruise` → `pnpm check:rls` → build web → gitleaks. Job Windows chỉ khi `apps/desktop` hoặc `packages/platform` đổi.
+- `ci.yml` (mọi PR và push `main`), job `check`: `pnpm install --frozen-lockfile` → `turbo lint typecheck test` (toàn repo) → build web → `pnpm depcruise` → `supabase db start` → `gen:types` và `git diff --exit-code` file type → `test:db` → `pnpm test:restore` → `pnpm check:rls`. Job `desktop` (Windows, không bắt buộc): PR chỉ chạy khi đổi `apps/desktop` hoặc `packages/platform`, push `main` luôn chạy.
 - Không có `deploy.yml` (ADR-0017): Vercel tự deploy `main`; migration chạy tay theo `docs/runbooks/production.md`. Tag mốc `v*` không kích hoạt workflow nào.
 - `release-desktop.yml` (tag `desktop-vX.Y.Z`, `windows-latest`): `cargo test` → `tauri build` NSIS → ký gói cập nhật (minisign) → GitHub Release kèm `latest.json`. Không ký code, không Store/MSIX. Tag mốc `v*` không kích hoạt.
 - `backup.yml` (02:00 giờ Việt Nam + `workflow_dispatch`): `scripts/backup-db.sh` → `pg_dump` 17 qua session pooler, role `ts24_backup` chỉ đọc → mã hóa gpg → artifact 30 ngày. Repo public: chỉ đẩy file đã mã hóa; secret chỉ qua `env`, không `echo`. Lớp lưu nơi khác (4 tuần, 12 tháng) chưa làm; `backup-verify` không làm (ADR-0018).
