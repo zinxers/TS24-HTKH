@@ -455,7 +455,8 @@ describe('kiểm trước khi gửi', () => {
     open(Array.from({ length: 301 }, (_, i) => mk(i + 1)));
     fireEvent.click(screen.getByText('Gửi 301 dòng', { selector: 'button' }));
     fireEvent.click(within(document.querySelector('dialog')!).getByText('Gửi 301 dòng', { selector: 'button' }));
-    await waitFor(() => expect(screen.getByText(/^Đã gửi 300\/301 dòng\./)).toHaveFocus());
+    // 301 dòng vẽ lại lâu: máy CI bận thì focus tới sau hơn 1 giây mặc định.
+    await waitFor(() => expect(screen.getByText(/^Đã gửi 300\/301 dòng\./)).toHaveFocus(), { timeout: 10_000 });
   }, 15_000);
 
   it('gửi hết nháp: nút Gửi mất, focus về Thêm dòng', async () => {
