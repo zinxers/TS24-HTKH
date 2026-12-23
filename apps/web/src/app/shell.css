@@ -6,6 +6,8 @@
 .panel { position: relative; min-height: 70vh; padding: 38px 38px 46px 72px; border-radius: var(--r-panel); isolation: isolate; }
 .panel::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--panel); backdrop-filter: blur(44px) saturate(1.5); border: 1.25px solid var(--edge); box-shadow: var(--shadow-glass); }
 
+/* Dock và rail nằm đè panel sáng: kính đậm hơn AppBar để chữ trắng đủ tương phản (số đo ở DESIGN.md). */
+.dock, .rail { --chrome: light-dark(rgba(98, 90, 82, 0.85), rgba(28, 24, 20, 0.45)); --chrome-hover: light-dark(rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.2)); }
 /* ---------- Dock tab con: viên thuốc kính khói cố định giữa đáy ---------- */
 .dock { position: fixed; left: 50%; bottom: 22px; z-index: 20; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 7px; display: flex; gap: 4px; border-radius: var(--r-pill); color: #fff; isolation: isolate; }
 .dock::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--chrome); backdrop-filter: var(--blur); border: 1.25px solid var(--edge); box-shadow: var(--shadow-glass); }
@@ -13,7 +15,7 @@
 .dock a:hover:not([aria-current]) { background: var(--chrome-hover); }
 .dock a[aria-current] { color: #141414; }
 .dock-ind { position: absolute; inset: -5px 0; z-index: -1; border-radius: var(--r-pill); background: #fff; box-shadow: var(--dot); }
-.dock .badge { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.22); color: #fff; font-size: var(--fs-badge); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dock .badge { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.14); color: #fff; font-size: var(--fs-badge); font-weight: 600; font-variant-numeric: tabular-nums; }
 .dock a[aria-current] .badge { background: #141414; color: #fff; }
 
 /* khung chờ: tiêu đề + 4 thẻ + 1 bảng */
@@ -51,7 +53,7 @@
 .topbar { position: relative; margin-left: calc(var(--rail-w) / 2); height: 62px; padding: 0 4px; display: flex; align-items: center; gap: 14px; border-radius: var(--r-pill); color: #fff; isolation: isolate; }
 .topbar::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--chrome); backdrop-filter: var(--blur); border: 1.25px solid var(--edge); box-shadow: var(--shadow-glass); }
 .hello { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 4px 14px 4px 4px; border: 0; border-radius: var(--r-pill); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.25s; }
-.hello:hover, .hello[aria-expanded='true'] { background: var(--chrome-hover); }
+.hello:hover, .hello[aria-expanded='true'] { background: var(--chrome-inset); }
 .hello .avatar { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
 .hello-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .hello-text small { font-size: var(--fs-small); opacity: 0.8; }
@@ -77,7 +79,7 @@ dialog.palette { width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh 
 .p-list { max-height: 420px; padding: 8px; overflow: auto; }
 .p-grp { padding: 10px 12px 6px; color: var(--muted); font-size: var(--fs-badge); font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; }
 .p-row { min-height: 54px; padding: 9px 12px; display: flex; align-items: center; gap: 12px; border-radius: var(--r-popover); cursor: pointer; transition: background 0.12s; }
-.p-row.on { background: var(--soft); }
+.p-row.on { background: var(--soft); outline: 2px solid var(--focus); outline-offset: -2px; }
 .p-row .ic { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1.25px solid var(--line); border-radius: var(--r-chip); background: var(--card); }
 .p-row .ic svg { width: 17px; height: 17px; }
 /* chuột bấm vào dòng, pick() bấm <a> bằng code để chặn rời trang luôn bắt được và bảng lệnh đóng */
