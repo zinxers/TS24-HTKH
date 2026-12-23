@@ -14,6 +14,7 @@ import { useCurrentUser } from '../../../lib/current-user';
 
 const LINK_DESC: Record<string, string> = {
   '/kpi': 'Nhập ticket kỳ đang chạy',
+  '/ts24': 'Tạo, đóng ticket, gửi email',
   '/kpi/mine': 'Các kỳ đã gửi, kết quả',
   '/kpi/rates': 'Đơn giá theo loại việc',
   '/schedule': 'Trực T7, OFF chiều theo tuần',

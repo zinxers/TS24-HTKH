@@ -53,6 +53,13 @@ describe('trang /: lối tắt theo vai trò', () => {
     as(role);
     expect(links()).toEqual(['/kpi', '/ts24', '/kpi/mine', '/kpi/rates', '/schedule', '/team', '/reports', '/accounts']);
   });
+
+  it('ô nào cũng có mô tả', () => {
+    as('head');
+    const desc = [...document.querySelectorAll('.home-link .d')].map((d) => d.textContent);
+    expect(desc).toHaveLength(8);
+    expect(desc).not.toContain('');
+  });
 });
 
 describe('trang /: nhãn nhóm', () => {
