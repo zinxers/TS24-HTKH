@@ -55,6 +55,22 @@ describe('AppShell', () => {
     expect(screen.queryByText('menu')).toBeNull();
   });
 
+  it('nút đầu trang bỏ qua thanh điều hướng, đưa focus vào nội dung', async () => {
+    vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
+    shell();
+    await screen.findByText(/^Tên:/);
+    const skip = screen.getByRole('button', { name: 'Bỏ qua tới nội dung' });
+    expect(document.querySelector('button, a[href]')).toBe(skip);
+    fireEvent.click(skip);
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+
+  it('khung chờ có câu báo tải lâu', () => {
+    vi.spyOn(apiClient.auth, 'me').mockReturnValue(new Promise(() => {}));
+    shell();
+    expect(screen.getByText('Mạng chậm, vẫn đang tải…')).toHaveClass('sk-slow');
+  });
+
   it('me manager ở /kpi: con thấy người dùng, dock có KPI theo team, có userMenu', async () => {
     vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
     path.current = '/kpi';
@@ -89,6 +105,26 @@ describe('AppShell', () => {
     expect(within(screen.getByRole('navigation', { name: 'Điều hướng chính' })).queryAllByRole('link')).toHaveLength(0);
     expect(screen.queryByRole('navigation', { name: 'Báo cáo KPI' })).toBeNull();
     expect(screen.getByRole('status', { name: 'Đang tải' })).toBeInTheDocument();
+  });
+
+  describe('chỗ giữ cho dock khi chưa có người dùng', () => {
+    const hold = () => document.querySelector('.dock-hold');
+
+    it('mục có tab con: giữ chỗ, có dock thật thì bỏ', async () => {
+      vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
+      path.current = '/kpi';
+      shell();
+      expect(hold()).toHaveAttribute('aria-hidden', 'true');
+      await screen.findByRole('navigation', { name: 'Báo cáo KPI' });
+      expect(hold()).toBeNull();
+    });
+
+    it.each(['/', '/schedule'])('%s không có tab con: không giữ chỗ', (at) => {
+      vi.spyOn(apiClient.auth, 'me').mockReturnValue(new Promise(() => {}));
+      path.current = at;
+      shell();
+      expect(hold()).toBeNull();
+    });
   });
 
   it('thông báo chung là toast trong .toasts; nút Đóng thông báo gỡ toast', async () => {

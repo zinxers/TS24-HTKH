@@ -1,7 +1,7 @@
 import { TS24_CREATE_UNSURE_MSG } from '@ts24-htkh/shared';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ExcelRow } from './excel-status';
-import { clearLastBatch, loadLastBatch, saveLastBatch } from './last-batch';
+import { claimWaiting, clearLastBatch, loadLastBatch, saveLastBatch } from './last-batch';
 
 const KEY = 'ts24-htkh:ts24-last-batch:u1';
 const row = (line: number, p: Partial<ExcelRow> = {}): ExcelRow => ({
@@ -23,7 +23,7 @@ it('lưu dòng lỗi, chưa rõ, chưa gửi và đang gửi, bỏ dòng đã t�
   const got = loadLastBatch('u1')!;
   expect(got.at).toMatch(/^\d{4}-\d{2}-\d{2}T.*Z$/);
   expect(got.rows).toEqual([
-    { line: 3, mst: 'M3', khach: 'Cty 3', noiDung: 'ND 3', state: 'wait', text: 'Chưa gửi' },
+    { line: 3, mst: 'M3', khach: 'Cty 3', noiDung: 'ND 3', state: 'wait', text: 'Chưa gửi', send: { kenhCode: 'C', partner: { id: 3, name: 'Cty 3' } } },
     { line: 4, mst: 'M4', khach: 'Cty 4', noiDung: 'ND 4', state: 'unknown', text: TS24_CREATE_UNSURE_MSG },
     { line: 5, mst: 'M5', khach: 'Cty 5', noiDung: 'ND 5', state: 'unknown', text: TS24_CREATE_UNSURE_MSG },
     { line: 6, mst: 'M6', khach: '', noiDung: 'ND 6', state: 'err', text: 'TS24 từ chối' },
@@ -72,4 +72,20 @@ it('dữ liệu cũ hỏng vẫn ghi được lô mới', () => {
   localStorage.setItem(KEY, '{hỏng');
   saveLastBatch('u1', 'a', [row(2, { state: 'err', error: 'x' })]);
   expect(loadLastBatch('u1')!.rows).toHaveLength(1);
+});
+
+it('nhận dòng chưa gửi đúng một lần, giữ dòng chưa rõ và lỗi', () => {
+  saveLastBatch('u1', 'a', [row(2, { state: 'unknown' }), row(3, { state: 'wait' }), row(4, { state: 'wait' })]);
+  const waiting = loadLastBatch('u1')!.rows.filter((r) => r.state === 'wait');
+  expect(claimWaiting('u1', waiting)).toBe(true);
+  expect(loadLastBatch('u1')!.rows.map((r) => r.line)).toEqual([2]);
+  expect(claimWaiting('u1', waiting)).toBe(false); // tab thứ hai nạp cùng danh sách
+});
+
+it('danh sách đã đổi ở tab khác thì không nhận', () => {
+  saveLastBatch('u1', 'a', [row(3, { state: 'wait' }), row(4, { state: 'wait' })]);
+  const waiting = loadLastBatch('u1')!.rows;
+  saveLastBatch('u1', 'a', [row(3), row(4, { state: 'wait' })]);
+  expect(claimWaiting('u1', waiting)).toBe(false);
+  expect(loadLastBatch('u1')!.rows.map((r) => r.line)).toEqual([4]);
 });

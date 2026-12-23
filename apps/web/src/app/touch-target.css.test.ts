@@ -54,7 +54,13 @@ describe('vùng chạm 44px: màn dưới 768px hoặc màn chạm', () => {
     ['ts24.css', '.ts24-ro'],
     ['ts24.css', 'label.ts24-tk-main'],
     ['ts24.css', '.link-btn'],
+    ['ts24.css', '.odoo-select-pop li'],
+    ['ts24.css', '.ts24-template-strip a'],
   ])('%s: %s', (file, sel) => expect(touch(file, sel)).toContain('min-height: 44px'));
+
+  it('gợi ý phím Enter ẩn trên màn chạm', () => {
+    expect(touch('kpi.css', '.entry-foot .key-hint')).toContain('display: none');
+  });
 
   it('nút biểu tượng đủ 44px cả chiều ngang', () => {
     expect(touch('controls.css', '.icon-btn')).toContain('min-width: 44px');

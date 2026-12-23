@@ -18,7 +18,14 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [limit, setLimit] = useState(PAGE);
+  const panelRef = useRef<HTMLElement>(null);
   const countRef = useRef<HTMLSpanElement>(null);
+
+  // Khung nằm dưới bảng, có thể ngoài tầm nhìn: đưa người dùng tới đó. Nút Đóng trả focus về tên đã bấm (TeamTable).
+  useEffect(() => {
+    panelRef.current?.focus({ preventScroll: true });
+    panelRef.current?.scrollIntoView({ block: 'start' });
+  }, [userId]);
 
   useEffect(() => {
     let stale = false;
@@ -37,7 +44,7 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
   const total = data?.items.length ?? 0;
   const rest = total - limit;
   return (
-    <section className="member" aria-label="Chi tiết thành viên">
+    <section ref={panelRef} tabIndex={-1} className="member" aria-label="Chi tiết thành viên">
       <div className="head-row">
         <div className="with-avatar">
           {data && <Avatar userId={data.userId} fullName={data.fullName} avatarKey={data.avatarKey} size={40} />}
@@ -52,11 +59,11 @@ export function MemberPanel({ teamId, userId, range, onClose }: { teamId: string
         <table className="sent-table" aria-label="Dòng KPI của thành viên">
           <thead>
             <tr>
-              <th style={{ width: 150 }}>Thời điểm</th>
-              <th style={{ width: 140 }}>Ticket</th>
-              <th style={{ width: 200 }}>Kênh - Tình trạng</th>
-              <th style={{ width: 220 }}>Phân loại</th>
-              <th>Nội dung</th>
+              <th scope="col" style={{ width: 150 }}>Thời điểm</th>
+              <th scope="col" style={{ width: 140 }}>Ticket</th>
+              <th scope="col" style={{ width: 200 }}>Kênh - Tình trạng</th>
+              <th scope="col" style={{ width: 220 }}>Phân loại</th>
+              <th scope="col">Nội dung</th>
             </tr>
           </thead>
           <tbody>

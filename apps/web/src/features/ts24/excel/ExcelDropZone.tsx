@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
-/** Vùng thả một file .xlsx; `disabled` khi đang đọc file hoặc đang tạo ticket. */
-export function ExcelDropZone({ disabled, onFile }: { disabled: boolean; onFile: (file: File) => void }) {
+/** Vùng thả một file .xlsx; `columns` là quy cách cột, `disabled` khi đang đọc file hoặc đang tạo ticket. */
+export function ExcelDropZone({ columns, disabled, onFile }: { columns: string; disabled: boolean; onFile: (file: File) => void }) {
+  const columnsId = useId();
   const [over, setOver] = useState(false);
   return (
     <label
@@ -25,6 +26,7 @@ export function ExcelDropZone({ disabled, onFile }: { disabled: boolean; onFile:
         type="file"
         accept=".xlsx"
         aria-label="Chọn file"
+        aria-describedby={columnsId}
         disabled={disabled}
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -33,6 +35,7 @@ export function ExcelDropZone({ disabled, onFile }: { disabled: boolean; onFile:
         }}
       />
       <span>Kéo file Excel vào đây hoặc <u>Chọn file</u></span>
+      <span id={columnsId}>{columns}</span>
     </label>
   );
 }

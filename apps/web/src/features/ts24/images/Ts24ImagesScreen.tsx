@@ -11,6 +11,7 @@ import { ApiError, apiClient } from '../../../lib/api-client';
 import { useCurrentUser } from '../../../lib/current-user';
 import { errorMessage } from '../../../lib/errors';
 import { useKpiDraft } from '../../kpi/useKpiDraft';
+import { BatchActions, batchBlocked, batchCounts } from '../BatchActions';
 import { BatchNotice, runningNotice } from '../BatchNotice';
 import { Ts24LoginDialog } from '../Ts24LoginDialog';
 import { OdooSelect } from '../OdooSelect';
@@ -75,6 +76,9 @@ export function Ts24ImagesScreen() {
   const valid = batch.rows.filter((r) => r.state === 'wait').length;
   const bad = batch.rows.filter((r) => r.state === 'err').length;
   const sending = batch.rows.filter((r) => r.state === 'run').length; // số ảnh đang gửi thật, giảm khi lô hạ tải
+  // Đang chạy hoặc đã có tổng kết thì khung lô (BatchNotice) nói thay.
+  const status =
+    batch.phase === 'lookup' ? 'Đang tra khách…' : batch.phase === 'idle' && batch.rows.length > 0 && !batch.summary ? batchCounts('ảnh', batch.rows.length, valid, 0, bad) : '';
   const { done, total } = batch.progress;
 
   if (!settings && !loadError && !login) return <PageSkeleton />;
@@ -87,16 +91,7 @@ export function Ts24ImagesScreen() {
           Template ticket chưa có Team. Chọn ở <Link href="/ts24/settings?tab=ticket">Cấu hình TS24</Link>.
         </p>
       )}
-      <BatchNotice
-        running={running}
-        label="Đang tạo ticket, giữ tab này mở"
-        done={done}
-        total={total}
-        note={`${sending} đang gửi cùng lúc`}
-        onStop={() => setAsk('stop')}
-        summary={batch.summary && <p>{batch.summary}</p>}
-      />
-      {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
+      {batch.error && !batch.summary && <p role="alert" className="banner-error">{batch.error}</p>}
 
       {tpl && <TemplateSummary kind="ticket" template={tpl} />}
       <section className="ts24-card">
@@ -121,33 +116,30 @@ export function Ts24ImagesScreen() {
           {dateKey > today && <p className="ts24-warn">Ngày áp dụng ở tương lai — kiểm tra lại</p>}
         </div>
         <ImageDropZone disabled={running || batch.phase === 'lookup'} onFiles={(f) => void batch.addFiles(f)} />
-        {batch.phase === 'lookup' && <p className="muted">Đang tra khách…</p>}
-        {batch.rows.length > 0 && (
-          <p className="muted">
-            {batch.rows.length} ảnh · {valid} hợp lệ · {bad} lỗi
-          </p>
-        )}
-        <div className="ts24-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={running || batch.phase === 'lookup' || valid === 0 || !ready || !dateKey}
-            onClick={() => setAsk('create')}
-          >
-            Tạo {valid} ticket
-          </button>
-          {batch.rows.length > 0 && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={running || batch.phase === 'lookup'}
-              onClick={() => setAsk('clear')}
-            >
-              Xóa danh sách
-            </button>
-          )}
-        </div>
+        <BatchActions
+          status={status}
+          valid={valid}
+          label={(n) => `Tạo ${n} ticket`}
+          emptyLabel="Tạo ticket"
+          emptyHint="Thả ảnh vào trước"
+          hasRows={batch.rows.length > 0}
+          busy={batch.phase !== 'idle'}
+          blocked={batchBlocked(tpl, !!ticketType && !!tag, !!dateKey)}
+          onCreate={() => setAsk('create')}
+          onClear={() => setAsk('clear')}
+        />
       </section>
+      <BatchNotice
+        running={running}
+        label="Đang tạo ticket, giữ tab này mở"
+        done={done}
+        total={total}
+        note={`${sending} đang gửi cùng lúc`}
+        onStop={() => setAsk('stop')}
+        summary={batch.summary && <p>{batch.summary}</p>}
+      >
+        {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
+      </BatchNotice>
       {batch.rows.length > 0 && <BatchTable rows={batch.rows} />}
 
       <ConfirmDialog
@@ -166,6 +158,7 @@ export function Ts24ImagesScreen() {
         open={ask === 'stop'}
         title="Dừng tạo ticket?"
         message="Không gửi ảnh mới; ảnh đang gửi chạy nốt."
+        cancelLabel="Chạy tiếp"
         confirmLabel="Dừng"
         danger
         onCancel={() => setAsk(null)}

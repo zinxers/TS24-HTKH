@@ -54,6 +54,7 @@ khoảng ngày xem KPI tối đa 400 ngày (tính cả hai đầu: `from`..`to` 
 - `kpi_report` chỉ thêm: trigger chặn xóa cứng và chặn sửa trừ ba cột xóa mềm và `updated_at`. Chưa có thao tác sửa/xóa trên giao diện (bản cũ cũng không có).
 - Thông báo lỗi dòng giữ nguyên văn bản cũ: "Thiếu mã dòng", "Mã dòng không hợp lệ", "Ticket phải có dạng TICKET/số",
   "Kênh - Tình trạng không hợp lệ", "Phân loại Ticket không hợp lệ", "Chưa nhập nội dung hỗ trợ", "Nội dung hỗ trợ tối đa 1000 ký tự".
+  Màn `/kpi` đổi câu cho ô chọn còn trống: "Chưa chọn kênh - tình trạng", "Chưa chọn phân loại" (`useKpiDraft`); API giữ nguyên văn.
   Do người viết đặt (không có trong bản cũ): "Dòng không hợp lệ" (phần tử không phải object: số, null, mảng, chuỗi), lỗi ở `field` rỗng.
 - Lưu ý gửi lại: vì gửi idempotent theo `rowId` (`on conflict do nothing`), nếu lần gửi đã commit nhưng phản hồi bị mất, người dùng sửa dòng đó rồi gửi lại
   thì server trả `ok` và giữ nguyên nội dung gốc đã lưu, bản sửa không được ghi.
@@ -93,7 +94,7 @@ vì `handle()` chỉ trả thông báo chung cho `ZodError`.
 ## Giao diện (người dùng quyết định 2026-11-19)
 
 - `/kpi`: nhập và gửi (bảng nhiều dòng, nháp `localStorage`, gửi qua `ConfirmDialog`). GĐ 2 (2026-12-22): kiểm dòng ngay trên máy bằng `checkKpiRow` trước khi gửi, chỉ gửi dòng hợp lệ (dòng trống hẳn ở lại, không báo lỗi), dòng chưa đạt ở lại nháp kèm nút tới dòng đó; Enter ở Nội dung thêm dòng, Shift+Enter xuống hàng; có nút nhân bản dòng.
-- `/kpi/mine`: KPI của tôi, có hai ô tổng hợp ở đầu trang; chọn kỳ nhanh hoặc từ ngày – đến ngày; bảng 11 kênh gom 6 nhóm; danh sách dòng đã gửi.
+- `/kpi/mine`: KPI của tôi, có hai ô tổng hợp ở đầu trang; chọn kỳ nhanh hoặc từ ngày – đến ngày (khoảng sai hoặc quá 400 ngày thì báo ở ô vừa sửa, không gọi API; dùng chung với `/team` và `/reports`); bảng 11 kênh gom 6 nhóm; danh sách dòng đã gửi.
 - `/kpi/rates`: đơn giá, **trang riêng**. Mọi người xem lịch sử, mỗi phiên bản là một cột; chỉ Trưởng phòng thấy nút "Đổi đơn giá".
   (Design ban đầu để phần đơn giá trong `/kpi` hoặc `/kpi/mine` và chỉ Trưởng phòng thấy; người dùng đổi sang trang riêng, mọi người xem.)
 
@@ -152,6 +153,6 @@ Mã lỗi 400/401/403/404. `from`, `to` dùng lại luật `kpiRangeSchema` ở 
 
 Nguồn port: `HTKH-KPI/app/src/Pure.js` (`parsePastedTable`, `mapColumns`, `matrixToRows`, `isTemplateExampleRow`), `ui/ImportTools.html`, `ViewMyStats.html` và `ViewTeam.html` (`exportExcel`). Thiết kế chi tiết: `docs/superpowers/plans/2026-12-17-kpi-excel.md` mục "Thiết kế đã duyệt".
 
-- Dán từ Excel / Upload file (`/kpi`): chỉ thêm vào bản nháp trên máy, không ghi DB. Nhận diện cột theo tiêu đề không dấu (≥2 cột khớp), không có tiêu đề thì theo vị trí Ticket, Kênh, Phân loại, Nội dung. Kênh/Phân loại không khớp danh mục để trống và đếm. Bỏ dòng trống và dòng ví dụ của file mẫu. Nháp có dòng thì hỏi Cộng dồn/Thay mới; tổng quá 1000 dòng thì không thêm; lô TS24 không bị chặn.
+- Dán từ Excel / Upload file (`/kpi`): chỉ thêm vào bản nháp trên máy, không ghi DB. Nhận diện cột theo tiêu đề không dấu (≥2 cột khớp), không có tiêu đề thì theo vị trí Ticket, Kênh, Phân loại, Nội dung. Kênh/Phân loại không khớp danh mục để trống và đếm. Bỏ dòng trống và dòng ví dụ của file mẫu. Nháp có dòng thì hỏi Cộng dồn/Thay mới; tổng quá 1000 dòng thì không thêm; lô TS24 không bị chặn. Dòng vừa nhập được kiểm ngay bằng `checkKpiRow`: ô sai báo lỗi trước khi bấm Gửi.
 - Upload: `POST /api/v1/kpi-reports/excel`, chỉ .xlsx ≤ 4 MB, sheet đầu, tối đa 500 dòng, quyền `kpi.submit`. File mẫu `GET /api/v1/kpi-reports/excel/template` (`KPI-mau-bao-cao.xlsx`, sheet `Báo cáo` + `Danh mục`). Dòng ví dụ dùng kênh `Chat Hoàn Thành` (danh mục không có `Chat`).
 - Xuất: `GET /api/v1/kpi-reports/mine/file?from&to` (sheet `Dòng đã gửi`, chỉ dữ liệu người gọi), `GET /api/v1/teams/{id}/kpi/file?from&to` (quyền như `teams/{id}/kpi`; sheet `Tổng hợp` + `Chi tiết`). Tên file `KPI-ca-nhan_{from}_{to}.xlsx`, `KPI-team-{shortName bỏ dấu}_{from}_{to}.xlsx`. Ô chữ luôn ghi kiểu chữ nên chuỗi bắt đầu bằng `=` không chạy như công thức.

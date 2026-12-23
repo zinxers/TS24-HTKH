@@ -139,6 +139,7 @@ body::after {
 .toast {
   --focus: light-dark(#ffffff, #f68b5f);
 }
+.topbar .popover,
 .topbar dialog {
   --focus: var(--focus-content);
 }
@@ -182,6 +183,11 @@ body::after {
   font: inherit;
   color: var(--ink);
   outline: none;
+}
+.field :is(input, select):focus-visible {
+  border-radius: var(--r-input);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 .field input::placeholder {
   color: var(--muted);
@@ -258,7 +264,11 @@ body::after {
 .text-btn:hover {
   background: var(--line-2);
 }
-/* Đầu trang nằm thẳng trên panel: --link sáng chỉ 3.6:1. */
+/* Chữ bấm nằm thẳng trên panel: --link sáng chỉ 3.4–3.8:1. */
+.sch-state .text-btn,
+.entry-foot .text-btn,
+.trend-data summary,
+.ts24-template-strip a,
 .page-actions .text-btn {
   color: var(--ink);
   text-decoration: underline;

@@ -32,7 +32,10 @@ export function BatchNotice({ running, label, done, total, onStop, summary, note
     was.current = running;
     const frame = ref.current!;
     // Xong lô: nút Dừng đang có focus vừa bị gỡ (về body). Đang làm việc ở chỗ khác thì không giật con trỏ.
-    if (running || document.activeElement === document.body || frame.contains(document.activeElement)) frame.focus();
+    if (running || document.activeElement === document.body || frame.contains(document.activeElement)) {
+      frame.focus({ preventScroll: true });
+      frame.scrollIntoView({ block: 'start' }); // khung nằm ngay trên bảng: đưa cả hai vào tầm nhìn
+    }
   }, [running]);
 
   return (

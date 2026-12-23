@@ -85,6 +85,27 @@ describe('Ts24TicketScreen', () => {
   });
 });
 
+it('có dòng hợp lệ mà chưa tạo được: nút khóa nêu lý do ngay cạnh', async () => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+  clearOdooOptions();
+  await setup([row(2, '1')]);
+  const button = await screen.findByRole('button', { name: 'Tạo 1 ticket' });
+  expect(button).toBeEnabled();
+  fireEvent.change(screen.getByLabelText('Ngày áp dụng'), { target: { value: '' } });
+  expect(button).toBeDisabled();
+  expect(button).toHaveAccessibleDescription('Chọn ngày trước.');
+});
+
+it('không có phiên TS24: nút Tạo nêu lý do', async () => {
+  vi.restoreAllMocks();
+  vi.spyOn(apiClient.ts24, 'settings').mockRejectedValue(LOAD_FAIL);
+  renderWithUser(<Ts24TicketScreen />, ME);
+  expect(await screen.findByRole('button', { name: 'Tạo ticket' })).toHaveAccessibleDescription(
+    'Chưa đọc được Template từ TS24. Bấm Thử lại ở đầu trang để đăng nhập hoặc tải lại.',
+  );
+});
+
 it('tải lỗi: Thử lại tải lại Template', async () => {
   vi.restoreAllMocks();
   vi.spyOn(apiClient.ts24, 'settings').mockRejectedValueOnce(LOAD_FAIL).mockResolvedValue(settings);
@@ -144,6 +165,66 @@ describe('Ts24TicketScreen: kết quả lô', () => {
   });
 });
 
+describe('Ts24TicketScreen: kết quả sát bảng, trạng thái file', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+    clearOdooOptions();
+  });
+  const status = (text: RegExp | string) => waitFor(() => expect(screen.getAllByRole('status').some((s) => (typeof text === 'string' ? s.textContent === text : text.test(s.textContent ?? '')))).toBe(true));
+
+  it('khung lô đứng ngay trước bảng, sau form; đang chạy có tiến độ và nút Dừng, xong thì khung nhận focus', async () => {
+    await setup([row(2, '1')]);
+    let finish!: () => void;
+    vi.spyOn(apiClient.ts24, 'createTicket').mockReturnValue(new Promise((r) => (finish = () => r({ odooId: 1, name: 'HT/1', warning: '', closed: true }))));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo 1 ticket' }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Tạo 1 ticket' }));
+    await waitFor(() => expect(document.querySelector('.ts24-running')).not.toBeNull());
+    const run = document.querySelector<HTMLElement>('.ts24-running')!;
+    expect(run.nextElementSibling).toContainElement(screen.getByRole('table'));
+    expect(document.querySelector('.ts24-card')!.compareDocumentPosition(run)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(within(run).getByRole('progressbar', { name: 'Tiến độ' })).toBeInTheDocument();
+    fireEvent.click(within(run).getByRole('button', { name: 'Dừng' }));
+    expect(within(dialog()).getByRole('button', { name: 'Chạy tiếp' })).toBeInTheDocument();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Chạy tiếp' }));
+    finish();
+    await waitFor(() => expect(document.querySelector('.ts24-result')).toHaveFocus());
+    expect(document.querySelector('.ts24-result')!.nextElementSibling).toContainElement(screen.getByRole('table'));
+  });
+
+  it('đếm dòng nêu riêng dòng trùng và nằm trong role=status', async () => {
+    await setup([row(2, '1'), row(3, '1', { dup: 2 }), row(4, '2', { error: 'Kênh sai' })]);
+    await status('3 dòng · 2 hợp lệ (1 trùng) · 1 lỗi');
+  });
+
+  it('đang đọc file báo qua role=status', async () => {
+    await setup([row(2, '1')]);
+    vi.mocked(apiClient.ts24.excelTicket).mockReturnValue(new Promise(() => {}));
+    await status('1 dòng · 1 hợp lệ · 0 lỗi');
+    fireEvent.change(screen.getByLabelText('Chọn file'), { target: { files: [new File(['x'], 'b.xlsx')] } });
+    await status('Đang đọc file…');
+  });
+
+  it('chưa nạp file: nút "Tạo ticket" kèm lý do; quy cách cột nằm trong vùng thả file', async () => {
+    vi.spyOn(apiClient.ts24, 'settings').mockResolvedValue(settings);
+    renderWithUser(<Ts24TicketScreen />, ME);
+    const btn = await screen.findByRole('button', { name: 'Tạo ticket' });
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAccessibleDescription('Nạp file Excel trước');
+    expect(screen.getByLabelText('Chọn file')).toHaveAccessibleDescription(/cột A MST, B Kênh tiếp nhận/);
+    expect(document.querySelector('.ts24-drop')).toHaveTextContent(/cột A MST, B Kênh tiếp nhận/);
+    expect(screen.getAllByText(/cột A MST/)).toHaveLength(1);
+  });
+
+  it('nạp file toàn dòng lỗi: nút "Tạo ticket" khóa, không bảo nạp file nữa', async () => {
+    await setup([row(2, '1', { error: 'Kênh sai' })]);
+    await status('1 dòng · 0 hợp lệ · 1 lỗi');
+    const btn = screen.getByRole('button', { name: 'Tạo ticket' });
+    expect(btn).toBeDisabled();
+    expect(btn).not.toHaveAccessibleDescription();
+  });
+});
+
 describe('Ts24TicketScreen: dòng trùng và lô trước', () => {
   const KEY = 'ts24-htkh:ts24-last-batch:u1';
   beforeEach(() => {
@@ -191,7 +272,7 @@ describe('Ts24TicketScreen: dòng trùng và lô trước', () => {
     expect(within(table).getByText(`? ${TS24_CREATE_UNSURE_MSG}`)).toBeInTheDocument();
     expect(within(table).getAllByText('✗ TS24 từ chối')).toHaveLength(2);
     expect(within(table).queryByRole('button')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Tạo 0 ticket' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Tạo ticket' })).toBeDisabled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Đã xử lý, bỏ danh sách' }));
     fireEvent.click(btn('Hủy'));
@@ -214,5 +295,21 @@ describe('Ts24TicketScreen: dòng trùng và lô trước', () => {
     expect(screen.getByText(/Đừng nạp lại cả file/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Xem 3 dòng' }));
     expect(screen.getAllByText('Chưa gửi')).toHaveLength(2);
+  });
+
+  it('lô trước có dòng chưa gửi đủ dữ liệu: Nạp lại đưa vào danh sách, vẫn phải bấm Tạo', async () => {
+    const old = (line: number, state: string) => ({
+      line, mst: String(line), khach: 'Cty', noiDung: 'ND', state, text: 'x', ...(state === 'wait' && { send: { kenhCode: 'C', partner: P(line, 'Cty') } }),
+    });
+    localStorage.setItem(KEY, JSON.stringify({ b1: { at: '2026-12-22T02:41:00.000Z', rows: [old(4, 'unknown'), old(5, 'wait'), old(6, 'wait')] } }));
+    vi.spyOn(apiClient.ts24, 'settings').mockResolvedValue(settings);
+    const createTicket = vi.spyOn(apiClient.ts24, 'createTicket');
+    renderWithUser(<Ts24TicketScreen />, ME);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nạp lại 2 dòng chưa gửi' }));
+    expect(await screen.findByRole('button', { name: 'Tạo 2 ticket' })).toBeEnabled();
+    expect([...document.querySelectorAll('td.c-no')].map((c) => c.textContent)).toEqual(['5', '6']);
+    expect(screen.queryByRole('region', { name: 'Lô trước' })).toBeNull();
+    expect(screen.getByLabelText('Chọn file')).toHaveFocus();
+    expect(createTicket).not.toHaveBeenCalled();
   });
 });

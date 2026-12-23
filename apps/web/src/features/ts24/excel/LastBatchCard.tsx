@@ -2,20 +2,22 @@
 
 import { useState } from 'react';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
-import { clearLastBatch, loadLastBatch } from './last-batch';
+import { clearLastBatch, loadLastBatch, type LastBatch } from './last-batch';
 
 const vnAt = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .format(new Date(iso))
     .replace(',', '');
 
-/** Nhắc các dòng chưa rõ, lỗi và chưa gửi của lô Excel gần nhất trên máy này. Chỉ xem, không có nút gửi lại. */
-export function LastBatchCard({ userId }: { userId: string }) {
+/** Nhắc các dòng chưa rõ, lỗi và chưa gửi của lô Excel gần nhất trên máy này. Dòng chưa gửi nạp lại được vào danh sách; các dòng khác chỉ xem. */
+export function LastBatchCard({ userId, onReload }: { userId: string; onReload?: (waiting: LastBatch['rows']) => void }) {
   const [batch, setBatch] = useState(() => loadLastBatch(userId));
   const [open, setOpen] = useState(false);
   const [ask, setAsk] = useState(false);
   const count = (state: string) => batch?.rows.filter((r) => r.state === state).length ?? 0;
   const [unknown, err, wait] = [count('unknown'), count('err'), count('wait')];
+  const waiting = batch?.rows.filter((r) => r.state === 'wait') ?? [];
+  const reload = onReload && wait > 0 && waiting.every((r) => r.send); // dòng nhớ từ bản cũ thiếu dữ liệu để nạp
   const parts = [unknown > 0 && `${unknown} dòng chưa rõ`, err > 0 && `${err} dòng lỗi`, wait > 0 && `${wait} dòng chưa gửi`].filter(Boolean).join(', ');
 
   return (
@@ -25,9 +27,15 @@ export function LastBatchCard({ userId }: { userId: string }) {
           <p>
             <b>{`Lô trước (${vnAt(batch.at)}) còn ${parts}.`}</b>
             {unknown > 0 && <span> Kiểm tra dòng chưa rõ trên TS24 trước khi tạo lại.</span>}
-            {wait > 0 && <span> Đừng nạp lại cả file vì dòng đã tạo sẽ bị trùng; chỉ nạp các dòng ghi &quot;Chưa gửi&quot;.</span>}
+            {reload && <span> Dòng đã tạo không bị nạp lại.</span>}
+            {wait > 0 && !reload && <span> Đừng nạp lại cả file vì dòng đã tạo sẽ bị trùng; chỉ nạp các dòng ghi &quot;Chưa gửi&quot;.</span>}
           </p>
           <div className="ts24-actions">
+            {reload && (
+              <button type="button" className="btn btn-primary" onClick={() => onReload(waiting)}>
+                Nạp lại {wait} dòng chưa gửi
+              </button>
+            )}
             <button type="button" className="btn btn-secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
               {open ? 'Ẩn' : 'Xem'} {batch.rows.length} dòng
             </button>
@@ -47,11 +55,11 @@ export function LastBatchCard({ userId }: { userId: string }) {
                 </colgroup>
                 <thead>
                   <tr>
-                    <th>Dòng</th>
-                    <th>MST</th>
-                    <th>Khách</th>
-                    <th>Nội dung</th>
-                    <th>Trạng thái</th>
+                    <th scope="col">Dòng</th>
+                    <th scope="col">MST</th>
+                    <th scope="col">Khách</th>
+                    <th scope="col">Nội dung</th>
+                    <th scope="col">Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody>

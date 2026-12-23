@@ -83,6 +83,15 @@ describe('FollowUpCard', () => {
     expect(spy).toHaveBeenCalledWith('t1', { from: '2026-11-16', to: '2026-12-15' });
   });
 
+  it('hàng đổi sang lưới ở màn hẹp nên bảng khai rõ vai trò', async () => {
+    renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
+    await screen.findByText(/19 ngày làm việc/);
+    const table = document.querySelector('.fu-table')!;
+    expect(table).toHaveAttribute('role', 'table');
+    for (const tr of table.querySelectorAll('tr')) expect(tr).toHaveAttribute('role', 'row');
+    for (const c of table.querySelectorAll('th, td')) expect(c.getAttribute('role')).toMatch(/^(cell|rowheader|columnheader)$/);
+  });
+
   it('todayMissing null thì không có dòng hôm nay', async () => {
     spy.mockResolvedValue(data({ todayMissing: null }));
     renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
@@ -137,6 +146,15 @@ describe('FollowUpCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /render lại/ }));
     expect(screen.getByRole('button', { name: 'render lại 1' })).toBeInTheDocument();
     expect(details().open).toBe(want);
+  });
+
+  it('0 ngày làm việc: một câu, không có bảng và chú giải', async () => {
+    spy.mockResolvedValue(data({ workdays: 0, todayMissing: null }));
+    renderWithUser(<FollowUpCard teamId="t1" range={RANGE} />, USER);
+    expect(await screen.findByText('Kỳ này chưa có ngày làm việc nào để theo dõi.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByText('Xem từng người')).toBeNull();
+    expect(document.querySelector('.fu-legend')).toBeNull();
   });
 
   it('đang tải: có khung chờ giữ chỗ, tải xong thì mất', async () => {

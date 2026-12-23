@@ -88,7 +88,7 @@ export function AccountsScreen() {
         </p>
       )}
       <div className="table-wrap">
-        <table className="accounts-table">
+        <table className="accounts-table" aria-label="Tài khoản">
           <colgroup>
             <col className="c-name" />
             <col className="c-email" />
@@ -99,12 +99,12 @@ export function AccountsScreen() {
           </colgroup>
           <thead>
             <tr>
-              <th>Họ tên</th>
-              <th>Email</th>
-              <th>Vai trò</th>
-              <th>Team</th>
-              <th>Trạng thái</th>
-              <th>
+              <th scope="col">Họ tên</th>
+              <th scope="col">Email</th>
+              <th scope="col">Vai trò</th>
+              <th scope="col">Team</th>
+              <th scope="col">Trạng thái</th>
+              <th scope="col">
                 <span className="visually-hidden">Thao tác</span>
               </th>
             </tr>

@@ -25,7 +25,8 @@ import { editedCells, toggleCell } from './edit-cell';
 import { HolidayPanel } from './HolidayPanel';
 import { RecalcOptions, type RecalcChoice } from './RecalcOptions';
 import { ScheduleLegend, ScheduleTable } from './ScheduleTable';
-import { SCH_STATUS_ID, ScheduleToolbar } from './ScheduleToolbar';
+import { PublishedHint } from './PublishedHint';
+import { SCH_MONTH_ID, SCH_STATUS_ID, ScheduleToolbar } from './ScheduleToolbar';
 import { ScheduleWarnings, warningText } from './ScheduleWarnings';
 import { useDirtyGuard } from './useDirtyGuard';
 import { WeekLine } from './WeekLine';
@@ -151,6 +152,17 @@ export function ScheduleScreen() {
       setDownloading(false);
     }
   };
+  const discard = () =>
+    actions.ask({
+      title: 'Bỏ thay đổi?',
+      message: `Bỏ ${changed.size} ô đã sửa ở ${label}, trở về bản nháp đã lưu.`,
+      confirmLabel: 'Bỏ thay đổi',
+      danger: true,
+      run: async () => {
+        focusNext([...changed][0]!); // nút Bỏ thay đổi sắp mất: focus về ô đã sửa
+        setEdited(null);
+      },
+    });
   const edit = {
     onSync: () =>
       actions.ask({
@@ -184,17 +196,6 @@ export function ScheduleScreen() {
       });
     },
     canRecalculate: weeks > 1 || !!view?.hasPrev,
-    onDiscard: () =>
-      actions.ask({
-        title: 'Bỏ thay đổi?',
-        message: `Bỏ ${changed.size} ô đã sửa ở ${label}, trở về bản nháp đã lưu.`,
-        confirmLabel: 'Bỏ thay đổi',
-        danger: true,
-        run: async () => {
-          focusNext([...changed][0]!); // nút Bỏ thay đổi sắp mất: focus về ô đã sửa
-          setEdited(null);
-        },
-      }),
     canPublish: dirty || view?.status !== 'published',
     onSave: () =>
       actions.ask({
@@ -260,7 +261,7 @@ export function ScheduleScreen() {
         {shown && (
           <button
             type="button"
-            className="btn btn-secondary"
+            className={isHead ? 'btn btn-secondary sch-wide' : 'btn btn-secondary'}
             disabled={busy}
             aria-busy={downloading}
             onClick={() => void download()}
@@ -271,7 +272,7 @@ export function ScheduleScreen() {
         {isHead && (
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary sch-wide"
             disabled={busy}
             onClick={() => setYearPlanOpen(true)}
           >
@@ -283,12 +284,19 @@ export function ScheduleScreen() {
       <ScheduleToolbar
         label={`Tháng ${monthLabel}`}
         onShift={shift}
-        status={isHead ? view?.status : undefined}
+        // Người khác chỉ biết đã công bố hay chưa, không biết có bản nháp.
+        status={isHead ? view?.status : view ? (view.published ? 'published' : 'draft') : undefined}
         editedCount={changed.size}
         showDraft={showDraft}
         onShowDraft={isHead && view?.draft ? setShowDraft : undefined}
         edit={drafting ? edit : undefined}
         busy={busy}
+        downloading={downloading}
+        more={
+          isHead
+            ? [...(shown ? [{ label: 'Tải Excel', onSelect: () => void download() }] : []), { label: 'Kế hoạch năm', onSelect: () => setYearPlanOpen(true) }]
+            : undefined
+        }
       />
       {loadError && <LoadError message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
       {actions.error && (
@@ -301,7 +309,9 @@ export function ScheduleScreen() {
         <HolidayPanel month={month} open={holidayOpen} onOpen={setHolidayOpen} onChanged={() => void reload()} />
       )}
       <div className="sch-main">
-        {view && drafting && <ScheduleWarnings warnings={warnings} plan={draft!} />}
+        {view && drafting && (
+          <ScheduleWarnings key={month} warnings={warnings} plan={draft!} editedCount={changed.size} busy={busy} onDiscard={discard} />
+        )}
         {view && shown && (
           <>
             <ScheduleTable
@@ -324,7 +334,18 @@ export function ScheduleScreen() {
           </div>
         )}
         {view && !shown && !(isHead && view.status === 'none') && (
-          <p className="sch-empty">Tháng này chưa có lịch</p>
+          <div className="sch-empty">
+            <p>{isHead ? 'Tháng này chưa có bản công bố. Chuyển sang Bản nháp để xem.' : `Lịch ${label} chưa được công bố.`}</p>
+            {!isHead && (
+              <PublishedHint
+                month={month}
+                onGo={(m) => {
+                  focusNext(SCH_MONTH_ID);
+                  setMonth(m);
+                }}
+              />
+            )}
+          </div>
         )}
       </div>
       <ConfirmDialog {...actions.dialogProps} finalFocus={finalFocus} />

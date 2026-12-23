@@ -5,7 +5,7 @@
 .ts24-card { padding: 18px; margin: 0 0 16px; }
 .ts24-card h2 { margin: 0 0 8px; font-size: var(--fs-lead); }
 .ts24-card p { margin: 0 0 8px; }
-.ts24-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ts24-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .ts24-login { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .ts24-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; margin-top: 8px; }
 .ts24-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -13,6 +13,7 @@
 .ts24-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; position: relative; }
 .ts24-row > label, .ts24-login label { font-size: var(--fs-small); color: var(--muted); }
 .ts24-card input, .ts24-card select, .ts24-card textarea, .ts24-card .odoo-select-btn { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 12px; border-radius: var(--r-input); border: 1.25px solid var(--line-2); background: var(--soft); color: var(--ink); }
+.ts24-card :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
 .ts24-login label { display: block; margin-bottom: 6px; }
 .ts24-login input { width: 260px; max-width: 100%; }
 .ts24-card input:focus-visible, .ts24-card select:focus-visible, .ts24-card textarea:focus-visible { outline: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 35%, transparent); border-color: var(--ink-2); }
@@ -30,6 +31,7 @@
 .ts24-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .ts24-drop:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ts24-running { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 14px; border-left: 3px solid var(--amber); border-radius: var(--r-block); background: var(--amber-bg); color: var(--ink); }
+.ts24-running, .ts24-result { scroll-margin-top: 16px; }
 .ts24-result { display: grid; gap: 10px; margin: 0 0 16px; padding: 14px 16px; border: 1.25px solid var(--edge); border-radius: var(--r-block); background: var(--card); }
 .ts24-result p { margin: 0; color: var(--ink); }
 .ts24-result .chips, .ts24-result .ts24-actions { margin: 0; }
@@ -72,6 +74,7 @@
 .odoo-select-pop ul { margin: 4px 0 0; padding: 0; list-style: none; max-height: 200px; overflow: auto; }
 .odoo-select-pop li { padding: 6px 8px; border-radius: var(--r-menu); cursor: pointer; }
 .odoo-select-pop li:hover, .odoo-select-pop li[data-active] { background: var(--fill); }
+.odoo-select-pop li[data-active] { outline: 2px solid var(--focus); outline-offset: -2px; }
 .odoo-select-pop li[aria-selected='true'] { font-weight: 600; }
 .odoo-select-foot { margin: 4px 8px 0; font-size: var(--fs-badge); }
 
@@ -79,7 +82,7 @@
 .ts24-sec { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line-2); font-size: var(--fs-body); font-weight: 600; }
 .ts24-f { display: grid; grid-template-rows: 20px 36px 18px; min-width: 0; }
 .ts24-f-lb { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; font-size: var(--fs-small); color: var(--muted); white-space: nowrap; }
-.ts24-req { color: var(--red); }
+.ts24-req { color: var(--ink); }
 .ts24-f-st { font-size: var(--fs-badge); font-weight: 500; color: var(--ink-2); } /* teal 12px chỉ ~2.8:1 trên card */
 .ts24-f-st.man { color: var(--muted); }
 .ts24-f-st .text-btn { display: inline; padding: 0; min-height: 0; font-size: var(--fs-badge); text-decoration: underline; }
@@ -133,6 +136,8 @@ dialog.confirm p { white-space: pre-line; }
 /* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
 @media (max-width: 767px), (pointer: coarse) {
   .ts24-card input:not([type=checkbox], [type=radio], [type=file]), .ts24-card select, .ts24-card .odoo-select-btn, .ts24-fetch .btn, .ts24-ro, label.ts24-tk-main, .link-btn { min-height: 44px; }
+  .odoo-select-pop li, .ts24-template-strip a { display: flex; align-items: center; min-height: 44px; }
+  .ts24-template-strip a { width: fit-content; }
   .ts24-f { grid-template-rows: 24px 44px 18px; }
   .ts24-f-st .text-btn { height: auto; min-height: 24px; } /* nút chữ trong câu: mức tối thiểu AA */
 }

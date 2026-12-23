@@ -43,6 +43,7 @@ export function EmailDialogs(p: Props) {
         open={p.ask === 'stop'}
         title="Dừng gửi email?"
         message="Không gửi dòng mới; dòng đang gửi chạy nốt."
+        cancelLabel="Chạy tiếp"
         confirmLabel="Dừng"
         danger
         onCancel={p.close}

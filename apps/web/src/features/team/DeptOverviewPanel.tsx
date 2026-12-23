@@ -62,10 +62,12 @@ export function DeptOverviewPanel({ range }: { range: Period }) {
   return (
     <section aria-busy={loading}>
       {loading && (
-        <p className="muted" role="status">
+        <p className="visually-hidden" role="status">
           Đang tải…
         </p>
       )}
+      {/* Kỳ mới chưa về: che số kỳ cũ, giữ chỗ để trang không nhảy. */}
+      <div className={loading ? 'stale' : undefined} inert={loading} aria-hidden={loading || undefined}>
       <div className="stat-row">
         <div className="stat">
           <span className="v">{fmtNumber(totals.total)}</span>
@@ -95,12 +97,12 @@ export function DeptOverviewPanel({ range }: { range: Period }) {
         <table className="team-table narrow" aria-label="Theo team">
           <thead>
             <tr>
-              <th className="name">Team</th>
-              <th>Ticket</th>
-              <th>Kỳ trước</th>
-              <th>Thay đổi</th>
-              <th>Tiền</th>
-              <th>Có BC / Người</th>
+              <th scope="col" className="name">Team</th>
+              <th scope="col">Ticket</th>
+              <th scope="col">Kỳ trước</th>
+              <th scope="col">Thay đổi</th>
+              <th scope="col">Tiền</th>
+              <th scope="col">Có BC / Người</th>
             </tr>
           </thead>
           <tbody>
@@ -135,14 +137,14 @@ export function DeptOverviewPanel({ range }: { range: Period }) {
         <table className="team-table narrow" aria-label="Nhóm kênh × team">
           <thead>
             <tr>
-              <th className="name">Nhóm kênh</th>
+              <th scope="col" className="name">Nhóm kênh</th>
               {teams.map((t) => (
-                <th key={t.team.id} title={t.team.name}>
+                <th scope="col" key={t.team.id} title={t.team.name}>
                   {t.team.shortName}
                 </th>
               ))}
-              <th>Không team</th>
-              <th>Tổng</th>
+              <th scope="col">Không team</th>
+              <th scope="col">Tổng</th>
             </tr>
           </thead>
           <tbody>
@@ -162,6 +164,8 @@ export function DeptOverviewPanel({ range }: { range: Period }) {
             ))}
           </tbody>
         </table>
+      </div>
+
       </div>
 
       <TrendCard team="all" title="Xu hướng cả phòng" initialUnit="month" />

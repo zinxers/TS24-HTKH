@@ -51,6 +51,25 @@ describe('usePopover', () => {
     expect(screen.getByTestId('dlg')).toContainElement(openAt(100));
   });
 
+  it('ô nhập khác tự cuộn chữ: menu vẫn mở; khung chứa nút hoặc trang cuộn: đóng', () => {
+    render(
+      <>
+        <input aria-label="Ô khác" />
+        <div data-testid="khung">
+          <Menu />
+        </div>
+      </>,
+    );
+    openAt(100);
+    fireEvent.scroll(screen.getByLabelText('Ô khác'));
+    expect(screen.getByTestId('menu')).toBeInTheDocument();
+    fireEvent.scroll(screen.getByTestId('khung'));
+    expect(screen.queryByTestId('menu')).toBeNull();
+    openAt(100);
+    fireEvent.scroll(document);
+    expect(screen.queryByTestId('menu')).toBeNull();
+  });
+
   it('ngoài dialog: menu gắn vào body', () => {
     render(<Menu />);
     expect(openAt(100).parentElement).toBe(document.body);

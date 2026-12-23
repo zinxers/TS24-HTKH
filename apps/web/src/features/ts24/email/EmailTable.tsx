@@ -19,7 +19,7 @@ function Body({ text }: { text: string }) {
 export function EmailTable({ rows }: { rows: EmailRow[] }) {
   return (
     <div className="ts24-batch-wrap">
-      <table className="ts24-batch ts24-xl ts24-em">
+      <table className="ts24-batch ts24-xl ts24-em" aria-label="Dòng Email từ Excel">
         <colgroup>
           <col className="c-no" />
           <col className="c-mst" />
@@ -31,13 +31,13 @@ export function EmailTable({ rows }: { rows: EmailRow[] }) {
         </colgroup>
         <thead>
           <tr>
-            <th>Dòng</th>
-            <th>MST</th>
-            <th>Khách</th>
-            <th>Email nhận</th>
-            <th>Tiêu đề</th>
-            <th>Nội dung</th>
-            <th>Trạng thái</th>
+            <th scope="col">Dòng</th>
+            <th scope="col">MST</th>
+            <th scope="col">Khách</th>
+            <th scope="col">Email nhận</th>
+            <th scope="col">Tiêu đề</th>
+            <th scope="col">Nội dung</th>
+            <th scope="col">Trạng thái</th>
           </tr>
         </thead>
         <tbody>

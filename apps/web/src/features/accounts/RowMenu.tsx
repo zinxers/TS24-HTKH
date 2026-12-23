@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { usePopover } from '../../components/usePopover';
 
@@ -12,24 +13,25 @@ export interface RowMenuItem {
 const WIDTH = 200;
 
 /**
- * Nút ⋯ mở menu thao tác của một dòng: desktop là menu kéo xuống, mobile là action sheet (CSS).
+ * Nút ⋯ (hoặc nút chữ truyền qua `trigger`) mở menu thao tác: desktop là menu kéo xuống, mobile là action sheet (CSS).
  * Esc đóng và trả focus về nút; mũi tên lên/xuống chuyển mục; bấm ra ngoài hoặc cuộn trang thì đóng.
  */
-export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
+export function RowMenu({ label, items, trigger, disabled }: { label: string; items: RowMenuItem[]; trigger?: ReactNode; disabled?: boolean }) {
   const { pos, triggerRef, menuRef, open, toggle, close, onKeyDown } = usePopover(WIDTH);
 
   return (
     <>
       <button
         ref={triggerRef}
-        className="icon-btn"
+        className={trigger ? 'btn btn-secondary' : 'icon-btn'}
         type="button"
+        disabled={disabled}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
       >
-        <span aria-hidden="true">⋯</span>
+        {trigger ?? <span aria-hidden="true">⋯</span>}
       </button>
       {pos &&
         // Portal ra body: phần tử cha đang chạy hiệu ứng `transform` (motion.css) làm lệch menu position:fixed.

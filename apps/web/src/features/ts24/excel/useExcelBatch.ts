@@ -16,12 +16,15 @@ import type { Editable } from '../../kpi/useKpiDraft';
 import { isTs24Auth } from '../ts24-errors';
 import { runTicketBatch } from '../images/ticket-batch';
 import type { ReadyTemplate } from '../images/useTicketBatch';
-import { clearLastBatch, saveLastBatch } from './last-batch';
+import { claimWaiting, clearLastBatch, saveLastBatch, waitingOf, type LastBatch } from './last-batch';
 import { excelSummary, type ExcelRow } from './excel-status';
 
 type Ctx = { template: ReadyTemplate; dateKey: string; fullName: string; count: 1 | 2 };
 
 type Options = { userId: string; addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> };
+
+/** Khóa giữ suốt lúc chạy lô: tab khác biết các dòng "chưa gửi" đang có nơi gửi. */
+const lockName = (userId: string) => `ts24-htkh:ts24-batch:${userId}`;
 
 export function useExcelBatch({ userId, addRows, onAuth }: Options) {
   const [rows, setRows] = useState<ExcelRow[]>([]);
@@ -33,12 +36,18 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
   rowsRef.current = rows;
   const signal = useRef({ stopped: false });
   const loads = useRef(0); // file chọn sau thắng file chọn trước mà đọc chậm hơn (Ts24.html:683)
+  // Lô nạp lại, hoặc lô đã chạy mà còn dòng chờ: `claim` là các dòng phải nhận trước lần tạo tới (tab khác có thể đã nạp lại và tạo);
+  // giữ một `id` để tạo tiếp không nhớ lặp dòng.
+  const old = useRef<{ id: string; claim: LastBatch['rows'] | null } | null>(null);
+  const [restored, setRestored] = useState(false);
   const running = useRef(false); // ref, không phải state: hai lần gọi trong cùng một tick vẫn thấy nhau
   useEffect(() => () => void (signal.current.stopped = true), []);
 
   function reset(): void {
     if (running.current) return;
     loads.current++;
+    old.current = null;
+    setRestored(false);
     setRows([]);
     setSummary(null);
     setError(null);
@@ -68,10 +77,36 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
     }
   }
 
+  /** Nạp các dòng chưa gửi của Lô trước vào danh sách; chưa gửi gì, người dùng vẫn bấm Tạo và xác nhận. */
+  async function restore(waiting: LastBatch['rows']): Promise<void> {
+    if (running.current) return;
+    const locks = await navigator.locks?.query();
+    if (locks?.held?.some((l) => l.name === lockName(userId))) return setError('Một lô đang chạy ở tab khác. Đợi lô đó xong rồi nạp lại.');
+    if (running.current) return; // vừa bấm Tạo trong lúc hỏi khóa
+    reset();
+    old.current = { id: crypto.randomUUID(), claim: waiting };
+    setRestored(true);
+    setRows(
+      waiting.flatMap((r) =>
+        r.send ? [{ ...r.send, id: crypto.randomUUID(), line: r.line, mst: r.mst, noiDung: r.noiDung, error: '', lookupError: '', state: 'wait' as const, closed: false }] : [],
+      ),
+    );
+  }
+
   async function start({ template: t, dateKey, fullName, count }: Ctx): Promise<void> {
     const items = rowsRef.current.filter((r) => r.state === 'wait').map((r) => ({ ...r }));
     if (running.current || items.length === 0) return; // lô đang chạy: không lấy lại dòng đang gửi
+    if (old.current?.claim) {
+      if (!claimWaiting(userId, old.current.claim)) return setError('Danh sách lô trước đã đổi ở tab khác nên không tạo, tránh trùng ticket. Kiểm tra trên TS24.');
+      old.current.claim = null;
+    } else if (!old.current) {
+      // Chỉ nhớ lô gần nhất. Lô đang chạy ở tab khác tự ghi lại mục của nó ở lần đổi trạng thái kế tiếp.
+      clearLastBatch(userId);
+    }
     running.current = true;
+    let unlock = () => {};
+    const done = new Promise<void>((r) => (unlock = r));
+    void navigator.locks?.request(lockName(userId), { mode: 'shared' }, () => done);
     signal.current = { stopped: false };
     setPhase('run');
     setError(null);
@@ -79,9 +114,8 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
     setProgress({ done: 0, total: items.length });
     const byId = new Map(items.map((r) => [r.id, r]));
     let drafts = 0;
-    // Chỉ nhớ lô gần nhất. Lô đang chạy ở tab khác tự ghi lại mục của nó ở lần đổi trạng thái kế tiếp.
-    clearLastBatch(userId);
-    const batchId = crypto.randomUUID();
+    const batchId = old.current?.id ?? crypto.randomUUID();
+    if (old.current) saveLastBatch(userId, batchId, rowsRef.current); // vừa nhận khỏi bộ nhớ: ghi lại ngay, tab đóng thì không mất dòng
 
     await runTicketBatch({
       items,
@@ -132,7 +166,12 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
         drafts += draft.length;
         return res;
       },
-    }).finally(() => (running.current = false));
+    }).finally(() => {
+      running.current = false;
+      const left = waitingOf(userId, batchId);
+      old.current = { id: batchId, claim: left.length > 0 ? left : null };
+      unlock();
+    });
 
     const ok = items.filter((i) => i.state === 'ok');
     if (ok.length > 0) window.dispatchEvent(new Event('ts24:tickets-changed')); // làm mới số ticket mở ở thanh trên
@@ -144,5 +183,5 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
   /** Bỏ các dòng chờ trùng với dòng trước trong file. */
   const dropDups = () => setRows((rs) => rs.filter((r) => !(r.state === 'wait' && r.dup)));
 
-  return { rows, phase, progress, summary, error, load, start, dropDups, clear: reset, stop: () => void (signal.current.stopped = true) };
+  return { rows, phase, progress, summary, error, restored, load, restore, start, dropDups, clear: reset, stop: () => void (signal.current.stopped = true) };
 }

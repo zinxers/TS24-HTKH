@@ -96,10 +96,10 @@ function KpiResult({ kpi }: { kpi: MyKpi }) {
         <table className="sum-table" aria-label="Tổng hợp theo kênh">
           <thead>
             <tr>
-              <th>Kênh - Tình trạng</th>
-              <th className="num">Số lượng</th>
-              <th className="num">Đơn giá</th>
-              <th className="num">Thành tiền</th>
+              <th scope="col">Kênh - Tình trạng</th>
+              <th scope="col" className="num">Số lượng</th>
+              <th scope="col" className="num">Đơn giá</th>
+              <th scope="col" className="num">Thành tiền</th>
             </tr>
           </thead>
           <tbody>
@@ -129,7 +129,7 @@ function KpiResult({ kpi }: { kpi: MyKpi }) {
           </tbody>
           <tfoot>
             <tr>
-              <th>Tổng</th>
+              <th scope="row">Tổng</th>
               <td className="num">{fmtNumber(kpi.tongSoLuong)}</td>
               <td />
               <td className="num">{fmtNumber(kpi.tongTien)}</td>
@@ -148,11 +148,11 @@ function KpiResult({ kpi }: { kpi: MyKpi }) {
         <table className="sent-table" aria-label="Dòng đã gửi">
           <thead>
             <tr>
-              <th style={{ width: 110 }}>Ngày</th>
-              <th style={{ width: 140 }}>Ticket</th>
-              <th style={{ width: 200 }}>Kênh - Tình trạng</th>
-              <th style={{ width: 220 }}>Phân loại</th>
-              <th>Nội dung</th>
+              <th scope="col" style={{ width: 110 }}>Ngày</th>
+              <th scope="col" style={{ width: 140 }}>Ticket</th>
+              <th scope="col" style={{ width: 200 }}>Kênh - Tình trạng</th>
+              <th scope="col" style={{ width: 220 }}>Phân loại</th>
+              <th scope="col">Nội dung</th>
             </tr>
           </thead>
           <tbody>

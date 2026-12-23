@@ -204,7 +204,7 @@
 .login-remember input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--l-sky); cursor: pointer; }
 .login-remember input:focus-visible { outline: 2px solid var(--l-sky); outline-offset: 2px; }
 .login-remember span { display: grid; gap: 2px; font-size: var(--fs-small); color: var(--l-text); }
-.login-remember small { font-size: var(--fs-badge); color: var(--l-faint); }
+.login-remember small { font-size: var(--fs-badge); color: var(--l-muted); }
 .login-remember label { cursor: pointer; }
 .login-remember:has(input:disabled) { opacity: 0.6; cursor: default; }
 .login-remember:has(input:disabled) :is(input, label) { cursor: default; }

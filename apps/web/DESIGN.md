@@ -27,6 +27,7 @@ colors:
   card-solid-dark: "#2a2622"
   chrome: "rgba(98, 90, 82, 0.55)"
   chrome-dark: "rgba(28, 24, 20, 0.45)"
+  chrome-dock: "rgba(98, 90, 82, 0.85)"
   panel: "rgba(255, 255, 255, 0.72)"
   panel-dark: "rgba(20, 18, 16, 0.38)"
   glass-strong: "rgba(250, 248, 245, 0.94)"
@@ -191,19 +192,19 @@ Trung tính ấm (nâu khói, kem) với một teal; cam chỉ cho vòng focus t
 - **Mực ấm** (`ink` #161412 / #f5f1ec): chữ chính. 17.3:1 và 14.5:1 trên `--glass-strong`.
 - **Chữ phụ** (`muted` #4b4640 / #cac2b8): 8.8:1 và 9.0:1 trên `--glass-strong`; đo trên `--card` trong panel ≥ 5.2:1 sáng, ≥ 4.8:1 tối ở vùng ảnh nền sáng nhất.
 - **Chữ mờ** (`faint` #5f5850 / #9a9187): ≥ 4.8:1 trên `--card` trong panel (tính), chỉ chữ phụ.
-- **Link** (`link` #0b6b61 / #3fc2ad): đo trên `--card` 5.3:1 sáng, 6.8:1 tối.
+- **Link** (`link` #0b6b61 / #3fc2ad): đo trên `--card` 5.3:1 sáng, 6.8:1 tối. Nằm thẳng trên panel sáng chỉ 3.4–3.8:1: chữ bấm ở đó dùng `--ink` gạch chân (nhóm `.page-actions .text-btn` ở `globals.css`).
 - **Nút đặc** (`solid` #181818 / #f5f1ec, chữ `on-solid`): nút chính và chip đang chọn.
 - **Nền đặc cho ô dính** (`card-solid` #efeae3 / #2a2622): ô cột dính trong bảng, để chữ cuộn ngang không hiện xuyên.
-- **Kính khói chrome** (`chrome`): AppBar, rail, dock; chữ trắng.
+- **Kính khói chrome** (`chrome`): AppBar; chữ trắng. Dock và rail nằm đè panel sáng nên đậm hơn (`chrome-dock`, alpha .85 ở nền sáng; nền tối giữ .45), hover tối đi thay vì sáng lên.
 - **Kính panel** (`panel`): nền panel nội dung.
 - **Kính đậm** (`glass-strong`): hộp thoại, menu, tooltip, bảng lệnh.
 - Trạng thái: `green` #23a15b, `red` #e5484d, `amber` #b98500, mỗi màu có nền `-bg` nhạt. Chữ đỏ và xanh lá trên nền sáng chỉ 3.9 và 3.3:1, nên **không làm chữ**: chữ trạng thái là `--ink` trên nền `-bg`, màu chỉ ở chấm, icon, viền trái 3px.
 - **Đỏ đậm** (`red-strong` #c62f35 / #ff8a8d, chữ `on-red` #fff / #3a0a0f, 5.4 và 7.5:1): nền nút đỏ; chữ mục xóa trong menu (5.1:1 trên `--glass-strong`).
 
 ### Named Rules
-**The Alpha Budget Rule.** Alpha kính do độ tương phản chữ quyết định, không do thẩm mỹ. `--panel` sáng .72 để `--muted` đạt ≥5.3:1 trên ảnh nền tối (đo 2026-12-15); `--chrome` sáng .55 để chữ trắng trên AppBar đọc được; `--glass-strong` .94 sáng / .92 tối. Không giảm alpha khi chưa đo lại.
+**The Alpha Budget Rule.** Alpha kính do độ tương phản chữ quyết định, không do thẩm mỹ. `--panel` sáng .72 để `--muted` đạt ≥5.3:1 trên ảnh nền tối (đo 2026-12-15); `--chrome` sáng .55 để chữ trắng trên AppBar đọc được, .85 ở dock và rail; `--glass-strong` .94 sáng / .92 tối. Không giảm alpha khi chưa đo lại.
 **The Solid Sticky Rule.** Ô dính trong bảng dùng `--card-solid`, không dùng kính.
-**The One Orange Rule.** Cam chỉ xuất hiện ở vòng focus; dùng `--focus`, không viết màu riêng (`focus-contrast.css.test.ts` kiểm).
+**The One Orange Rule.** Cam chỉ xuất hiện ở vòng focus và viền mục đang đứng trong menu, bảng lệnh, ô chọn Odoo (nền `--soft` chỉ khác mục kế 1.05:1); dùng `--focus`, không viết màu riêng (`focus-contrast.css.test.ts` kiểm).
 
 ## Typography
 
@@ -283,7 +284,7 @@ Hai họ hình: viên thuốc (999px) cho nút, chip rail/dock/AppBar; góc lớ
 Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có thành rule nhóm.
 - **Card:** nền `--card`, viền 1.25px `--edge`, bo 22px, `--shadow-card`; không blur. Khối lồng trong (ghi chú, cảnh báo, vùng thả, thẻ dòng 375px): bo 16px.
 - **Bảng:** `th` 13px/500 `--muted`; viền dòng 1px `--line`; hover `--soft`; ô dính `--card-solid`; khung cuộn có `position: relative` để `.visually-hidden` trong bảng không thoát vùng cuộn.
-- **Ô nhập riêng trang** (`.kin`, `.nf`, `.ts24-card input`): cao 40px, bo 12px, viền 1.25px `--line-2`, nền `--soft`; focus viền `--ink-2` + vòng 4px cam 35%.
+- **Ô nhập riêng trang** (`.kin`, `.nf`, `.ts24-card input`): cao 40px, bo 12px, viền 1.25px `--line-2`, nền `--soft`; focus viền `--ink-2` + vòng 4px cam 35%, kể cả khi ô đang lỗi (`.kin.invalid`).
 - **Đỏ chỉ cho lỗi hệ thống và nút xóa.** Trạng thái nghiệp vụ dùng `--amber` (cảnh báo lịch, cảnh báo đối soát, "có thay đổi", "ô sửa chưa lưu") hoặc `--fill` ("Chưa công bố"). Dấu giảm so kỳ trước dùng `--amber`; chấm "Chưa gửi" là vòng rỗng `--ink`.
 - **Cảnh báo, lỗi:** nền `--red-bg`/`--amber-bg`, chữ `--ink`, viền trái 3px màu trạng thái, bo 16px. Tải dữ liệu lỗi luôn dùng `components/LoadError` (câu lỗi + nút "Thử lại", bấm xong focus chuyển sang khối chứa nó), không ghi câu "chưa có dữ liệu". Khối là `<p>` phải có tiền tố `.content` để thắng `.content p`.
 - **Trạng thái dòng** (TS24, lỗi ô KPI, tăng/giảm): chữ `--ink`, chấm/mũi tên/dấu ! mang màu; dòng lỗi nền `--red-bg`, chưa chắc nền `--amber-bg`. Lô TS24 đang chạy: khung `BatchNotice` nền `--amber-bg`, xong thì khung kết quả nhận focus. Trong hộp xác nhận, đoạn phải đọc trước khi bấm cũng nền `--amber-bg` (`highlight` của `ConfirmDialog`).
@@ -333,6 +334,7 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 
 - Đo tương phản 2026-12-15 (Playwright, nền lấy mẫu dưới chữ, phân vị 10/50/90, 1440px): `--muted` sáng 5.2–8.1, tối 4.8–10.4; `--link` 5.3 / 6.8; chữ `--ink` trên `--red-bg`/`--amber-bg` sáng 15.8–16.7, tối 7.2–14.8. Tauri: chưa kiểm.
 - Dấu ✓ (đo lại 2026-12-15, cùng cách, phân vị 10/50/90): "Vừa gửi" trang `/kpi` (`.sent-row .tick`) với `--green` chỉ đạt sáng 2.34–2.84 (dưới 3:1), tối 4.4–8.8; đổi sang `--ink`: sáng 12.9–15.7, tối 7.4–14.6. "✓ Đã đóng" trang `/ts24/close` (`.ts24-tk-state`, chữ thừa hưởng `--ink`): sáng 9.8–10.5, tối 15.9–17.0, giữ nguyên.
+- Đo 2026-12-23 (Playwright, phân vị 5 nền dưới chữ, 1440 và 375, nhiều vị trí cuộn), nền sáng: chữ dock ≥ 4.9, huy hiệu ≥ 8.1 (nền tối ở giao diện sáng, đo cả khi dock đè bảng TS24; chỉ đo ở 1440), icon rail ≥ 5.0, "Xem bảng số" ≥ 10.2, "Xóa toàn bộ nháp" ≥ 9.8, dấu `*` ≥ 13.1, lời chào khi mở menu ≥ 5.4; nền tối đều ≥ 9.3.
 - `--avatar-bg` #3dd6c0 là giá trị gõ tay, ngoài token kính.
 
 ## Trang đăng nhập (2026-12-15)

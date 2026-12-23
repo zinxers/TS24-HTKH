@@ -73,9 +73,9 @@ export function RatesPanel() {
           <table className="rate-table" aria-label="Lịch sử đơn giá">
             <thead>
               <tr>
-                <th>Kênh - Tình trạng</th>
+                <th scope="col">Kênh - Tình trạng</th>
                 {shown.map((v) => (
-                  <th key={v.from} className={v === current ? 'ver cur' : 'ver'}>
+                  <th scope="col" key={v.from} className={v === current ? 'ver cur' : 'ver'}>
                     {v.from === DEFAULT_FROM ? 'Mặc định' : `Từ ${fmtDate(v.from)}`}
                     {v === current && <span className="badge">Hiện hành</span>}
                   </th>

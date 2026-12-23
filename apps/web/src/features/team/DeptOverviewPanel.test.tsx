@@ -41,7 +41,7 @@ describe('DeptOverviewPanel', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('đổi kỳ nhanh: giữ số cũ kèm "Đang tải…", kết quả kỳ cũ về muộn không ghi đè kỳ mới', async () => {
+  it('đổi kỳ nhanh: che số cũ kèm "Đang tải…", kết quả kỳ cũ về muộn không ghi đè kỳ mới', async () => {
     const slow = deferred<DeptOverview>();
     const fast = deferred<DeptOverview>();
     vi.mocked(apiClient.kpi.overview).mockResolvedValueOnce(overview()).mockReturnValueOnce(slow.promise).mockReturnValueOnce(fast.promise);
@@ -50,7 +50,8 @@ describe('DeptOverviewPanel', () => {
 
     rerender(<DeptOverviewPanel range={{ start: '2026-09-16', end: '2026-10-15' } as never} />);
     expect(screen.getByRole('status')).toHaveTextContent('Đang tải…');
-    expect(screen.getByRole('table', { name: 'Theo team' })).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Theo team' })).toBeNull();
+    expect(screen.getByRole('table', { name: 'Theo team', hidden: true }).closest('.stale')).toHaveAttribute('inert');
 
     rerender(<DeptOverviewPanel range={{ start: '2026-08-16', end: '2026-09-15' } as never} />);
     fast.resolve({ ...overview(), totals: { ...overview().totals, total: 555 } });

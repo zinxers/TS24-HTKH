@@ -2,6 +2,7 @@
 
 import { KPI_EXCEL_MAX_BYTES, KPI_DRAFT_MAX_ROWS, kpiImportRows, parsePastedTable, type KpiImportRow } from '@ts24-htkh/shared';
 import { useRef, useState, type ReactNode } from 'react';
+import { BusyLabel } from '../../components/BusyLabel';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { saveBlob } from '../reports/saveBlob';
@@ -95,8 +96,8 @@ export function KpiImport({ count, busy, onAdd, onAuthLost, finalFocus, renderHe
       <button className="btn btn-secondary" type="button" aria-expanded={panel} disabled={locked} onClick={() => setPanel((v) => !v)}>
         Dán từ Excel
       </button>
-      <button className="btn btn-secondary" type="button" disabled={locked} onClick={() => fileRef.current?.click()}>
-        Upload file
+      <button className="btn btn-secondary" type="button" disabled={locked} aria-busy={loading} onClick={() => fileRef.current?.click()}>
+        <BusyLabel busy={loading} label="Upload file" busyLabel="Đang đọc file…" />
       </button>
       <input
         ref={fileRef}

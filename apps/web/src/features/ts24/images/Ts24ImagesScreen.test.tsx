@@ -141,8 +141,20 @@ describe('Ts24ImagesScreen', () => {
     expect(await screen.findByText(/1 đang gửi cùng lúc/)).toBeInTheDocument();
     expect(screen.getByLabelText('Chọn ảnh')).toBeDisabled();
     expect(screen.getByLabelText('Ngày')).toBeDisabled();
-    expect(screen.getByRole('button', { name: /^Tạo \d+ ticket$/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Tạo ticket' })).toBeDisabled();
     expect(await screen.findByText('⟳ đang gửi')).toBeInTheDocument();
+  });
+
+  it('khung lô đứng ngay trước bảng; hộp Dừng có nút Chạy tiếp', async () => {
+    setup();
+    vi.spyOn(apiClient.ts24, 'createTicket').mockReturnValue(new Promise(() => {}));
+    expect(await screen.findByRole('button', { name: 'Tạo ticket' })).toHaveAccessibleDescription('Thả ảnh vào trước');
+    await drop([img('0101234567-C-A.jpg')]);
+    await create(1);
+    await waitFor(() => expect(document.querySelector('.ts24-running')).not.toBeNull());
+    expect(document.querySelector('.ts24-running')!.nextElementSibling).toContainElement(screen.getByRole('table'));
+    fireEvent.click(screen.getByRole('button', { name: 'Dừng' }));
+    expect(within(dialog()).getByRole('button', { name: 'Chạy tiếp' })).toBeInTheDocument();
   });
 
   it('Xóa danh sách hỏi ConfirmDialog rồi mới xóa', async () => {
@@ -218,6 +230,8 @@ describe('Ts24ImagesScreen', () => {
     expect(screen.getByText('✓ HT/9')).toBeInTheDocument();
     expect(screen.queryByText(/đã đóng$/)).toBeNull();
     expect(JSON.parse(localStorage.getItem(DRAFT_KEY)!)).toHaveLength(2);
+    // Xong lô màn hình cuộn tới khung kết quả: lý do phải nằm trong khung, không ở trên form.
+    expect(document.querySelector('.ts24-result')).toContainElement(screen.getByText(/^Chưa đóng được ticket: /));
   });
 
   it('ảnh lỗi và không rõ đếm vào lỗi Y, không bao giờ gửi lại', async () => {
@@ -232,7 +246,7 @@ describe('Ts24ImagesScreen', () => {
     expect(await screen.findByText('Đã tạo 1 (đã đóng 1), thêm 2 dòng nháp vào Báo cáo; lỗi 2')).toBeInTheDocument();
     expect(screen.getByText('? Không rõ đã tạo chưa – kiểm tra trên TS24')).toBeInTheDocument();
     expect(createTicket).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole('button', { name: 'Tạo 0 ticket' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Tạo ticket' })).toBeDisabled();
   });
 
   it('missing Ticket Type blocks create with a required error', async () => {

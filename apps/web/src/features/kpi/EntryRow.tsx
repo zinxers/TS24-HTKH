@@ -40,10 +40,12 @@ export const EntryRow = memo(function EntryRow({ row, index, full, onChange, act
     className: err(field) ? 'kin invalid' : 'kin',
     'aria-label': `${label} dòng ${index}`,
     'aria-invalid': err(field) ? (true as const) : undefined,
+    'aria-describedby': err(field) ? `${rowFieldId(row.rowId, field)}-err` : undefined,
   });
-  const msg = (field: string) =>
+  // Không role="alert": nhập Excel có thể ra hàng trăm ô lỗi; câu tổng trên bảng đã đọc lên.
+  const msg = (field: EntryField) =>
     err(field) && (
-      <span className="cell-err" role="alert">
+      <span id={`${rowFieldId(row.rowId, field)}-err`} className="cell-err">
         {err(field)}
       </span>
     );
@@ -54,7 +56,7 @@ export const EntryRow = memo(function EntryRow({ row, index, full, onChange, act
       </td>
       <td data-label="Ticket">
         <div>
-          <input {...props('ticket', 'Ticket')} value={row.ticket} onChange={(e) => set({ ticket: e.target.value })} />
+          <input {...props('ticket', 'Ticket')} placeholder="TICKET/123456" value={row.ticket} onChange={(e) => set({ ticket: e.target.value })} />
           {msg('ticket')}
         </div>
       </td>

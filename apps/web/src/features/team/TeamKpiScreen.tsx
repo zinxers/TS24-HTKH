@@ -25,7 +25,7 @@ const DEPT_ICON = (
 
 /**
  * Trang /team. Trưởng phòng: tab mọi team + "Tổng quan phòng". Người khác: thẻ team mình, không có tab.
- * Ẩn/hiện chỉ là gợi ý; API kiểm quyền (Nhân viên nhận 403 và thấy thông báo).
+ * Nhân viên và Quản lý chưa có team chỉ thấy câu quyền. Ẩn/hiện chỉ là gợi ý; API vẫn kiểm quyền.
  */
 export function TeamKpiScreen() {
   const { me } = useCurrentUser();
@@ -37,6 +37,8 @@ export function TeamKpiScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState<string | null>(null); // lỗi xuất file
   const [followedTeam, setFollowedTeam] = useState<string | null>(null); // team có thẻ theo dõi đã tải xong hoặc lỗi
+  const [reload, setReload] = useState(0); // tải lại cả thẻ theo dõi và bảng
+  const [fails, setFails] = useState<{ key: string; follow?: string | null; table?: string | null }>({ key: '' });
   const isHead = me.role === 'head';
 
   useEffect(() => {
@@ -56,9 +58,6 @@ export function TeamKpiScreen() {
     };
   }, [isHead, reloadKey]);
 
-  // null = tải lỗi: giữ thẻ đã có, chưa có thì bỏ khung chờ.
-  const onOwnTeam = (team: Team | null) => setOwnTeam((cur) => team ?? cur ?? null);
-
   const teamId = isHead ? (tab === DEPT ? null : tab) : (me.teamId ?? null);
   const tabs = [...teams.map((t) => ({ id: t.id, label: t.shortName, title: t.name })), { id: DEPT, label: 'Tổng quan phòng', title: undefined }];
   const showTabs = isHead && teams.length > 0;
@@ -74,14 +73,65 @@ export function TeamKpiScreen() {
     document.getElementById(`tab-${id}`)?.focus();
   };
 
-  const followUp = !!teamId && me.role !== 'staff';
+  if (!isHead && (me.role === 'staff' || !me.teamId)) {
+    return (
+      <>
+        <PageHead title="KPI theo team" desc="Kết quả từng thành viên theo kỳ." />
+        <p role="alert" className="banner-error">
+          Bạn không có quyền xem báo cáo team
+        </p>
+      </>
+    );
+  }
+
+  // Lỗi của lần tải nào thì gắn với lần đó: đổi team, đổi kỳ, tải lại là hết hiệu lực.
+  const failKey = [teamId, range.start, range.end, reload].join();
+  const setFail = (part: 'follow' | 'table', message: string | null) =>
+    setFails((f) => ({ ...(f.key === failKey ? f : undefined), key: failKey, [part]: message }));
+  const bothFailed =
+    fails.key === failKey && fails.follow && fails.table
+      ? fails.follow === fails.table
+        ? fails.table
+        : `Bảng team: ${fails.table}. Theo dõi báo cáo: ${fails.follow}.`
+      : null;
+  const retryBoth = () => {
+    setFollowedTeam(null);
+    setReload((k) => k + 1);
+  };
   const content = (
     <>
       {isHead && !tab && !loadError && <ContentSkeleton cards={3} />}
       {isHead && tab === DEPT && <DeptOverviewPanel range={range} />}
-      {followUp && <FollowUpCard key={`fu-${teamId}`} teamId={teamId} range={range} onSettled={() => setFollowedTeam(teamId)} />}
+      {bothFailed && <LoadError message={bothFailed} onRetry={retryBoth} />}
+      {teamId && (
+        <FollowUpCard
+          key={`fu-${teamId}`}
+          teamId={teamId}
+          range={range}
+          reload={reload}
+          hide={!!bothFailed}
+          onSettled={(message) => {
+            setFollowedTeam(teamId);
+            setFail('follow', message);
+          }}
+        />
+      )}
       {/* Thẻ phía trên chưa rõ cao bao nhiêu thì bảng còn ở khung chờ, để số không nhảy chỗ. */}
-      {teamId && <TeamTable key={teamId} teamId={teamId} range={range} hold={followUp && followedTeam !== teamId} onTeam={isHead ? undefined : onOwnTeam} />}
+      {teamId && (
+        <TeamTable
+          key={teamId}
+          teamId={teamId}
+          range={range}
+          hold={followedTeam !== teamId}
+          reload={reload}
+          hide={!!bothFailed}
+          onTeam={(team, message) => {
+            setFail('table', message);
+            // Lỗi thì giữ thẻ đã có, chưa có thì bỏ khung chờ.
+            if (!isHead) setOwnTeam((cur) => team ?? cur ?? null);
+          }}
+        />
+      )}
     </>
   );
 
@@ -134,11 +184,6 @@ export function TeamKpiScreen() {
       {error && (
         <p role="alert" className="banner-error">
           {error}
-        </p>
-      )}
-      {!isHead && !me.teamId && (
-        <p role="alert" className="banner-error">
-          Bạn không có quyền xem báo cáo team
         </p>
       )}
       {showTabs ? (

@@ -55,11 +55,121 @@ describe('ScheduleScreen', () => {
     expect(within(box).getByRole('table')).toBeInTheDocument();
   });
 
-  it('Nhân viên: tháng chưa công bố → Tháng này chưa có lịch', async () => {
+  it('Nhân viên: tháng chưa công bố → chỉ nói chưa công bố, không để lộ có bản nháp', async () => {
     get.mockResolvedValue(view({ draft: undefined, version: undefined }));
     renderWithUser(<ScheduleScreen />, STAFF);
-    expect(await screen.findByText('Tháng này chưa có lịch')).toBeInTheDocument();
+    expect(await screen.findByText('Lịch tháng 12/2026 chưa được công bố.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByText(/bản nháp/i)).toBeNull();
+  });
+
+  it('Nhân viên: thấy trạng thái tháng; chưa công bố thì có nút tới tháng trước đã công bố', async () => {
+    get.mockImplementation(async (m) =>
+      m === '2026-11' ? view({ month: m, status: 'published', published: plan(), draft: undefined }) : view({ month: m, status: 'none', draft: undefined, version: undefined }),
+    );
+    renderWithUser(<ScheduleScreen />, STAFF);
+    expect(await screen.findByText('Chưa công bố')).toHaveClass('sch-status');
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem tháng 11/2026 (đã công bố)' }));
+    expect(await screen.findByText('Đã công bố')).toBeInTheDocument();
+    expect(screen.getByText('Tháng 11/2026')).toHaveFocus();
+  });
+
+  it('Nhân viên: tháng trước chưa công bố hoặc tải lỗi thì không có nút', async () => {
+    get.mockResolvedValueOnce(view({ status: 'none', draft: undefined })).mockRejectedValue(LOAD_FAIL);
+    renderWithUser(<ScheduleScreen />, STAFF);
+    await screen.findByText('Lịch tháng 12/2026 chưa được công bố.');
+    await waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(1));
+    expect(screen.queryByRole('button', { name: /^Xem tháng/ })).toBeNull();
+  });
+
+  it('Trưởng phòng: menu Thêm (màn hẹp) có đủ bốn việc ít dùng và chạy được', async () => {
+    get.mockResolvedValue(view({ hasPrev: true }));
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('grid');
+    const more = screen.getByRole('button', { name: 'Thêm việc với lịch' });
+    expect(more.closest('.sch-narrow')).not.toBeNull();
+    for (const name of ['Tải Excel', 'Kế hoạch năm', 'Cập nhật nhân sự']) expect(screen.getByRole('button', { name }).closest('.sch-wide')).not.toBeNull();
+    fireEvent.click(more);
+    expect(screen.getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Tải Excel', 'Kế hoạch năm', 'Cập nhật nhân sự', 'Tính lại']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cập nhật nhân sự' }));
+    expect(screen.getByRole('dialog', { name: 'Cập nhật nhân sự' })).toBeInTheDocument();
+  });
+
+  it('ô mang chữ gọn cho màn rộng; tên đọc được giữ nguyên', () => {
+    render(<ScheduleTable plan={plan()} label="tháng 12/2026" />);
+    const cells = [...screen.getByRole('rowheader', { name: 'Trưởng Phòng' }).closest('tr')!.querySelectorAll('[data-s]')];
+    expect(cells.map((c) => [c.textContent, c.getAttribute('data-s')])).toEqual([
+      ['OFF CHIỀU', '½'], ['Làm việc', 'Làm'], ['Làm việc', 'Làm'], ['Làm việc', 'Làm'], ['Làm việc', 'Làm'],
+    ]);
+    expect(screen.getByRole('columnheader', { name: 'T3 01/12' })).toBeInTheDocument();
+  });
+
+  it('Trưởng phòng có bản nháp mà xem Bản công bố: chỉ chỗ xem bản nháp', async () => {
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('grid');
+    fireEvent.click(screen.getByRole('button', { name: 'Bản công bố' }));
+    expect(screen.getByText('Tháng này chưa có bản công bố. Chuyển sang Bản nháp để xem.')).toBeInTheDocument();
+  });
+
+  it('nhãn trạng thái là role="status" để trình đọc báo khi lưu, công bố xong', async () => {
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('grid');
+    expect(screen.getByText('Chưa công bố')).toHaveAttribute('role', 'status');
+  });
+
+  it('hàng trạng thái luôn có trên bảng nháp: cảnh báo gập lại, chip và Bỏ thay đổi nằm trong hàng, không ở thanh công cụ', async () => {
+    renderWithUser(<ScheduleScreen />, HEAD);
+    const grid = await screen.findByRole('grid');
+    const row = document.querySelector<HTMLElement>('.sch-state')!;
+    expect(row.compareDocumentPosition(grid)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const details = row.querySelector('details')!;
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')).toHaveTextContent('1 cảnh báo (không chặn công bố)');
+    expect(within(row).queryByRole('button', { name: 'Bỏ thay đổi' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
+    expect(document.querySelector('.sch-state')).toBe(row); // cùng một hàng, không thêm khối mới
+    expect(within(row).getByText('Không có cảnh báo')).toBeInTheDocument();
+    expect(within(row).getByText('1 ô sửa chưa lưu')).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Bỏ thay đổi' })).toBeInTheDocument();
+    expect(document.querySelector('.sch-bar')).not.toHaveTextContent(/chưa lưu|Bỏ thay đổi/);
+  });
+
+  it('danh sách cảnh báo đang mở: sửa ô thì khung giữ nguyên chiều cao, hết cảnh báo cũng không mất', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(120);
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('grid');
+    const details = document.querySelector<HTMLDetailsElement>('.sch-state details')!;
+    // Hàng "ô sửa chưa lưu" giữ sẵn chỗ: khi danh sách mở nó nằm hàng riêng.
+    expect(document.querySelector('.sch-state .sch-edited')).toBeEmptyDOMElement();
+    details.open = true;
+    fireEvent(details, new Event('toggle'));
+    const list = screen.getByRole('list', { name: 'Cảnh báo lịch' });
+    expect(list).toHaveStyle({ height: '120px' });
+    fireEvent.click(screen.getByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
+    expect(details).toBeInTheDocument();
+    expect(details.open).toBe(true);
+    expect(details.querySelector('summary')).toHaveTextContent('Không có cảnh báo');
+    expect(list).toBeInTheDocument();
+    expect(list).toHaveStyle({ height: '120px' });
+  });
+
+  it('còn ô chưa lưu mà xem Bản công bố: chip hiện ở thanh công cụ, không lặp ở bản nháp', async () => {
+    get.mockResolvedValue(view({ status: 'changed', published: plan() }));
+    renderWithUser(<ScheduleScreen />, HEAD);
+    await screen.findByRole('group', { name: 'Phiên bản' });
+    fireEvent.click(screen.getByRole('button', { name: 'Bản nháp' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhân Viên Một, Thứ 3 01/12: Làm việc' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bản công bố' }));
+    expect(document.querySelector('.sch-bar')).toHaveTextContent('1 ô sửa chưa lưu');
+    fireEvent.click(screen.getByRole('button', { name: 'Bản nháp' }));
+    expect(screen.getAllByText('1 ô sửa chưa lưu')).toHaveLength(1);
+  });
+
+  it('bản công bố và Nhân viên không có hàng trạng thái', async () => {
+    get.mockResolvedValue(view({ status: 'published', published: plan(), draft: undefined }));
+    renderWithUser(<ScheduleScreen />, STAFF);
+    await screen.findByRole('table');
+    expect(document.querySelector('.sch-state')).toBeNull();
   });
 
   it('Trưởng phòng bấm ô T3 → OFF CHIỀU, cảnh báo biến mất', async () => {

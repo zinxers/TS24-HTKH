@@ -67,15 +67,15 @@ describe('TeamTable', () => {
     const onTeam = vi.fn();
     render(<TeamTable teamId="t2" range={RANGE} onTeam={onTeam} />);
     await screen.findByRole('table', { name: 'Thành viên' });
-    expect(onTeam).toHaveBeenCalledExactlyOnceWith(TEAMS[1]);
+    expect(onTeam).toHaveBeenCalledExactlyOnceWith(TEAMS[1], null);
   });
 
-  it('tải lỗi: gọi onTeam với null', async () => {
+  it('tải lỗi: gọi onTeam với null và câu lỗi', async () => {
     team.mockRejectedValue(new Error('x'));
     const onTeam = vi.fn();
     render(<TeamTable teamId="t2" range={RANGE} onTeam={onTeam} />);
     await screen.findByRole('alert');
-    expect(onTeam).toHaveBeenCalledExactlyOnceWith(null);
+    expect(onTeam).toHaveBeenCalledExactlyOnceWith(null, expect.any(String));
   });
 
   it('team rỗng hiện "Chưa có dữ liệu"', async () => {
@@ -128,12 +128,25 @@ it('Đóng chi tiết: focus về tên đã bấm', async () => {
   expect(screen.getByRole('button', { name: 'Trần Quốc Cường' })).toHaveFocus();
 });
 
-it('kỳ không có báo cáo: một câu thay hàng thẻ số, vẫn có bảng thành viên', async () => {
+it('kỳ không có báo cáo: một câu, không có hàng thẻ số và bảng toàn số 0', async () => {
   team.mockResolvedValue(teamKpi([row({ total: 0, money: 0, days: 0 })]));
   render(<TeamTable teamId="t1" range={RANGE} />);
   expect(await screen.findByText('Kỳ này team chưa có báo cáo nào. Chọn kỳ khác để xem số liệu.')).toBeInTheDocument();
   expect(screen.queryByText('Người có báo cáo')).toBeNull();
-  expect(screen.getByRole('table', { name: 'Thành viên' })).toBeInTheDocument();
+  expect(screen.queryByRole('table', { name: 'Thành viên' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Thành viên' })).toBeNull();
+});
+
+it('team chưa có ticket nhưng có người đã gửi khi ở team khác: vẫn có bảng', async () => {
+  team.mockResolvedValue(teamKpi([row({ total: 0, money: 0, days: 2 })]));
+  render(<TeamTable teamId="t1" range={RANGE} />);
+  expect(await screen.findByRole('table', { name: 'Thành viên' })).toBeInTheDocument();
+});
+
+it('câu dưới bảng nói cách sắp xếp', async () => {
+  team.mockResolvedValue(teamKpi([row({})]));
+  render(<TeamTable teamId="t1" range={RANGE} />);
+  expect(await screen.findByText(/Bấm tiêu đề cột để sắp xếp\./)).toBeInTheDocument();
 });
 
 describe('TeamTable: cột và sắp xếp', () => {
@@ -206,6 +219,17 @@ describe('TeamTable: cột và sắp xếp', () => {
     sortBy('Tổng');
     expect(screen.getByRole('region', { name: 'Chi tiết thành viên' })).toBeInTheDocument();
     expect(member).toHaveBeenCalledTimes(1);
+  });
+
+  it('đổi kỳ khi mạng chậm: che số kỳ cũ, giữ bố cục và biểu đồ', async () => {
+    const { rerender } = await open();
+    team.mockReturnValue(new Promise(() => undefined));
+    rerender(<TeamTable teamId="t1" range={{ start: '2026-11-16', end: '2026-12-15' } as never} />);
+    const table = screen.getByRole('table', { name: 'Thành viên', hidden: true });
+    expect(table.closest('.stale')).toHaveAttribute('aria-hidden', 'true');
+    expect(table.closest('.stale')).toHaveAttribute('inert');
+    expect(screen.getByText('Ticket', { selector: '.l' }).closest('.stale')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: /Xu hướng/ })).toBeInTheDocument();
   });
 
   it('đổi kỳ giữ cách sắp xếp', async () => {

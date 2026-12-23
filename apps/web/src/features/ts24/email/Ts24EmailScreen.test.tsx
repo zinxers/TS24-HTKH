@@ -67,6 +67,19 @@ describe('Ts24EmailScreen', () => {
     expect(screen.queryByRole('button', { name: /Tạo và gửi/ })).toBeNull();
   });
 
+  it('khung lô đứng ngay trước bảng; hộp Dừng có nút Chạy tiếp; quy cách cột ở vùng thả file', async () => {
+    await setup([row(2, '1'), row(3, '1', { dup: 2 })]);
+    vi.spyOn(apiClient.ts24, 'sendEmail').mockReturnValue(new Promise(() => {}));
+    expect(await screen.findByText('2 dòng · 2 hợp lệ (1 trùng) · 0 lỗi')).toHaveAttribute('role', 'status');
+    expect(document.querySelector('.ts24-drop')).toHaveTextContent(/cột A MST, B Email nhận/);
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo và gửi 2 email' }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Tạo và gửi 2 email' }));
+    await waitFor(() => expect(document.querySelector('.ts24-running')).not.toBeNull());
+    expect(document.querySelector('.ts24-running')!.nextElementSibling).toContainElement(screen.getByRole('table'));
+    fireEvent.click(screen.getByRole('button', { name: 'Dừng' }));
+    expect(within(dialog()).getByRole('button', { name: 'Chạy tiếp' })).toBeInTheDocument();
+  });
+
   it('Tải file mẫu lỗi hiện thông báo', async () => {
     await setup([row(2, '1')]);
     vi.spyOn(apiClient.ts24, 'excelEmailTemplate').mockRejectedValue(new Error('x'));

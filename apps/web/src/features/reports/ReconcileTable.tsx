@@ -17,23 +17,23 @@ export function ReconcileTable({ data }: { data: Reconcile }) {
         </colgroup>
         <thead>
           <tr className="grp">
-            <th />
-            <th />
-            <th className="g" colSpan={4}>
+            <td />
+            <td />
+            <th className="g" scope="colgroup" colSpan={4}>
               Nhận thông tin
             </th>
-            <th className="g" colSpan={7}>
+            <th className="g" scope="colgroup" colSpan={7}>
               Hoàn thành
             </th>
-            <th />
+            <td />
           </tr>
           <tr>
-            <th>Họ và tên</th>
-            <th>Tổng</th>
+            <th scope="col">Họ và tên</th>
+            <th scope="col">Tổng</th>
             {HEADS.map((h, i) => (
-              <th key={i}>{h}</th>
+              <th scope="col" key={i}>{h}</th>
             ))}
-            <th>KPI (đ)</th>
+            <th scope="col">KPI (đ)</th>
           </tr>
         </thead>
         <tbody>

@@ -152,8 +152,12 @@
 .popover button:hover,
 .popover button:focus-visible,
 .popover button[aria-checked='true'] {
-  outline: none;
   background: var(--soft);
+}
+/* Nền --soft chỉ khác mục kế 1.05:1: phải có viền. */
+.popover button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 .popover .destructive {
   margin-top: 11px;

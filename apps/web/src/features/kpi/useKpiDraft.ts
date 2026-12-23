@@ -3,7 +3,7 @@
 import { checkKpiRow, type KpiRowResult } from '@ts24-htkh/shared';
 import { useCallback, useEffect, useState } from 'react';
 
-/** Dòng nháp: các ô là chuỗi thô ('' = chưa chọn); `errors` theo field từ lần gửi gần nhất. */
+/** Dòng nháp: các ô là chuỗi thô ('' = chưa chọn); `errors` theo field từ lần kiểm gần nhất (nhập Excel hoặc gửi). */
 export interface DraftRow {
   rowId: string;
   ticket: string;
@@ -19,6 +19,19 @@ export type Editable = Partial<Pick<DraftRow, 'ticket' | 'kenh' | 'phanLoai' | '
 
 /** Phần gửi lên API / lưu máy: bỏ `errors`. */
 export const toInput = ({ rowId, ticket, kenh, phanLoai, noiDung }: DraftRow) => ({ rowId, ticket, kenh, phanLoai, noiDung });
+
+/** Ô chọn còn trống: server chỉ nói "không hợp lệ", ở đây nói đúng việc phải làm. */
+const EMPTY_MSG: Record<string, string> = { kenh: 'Chưa chọn kênh - tình trạng', phanLoai: 'Chưa chọn phân loại' };
+
+/** Lỗi đầu tiên của mỗi field. */
+function firstErrors(list: { field: string; message: string }[], row: DraftRow): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const e of list) errors[e.field] ??= (!row[e.field as 'kenh'] && EMPTY_MSG[e.field]) || e.message;
+  return errors;
+}
+
+/** Gắn lỗi theo luật của server ngay khi thêm dòng có sẵn nội dung (Excel): thấy ô thiếu trước khi bấm Gửi. */
+const withErrors = (r: DraftRow): DraftRow => ({ ...r, errors: firstErrors(checkKpiRow(toInput(r)).errors, r) });
 
 const keyOf = (userId: string) => `ts24-htkh:kpi-draft:${userId}`;
 
@@ -68,9 +81,7 @@ export function useKpiDraft(userId: string) {
         const res = results.find((x) => x.rowId === r.rowId);
         if (!res) return [r];
         if (res.status === 'ok') return [];
-        const errors: Record<string, string> = {};
-        for (const e of res.errors) errors[e.field] ??= e.message;
-        return [{ ...r, errors }];
+        return [{ ...r, errors: firstErrors(res.errors, r) }];
       }),
     );
 
@@ -123,7 +134,7 @@ export function useKpiDraft(userId: string) {
     },
     /** Nối các dòng có sẵn nội dung (vd ticket TS24 vừa tạo), mỗi dòng một rowId mới. */
     addRows: (add: Editable[]) => {
-      const added = appendDraftRows(userId, add);
+      const added = appendDraftRows(userId, add).map(withErrors);
       setRows((rs) => [...rs, ...added]);
       return added;
     },
@@ -131,7 +142,7 @@ export function useKpiDraft(userId: string) {
     clearRows: () => setRows([]),
     /** Thay toàn bộ nháp bằng các dòng này (rowId mới); lưu máy qua effect như mọi thay đổi khác. */
     replaceRows: (add: Editable[]) => {
-      const added = add.map((r) => ({ ...blankRow(), ...r }));
+      const added = add.map((r) => withErrors({ ...blankRow(), ...r }));
       setRows(added);
       return added;
     },
