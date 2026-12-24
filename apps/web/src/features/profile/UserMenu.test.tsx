@@ -116,13 +116,13 @@ describe('UserMenu: ảnh đại diện', () => {
   it('Trưởng phòng: mục "Ảnh đại diện" nằm trên "Sửa họ tên"', () => {
     renderWithUser(<UserMenu />, HEAD);
     fireEvent.click(screen.getByRole('button', { name: /^Tài khoản / }));
-    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Ảnh đại diện', 'Sửa họ tên', 'Đăng xuất']);
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Ảnh đại diện', 'Sửa họ tên', 'Đổi mật khẩu', 'Đăng xuất']);
   });
 
   it.each(['staff', 'manager'] as const)('%s: không có mục "Sửa họ tên"', (role) => {
     renderWithUser(<UserMenu />, { ...USER, role });
     fireEvent.click(screen.getByRole('button', { name: /^Tài khoản / }));
-    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Ảnh đại diện', 'Đăng xuất']);
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Ảnh đại diện', 'Đổi mật khẩu', 'Đăng xuất']);
   });
 
   it('lưu: xác nhận rồi mới gọi API, setMe, đóng hộp', async () => {
@@ -160,5 +160,42 @@ describe('UserMenu: ảnh đại diện', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
     openMenu(next);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('UserMenu: đổi mật khẩu', () => {
+  function submit() {
+    fireEvent.click(screen.getByRole('button', { name: /^Tài khoản / }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Đổi mật khẩu' }));
+    const form = screen.getByRole('dialog', { name: 'Đổi mật khẩu' });
+    for (const [label, value] of [
+      ['Mật khẩu hiện tại', 'mat-khau-cu'],
+      ['Mật khẩu mới', 'mat-khau-moi'],
+      ['Nhập lại mật khẩu mới', 'mat-khau-moi'],
+    ] as const) {
+      fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+    }
+    fireEvent.submit(form.querySelector('form')!);
+    fireEvent.click(within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name: 'Đổi mật khẩu' }));
+    return form;
+  }
+
+  it.each(['staff', 'manager', 'head'] as const)('%s: đổi được, đóng hộp và báo đã đổi', async (role) => {
+    const change = vi.spyOn(apiClient.me, 'changePassword').mockResolvedValue(undefined);
+    const { value } = renderWithUser(<UserMenu />, { ...USER, role });
+    submit();
+    await waitFor(() => expect(screen.queryByLabelText('Mật khẩu hiện tại')).toBeNull());
+    expect(change).toHaveBeenCalledWith('mat-khau-cu', 'mat-khau-moi');
+    expect(value.setNotice).toHaveBeenCalledWith('Đã đổi mật khẩu. Các thiết bị khác đã bị đăng xuất.');
+  });
+
+  it('server từ chối: câu lỗi trong hộp, hộp còn mở', async () => {
+    vi.spyOn(apiClient.me, 'changePassword').mockRejectedValue(
+      new ApiError('VALIDATION', 400, 'Mật khẩu hiện tại không đúng'),
+    );
+    const { value } = renderWithUser(<UserMenu />, USER);
+    const form = submit();
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Mật khẩu hiện tại không đúng');
+    expect(value.setNotice).not.toHaveBeenCalled();
   });
 });

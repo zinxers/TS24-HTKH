@@ -20,15 +20,17 @@ const NOTICE_EXIT = { opacity: 0, y: -6, transition: { duration: 0.15, ease: [0.
 interface AppShellProps {
   userMenu: ReactNode; // dùng useCurrentUser(): chỉ render khi đã có `me`
   badges?: Record<string, ReactNode>; // số trên tab dock theo href (lớp app/ truyền vào, components/ không import features/)
+  passwordGate: ReactNode; // thay nội dung khi còn phải đổi mật khẩu
   children: ReactNode;
 }
 
 /** Khung app kính mờ: lấy người dùng một lần, cấp context; AppBar, rail | panel, dock tab con, thông báo dạng toast. Cả trang cuộn. */
-export function AppShell({ userMenu, badges, children }: AppShellProps) {
+export function AppShell({ userMenu, badges, passwordGate, children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [me, setMe] = useState<CurrentUser | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [gated, setGated] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   // Xóa cookie cũ trước, nếu không proxy sẽ đưa /login về lại trang này.
@@ -52,6 +54,7 @@ export function AppShell({ userMenu, badges, children }: AppShellProps) {
       (e: unknown) => {
         if (mine !== gen.current) return;
         if (e instanceof ApiError && e.status === 401) void leave();
+        else if (e instanceof ApiError && e.code === 'PASSWORD_CHANGE_REQUIRED') setGated(true);
         else setLoadError(errorMessage(e));
       },
     );
@@ -82,6 +85,7 @@ export function AppShell({ userMenu, badges, children }: AppShellProps) {
 
   let body: ReactNode;
   if (me) body = children;
+  else if (gated) body = passwordGate;
   else if (loadError)
     body = <LoadError message={loadError} onRetry={retry} />;
   else body = notice ? null : <PageSkeleton />;

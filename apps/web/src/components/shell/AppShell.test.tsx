@@ -35,7 +35,7 @@ function Child() {
 
 const shell = () =>
   render(
-    <AppShell userMenu={<span>menu</span>}>
+    <AppShell userMenu={<span>menu</span>} passwordGate={<p>cổng đổi mật khẩu</p>}>
       <Child />
     </AppShell>,
   );
@@ -145,7 +145,7 @@ describe('AppShell', () => {
     expect(first).toHaveClass('view-enter');
     path.current = '/kpi';
     rerender(
-      <AppShell userMenu={<span>menu</span>}>
+      <AppShell userMenu={<span>menu</span>} passwordGate={<p>cổng đổi mật khẩu</p>}>
         <Child />
       </AppShell>,
     );
@@ -168,6 +168,20 @@ describe('AppShell', () => {
     shell();
     expect(await screen.findByRole('alert')).toHaveTextContent('Lỗi máy chủ');
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('phải đổi mật khẩu: hiện passwordGate, không render con, không đăng xuất, không có Thử lại', async () => {
+    vi.spyOn(apiClient.auth, 'me').mockRejectedValue(
+      new ApiError('PASSWORD_CHANGE_REQUIRED', 403, 'Bạn cần đổi mật khẩu trước khi tiếp tục'),
+    );
+    const logout = vi.spyOn(apiClient.auth, 'logout').mockResolvedValue(undefined);
+    shell();
+    expect(await screen.findByText('cổng đổi mật khẩu')).toBeInTheDocument();
+    expect(screen.queryByText(/^Tên:/)).toBeNull();
+    expect(screen.queryByText('menu')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(logout).not.toHaveBeenCalled();
   });
 
   it('me lỗi 500: hiện lỗi + Thử lại; bấm thì gọi lại và render con', async () => {
@@ -209,7 +223,7 @@ describe('AppShell', () => {
   it('đổi trang: thông báo chung bị xóa', async () => {
     vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
     const ui = () => (
-      <AppShell userMenu={<span>menu</span>}>
+      <AppShell userMenu={<span>menu</span>} passwordGate={<p>cổng đổi mật khẩu</p>}>
         <Child />
       </AppShell>
     );
@@ -226,7 +240,7 @@ describe('AppShell', () => {
     const logout = vi.spyOn(apiClient.auth, 'logout').mockResolvedValue(undefined);
     render(
       <StrictMode>
-        <AppShell userMenu={<span>menu</span>}>
+        <AppShell userMenu={<span>menu</span>} passwordGate={<p>cổng đổi mật khẩu</p>}>
           <Child />
         </AppShell>
       </StrictMode>,
