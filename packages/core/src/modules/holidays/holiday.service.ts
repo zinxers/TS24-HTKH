@@ -12,6 +12,7 @@ import {
 } from '@ts24-htkh/shared';
 import { ConflictError, NotFoundError } from '../../errors';
 import type { HolidayStore, UnitOfWork } from '../../unit-of-work';
+import { lockActor } from '../auth/lock-actor';
 import { HolidayPolicy } from './holiday.policy';
 
 export interface HolidayServiceDeps {
@@ -39,12 +40,14 @@ export class HolidayService {
   async add(actor: CurrentUser, input: HolidayAdd): Promise<Holiday[]> {
     HolidayPolicy.assert(actor, 'holiday.edit');
     const days = holidayDays(input.from, input.to);
-    await this.deps.uow.transaction(async ({ holidays, audit }) => {
+    await this.deps.uow.transaction(async ({ users, holidays, audit }) => {
+      const me = await lockActor(users, actor.id);
+      HolidayPolicy.assert(me, 'holiday.edit');
       const [dup] = await holidays.between(days[0]!, days.at(-1)!);
       if (dup) throw taken(dup.day);
-      await holidays.insertMany(days, input.name, actor.id);
+      await holidays.insertMany(days, input.name, me.id);
       await audit.record({
-        actorId: actor.id,
+        actorId: me.id,
         action: 'holiday.add',
         targetId: null,
         detail: { label: label(days.map((day) => ({ day, name: input.name }))) },
@@ -61,15 +64,17 @@ export class HolidayService {
   /** Bỏ (xóa mềm) mọi ngày lễ trong khoảng. */
   async remove(actor: CurrentUser, range: HolidayRange): Promise<void> {
     HolidayPolicy.assert(actor, 'holiday.edit');
-    await this.deps.uow.transaction(async ({ holidays, audit }) => {
+    await this.deps.uow.transaction(async ({ users, holidays, audit }) => {
+      const me = await lockActor(users, actor.id);
+      HolidayPolicy.assert(me, 'holiday.edit');
       const list = await holidays.between(range.from, range.to);
       if (!list.length) throw new NotFoundError('Không có ngày nghỉ trong khoảng này');
       await holidays.softDeleteDays(
         list.map((h) => h.day),
-        actor.id,
+        me.id,
       );
       await audit.record({
-        actorId: actor.id,
+        actorId: me.id,
         action: 'holiday.remove',
         targetId: null,
         detail: { label: label(list) },

@@ -1,8 +1,9 @@
 import type { AuditEntry } from '@ts24-htkh/db';
 import type { CurrentUser, Holiday, IsoDate } from '@ts24-htkh/shared';
 import { describe, expect, it } from 'vitest';
-import { ConflictError, ForbiddenError, NotFoundError } from '../../errors';
+import { AuthError, ConflictError, ForbiddenError, NotFoundError } from '../../errors';
 import type { HolidayStore, Repos, UnitOfWork } from '../../unit-of-work';
+import { fakeActors } from '../auth/lock-actor.fakes';
 import { HolidayService } from './holiday.service';
 
 const d = (s: string) => s as IsoDate;
@@ -21,6 +22,7 @@ const S = actor('staff');
 class Fake {
   rows: Holiday[] = [];
   audits: AuditEntry[] = [];
+  actors = fakeActors(H, M, S);
   holidays: HolidayStore = {
     between: async (from, to) =>
       this.rows
@@ -42,6 +44,7 @@ class Fake {
       const snapshot = [...this.rows];
       try {
         return await fn({
+          users: this.actors.users,
           holidays: this.holidays,
           audit: { record: async (e) => void this.audits.push(e) },
         } as Repos);
@@ -72,6 +75,23 @@ describe('HolidayService', () => {
       ).toBeInstanceOf(ForbiddenError);
     }
     expect(f.rows).toEqual([]);
+  });
+
+  describe.each([
+    ['bị khóa', { status: 'locked' }, AuthError],
+    ['thành Quản lý', { role: 'manager', team_id: 'team-1' }, ForbiddenError],
+  ])('Trưởng phòng vừa %s', (_n, patch, error) => {
+    it.each<[string, (s: HolidayService) => Promise<unknown>]>([
+      ['add', (s) => s.add(H, { from: d('2027-01-02'), name: 'X' })],
+      ['remove', (s) => s.remove(H, { from: d('2027-01-01'), to: d('2027-01-01') })],
+    ])('%s → bị chặn, không ghi gì', async (_name, run) => {
+      const f = new Fake();
+      f.rows = [{ day: d('2027-01-01'), name: 'Tết' }];
+      f.actors.rows.set(H.id, { ...f.actors.rows.get(H.id)!, ...patch });
+      expect(await err(run(f.service()))).toBeInstanceOf(error);
+      expect(f.rows).toEqual([{ day: '2027-01-01', name: 'Tết' }]);
+      expect(f.audits).toEqual([]);
+    });
   });
 
   it('mọi vai trò xem danh sách', async () => {

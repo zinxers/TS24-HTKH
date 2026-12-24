@@ -2,6 +2,7 @@
 import type { AuditEntry, ReportNoteInput, ReportNoteRow, TeamRow } from '@ts24-htkh/db';
 import { isoDate, type CurrentUser, type IsoDate, type KpiRange, type ReportType } from '@ts24-htkh/shared';
 import type { KpiTeamStore, ReportNoteStore, Repos, TeamStore, UnitOfWork } from '../../unit-of-work';
+import { fakeActors } from '../auth/lock-actor.fakes';
 import { ReportService } from './report.service';
 import type { TemplateStore } from './template-store';
 
@@ -57,6 +58,7 @@ export class Fake {
   ];
   notes = new Map<string, ReportNoteRow & { type: ReportType; periodStart: IsoDate }>();
   audits: AuditEntry[] = [];
+  actors = fakeActors(H, M, S);
   upserts = 0;
 
   teams = { list: async () => this.teamRows } as TeamStore;
@@ -94,7 +96,11 @@ export class Fake {
 
   uow: UnitOfWork = {
     transaction: (fn) =>
-      fn({ reportNotes: this.reportNotes, audit: { record: async (e) => void this.audits.push(e) } } as Repos),
+      fn({
+        users: this.actors.users,
+        reportNotes: this.reportNotes,
+        audit: { record: async (e) => void this.audits.push(e) },
+      } as Repos),
   };
 
   seed(type: ReportType, start: IsoDate, teamId: string | null, fields: Record<string, string>, version: number) {

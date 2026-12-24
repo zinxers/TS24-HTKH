@@ -1,6 +1,6 @@
 import { isoDate } from '@ts24-htkh/shared';
 import { describe, expect, it } from 'vitest';
-import { ConflictError, ForbiddenError, ValidationError } from '../../errors';
+import { AuthError, ConflictError, ForbiddenError, ValidationError } from '../../errors';
 import { err, Fake, H, M, MISSING, OCT, S, T1, T2, T3, WEEK } from './report.service.fakes';
 
 describe('ReportService.saveNotes', () => {
@@ -29,6 +29,27 @@ describe('ReportService.saveNotes', () => {
     expect(await err(svc.saveNotes(H, 'WR', dto('dept', { sla: 'x' }, null, isoDate('2026-11-21'))))).toBeInstanceOf(
       ValidationError,
     );
+  });
+
+  it.each([
+    ['Trưởng phòng vừa bị khóa', H, { status: 'locked' }, 'dept', AuthError],
+    ['Trưởng phòng vừa thành Quản lý, sửa Cả phòng', H, { role: 'manager', team_id: T1 }, 'dept', ForbiddenError],
+    ['Quản lý vừa thành Nhân viên', M, { role: 'staff' }, T1, ForbiddenError],
+    ['Quản lý vừa sang team khác', M, { team_id: T2 }, T1, ForbiddenError],
+  ])('%s → bị chặn, không ghi gì', async (_name, who, patch, scope, error) => {
+    const f = new Fake();
+    f.actors.rows.set(who.id, { ...f.actors.rows.get(who.id)!, ...patch });
+    expect(await err(f.service().saveNotes(who, 'WR', dto(scope, { sla: 'x' }, null)))).toBeInstanceOf(error);
+    expect(f.upserts).toBe(0);
+    expect(f.audits).toEqual([]);
+  });
+
+  it('Trưởng phòng vừa thành Quản lý team, sửa team đó → lưu được, chỉ trả chữ team đó, theo họ tên mới', async () => {
+    const f = new Fake();
+    f.actors.rows.set('H', { ...f.actors.rows.get('H')!, role: 'manager', team_id: T1, full_name: 'Tên Mới' });
+    const out = await f.service().saveNotes(H, 'WR', dto(T1, { sla: 'x' }, null));
+    expect(out.scopes.map((s) => s.scope)).toEqual([T1]);
+    expect(out.scopes[0]).toMatchObject({ fields: { sla: 'x' }, updatedByName: 'Tên Mới' });
   });
 
   it('version lệch → 409', async () => {

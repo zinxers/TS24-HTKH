@@ -1,4 +1,3 @@
-import type { NewKpiReport } from '@ts24-htkh/db';
 import {
   checkKpiRow,
   KENH,
@@ -7,6 +6,7 @@ import {
   type Kenh,
   type KpiImportRow,
   type KpiRange,
+  type KpiRowInput,
   type KpiRowResult,
   type KpiSubmitResult,
   type MyKpi,
@@ -14,6 +14,7 @@ import {
 } from '@ts24-htkh/shared';
 import type { KpiRateStore, KpiReportStore, UnitOfWork } from '../../unit-of-work';
 import { buildTableWorkbook } from '@ts24-htkh/xlsx-report';
+import { lockActor } from '../auth/lock-actor';
 import { myKpiSheets } from './kpi-export';
 import { kpiExcelTemplate, kpiReadExcel } from './kpi-excel';
 import { KpiPolicy } from './kpi.policy';
@@ -29,32 +30,36 @@ export class KpiReportService {
   constructor(private readonly deps: KpiReportServiceDeps) {}
 
   /**
-   * Lưu một phần: dòng lỗi trả lỗi theo dòng, dòng hợp lệ vẫn ghi. Họ tên, team lấy từ actor (đã đọc lại từ DB).
+   * Lưu một phần: dòng lỗi trả lỗi theo dòng, dòng hợp lệ vẫn ghi. Họ tên, team đọc lại từ DB lúc ghi.
    * row_id đã có (trùng trong lần gửi, gửi lại, của người khác) bị DB bỏ qua và vẫn trả ok, không tạo dòng mới.
    */
   async submit(actor: CurrentUser, rows: unknown[]): Promise<KpiSubmitResult> {
     KpiPolicy.assert(actor, 'kpi.submit');
     const createdAt = (this.deps.now?.() ?? new Date()).toISOString();
-    const toInsert = new Map<string, NewKpiReport>();
+    const toInsert = new Map<string, KpiRowInput>();
     const results = rows.map((input): KpiRowResult => {
       const { rowId, row, errors } = checkKpiRow(input);
       if (!row) return { rowId, status: 'error', errors };
-      if (!toInsert.has(row.rowId)) {
-        toInsert.set(row.rowId, {
-          rowId: row.rowId,
-          userId: actor.id,
-          fullName: actor.fullName,
-          teamId: actor.teamId,
-          ticket: row.ticket,
-          kenh: row.kenh,
-          phanLoai: row.phanLoai,
-          noiDung: row.noiDung,
-        });
-      }
+      if (!toInsert.has(row.rowId)) toInsert.set(row.rowId, row);
       return { rowId, status: 'ok' };
     });
     if (toInsert.size > 0) {
-      await this.deps.uow.transaction(({ kpiReports }) => kpiReports.insertMany([...toInsert.values()]));
+      await this.deps.uow.transaction(async ({ users, kpiReports }) => {
+        const me = await lockActor(users, actor.id);
+        KpiPolicy.assert(me, 'kpi.submit');
+        await kpiReports.insertMany(
+          [...toInsert.values()].map((row) => ({
+            rowId: row.rowId,
+            userId: me.id,
+            fullName: me.fullName,
+            teamId: me.teamId,
+            ticket: row.ticket,
+            kenh: row.kenh,
+            phanLoai: row.phanLoai,
+            noiDung: row.noiDung,
+          })),
+        );
+      });
     }
     return { createdAt, results };
   }
