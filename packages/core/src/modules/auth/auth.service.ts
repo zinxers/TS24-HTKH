@@ -1,5 +1,5 @@
 import type { CurrentUser } from '@ts24-htkh/shared';
-import { AuthError, NotFoundError, ValidationError } from '../../errors';
+import { AuthError, NotFoundError, PasswordChangeRequiredError, ValidationError } from '../../errors';
 import type { SessionStore, UnitOfWork, UserStore } from '../../unit-of-work';
 import { toCurrentUser, type LoginResult } from './auth.dto';
 import { DUMMY_HASH, type PasswordHasher } from './password-hasher';
@@ -75,7 +75,11 @@ export class AuthService {
     return { token, user: toCurrentUser(row) };
   }
 
-  async authenticate(token: string | undefined): Promise<CurrentUser> {
+  /** Chốt duy nhất của cờ phải đổi mật khẩu; chỉ route đổi mật khẩu truyền `allowPasswordChange`. */
+  async authenticate(
+    token: string | undefined,
+    { allowPasswordChange = false }: { allowPasswordChange?: boolean } = {},
+  ): Promise<CurrentUser> {
     if (!token) throw new AuthError(MSG_EXPIRED);
     const { sessions } = this.deps;
     const tokenHash = hashToken(token, this.deps.sessionSecret);
@@ -86,6 +90,7 @@ export class AuthService {
       await sessions.deleteByTokenHash(tokenHash);
       throw new AuthError(MSG_LOCKED);
     }
+    if (found.user.must_change_password && !allowPasswordChange) throw new PasswordChangeRequiredError();
 
     // Lần gia hạn trước = expires_at - idle; chỉ ghi DB khi đã quá 5 phút và hạn mới xa hơn
     // (phiên ghi nhớ đã chạm hạn tối đa thì thôi ghi).
@@ -104,6 +109,7 @@ export class AuthService {
     await this.deps.sessions.deleteByTokenHash(hashToken(token, this.deps.sessionSecret));
   }
 
+  /** Đặt hộ từ dòng lệnh: chủ tài khoản phải đổi ở lần đăng nhập đầu. */
   async setPassword(email: string, password: string): Promise<void> {
     if (password.length < 8 || password.length > 128) {
       throw new ValidationError('Mật khẩu phải dài 8 đến 128 ký tự');
@@ -112,7 +118,7 @@ export class AuthService {
     if (!user) throw new NotFoundError('Không tìm thấy tài khoản với email này');
     const hash = await this.deps.hasher.hash(password);
     await this.deps.uow.transaction(async ({ users, sessions, ts24Sessions }) => {
-      await users.setPasswordHash(user.id, hash, false);
+      await users.setPasswordHash(user.id, hash, true);
       await sessions.deleteByUser(user.id);
       await ts24Sessions.deleteByUser(user.id);
     });

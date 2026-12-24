@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { AuthError, NotFoundError, ValidationError } from '../../errors';
+import { AuthError, NotFoundError, PasswordChangeRequiredError, ValidationError } from '../../errors';
 import type { Repos, SessionStore, UnitOfWork, UserStore } from '../../unit-of-work';
 import { AuthService } from './auth.service';
 import { DUMMY_HASH, type PasswordHasher } from './password-hasher';
@@ -322,6 +322,28 @@ describe('authenticate', () => {
     expect(fake.sessions).toHaveLength(0);
   });
 
+  it('cờ phải đổi mật khẩu: chặn mọi nơi, chỉ cho qua khi allowPasswordChange', async () => {
+    const { token } = await service.login(user().email, CORRECT);
+    user().must_change_password = true;
+    await expect(service.authenticate(token)).rejects.toThrow(new PasswordChangeRequiredError());
+    await expect(service.authenticate(token, { allowPasswordChange: true })).resolves.toMatchObject({ id: 'u1' });
+  });
+
+  it('cờ phải đổi mật khẩu: bị chặn thì không gia hạn phiên', async () => {
+    const { token } = await service.login(user().email, CORRECT);
+    user().must_change_password = true;
+    fake.sessions[0]!.expiresAt = new Date(NOW.getTime() + IDLE_MS - 301_000);
+    await expect(service.authenticate(token)).rejects.toBeInstanceOf(PasswordChangeRequiredError);
+    expect(fake.calls.some((c) => c.startsWith('extend:'))).toBe(false);
+  });
+
+  it('tài khoản bị khóa và có cờ: vẫn báo khóa dù allowPasswordChange', async () => {
+    const { token } = await service.login(user().email, CORRECT);
+    user().must_change_password = true;
+    user().status = 'locked';
+    await expect(service.authenticate(token, { allowPasswordChange: true })).rejects.toThrow(new AuthError(MSG_LOCKED));
+  });
+
   it('gia hạn dưới 5 phút thì không extend, trên 5 phút thì extend tới now + 6h', async () => {
     const { token } = await service.login(user().email, CORRECT);
     const session = fake.sessions[0]!;
@@ -407,6 +429,7 @@ describe('setPassword', () => {
     await service.login(user().email, CORRECT);
     await service.setPassword(' Quan.Ly.1@Example.com ', 'mat-khau-moi');
     expect(user().password_hash).toBe('h:mat-khau-moi');
+    expect(user().must_change_password).toBe(true);
     expect(fake.calls).toContain('setPasswordHash:u1:2');
     expect(fake.calls).toContain('deleteByUser:u1:2');
     expect(fake.calls).toContain('ts24.deleteByUser:u1:2');

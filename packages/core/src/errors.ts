@@ -23,6 +23,13 @@ export class ForbiddenError extends AppError {
   }
 }
 
+/** Mật khẩu do người khác đặt: chỉ route đổi mật khẩu dùng được tới khi đổi xong. */
+export class PasswordChangeRequiredError extends AppError {
+  constructor() {
+    super('PASSWORD_CHANGE_REQUIRED', 403, 'Bạn cần đổi mật khẩu trước khi tiếp tục');
+  }
+}
+
 export class ValidationError extends AppError {
   constructor(message: string) {
     super('VALIDATION', 400, message);
