@@ -40,6 +40,7 @@ Migration `20261207054257_ts24.sql` đã chạy trên staging ngày 2026-12-07 �
 Migration `20261207080931_ts24_ticket.sql` đã chạy trên staging ngày 2026-12-08 trước khi push nhánh Mốc 11b.
 Migration `20261209055327_ts24_ticket_draft.sql` đã chạy trên staging ngày 2026-12-10, sau khi merge Mốc 12a (bỏ sót trước khi push, gây lỗi lưu và đóng ticket).
 Migration `20261216030913_user_session_remember.sql` đã chạy trên staging ngày 2026-12-16, trước khi push nhánh ghi nhớ đăng nhập.
+Migration `20261224021053_must_change_password.sql` đã chạy trên production ngày 2026-12-24, trước khi push nhánh tự đổi mật khẩu.
 
 Không có biến nào mang tiền tố `NEXT_PUBLIC_`. Giá trị không ghi vào repo, log hay chat.
 
