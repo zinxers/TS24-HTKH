@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { daysBetween, isIsoDate, type IsoDate } from '../date';
 import { KENH, MAX_NOI_DUNG, MAX_RANGE_DAYS, MAX_RATE, MAX_ROWS_PER_SUBMIT, PHAN_LOAI, type Kenh } from '../kpi';
+import { normalizeText } from '../normalize';
 
 // Thông báo giữ nguyên văn hệ thống cũ HTKH-KPI.
 const MSG = {
@@ -15,7 +16,7 @@ const MSG = {
 };
 
 // Bỏ NUL: Postgres không lưu được trong text, một dòng có NUL làm hỏng cả lần gửi.
-const nfcTrim = (v: unknown) => (typeof v === 'string' ? v.replaceAll('\0', '').normalize('NFC').trim() : v);
+const nfcTrim = (v: unknown) => (typeof v === 'string' ? normalizeText(v.replaceAll('\0', ''), 'NFC').trim() : v);
 
 const rowId = z
   .string({ error: (i) => (i.input === undefined ? MSG.rowIdMissing : MSG.rowIdInvalid) })
@@ -26,7 +27,7 @@ const rowId = z
 
 // NFC, bỏ mọi khoảng trắng, viết hoa rồi mới kiểm.
 const ticket = z.preprocess(
-  (v) => (typeof v === 'string' ? v.normalize('NFC').replace(/\s+/g, '').toUpperCase() : v),
+  (v) => (typeof v === 'string' ? normalizeText(v, 'NFC').replace(/\s+/g, '').toUpperCase() : v),
   z.string({ error: MSG.ticket }).regex(/^TICKET\/[0-9]{1,12}$/, MSG.ticket),
 );
 
