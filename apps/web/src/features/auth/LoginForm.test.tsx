@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
+import { clearOdooOptions } from '../ts24/useOdooOptions';
 import { LoginForm } from './LoginForm';
 
 const replace = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+vi.mock('../ts24/useOdooOptions', () => ({ clearOdooOptions: vi.fn() }));
 
 const USER = { id: 'u1', email: 'a@b.vn', fullName: 'A', role: 'staff' as const, teamId: 't1', avatarKey: null };
 
@@ -18,6 +20,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
   replace.mockReset();
+  vi.mocked(clearOdooOptions).mockClear();
 });
 
 describe('LoginForm', () => {
@@ -57,6 +60,7 @@ describe('LoginForm', () => {
     expect(await screen.findByRole('button', { name: /Đang đăng nhập/ })).toBeDisabled();
     resolve(USER);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+    expect(vi.mocked(clearOdooOptions)).toHaveBeenCalledBefore(replace);
   });
 
   it('lỗi từ API → hiện đúng message, mở lại nút', async () => {
@@ -68,6 +72,7 @@ describe('LoginForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Email hoặc mật khẩu không đúng');
     expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeEnabled();
     expect(replace).not.toHaveBeenCalled();
+    expect(clearOdooOptions).not.toHaveBeenCalled();
   });
   it('nút Hiện/Ẩn đổi kiểu ô mật khẩu, không gửi form', () => {
     const login = vi.spyOn(apiClient.auth, 'login');

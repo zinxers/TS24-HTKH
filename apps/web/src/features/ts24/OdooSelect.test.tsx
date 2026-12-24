@@ -73,6 +73,20 @@ describe('OdooSelect', () => {
     expect(opt).toHaveBeenCalledTimes(2);
   });
 
+  it('phản hồi của lần nạp trước khi xóa bộ nhớ về muộn: bị bỏ, lần mở sau nạp lại', async () => {
+    let late!: (r: { items: typeof ITEMS; truncated: boolean }) => void;
+    const opt = vi.spyOn(apiClient.ts24, 'options').mockReturnValueOnce(new Promise((r) => (late = r))).mockResolvedValue({ items: [P(3, 'Mới')], truncated: false });
+    const { btn } = setup();
+    fireEvent.click(btn);
+    clearOdooOptions();
+    await act(async () => late({ items: ITEMS, truncated: false }));
+    expect(screen.queryByRole('option', { name: 'Hỗ trợ' })).toBeNull();
+    fireEvent.click(btn);
+    fireEvent.click(btn);
+    expect(await screen.findByRole('option', { name: 'Mới' })).toBeInTheDocument();
+    expect(opt).toHaveBeenCalledTimes(2);
+  });
+
   it('giá trị không còn trong danh sách được đánh dấu', async () => {
     vi.spyOn(apiClient.ts24, 'options').mockResolvedValue({ items: ITEMS, truncated: false });
     const { btn } = setup({ value: P(77, 'Cũ') });
