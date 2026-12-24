@@ -88,7 +88,7 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
     setRestored(true);
     setRows(
       waiting.flatMap((r) =>
-        r.send ? [{ ...r.send, id: crypto.randomUUID(), line: r.line, mst: r.mst, noiDung: r.noiDung, error: '', lookupError: '', state: 'wait' as const, closed: false }] : [],
+        r.send ? [{ ...r.send, id: crypto.randomUUID(), line: r.line, mst: r.mst, noiDung: r.noiDung, candidates: [], error: '', lookupError: '', state: 'wait' as const, closed: false }] : [],
       ),
     );
   }

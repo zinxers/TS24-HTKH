@@ -1,5 +1,5 @@
 import { TS24_EMAIL_RE } from './email';
-import { ts24Norm } from './ticket';
+import { ts24Norm, type Ts24Partner } from './ticket';
 
 export const TS24_EXCEL_MAX_BYTES = 4 * 1024 * 1024; // Vercel chặn body quá 4,5 MB
 export const TS24_SHEET_MAX_ROWS = 300;
@@ -16,6 +16,7 @@ export type Ts24SheetRow = {
 // Kết quả API tạo lô từ Excel: dòng đã kiểm + khách tra được.
 export type Ts24ExcelRow = Ts24SheetRow & {
   partner: { id: number; name: string } | null;
+  candidates: Ts24Partner[];
   lookupError: string;
 };
 

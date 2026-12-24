@@ -23,7 +23,7 @@ const settings: Ts24Settings = {
 };
 const row = (line: number, mst: string, extra: Partial<Ts24ExcelRow> = {}): Ts24ExcelRow => ({
   line, mst, kenhCode: 'C', noiDung: `Nội dung ${line}`, error: '',
-  partner: { id: Number(mst), name: `Cty ${mst}` }, lookupError: '', ...extra,
+  partner: { id: Number(mst), name: `Cty ${mst}` }, candidates: [], lookupError: '', ...extra,
 });
 const dialog = () => screen.getAllByRole('dialog', { hidden: true }).at(-1)!;
 

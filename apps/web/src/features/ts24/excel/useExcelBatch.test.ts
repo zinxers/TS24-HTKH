@@ -14,7 +14,7 @@ const T: ReadyTemplate = {
 };
 const NOW = Date.UTC(2026, 11, 8, 2, 0);
 const xrow = (i: number, p: Partial<Ts24ExcelRow> = {}): Ts24ExcelRow => ({
-  line: i + 1, mst: `M${i}`, kenhCode: 'C', noiDung: `ND ${i}`, error: '', partner: P(i, `Cty ${i}`), lookupError: '', ...p,
+  line: i + 1, mst: `M${i}`, kenhCode: 'C', noiDung: `ND ${i}`, error: '', partner: P(i, `Cty ${i}`), candidates: [], lookupError: '', ...p,
 });
 const file = (size = 10) => {
   const f = new File(['x'], 'a.xlsx');

@@ -22,10 +22,10 @@ export async function ts24ReadExcel(bytes: Uint8Array, lookup: Lookup): Promise<
 
   return {
     rows: rows.map((r): Ts24ExcelRow => {
-      if (r.error) return { ...r, partner: null, lookupError: '' };
+      if (r.error) return { ...r, partner: null, candidates: [], lookupError: '' };
       const it = found.get(r.mst);
-      if (it?.partner) return { ...r, partner: { id: it.partner.id, name: it.partner.name }, lookupError: '' };
-      return { ...r, partner: null, lookupError: it?.error || `Không tìm thấy khách hàng có MST ${r.mst}` };
+      if (it?.partner) return { ...r, partner: { id: it.partner.id, name: it.partner.name }, candidates: it.candidates, lookupError: '' };
+      return { ...r, partner: null, candidates: [], lookupError: it?.error || `Không tìm thấy khách hàng có MST ${r.mst}` };
     }),
   };
 }

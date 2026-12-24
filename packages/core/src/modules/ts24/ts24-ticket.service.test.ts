@@ -106,9 +106,9 @@ describe('Ts24TicketService.lookup', () => {
       [[[['name', 'ilike', '999']]], { fields: ['name', 'vat', 'email'], limit: 20 }],
     ]);
     expect(r.items).toEqual([
-      { mst: '0101234567001', partner: { id: 1, name: 'A', vat: '0101234567-001', email: 'a@x.vn' }, error: '' },
-      { mst: '0300000001', partner: { id: 2, name: 'B', vat: '0300000001', email: '' }, error: '' },
-      { mst: '999', partner: null, error: 'Không tìm thấy khách hàng có MST 999' },
+      { mst: '0101234567001', partner: { id: 1, name: 'A', vat: '0101234567-001', email: 'a@x.vn' }, candidates: [], error: '' },
+      { mst: '0300000001', partner: { id: 2, name: 'B', vat: '0300000001', email: '' }, candidates: [], error: '' },
+      { mst: '999', partner: null, candidates: [], error: 'Không tìm thấy khách hàng có MST 999' },
     ]);
   });
 
@@ -142,6 +142,27 @@ describe('Ts24TicketService.lookup', () => {
     });
     const r = await t.svc.lookup(actor, ['0300000001']);
     expect(r.items[0]?.partner?.id).toBe(2);
+  });
+
+  it('nhiều khách cùng MST: trả đủ danh sách theo thứ tự TS24, vat và email false thành chuỗi rỗng', async () => {
+    const t = setup({
+      'res.partner/search_read': (args) => ((args[0] as unknown[][])[0]![0] === 'vat' ? [] : [
+        { id: 1, name: 'Cha 030', vat: '0300000001', email: 'a@x.vn' },
+        { id: 2, name: 'Con 030', vat: false, email: false },
+        { id: 3, name: 'Khác 030', vat: '0300000001-001', email: false },
+      ]),
+    });
+    const r = await t.svc.lookup(actor, ['030']);
+    expect(r.items).toEqual([{
+      mst: '030',
+      partner: { id: 2, name: 'Con 030', vat: '', email: '' },
+      candidates: [
+        { id: 1, name: 'Cha 030', vat: '0300000001', email: 'a@x.vn' },
+        { id: 2, name: 'Con 030', vat: '', email: '' },
+        { id: 3, name: 'Khác 030', vat: '0300000001-001', email: '' },
+      ],
+      error: '',
+    }]);
   });
 });
 

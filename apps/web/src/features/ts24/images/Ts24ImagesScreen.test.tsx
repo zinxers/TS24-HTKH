@@ -36,7 +36,7 @@ const dialog = () => screen.getAllByRole('dialog', { hidden: true }).at(-1)!;
 function setup(ticket: Ts24TicketTemplate | null = TICKET, extra?: React.ReactNode) {
   vi.spyOn(apiClient.ts24, 'settings').mockResolvedValue(settings(ticket));
   const lookup = vi.spyOn(apiClient.ts24, 'lookup').mockImplementation(async (msts) =>
-    msts.map((mst) => ({ mst, partner: { id: Number(mst), name: `Cty ${mst}`, vat: mst, email: '' }, error: '' })),
+    msts.map((mst) => ({ mst, partner: { id: Number(mst), name: `Cty ${mst}`, vat: mst, email: '' }, candidates: [], error: '' })),
   );
   renderWithUser(
     <>
@@ -88,7 +88,7 @@ describe('Ts24ImagesScreen', () => {
   it('khách không tìm thấy thì ✗ theo lỗi từ server', async () => {
     setup();
     vi.mocked(apiClient.ts24.lookup).mockResolvedValue([
-      { mst: '0101234567', partner: null, error: 'Không tìm thấy khách hàng có MST 0101234567' },
+      { mst: '0101234567', partner: null, candidates: [], error: 'Không tìm thấy khách hàng có MST 0101234567' },
     ]);
     await drop([img('0101234567-C-A.jpg')]);
     expect(await screen.findByText('✗ Không tìm thấy khách hàng có MST 0101234567')).toBeInTheDocument();
@@ -344,7 +344,7 @@ describe('Ts24ImagesScreen', () => {
     const { ApiError } = await import('../../../lib/api-client');
     vi.spyOn(apiClient.ts24, 'settings').mockResolvedValue(settings(TICKET));
     vi.spyOn(apiClient.ts24, 'lookup').mockImplementation(async (msts) =>
-      msts.map((mst) => ({ mst, partner: { id: Number(mst), name: `Cty ${mst}`, vat: mst, email: '' }, error: '' })),
+      msts.map((mst) => ({ mst, partner: { id: Number(mst), name: `Cty ${mst}`, vat: mst, email: '' }, candidates: [], error: '' })),
     );
     vi.spyOn(apiClient.ts24, 'createTicket')
       .mockResolvedValueOnce({ odooId: 11, name: 'HT/11', warning: '', closed: false })
