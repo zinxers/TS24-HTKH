@@ -25,7 +25,7 @@ Trưởng phòng đối chiếu số ticket và tiền KPI của từng nhân vi
 - **Tiêu đề** (`reconcileTitle`): `HTKH - ĐỐI SOÁT KPI từ dd/mm/yyyy đến dd/mm/yyyy`; khi `from = to` thì `HTKH - ĐỐI SOÁT KPI ngày dd/mm/yyyy`.
 - **Nhãn team** (cột Ghi chú của file): `TEAM {sort_order} ({team.name})`.
 
-## Cần xem lại (QT1-QT4)
+## Cần xem lại (QT1-QT5)
 
 Chỉ xét dòng được trả tiền: team có thật, người không phải Quản lý hay Trưởng phòng. Kênh giá cao `HIGH` = `Trường hợp khó`, `Chăm sóc KH`. Tiền tính theo đơn giá ngày cuối khoảng.
 
@@ -35,6 +35,7 @@ Chỉ xét dòng được trả tiền: team có thật, người không phải 
 | 2 | Lô lớn kênh giá cao | Một người, một ngày (giờ Việt Nam): ≥ 20 dòng HIGH. |
 | 3 | Một ticket nhiều kênh Hoàn Thành | Một người, một ticket: ≥ 2 kênh khác nhau kết thúc bằng " Hoàn Thành". Gộp mọi ticket như vậy của người vào một cờ. |
 | 4 | Một ticket hai người | Cùng ticket và kênh được tính cho ≥ 2 người. Gộp theo tập người: một cờ cho mỗi tập. |
+| 5 | Một ticket ghi lặp cùng kênh | Một người, cùng ticket và kênh: ≥ 2 dòng. Gộp mọi ticket như vậy của người vào một cờ. Tiền và mục là mọi dòng của các ticket + kênh bị lặp, gồm cả dòng đầu. Vẫn cho nhập, chỉ cảnh báo. |
 
 - Mỗi cờ có: `rule`, `people[]` (tên, nhãn team), `text`, `count`, `money`, `items` (mới nhất trước, tối đa 200: thời điểm, ticket, kênh, tên), `more` (số mục bị cắt).
 - Chuỗi `text` giữ dạng bản cũ, ví dụ QT1: `31% Trường hợp khó / Chăm sóc KH, team 12% (2,6 lần) · 48 dòng`.
@@ -43,6 +44,7 @@ Chỉ xét dòng được trả tiền: team có thật, người không phải 
 
 ## Khác biệt có chủ ý với bản cũ
 
+- **QT5** (ticket ghi lặp cùng kênh) là quy tắc mới, bản cũ không có.
 - **Ticket không chuẩn hóa** khi gắn cờ. Bản cũ chuẩn hóa cách viết ticket; ở đây ticket được gộp đúng như lưu, vì DB đã ràng buộc dạng `TICKET/<số>`.
 - **Kỳ tự do** tối đa 400 ngày (theo `kpiRangeSchema`). Giao diện mặc định chọn "Tháng trước" (tháng TS24 gần nhất đã kết thúc).
 - **Nhãn "Quản lý, không tính KPI"** chỉ hiện trên web, ở dòng Quản lý. Trong file dòng Quản lý chỉ có tên, các ô số trống, như `doiSoatSheetXml`.

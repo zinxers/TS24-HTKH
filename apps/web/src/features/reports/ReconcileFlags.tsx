@@ -6,6 +6,7 @@ const RULES: Record<ReconcileFlag['rule'], string> = {
   2: 'Lô lớn kênh giá cao',
   3: 'Một ticket nhiều kênh Hoàn Thành',
   4: 'Một ticket hai người',
+  5: 'Một ticket ghi lặp cùng kênh',
 };
 const vnTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const fmtAt = (iso: string) => `${vnTime.format(new Date(iso))} ${fmtDate(toVnDate(new Date(iso)))}`;

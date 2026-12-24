@@ -61,6 +61,12 @@ describe('ReconcilePanel', () => {
     expect(screen.getByText(/^00:30 04\/11\/2026 · TICKET\/1/)).toBeInTheDocument();
   });
 
+  it('cờ QT5 hiện nhãn ticket ghi lặp cùng kênh', async () => {
+    vi.spyOn(apiClient.reports, 'reconcile').mockResolvedValue({ ...base, flags: [{ ...base.flags[0]!, rule: 5 }] });
+    render(<ReconcilePanel onUnauthorized={vi.fn()} />);
+    expect(await screen.findByText('QT5 · Một ticket ghi lặp cùng kênh')).toBeInTheDocument();
+  });
+
   it('không có cờ hiện câu Không có trường hợp…', async () => {
     vi.spyOn(apiClient.reports, 'reconcile').mockResolvedValue({ ...base, flags: [], rateChanged: false });
     render(<ReconcilePanel onUnauthorized={vi.fn()} />);
