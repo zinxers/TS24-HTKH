@@ -72,6 +72,27 @@ describe('Ts24TicketScreen', () => {
     expect(createTicket).not.toHaveBeenCalled();
   });
 
+  const cands = [11, 12, 13].map((id) => ({ id, name: 'Cty A', vat: '1', email: `kh${id}@x.vn` }));
+
+  it('nhiều khách trùng MST: đổi khách một dòng, dòng kia giữ khách thứ hai; hộp xác nhận nhắc kiểm tra', async () => {
+    const many = { partner: P(12, 'Cty A'), candidates: cands };
+    await setup([row(2, '1', many), row(3, '1', many), row(4, '4')]);
+    const createTicket = vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 7, name: 'HT/7', warning: '', closed: true });
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Khách dòng 2' }), { target: { value: '11' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo 3 ticket' }));
+    expect(dialog()).toHaveTextContent('2 dòng có nhiều khách trùng MST. Kiểm tra cột Khách trước khi tạo.');
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Tạo 3 ticket' }));
+    await waitFor(() => expect(createTicket).toHaveBeenCalledTimes(3));
+    expect(createTicket.mock.calls.map(([i]) => i.partnerId)).toEqual([11, 12, 4]);
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Khách dòng 2' })).toBeDisabled());
+  });
+
+  it('không có dòng chờ nào nhiều khách: hộp xác nhận không nhắc', async () => {
+    await setup([row(2, '1'), row(3, '1', { error: 'Kênh sai', candidates: cands })]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo 1 ticket' }));
+    expect(dialog()).not.toHaveTextContent('nhiều khách trùng MST');
+  });
+
   it('1 dòng nháp gửi draft.count 1 và tổng kết đúng', async () => {
     await setup([row(2, '1')]);
     const createTicket = vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 7, name: 'HT/7', warning: '', closed: true });

@@ -302,3 +302,68 @@ describe('useExcelBatch.restore', () => {
     expect(hook.result.current.rows[0]!.state).toBe('ok');
   });
 });
+
+describe('useExcelBatch.pickPartner', () => {
+  const cands = [21, 22, 23].map((id) => ({ id, name: `Cty ${id}`, vat: 'M', email: '' }));
+  const many = (i: number) => xrow(i, { partner: P(22, 'Cty 22'), candidates: cands });
+  const partners = (h: ReturnType<typeof setup>['hook']) => h.result.current.rows.map((r) => r.partner);
+  const waiting = () => loadLastBatch('u1')!.rows.filter((r) => r.state === 'wait');
+
+  it('chỉ đổi đúng dòng, chỉ lưu id và tên; đang chạy hoặc dòng đã gửi thì không đổi', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([many(1), many(2)]);
+    const gates: (() => void)[] = [];
+    vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation((i) => new Promise((ok) => gates.push(() => ok(created(i.mst)))));
+    const { hook } = setup();
+    await act(() => hook.result.current.load(file()));
+    const id = hook.result.current.rows[0]!.id;
+    act(() => hook.result.current.pickPartner(id, cands[0]!));
+    expect(partners(hook)).toEqual([P(21, 'Cty 21'), P(22, 'Cty 22')]);
+
+    let first!: Promise<void>;
+    await act(async () => void (first = hook.result.current.start({ template: T, dateKey: '08/12', fullName: 'Nguyễn Minh', count: 2 })));
+    act(() => hook.result.current.pickPartner(id, cands[2]!));
+    expect(partners(hook)[0]).toEqual(P(21, 'Cty 21'));
+    await act(async () => {
+      gates.forEach((g) => g());
+      await first;
+    });
+    expect(hook.result.current.rows[0]!.state).toBe('ok');
+    act(() => hook.result.current.pickPartner(id, cands[2]!));
+    expect(partners(hook)[0]).toEqual(P(21, 'Cty 21'));
+  });
+
+  it('dừng giữa lô, đổi khách rồi nạp lại ở lần mở sau: tạo bằng khách đã chọn', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([many(1), many(2)]);
+    const create = vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValue(AUTH);
+    const a = setup(vi.fn(async () => false)).hook;
+    await act(() => a.result.current.load(file()));
+    act(() => a.result.current.pickPartner(a.result.current.rows[0]!.id, cands[0]!)); // trước khi chạy
+    await run(a);
+    act(() => a.result.current.pickPartner(a.result.current.rows[1]!.id, cands[2]!)); // sau khi dừng
+    a.unmount();
+
+    create.mockReset().mockImplementation(async (i) => created(i.mst));
+    const b = setup().hook;
+    await act(() => b.result.current.restore(waiting()));
+    expect(b.result.current.rows.map((r) => r.candidates)).toEqual([[], []]);
+    await run(b);
+    expect(create.mock.calls.map(([i]) => i.partnerId)).toEqual([21, 23]);
+  });
+
+  it('tab khác đã tạo các dòng chưa gửi: đổi khách ở tab cũ không đưa dòng trở lại, không tạo trùng', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([many(1)]);
+    const create = vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValue(AUTH);
+    const a = setup(vi.fn(async () => false)).hook;
+    await act(() => a.result.current.load(file()));
+    await run(a);
+    create.mockReset().mockImplementation(async (i) => created(i.mst));
+    const b = setup().hook;
+    await act(() => b.result.current.restore(waiting()));
+    await run(b);
+    act(() => a.result.current.pickPartner(a.result.current.rows[0]!.id, cands[0]!));
+    await run(a);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(loadLastBatch('u1')).toBeNull();
+    expect(a.result.current.error).toMatch(/đã đổi ở tab khác/);
+  });
+});

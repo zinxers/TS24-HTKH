@@ -50,6 +50,7 @@ describe('vùng chạm 44px: màn dưới 768px hoặc màn chạm', () => {
     ['ts24.css', '.ts24-card input:not([type=checkbox], [type=radio], [type=file])'],
     ['ts24.css', '.ts24-card select'],
     ['ts24.css', '.ts24-card .odoo-select-btn'],
+    ['ts24.css', '.ts24-partner select'],
     ['ts24.css', '.ts24-fetch .btn'],
     ['ts24.css', '.ts24-ro'],
     ['ts24.css', 'label.ts24-tk-main'],
@@ -101,6 +102,12 @@ describe('vùng chạm 44px: màn dưới 768px hoặc màn chạm', () => {
 describe('ô đang focus không bị che, không tràn ngang', () => {
   it('html chừa chỗ cho rail (375px) và dock (1440px) cố định ở đáy', () => {
     expect(rules(css('globals.css'), 'html')).toContain('scroll-padding-bottom: 92px');
+  });
+
+  it('bảng ảnh dưới 640px: ô Khách hiện lại, chiếm trọn hàng khi có ô chọn', () => {
+    const narrow = rules(blocks(css('ts24.css'), '@media (max-width: 640px)'), '.ts24-batch td.c-khach:has(select)');
+    expect(narrow).toContain('display: block');
+    expect(narrow).toContain('grid-column: 1 / -1');
   });
 
   it('bảng lịch dưới 768px chừa chỗ cho cột Họ tên dính trái (130px)', () => {

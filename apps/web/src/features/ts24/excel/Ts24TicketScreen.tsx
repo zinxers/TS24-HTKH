@@ -15,6 +15,7 @@ import type { ReadyTemplate } from '../images/useTicketBatch';
 import { BatchActions, batchBlocked, batchCounts } from '../BatchActions';
 import { BatchNotice } from '../BatchNotice';
 import { OdooSelect } from '../OdooSelect';
+import { partnerHint } from '../PartnerCell';
 import { TemplateField } from '../TemplateField';
 import { TemplateSummary } from '../TemplateSummary';
 import { isTs24Auth } from '../ts24-errors';
@@ -182,7 +183,7 @@ export function Ts24TicketScreen() {
       >
         <ExcelFilter rows={batch.rows} value={filter} onChange={setFilter} />
       </BatchNotice>
-      {batch.rows.length > 0 && <ExcelTable rows={batch.summary ? excelFiltered(batch.rows, filter) : batch.rows} />}
+      {batch.rows.length > 0 && <ExcelTable rows={batch.summary ? excelFiltered(batch.rows, filter) : batch.rows} locked={running} onPick={batch.pickPartner} />}
 
       <ExcelDialogs
         ask={ask}
@@ -194,6 +195,7 @@ export function Ts24TicketScreen() {
         future={future}
         count={count}
         dups={dups}
+        partnerHint={partnerHint(batch.rows)}
         progress={batch.progress}
         leaveOpen={guard.href !== null}
         onStay={guard.stay}

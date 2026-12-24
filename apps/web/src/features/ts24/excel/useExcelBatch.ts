@@ -9,6 +9,7 @@ import {
   ts24KenhRows,
   ts24Stamp,
   ts24Title,
+  type Ts24Partner,
 } from '@ts24-htkh/shared';
 import { apiClient } from '../../../lib/api-client';
 import { errorMessage } from '../../../lib/errors';
@@ -180,8 +181,20 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
     setPhase('idle');
   }
 
+  /** Đổi khách của một dòng còn chờ; lô đang chạy thì bỏ qua. */
+  function pickPartner(rowId: string, { id, name }: Ts24Partner): void {
+    if (running.current) return;
+    const next = rowsRef.current.map((r) => (r.id === rowId && r.state === 'wait' ? { ...r, partner: { id, name } } : r));
+    setRows(next);
+    // Lô đã dừng đang được nhớ trên máy: ghi khách mới để nạp lại không dùng khách cũ. Tab khác đã nhận các dòng này thì không ghi.
+    const batch = old.current;
+    if (!batch?.claim || !claimWaiting(userId, batch.claim)) return;
+    saveLastBatch(userId, batch.id, next);
+    batch.claim = waitingOf(userId, batch.id);
+  }
+
   /** Bỏ các dòng chờ trùng với dòng trước trong file. */
   const dropDups = () => setRows((rs) => rs.filter((r) => !(r.state === 'wait' && r.dup)));
 
-  return { rows, phase, progress, summary, error, restored, load, restore, start, dropDups, clear: reset, stop: () => void (signal.current.stopped = true) };
+  return { rows, phase, progress, summary, error, restored, load, restore, pickPartner, start, dropDups, clear: reset, stop: () => void (signal.current.stopped = true) };
 }

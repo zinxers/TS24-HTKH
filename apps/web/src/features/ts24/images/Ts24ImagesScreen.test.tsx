@@ -131,6 +131,42 @@ describe('Ts24ImagesScreen', () => {
     );
   });
 
+  const many = (mst: string) => [1, 2, 3].map((n) => ({ id: Number(mst) * 10 + n, name: `Cty ${mst}`, vat: mst, email: `kh${n}@x.vn` }));
+  const lookupMany = () =>
+    vi.mocked(apiClient.ts24.lookup).mockImplementation(async (msts) =>
+      msts.map((mst) => (mst === '3' ? { mst, partner: { id: 3, name: 'Cty 3', vat: '3', email: '' }, candidates: [], error: '' } : { mst, partner: many(mst)[1]!, candidates: many(mst), error: '' })),
+    );
+
+  it('nhiều khách trùng MST: mặc định khách thứ hai, đổi khách chỉ đổi dòng đó; hộp xác nhận nhắc kiểm tra', async () => {
+    setup();
+    lookupMany();
+    const createTicket = vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 7, name: 'HT/7', warning: '', closed: false });
+    vi.spyOn(apiClient.ts24, 'closeTickets').mockResolvedValue({ closed: [7], names: {} });
+    await drop([img('1-C-A.jpg'), img('2-C-B.jpg'), img('3-C-C.jpg')]);
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Khách của 1-C-A.jpg' }), { target: { value: '13' } });
+    expect(screen.getByRole('combobox', { name: 'Khách của 2-C-B.jpg' })).toHaveValue('22');
+    expect(screen.queryByRole('combobox', { name: 'Khách của 3-C-C.jpg' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo 3 ticket' }));
+    expect(dialog()).toHaveTextContent('2 dòng có nhiều khách trùng MST. Kiểm tra cột Khách trước khi tạo.');
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Tạo ticket' }));
+    await waitFor(() => expect(createTicket).toHaveBeenCalledTimes(3));
+    expect(createTicket.mock.calls.map(([i]) => [i.mst, i.partnerId])).toEqual([['1', 13], ['2', 22], ['3', 3]]);
+    await screen.findByText(/^Đã tạo 3/);
+    expect(screen.getByRole('combobox', { name: 'Khách của 1-C-A.jpg' })).toBeDisabled(); // đã gửi: không đổi nữa
+    expect(screen.getByRole('combobox', { name: 'Khách của 1-C-A.jpg' })).toHaveValue('13');
+  });
+
+  it('lô đang chạy: khóa ô chọn khách kể cả dòng còn chờ', async () => {
+    setup();
+    lookupMany();
+    vi.spyOn(apiClient.ts24, 'createTicket').mockReturnValue(new Promise(() => {}));
+    await drop(['1', '2', '4', '5', '6'].map((m) => img(`${m}-C-A.jpg`))); // 4 dòng gửi cùng lúc, dòng thứ 5 còn chờ
+    await create(5);
+    await screen.findByText(/Đang tạo ticket/);
+    expect(screen.getByText('Chờ')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Khách của 6-C-A.jpg' })).toBeDisabled();
+  });
+
   it('locked while running', async () => {
     setup();
     vi.spyOn(apiClient.ts24, 'createTicket').mockReturnValue(new Promise(() => {}));

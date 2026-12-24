@@ -49,6 +49,12 @@
 .ts24-batch th { padding: 10px 12px; color: var(--muted); font-size: var(--fs-small); font-weight: 500; text-align: left; }
 .ts24-batch td { padding: 8px 12px; border-top: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ts24-batch td.c-st { white-space: normal; }
+/* Ô chọn khách khi MST ra nhiều khách (PartnerCell). */
+.ts24-batch td.c-khach:has(select) { overflow: visible; }
+.ts24-partner { display: grid; gap: 4px; min-width: 0; }
+.ts24-partner select { width: 100%; min-width: 0; height: 36px; padding: 0 8px; border: 1.25px solid var(--line-2); border-radius: var(--r-input); background: var(--soft); color: var(--ink); font: inherit; text-overflow: ellipsis; }
+.ts24-partner select:disabled { opacity: 0.6; }
+.ts24-partner small { display: block; color: var(--muted); font-size: var(--fs-badge); white-space: normal; overflow-wrap: anywhere; }
 .ts24-batch td .warn { display: block; color: var(--muted); font-size: var(--fs-badge); }
 /* Trạng thái dòng: chữ --ink (đã có ✗ / ?), màu ở chấm; dòng lỗi nền --red-bg, chưa chắc nền --amber-bg. */
 .ts24-batch td.c-st { color: var(--ink); }
@@ -68,6 +74,7 @@
   .ts24-batch td { padding: 0; border: 0; }
   .ts24-batch td.c-mst { color: var(--muted); }
   .ts24-batch td.c-st { grid-column: 1 / -1; }
+  .ts24-batch td.c-khach:has(select) { display: block; grid-column: 1 / -1; }
 }
 .odoo-select { position: relative; }
 .odoo-select-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; cursor: pointer; }
@@ -135,7 +142,7 @@ dialog.confirm p { white-space: pre-line; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; white-space: pre-wrap; }
 /* Vùng chạm 44px: màn hẹp hoặc màn chạm (kể cả điện thoại xoay ngang). touch-target.css.test.ts canh. */
 @media (max-width: 767px), (pointer: coarse) {
-  .ts24-card input:not([type=checkbox], [type=radio], [type=file]), .ts24-card select, .ts24-card .odoo-select-btn, .ts24-fetch .btn, .ts24-ro, label.ts24-tk-main, .link-btn { min-height: 44px; }
+  .ts24-card input:not([type=checkbox], [type=radio], [type=file]), .ts24-card select, .ts24-partner select, .ts24-card .odoo-select-btn, .ts24-fetch .btn, .ts24-ro, label.ts24-tk-main, .link-btn { min-height: 44px; }
   .odoo-select-pop li, .ts24-template-strip a { display: flex; align-items: center; min-height: 44px; }
   .ts24-template-strip a { width: fit-content; }
   .ts24-f { grid-template-rows: 24px 44px 18px; }
