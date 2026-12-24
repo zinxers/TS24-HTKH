@@ -120,7 +120,7 @@ Schema, role, quyền, RLS lấy từ migration (nguồn chuẩn); bản sao lư
 1. DB đích: project Supabase mới (`production.md` mục 5) hoặc project hiện tại. DB đích phải đã chạy **đủ mọi
    migration** có trong bản sao lưu (so `select version from supabase_migrations.schema_migrations` hai bên);
    project mới thì chạy `supabase/migrations/` theo thứ tự (`production.md` mục 3).
-2. **Dừng ghi**: báo cả phòng ngừng dùng web và app desktop tới khi xong bước 7. Bản ghi mới chen vào giữa lúc
+2. **Dừng ghi**: báo cả phòng ngừng dùng web và app desktop tới khi xong bước 8. Bản ghi mới chen vào giữa lúc
    khôi phục sẽ mất hoặc làm hỏng lần nạp.
 3. Chạy `backup.yml` bằng tay trước (nếu DB đích còn dữ liệu đáng giữ).
 4. Đặt chuỗi kết nối `postgres` của DB đích qua **session pooler** (cổng 5432, user `postgres.<ref>`) vào biến
@@ -149,10 +149,10 @@ Schema, role, quyền, RLS lấy từ migration (nguồn chuẩn); bản sao lư
    file hỏng thì dừng ở bước 5, dữ liệu giữ nguyên.
 7. Kiểm: số dòng (lệnh mục 3, đổi sang `$TARGET_URL`) khớp log run (số dòng trong log đếm ngay sau `pg_dump` bằng
    kết nối khác, nếu có người ghi lúc 02:00 có thể lệch vài dòng); RLS (`production.md` mục 3) ra 0; đăng nhập web
-   được; xem KPI một nhân viên. Rồi báo cả phòng dùng lại.
+   được; xem KPI một nhân viên.
 8. Quy trình tay nạp cả phiên đăng nhập và phiên TS24 cũ: chạy `delete from user_session; delete from ts24_session;` trên
-   DB đích trước khi báo phòng dùng lại, mọi người đăng nhập lại. Khóa lại tài khoản của người đã nghỉ nếu họ bị khóa
-   sau lúc sao lưu.
+   DB đích, mọi người đăng nhập lại. Khóa lại tài khoản của người đã nghỉ nếu họ bị khóa sau lúc sao lưu. Rồi báo cả
+   phòng dùng lại.
 9. Xóa `data.sql` (dữ liệu thật không mã hóa) cùng `ts24.dump` (mục 5).
 
 ## 5. Dọn
