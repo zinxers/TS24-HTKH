@@ -65,6 +65,24 @@ describe('PasswordGate', () => {
     expect(change).toHaveBeenCalledWith('mat-khau-cu', 'mat-khau-moi');
   });
 
+  it('đổi xong, trang chưa tải lại: khung chờ thay form, không gửi lại được', async () => {
+    vi.spyOn(apiClient.me, 'changePassword').mockResolvedValue(undefined);
+    render(<PasswordGate />);
+    fill('mat-khau-cu', 'mat-khau-moi');
+    confirm();
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText('Mật khẩu hiện tại')).toBeNull();
+  });
+
+  it('Hủy, đang chờ đăng xuất: hiện khung chờ', async () => {
+    vi.spyOn(apiClient.auth, 'logout').mockReturnValue(new Promise(() => {}));
+    render(<PasswordGate />);
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Hủy' }));
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('lỗi 400: hiện câu của server, hộp còn mở, không tải lại', async () => {
     vi.spyOn(apiClient.me, 'changePassword').mockRejectedValue(
       new ApiError('VALIDATION', 400, 'Mật khẩu hiện tại không đúng'),
