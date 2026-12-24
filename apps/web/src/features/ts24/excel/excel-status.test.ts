@@ -64,6 +64,11 @@ describe('excelDups', () => {
     expect(dups([other, at(3, 1, 2)])).toEqual([undefined, 2]);
     expect(dups([{ ...at(3, 1, 2), mst: '999' }, at(2, 1), at(4, 1, 2)])).toEqual([2, undefined, 2]);
   });
+  it('nạp lại hai lô của cùng một file: hai dòng cùng số, cùng khách vẫn báo trùng', () => {
+    const y = { ...at(3, 5, 2), dupOf: [{ line: 2, partnerId: 1 }] };
+    expect(dups([y, { ...y }])).toEqual([undefined, 3]);
+    expect(dups([y, at(2, 5)])).toEqual([2, undefined]); // lô kia đứng sau nhưng số dòng nhỏ hơn
+  });
   it('dòng gốc không còn trong danh sách (đã tạo ở lô trước): giữ báo trùng', () => {
     expect(dups([at(3, 1, 2), at(4, 5, 2)])).toEqual([2, 2]);
   });

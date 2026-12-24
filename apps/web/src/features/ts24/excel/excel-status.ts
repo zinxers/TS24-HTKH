@@ -37,7 +37,7 @@ export function excelBefore(rows: ExcelRow[], r: ExcelRow): (DupOf & { state?: E
   // So cả nội dung: nạp lại hai lô cùng lúc thì số dòng có thể trùng nhau.
   const alike = rows.filter((x) => (x.line === r.dup || x.dup === r.dup) && x.mst === r.mst && x.kenhCode === r.kenhCode && x.noiDung === r.noiDung);
   if (!r.dupOf && !alike.some((x) => x.line === r.dup)) return null;
-  const here = alike.filter((x) => x.line < r.line).map((x) => ({ line: x.line, partnerId: x.partner?.id, state: x.state }));
+  const here = alike.filter((x) => x.line < r.line || (x.line === r.line && rows.indexOf(x) < rows.indexOf(r))).map((x) => ({ line: x.line, partnerId: x.partner?.id, state: x.state }));
   return [...(r.dupOf ?? []), ...here].sort((a, b) => a.line - b.line);
 }
 
