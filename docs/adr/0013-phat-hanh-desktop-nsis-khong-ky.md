@@ -3,6 +3,7 @@
 - Ngày: 2026-12-16
 - Trạng thái: Đã chấp nhận (thay thế ADR-0004)
 - Người quyết định: Trưởng phòng HTKH
+- Bổ sung bởi ADR-0020
 
 ## Bối cảnh
 Nhân viên không có quyền admin, không thể tự cập nhật bản cài cần UAC. Mọi thứ phải miễn phí. ADR-0004 chọn Microsoft Store (MSIX) và dự phòng CA nội bộ; người dùng đã quyết định không đi hướng đó: không mua chứng chỉ ký code, chấp nhận cảnh báo SmartScreen, không Store, không CA nội bộ. Repo công khai nên updater đọc GitHub Release không cần token.

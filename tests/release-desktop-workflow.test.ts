@@ -41,4 +41,14 @@ describe('release-desktop.yml', () => {
     expect(text).toMatch(/^permissions: \{\}$/m);
     expect(text).toMatch(/^ {4}permissions:\n {6}contents: write$/m);
   });
+  it('chờ duyệt ở Environment release-desktop', () => {
+    expect(text).toMatch(/^ {4}environment: release-desktop$/m);
+  });
+  it('chỉ phát hành commit đã nằm trong main, kiểm trước khi chạy mã của repo', () => {
+    expect(text).toMatch(/fetch-depth: 0/);
+    const i = text.indexOf('git merge-base --is-ancestor "$GITHUB_SHA" origin/main');
+    expect(i).toBeGreaterThan(text.indexOf('actions/checkout'));
+    expect(i).toBeLessThan(text.indexOf('pnpm install'));
+    expect(i).toBeLessThan(text.indexOf('actions/setup-node'));
+  });
 });
