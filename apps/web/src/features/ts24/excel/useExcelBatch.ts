@@ -186,9 +186,10 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
     if (running.current) return;
     const next = rowsRef.current.map((r) => (r.id === rowId && r.state === 'wait' ? { ...r, partner: { id, name } } : r));
     setRows(next);
-    // Lô đã dừng đang được nhớ trên máy: ghi khách mới để nạp lại không dùng khách cũ. Tab khác đã nhận các dòng này thì không ghi.
+    // Lô đã dừng đang được nhớ trên máy: ghi khách mới để nạp lại không dùng khách cũ.
+    // Chỉ ghi khi mục của chính lô này còn nguyên: tab khác đã nhận các dòng thì ghi vào sẽ tạo trùng ticket.
     const batch = old.current;
-    if (!batch?.claim || !claimWaiting(userId, batch.claim)) return;
+    if (!batch?.claim || JSON.stringify(waitingOf(userId, batch.id)) !== JSON.stringify(batch.claim)) return;
     saveLastBatch(userId, batch.id, next);
     batch.claim = waitingOf(userId, batch.id);
   }

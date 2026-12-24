@@ -366,4 +366,28 @@ describe('useExcelBatch.pickPartner', () => {
     expect(loadLastBatch('u1')).toBeNull();
     expect(a.result.current.error).toMatch(/đã đổi ở tab khác/);
   });
+
+  it('tab khác đang chạy dở các dòng đó (chờ đăng nhập): đổi khách ở tab cũ không giành lại dòng, không tạo trùng', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([many(1)]);
+    const create = vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValue(AUTH);
+    const a = setup(vi.fn(async () => false)).hook;
+    await act(() => a.result.current.load(file()));
+    await run(a);
+
+    let login!: (ok: boolean) => void;
+    const b = setup(vi.fn(() => new Promise<boolean>((r) => (login = r)))).hook;
+    await act(() => b.result.current.restore(waiting()));
+    let running!: Promise<void>;
+    await act(async () => void (running = b.result.current.start({ template: T, dateKey: '08/12', fullName: 'Nguyễn Minh', count: 2 })));
+    await waitFor(() => expect(login).toBeDefined());
+    act(() => a.result.current.pickPartner(a.result.current.rows[0]!.id, cands[0]!));
+    create.mockReset().mockImplementation(async (i) => created(i.mst));
+    await act(async () => {
+      login(true);
+      await running;
+    });
+    await run(a);
+    expect(create.mock.calls.map(([i]) => i.partnerId)).toEqual([22]);
+    expect(a.result.current.error).toMatch(/đã đổi ở tab khác/);
+  });
 });
