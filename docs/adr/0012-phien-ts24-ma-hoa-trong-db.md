@@ -12,7 +12,7 @@ Mốc 11 nối app với TS24 (Odoo 15) để tạo ticket từ ảnh. Mỗi nh�
 - Khóa mã hóa là biến môi trường riêng `TS24_SESSION_KEY` (base64 của đúng 32 byte), tách khỏi `SESSION_SECRET`. Lộ một khóa không kéo theo khóa kia.
 - Mật khẩu TS24 chỉ đi qua server một lần khi đăng nhập, không lưu, không log.
 - **Đổi khóa làm mất mọi phiên**: chạy `delete from ts24_session;`, mọi người đăng nhập TS24 lại. Không giữ khóa cũ để giải mã.
-- Phiên mất theo tài khoản bị khóa hoặc xóa. Lệnh cũ gặp `TS24_AUTH` chỉ xóa phiên nếu đúng phiên nó đã dùng (`deleteIfMatches`), không xóa phiên mới vừa đăng nhập lại.
+- Phiên mất theo tài khoản bị khóa, xóa hoặc được đặt lại mật khẩu. Lệnh cũ gặp `TS24_AUTH` chỉ xóa phiên nếu đúng phiên nó đã dùng (`deleteIfMatches`), không xóa phiên mới vừa đăng nhập lại.
 
 ## Hệ quả
 - Thêm 3 biến server `TS24_URL`, `TS24_DB`, `TS24_SESSION_KEY` (xem `docs/runbooks/production.md`); thiếu biến chỉ route TS24 lỗi.

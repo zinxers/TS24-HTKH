@@ -131,7 +131,16 @@ class Fake {
   readonly uow: UnitOfWork = {
     transaction: async (fn) => {
       this.transactions += 1;
-      return fn({ users: this.userStore, sessions: this.sessionStore, audit: { record: async () => {} } } as Partial<Repos> as Repos);
+      return fn({
+        users: this.userStore,
+        sessions: this.sessionStore,
+        ts24Sessions: {
+          deleteByUser: async (id) => {
+            this.calls.push(`ts24.deleteByUser:${id}:${this.transactions}`);
+          },
+        } as Repos['ts24Sessions'],
+        audit: { record: async () => {} },
+      } as Partial<Repos> as Repos);
     },
   };
 
@@ -391,6 +400,7 @@ describe('setPassword', () => {
     expect(user().password_hash).toBe('h:mat-khau-moi');
     expect(fake.calls).toContain('setPasswordHash:u1:2');
     expect(fake.calls).toContain('deleteByUser:u1:2');
+    expect(fake.calls).toContain('ts24.deleteByUser:u1:2');
     expect(fake.sessions).toHaveLength(0);
   });
 });

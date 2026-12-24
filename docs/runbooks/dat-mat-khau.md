@@ -2,7 +2,7 @@
 
 Dành cho người vận hành. Quyết định nền: ADR-0008, ADR-0009.
 
-**Đường chính:** đặt mật khẩu trên trang `/accounts` (menu ⋯ → "Đặt mật khẩu…"). Trưởng phòng đặt cho mọi người trừ chính mình; Quản lý đặt cho Nhân Viên team mình. Đặt xong, mọi phiên cũ của tài khoản bị đăng xuất và bộ đếm sai về 0.
+**Đường chính:** đặt mật khẩu trên trang `/accounts` (menu ⋯ → "Đặt mật khẩu…"). Trưởng phòng đặt cho mọi người trừ chính mình; Quản lý đặt cho Nhân Viên team mình. Đặt xong, mọi phiên cũ, gồm phiên TS24, bị xóa và bộ đếm sai về 0; người đó đăng nhập lại web và TS24.
 
 **CLI (mục 2) chỉ dùng khi khẩn cấp:** chưa có ai đăng nhập được với quyền phù hợp, hoặc Trưởng phòng cần đặt lại mật khẩu của chính mình.
 
@@ -29,7 +29,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
    Lệnh in `Cơ sở dữ liệu: <host:port>` trước khi hỏi mật khẩu. **Kiểm đúng máy chủ** (local là `127.0.0.1:54322`); sai thì bấm Ctrl+C.
 
-3. Kết quả đúng: `Đã đặt mật khẩu cho <email>, các phiên cũ đã bị đăng xuất`. Mọi phiên cũ của tài khoản bị xóa; bộ đếm sai và tạm chặn về 0.
+3. Kết quả đúng: `Đã đặt mật khẩu cho <email>, các phiên cũ đã bị đăng xuất`. Mọi phiên cũ, gồm phiên TS24, bị xóa; bộ đếm sai và tạm chặn về 0.
 
 - Mật khẩu 8–128 ký tự. Không truyền mật khẩu trên dòng lệnh (lệnh từ chối).
 - Gửi mật khẩu cho nhân viên qua kênh riêng, không gửi kèm email đăng nhập trong cùng tin.

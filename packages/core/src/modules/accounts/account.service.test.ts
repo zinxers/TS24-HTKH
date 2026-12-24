@@ -301,6 +301,7 @@ describe('ghi audit_log và xóa phiên', () => {
     expect(fake.hashes).toEqual([['SA', `h:${PASSWORD}`]]);
     expect(fake.audits).toEqual([{ actorId: 'M', action: 'account.set_password', targetId: 'SA', detail: {} }]);
     expect(fake.deletedSessions).toEqual(['SA']);
+    expect(fake.deletedTs24).toEqual(['SA']);
     expect(JSON.stringify(fake.audits)).not.toContain(PASSWORD);
   });
 
