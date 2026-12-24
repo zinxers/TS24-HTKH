@@ -3,6 +3,7 @@ import {
   accountCreateSchema,
   accountStatusSchema,
   accountUpdateSchema,
+  changePasswordSchema,
   profileUpdateSchema,
   setPasswordSchema,
   transferHeadSchema,
@@ -62,6 +63,15 @@ describe('các schema khác', () => {
   it('setPassword 8–128 ký tự', () => {
     expect(setPasswordSchema.safeParse({ password: '1234567' }).success).toBe(false);
     expect(setPasswordSchema.safeParse({ password: '12345678' }).success).toBe(true);
+  });
+
+  it('changePassword: mật khẩu mới 8–128 ký tự, mật khẩu hiện tại 1–128 ký tự', () => {
+    const ok = { current: 'x', next: '12345678' };
+    expect(changePasswordSchema.safeParse(ok).success).toBe(true);
+    expect(changePasswordSchema.safeParse({ ...ok, next: '1234567' }).success).toBe(false);
+    expect(changePasswordSchema.safeParse({ ...ok, next: 'x'.repeat(129) }).success).toBe(false);
+    expect(changePasswordSchema.safeParse({ ...ok, current: '' }).success).toBe(false);
+    expect(changePasswordSchema.safeParse({ ...ok, current: 'x'.repeat(129) }).success).toBe(false);
   });
 
   it('transferHead từ chối newRole head', () => {

@@ -159,6 +159,8 @@ export const apiClient = {
   me: {
     updateProfile: async (fullName: string) =>
       (await request<{ user: CurrentUser }>('/me', patchJson({ fullName }))).user,
+    changePassword: (current: string, next: string) =>
+      request<void>('/me/password', putJson({ current, next })),
     setAvatar: async (blob: Blob) =>
       (
         await request<{ user: CurrentUser }>('/me/avatar', {

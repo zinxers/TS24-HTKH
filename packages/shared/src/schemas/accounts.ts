@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Role } from '../auth';
 
+const MSG_CURRENT = 'Mật khẩu hiện tại không đúng';
 const MSG_PASSWORD = 'Mật khẩu phải dài 8 đến 128 ký tự';
 
 const fullName = z.string().trim().min(1).max(100);
@@ -22,6 +23,12 @@ export const accountUpdateSchema = z
 export const accountStatusSchema = z.object({ status: z.enum(['active', 'locked']) });
 
 export const setPasswordSchema = z.object({ password });
+
+/** Tự đổi mật khẩu của mình. */
+export const changePasswordSchema = z.object({
+  current: z.string().min(1, MSG_CURRENT).max(128, MSG_CURRENT),
+  next: password,
+});
 
 /** Vai trò và team mới của Trưởng phòng hiện tại sau khi bàn giao. */
 export const transferHeadSchema = z.object({

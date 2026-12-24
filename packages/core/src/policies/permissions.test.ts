@@ -61,6 +61,13 @@ describe('can: không cần đích', () => {
   });
 });
 
+describe('can: tự đổi mật khẩu', () => {
+  it.each(Object.entries(actors))('%s chỉ đổi mật khẩu của chính mình', (_name, a) => {
+    for (const t of Object.values(targets)) expect(can(a, 'profile.change_password', t)).toBe(t.id === a.id);
+    expect(can(a, 'profile.change_password')).toBe(false);
+  });
+});
+
 describe('can: tạo tài khoản', () => {
   it.each([
     [H, 'staff', A, true],

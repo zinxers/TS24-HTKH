@@ -9,7 +9,8 @@ export type AccountAction =
   | 'account.delete'
   | 'account.set_password'
   | 'account.transfer_head'
-  | 'profile.update';
+  | 'profile.update'
+  | 'profile.change_password';
 
 export interface AccountTarget {
   id: string;
@@ -42,6 +43,8 @@ export function can(
   switch (action) {
     case 'profile.update':
       return actor.role === 'head';
+    case 'profile.change_password':
+      return target?.id === actor.id;
     case 'account.list':
       return actor.role !== 'staff';
     case 'account.transfer_head':
