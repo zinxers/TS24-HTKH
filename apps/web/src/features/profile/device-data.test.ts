@@ -23,6 +23,11 @@ it('đếm nháp có nội dung (bỏ dòng trống), dòng của lô và dòng 
   expect(deviceData('u2')).toEqual({ draft: 0, batch: 0, unknown: 0 });
 });
 
+it('ô trong nháp đã lưu không phải chuỗi: vẫn đếm được', () => {
+  localStorage.setItem(DRAFT('u1'), JSON.stringify([{ ...draftRow(1, ''), ticket: 5 }]));
+  expect(deviceData('u1').draft).toBe(1);
+});
+
 it('xóa: chỉ dữ liệu của người đang đăng xuất', () => {
   fill('u1');
   fill('u2');

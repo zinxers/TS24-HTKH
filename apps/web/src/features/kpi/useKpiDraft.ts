@@ -43,10 +43,10 @@ function load(userId: string): DraftRow[] {
     if (!Array.isArray(parsed)) return [];
     return (parsed as DraftRow[]).filter((r) => typeof r?.rowId === 'string' && ROW_ID.test(r.rowId)).map((r) => ({
       rowId: r.rowId,
-      ticket: r.ticket ?? '',
-      kenh: r.kenh ?? '',
-      phanLoai: r.phanLoai ?? '',
-      noiDung: r.noiDung ?? '',
+      ticket: String(r.ticket ?? ''),
+      kenh: String(r.kenh ?? ''),
+      phanLoai: String(r.phanLoai ?? ''),
+      noiDung: String(r.noiDung ?? ''),
       errors: {},
     }));
   } catch {
