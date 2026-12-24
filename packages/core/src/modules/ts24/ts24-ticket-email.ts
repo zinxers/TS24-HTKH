@@ -3,6 +3,7 @@ import {
   TS24_MAIL_UNSURE_MSG,
   TS24_NAME_ONLY_MSG,
   TS24_PARALLEL,
+  TS24_PARTNER_MAX,
   ts24Company,
   ts24EmailSheetRows,
   ts24MailBody,
@@ -27,13 +28,16 @@ type FindPartners = (msts: string[]) => Promise<Ts24Found[]>;
 /** Tra khách theo MST: `vat in` một lần, MST nào không có thì tìm theo tên (nhóm TS24_PARALLEL). Kết quả cùng thứ tự `msts`. */
 export async function ts24FindPartners(call: Call, msts: string[]): Promise<Ts24Found[]> {
   const queries = msts.map(ts24MstQuery);
-  const byVat = await call(['vat', 'in', queries], 20 * queries.length);
+  const limit = TS24_PARTNER_MAX * queries.length;
+  const byVat = await call(['vat', 'in', queries], limit);
+  // Đầy giới hạn chung thì có MST bị cắt mất khách: tra lại từng MST.
+  const cut = queries.length > 1 && byVat.length >= limit;
   const out: Ts24Found[] = [];
-  // Tìm theo tên theo nhóm TS24_PARALLEL, tránh bắn tới 200 lệnh Odoo cùng lúc.
+  // Tra từng MST theo nhóm TS24_PARALLEL, tránh bắn tới 200 lệnh Odoo cùng lúc.
   for (let i = 0; i < queries.length; i += TS24_PARALLEL) {
     const group = queries.slice(i, i + TS24_PARALLEL).map(async (q): Promise<Ts24Found> => {
-      const hit = byVat.filter((p) => p.vat === q);
-      return hit.length ? { cands: hit, byVat: true } : { cands: await call(['name', 'ilike', q], 20), byVat: false };
+      const hit = cut ? await call(['vat', 'in', [q]], TS24_PARTNER_MAX) : byVat.filter((p) => p.vat === q);
+      return hit.length ? { cands: hit, byVat: true } : { cands: await call(['name', 'ilike', q], TS24_PARTNER_MAX), byVat: false };
     });
     out.push(...(await Promise.all(group)));
   }

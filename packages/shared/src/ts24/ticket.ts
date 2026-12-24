@@ -9,6 +9,8 @@ export const TS24_PARALLEL = 4; // đo 2026-12-08, xem docs/specs/ts24.md mục 
 export const TS24_CREATE_UNSURE_MSG = 'Không rõ ticket đã được tạo hay chưa — kiểm tra trên TS24 trước khi tạo lại';
 export const TS24_CLOSE_BATCH = 50;
 export const TS24_LOOKUP_MAX = 200;
+/** Số khách tối đa lấy về cho mỗi MST khi tra trên TS24. */
+export const TS24_PARTNER_MAX = 20;
 export const TS24_IMAGE_MAX_SIDE = 1600;
 export const TS24_IMAGE_MAX_B64 = 4_000_000;
 

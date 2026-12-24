@@ -23,7 +23,7 @@ import { Ts24LoginDialog } from '../Ts24LoginDialog';
 import { useLeaveGuard } from '../useLeaveGuard';
 import { ExcelDialogs, type ExcelAsk } from './ExcelDialogs';
 import { ExcelDropZone } from './ExcelDropZone';
-import { excelCounts } from './excel-status';
+import { excelCounts, excelDups } from './excel-status';
 import { ExcelFilter, excelFiltered, type ExcelFilterKey } from './ExcelFilter';
 import { ExcelTable } from './ExcelTable';
 import { LastBatchCard } from './LastBatchCard';
@@ -83,7 +83,8 @@ export function Ts24TicketScreen() {
   const { wait: valid, err: bad } = counts;
   const needLook = counts.unknown + counts.err + counts.open;
   const cut = batch.summary?.indexOf(',') ?? 0; // "Đã tạo n ticket" in đậm
-  const dups = batch.rows.filter((r) => r.state === 'wait' && r.dup).map((r) => r.line);
+  const shown = excelDups(batch.rows);
+  const dups = shown.filter((r) => r.state === 'wait' && r.dup).map((r) => r.line);
   // Đang chạy hoặc đã có tổng kết thì khung lô (BatchNotice) nói thay.
   const status =
     batch.phase === 'read' ? 'Đang đọc file…' : batch.phase === 'idle' && batch.rows.length > 0 && !batch.summary ? batchCounts('dòng', batch.rows.length, valid, dups.length, bad) : '';
@@ -183,7 +184,7 @@ export function Ts24TicketScreen() {
       >
         <ExcelFilter rows={batch.rows} value={filter} onChange={setFilter} />
       </BatchNotice>
-      {batch.rows.length > 0 && <ExcelTable rows={batch.summary ? excelFiltered(batch.rows, filter) : batch.rows} locked={running} onPick={batch.pickPartner} />}
+      {batch.rows.length > 0 && <ExcelTable rows={batch.summary ? excelFiltered(shown, filter) : shown} locked={running} onPick={batch.pickPartner} />}
 
       <ExcelDialogs
         ask={ask}

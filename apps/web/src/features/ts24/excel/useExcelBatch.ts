@@ -17,8 +17,8 @@ import type { Editable } from '../../kpi/useKpiDraft';
 import { isTs24Auth } from '../ts24-errors';
 import { runTicketBatch } from '../images/ticket-batch';
 import type { ReadyTemplate } from '../images/useTicketBatch';
-import { claimWaiting, clearLastBatch, saveLastBatch, waitingOf, type LastBatch } from './last-batch';
-import { excelSummary, type ExcelRow } from './excel-status';
+import { claimWaiting, clearLastBatch, repickWaiting, saveLastBatch, waitingOf, type LastBatch } from './last-batch';
+import { excelDups, excelSummary, type ExcelRow } from './excel-status';
 
 type Ctx = { template: ReadyTemplate; dateKey: string; fullName: string; count: 1 | 2 };
 
@@ -89,7 +89,7 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
     setRestored(true);
     setRows(
       waiting.flatMap((r) =>
-        r.send ? [{ ...r.send, id: crypto.randomUUID(), line: r.line, mst: r.mst, noiDung: r.noiDung, candidates: [], error: '', lookupError: '', state: 'wait' as const, closed: false }] : [],
+        r.send ? [{ ...r.send, id: crypto.randomUUID(), line: r.line, mst: r.mst, noiDung: r.noiDung, candidates: r.send.candidates ?? [], error: '', lookupError: '', state: 'wait' as const, closed: false }] : [],
       ),
     );
   }
@@ -184,18 +184,20 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
   /** Đổi khách của một dòng còn chờ; lô đang chạy thì bỏ qua. */
   function pickPartner(rowId: string, { id, name }: Ts24Partner): void {
     if (running.current) return;
-    const next = rowsRef.current.map((r) => (r.id === rowId && r.state === 'wait' ? { ...r, partner: { id, name } } : r));
-    setRows(next);
-    // Lô đã dừng đang được nhớ trên máy: ghi khách mới để nạp lại không dùng khách cũ.
-    // Chỉ ghi khi mục của chính lô này còn nguyên: tab khác đã nhận các dòng thì ghi vào sẽ tạo trùng ticket.
+    const row = rowsRef.current.find((r) => r.id === rowId && r.state === 'wait');
+    if (!row) return;
+    setRows(rowsRef.current.map((r) => (r === row ? { ...r, partner: { id, name } } : r)));
+    // Lô đã dừng hoặc vừa nạp lại đang được nhớ trên máy: ghi khách mới để lần nạp sau không dùng khách cũ.
     const batch = old.current;
-    if (!batch?.claim || JSON.stringify(waitingOf(userId, batch.id)) !== JSON.stringify(batch.claim)) return;
-    saveLastBatch(userId, batch.id, next);
-    batch.claim = waitingOf(userId, batch.id);
+    const saved = batch?.claim?.find((c) => c.line === row.line && c.mst === row.mst && c.noiDung === row.noiDung && c.send?.kenhCode === row.kenhCode && c.send.partner.id === row.partner?.id);
+    if (batch?.claim && saved) batch.claim = repickWaiting(userId, batch.claim, saved, { id, name });
   }
 
-  /** Bỏ các dòng chờ trùng với dòng trước trong file. */
-  const dropDups = () => setRows((rs) => rs.filter((r) => !(r.state === 'wait' && r.dup)));
+  /** Bỏ các dòng chờ trùng với dòng trước trong file (cùng khách đang chọn). */
+  const dropDups = () => setRows((rs) => {
+    const drop = new Set(excelDups(rs).filter((r) => r.state === 'wait' && r.dup).map((r) => r.id));
+    return rs.filter((r) => !drop.has(r.id));
+  });
 
   return { rows, phase, progress, summary, error, restored, load, restore, pickPartner, start, dropDups, clear: reset, stop: () => void (signal.current.stopped = true) };
 }

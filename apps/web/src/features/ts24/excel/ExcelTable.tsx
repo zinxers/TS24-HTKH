@@ -36,6 +36,7 @@ export function ExcelTable({ rows, locked, onPick }: { rows: ExcelRow[]; locked:
                 <td className="c-khach">
                   <PartnerCell
                     label={`Khách dòng ${r.line}`}
+                    mst={r.mst}
                     partner={r.partner}
                     candidates={r.candidates}
                     disabled={locked || r.state !== 'wait'}
