@@ -32,6 +32,7 @@ import type {
   UserStore,
   WorkScheduleStore,
 } from '../../unit-of-work';
+import { lockActor } from '../auth/lock-actor';
 import type { TemplateStore } from '../reports/template-store';
 import { scheduleFileData } from './schedule-file';
 import { monthHolidayDays, monthHolidays, scheduleMembers } from './schedule-inputs';
@@ -98,7 +99,9 @@ export class ScheduleService {
   async create(actor: CurrentUser, month: YearMonth): Promise<ScheduleView> {
     SchedulePolicy.assert(actor, 'schedule.edit');
     const [members, holidays] = await Promise.all([scheduleMembers(this.deps.users, this.deps.teams), monthHolidayDays(this.deps.holidays, month)]);
-    const row = await this.deps.uow.transaction(async ({ schedules, audit }) => {
+    const { me, row } = await this.deps.uow.transaction(async ({ users, schedules, audit }) => {
+      const me = await lockActor(users, actor.id);
+      SchedulePolicy.assert(me, 'schedule.edit');
       await schedules.lockCreate();
       if (await schedules.find(month)) throw new ConflictError(MSG.exists);
       const prevMonth = scheduleMonthShift(month, -1);
@@ -106,19 +109,19 @@ export class ScheduleService {
       if (!prev && (await schedules.latestMonth()) !== null)
         throw new ValidationError(MSG.prevMissing);
       const draft = buildSchedulePlan(month, members, prev?.draft ?? null, holidays);
-      const created = await schedules.insert(month, draft, actor.id).catch((e: unknown) => {
+      const created = await schedules.insert(month, draft, me.id).catch((e: unknown) => {
         if ((e as { code?: string }).code === '23505') throw new ConflictError(MSG.exists);
         throw e;
       });
       await audit.record({
-        actorId: actor.id,
+        actorId: me.id,
         action: 'schedule.create',
         targetId: null,
         detail: { month },
       });
-      return created;
+      return { me, row: created };
     });
-    return this.view(actor, month, row);
+    return this.view(me, month, row);
   }
 
   async saveDraft(
@@ -180,18 +183,20 @@ export class ScheduleService {
   async publish(actor: CurrentUser, month: YearMonth, version: number): Promise<ScheduleView> {
     SchedulePolicy.assert(actor, 'schedule.edit');
     await this.current(month, version);
-    const row = await this.deps.uow.transaction(async ({ schedules, audit }) => {
-      const saved = await schedules.publish(month, actor.id, version);
+    const { me, row } = await this.deps.uow.transaction(async ({ users, schedules, audit }) => {
+      const me = await lockActor(users, actor.id);
+      SchedulePolicy.assert(me, 'schedule.edit');
+      const saved = await schedules.publish(month, me.id, version);
       if (!saved) throw new ConflictError(MSG.conflict);
       await audit.record({
-        actorId: actor.id,
+        actorId: me.id,
         action: 'schedule.publish',
         targetId: null,
         detail: { month },
       });
-      return saved;
+      return { me, row: saved };
     });
-    return this.view(actor, month, row);
+    return this.view(me, month, row);
   }
 
   /** File Excel 2 sheet; bản nháp chỉ Trưởng phòng tải được. */
@@ -252,9 +257,14 @@ export class ScheduleService {
     plan: SchedulePlan,
     version: number,
   ): Promise<ScheduleView> {
-    const row = await this.deps.schedules.saveDraft(month, plan, actor.id, version);
-    if (!row) throw new ConflictError(MSG.conflict);
-    return this.view(actor, month, row);
+    const { me, row } = await this.deps.uow.transaction(async ({ users, schedules }) => {
+      const me = await lockActor(users, actor.id);
+      SchedulePolicy.assert(me, 'schedule.edit');
+      const saved = await schedules.saveDraft(month, plan, me.id, version);
+      if (!saved) throw new ConflictError(MSG.conflict);
+      return { me, row: saved };
+    });
+    return this.view(me, month, row);
   }
 
   private async view(

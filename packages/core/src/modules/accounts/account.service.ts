@@ -12,6 +12,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { canSee } from '../../policies/permissions';
 import type { Repos, TeamStore, UnitOfWork, UserStore } from '../../unit-of-work';
 import { toCurrentUser } from '../auth/auth.dto';
+import { lockActor, lockActorAndTarget } from '../auth/lock-actor';
 import type { PasswordHasher } from '../auth/password-hasher';
 import { toAccountView, toTarget } from './account.dto';
 import { AccountPolicy, MSG_FORBIDDEN, MSG_NOT_FOUND } from './account.policy';
@@ -30,7 +31,7 @@ export interface AccountServiceDeps {
 }
 
 /**
- * Mỗi thao tác ghi: transaction → khóa hàng đích → phạm vi xem (404) → quyền (403)
+ * Mỗi thao tác ghi: transaction → khóa và đọc lại người thao tác, hàng đích → phạm vi xem (404) → quyền (403)
  * → ghi → audit_log → xóa phiên khi cần.
  */
 export class AccountService {
@@ -56,6 +57,8 @@ export class AccountService {
     const passwordHash = await this.deps.hasher.hash(input.password);
     try {
       return await this.deps.uow.transaction(async ({ users, audit }) => {
+        const me = await lockActor(users, actor.id);
+        AccountPolicy.assert(me, 'account.create', undefined, { role: input.role, teamId: input.teamId });
         const row = await users.create({ ...input, passwordHash, mustChangePassword: true });
         await audit.record({
           actorId: actor.id,
@@ -74,8 +77,8 @@ export class AccountService {
   async update(actor: CurrentUser, id: string, input: AccountUpdateInput): Promise<AccountView> {
     if (input.teamId !== undefined) await this.teamName(input.teamId);
     const row = await this.deps.uow.transaction(async ({ users, sessions, audit }) => {
-      const target = await this.lockVisible(users, actor, id);
-      AccountPolicy.assert(actor, 'account.update', toTarget(target), { role: input.role, teamId: input.teamId });
+      const { me, target } = await this.lockVisible(users, actor, id);
+      AccountPolicy.assert(me, 'account.update', toTarget(target), { role: input.role, teamId: input.teamId });
 
       const patch: UpdateUserPatch = {};
       const detail: Record<string, { from: unknown; to: unknown }> = {};
@@ -105,8 +108,8 @@ export class AccountService {
   async setStatus(actor: CurrentUser, id: string, status: AccountStatus): Promise<AccountView> {
     const action = status === 'locked' ? 'account.lock' : 'account.unlock';
     const row = await this.deps.uow.transaction(async ({ users, sessions, audit, ts24Sessions }) => {
-      const target = await this.lockVisible(users, actor, id);
-      AccountPolicy.assert(actor, action, toTarget(target));
+      const { me, target } = await this.lockVisible(users, actor, id);
+      AccountPolicy.assert(me, action, toTarget(target));
       const updated = await users.setStatus(id, status);
       await audit.record({
         actorId: actor.id,
@@ -125,8 +128,8 @@ export class AccountService {
 
   async delete(actor: CurrentUser, id: string): Promise<void> {
     await this.deps.uow.transaction(async ({ users, sessions, audit, ts24Sessions }) => {
-      const target = await this.lockVisible(users, actor, id);
-      AccountPolicy.assert(actor, 'account.delete', toTarget(target));
+      const { me, target } = await this.lockVisible(users, actor, id);
+      AccountPolicy.assert(me, 'account.delete', toTarget(target));
       if (!(await users.softDelete(id, actor.id))) throw new NotFoundError(MSG_NOT_FOUND);
       await audit.record({ actorId: actor.id, action: 'account.delete', targetId: id, detail: {} });
       await sessions.deleteByUser(id);
@@ -139,8 +142,8 @@ export class AccountService {
     // Băm trước khi mở transaction: argon2 chậm, không giữ khóa hàng trong lúc băm.
     const hash = await this.deps.hasher.hash(password);
     await this.deps.uow.transaction(async ({ users, sessions, audit, ts24Sessions }) => {
-      const target = await this.lockVisible(users, actor, id);
-      AccountPolicy.assert(actor, 'account.set_password', toTarget(target));
+      const { me, target } = await this.lockVisible(users, actor, id);
+      AccountPolicy.assert(me, 'account.set_password', toTarget(target));
       await users.setPasswordHash(id, hash, true);
       await audit.record({ actorId: actor.id, action: 'account.set_password', targetId: id, detail: {} });
       await sessions.deleteByUser(id);
@@ -153,10 +156,9 @@ export class AccountService {
     if (input.toUserId === actor.id) throw new ValidationError('Không thể bàn giao cho chính mình');
     await this.teamName(input.newTeamId);
     await this.deps.uow.transaction(async ({ users, sessions, audit }) => {
-      const me = await users.findByIdForUpdate(actor.id);
+      const { me, target } = await lockActorAndTarget(users, actor.id, input.toUserId);
       // Phiên đọc vai trò lúc đầu request; khóa hàng rồi kiểm lại để hai lần bàn giao song song không cùng chạy.
-      if (!me || me.role !== 'head') throw new ForbiddenError(MSG_FORBIDDEN);
-      const target = await users.findByIdForUpdate(input.toUserId);
+      if (me.role !== 'head') throw new ForbiddenError(MSG_FORBIDDEN);
       if (!target) throw new NotFoundError(MSG_NOT_FOUND);
       if (target.status !== 'active') throw new ValidationError('Tài khoản nhận bàn giao đang bị khóa');
       this.assertOwnPassword(target);
@@ -168,7 +170,7 @@ export class AccountService {
         action: 'account.transfer_head',
         targetId: target.id,
         detail: {
-          actor: { role: { from: me.role, to: input.newRole }, teamId: { from: me.team_id, to: input.newTeamId } },
+          actor: { role: { from: me.role, to: input.newRole }, teamId: { from: me.teamId, to: input.newTeamId } },
           target: { role: { from: target.role, to: 'head' }, teamId: { from: target.team_id, to: null } },
         },
       });
@@ -180,24 +182,28 @@ export class AccountService {
   async updateProfile(actor: CurrentUser, fullName: string): Promise<CurrentUser> {
     AccountPolicy.assert(actor, 'profile.update');
     return this.deps.uow.transaction(async ({ users, audit }) => {
-      const me = await users.findByIdForUpdate(actor.id);
-      if (!me) throw new NotFoundError(MSG_NOT_FOUND);
-      if (me.full_name === fullName) return toCurrentUser(me);
+      const me = await lockActor(users, actor.id);
+      AccountPolicy.assert(me, 'profile.update');
+      if (me.fullName === fullName) return me;
       const updated = await users.update(actor.id, { fullName });
       await audit.record({
         actorId: actor.id,
         action: 'profile.update',
         targetId: actor.id,
-        detail: { fullName: { from: me.full_name, to: fullName } },
+        detail: { fullName: { from: me.fullName, to: fullName } },
       });
       return toCurrentUser(updated);
     });
   }
 
-  private async lockVisible(users: Repos['users'], actor: CurrentUser, id: string): Promise<UserRow> {
-    const row = await users.findByIdForUpdate(id);
-    AccountPolicy.assertVisible(actor, row ? toTarget(row) : null);
-    return row!;
+  private async lockVisible(
+    users: Repos['users'],
+    actor: CurrentUser,
+    id: string,
+  ): Promise<{ me: CurrentUser; target: UserRow }> {
+    const { me, target } = await lockActorAndTarget(users, actor.id, id);
+    AccountPolicy.assertVisible(me, target ? toTarget(target) : null);
+    return { me, target: target! };
   }
 
   /** Không nâng quyền tài khoản còn dùng mật khẩu do người khác đặt. */

@@ -28,7 +28,7 @@ export function KpiEntryScreen() {
 function EntryBody({ userId, onAuthLost }: { userId: string; onAuthLost: () => void }) {
   const draft = useKpiDraft(userId);
   const action = useConfirmAction(onAuthLost);
-  const { send, sent, progress } = useKpiSend(draft, action.ask);
+  const { send, sent, progress } = useKpiSend(draft, action.ask, userId);
   const { focusNext, finalFocus } = useFocusNext();
   const { rows } = draft;
   const n = rows.length;

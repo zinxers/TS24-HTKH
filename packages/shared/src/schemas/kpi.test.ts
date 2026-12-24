@@ -137,6 +137,12 @@ describe('kpiSubmitSchema', () => {
     expect(kpiSubmitSchema.safeParse({ rows: 'x' }).success).toBe(false);
     expect(kpiSubmitSchema.safeParse({}).success).toBe(false);
   });
+  it('userId tùy chọn, có thì phải là uuid', () => {
+    const userId = '00000000-0000-4000-8000-000000000001';
+    expect(kpiSubmitSchema.parse({ rows: [{}] }).userId).toBeUndefined();
+    expect(kpiSubmitSchema.parse({ rows: [{}], userId }).userId).toBe(userId);
+    expect(kpiSubmitSchema.safeParse({ rows: [{}], userId: 'x' }).success).toBe(false);
+  });
 });
 
 describe('kpiRangeSchema', () => {

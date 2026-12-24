@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors';
-import { recalcFromFirstWeek } from '@ts24-htkh/shared';
-import { Fake, H, M, S, T2, err } from './schedule.service.fakes';
+import { AuthError, ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors';
+import { recalcFromFirstWeek, type SchedulePlan } from '@ts24-htkh/shared';
+import type { ScheduleService } from './schedule.service';
+import { Fake, H, M, S, T1, T2, err } from './schedule.service.fakes';
 
 const CONFLICT = new ConflictError('Lịch vừa được sửa ở nơi khác, tải lại trang');
 
@@ -118,6 +119,27 @@ describe('ScheduleService ghi: quyền và khóa lạc quan', () => {
     expect(await err(svc.recalculate(M, '2027-06', view.draft!, 1))).toEqual(forbidden);
     expect(await err(svc.syncPeople(M, '2027-06', 1))).toEqual(forbidden);
     expect(await err(svc.publish(M, '2027-06', 1))).toEqual(forbidden);
+  });
+
+  describe.each([
+    ['bị khóa', { status: 'locked' }, AuthError],
+    ['thành Quản lý', { role: 'manager', team_id: T1 }, ForbiddenError],
+  ])('Trưởng phòng vừa %s', (_n, patch, error) => {
+    it.each<[string, (s: ScheduleService, plan: SchedulePlan) => Promise<unknown>]>([
+      ['create', (s) => s.create(H, '2027-07')],
+      ['saveDraft', (s, plan) => s.saveDraft(H, '2027-06', plan, 1)],
+      ['recalculate', (s, plan) => s.recalculate(H, '2027-06', plan, 1)],
+      ['regenerate', (s) => s.regenerate(H, '2027-06', 1)],
+      ['syncPeople', (s) => s.syncPeople(H, '2027-06', 1)],
+      ['publish', (s) => s.publish(H, '2027-06', 1)],
+    ])('%s → bị chặn, không ghi gì', async (_name, run) => {
+      const { f, svc, view } = await created();
+      const before = structuredClone(f.rows);
+      f.actors.rows.set(H.id, { ...f.actors.rows.get(H.id)!, ...patch });
+      expect(await err(run(svc, view.draft!))).toBeInstanceOf(error);
+      expect(f.rows).toEqual(before);
+      expect(f.audits.map((a) => a.action)).toEqual(['schedule.create']);
+    });
   });
 
   it('version cũ → ConflictError, nháp không đổi', async () => {

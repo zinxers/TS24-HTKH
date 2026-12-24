@@ -68,8 +68,9 @@ export const apiClient = {
   },
   kpi: {
     ...kpiExcelApi,
-    /** `rows` là các dòng thô của form; server kiểm từng dòng. */
-    submit: (rows: unknown[]) => request<KpiSubmitResult>('/kpi-reports', postJson({ rows })),
+    /** `rows` là các dòng thô của form; server kiểm từng dòng. `userId` là chủ nháp. */
+    submit: (rows: unknown[], userId: string) =>
+      request<KpiSubmitResult>('/kpi-reports', postJson({ rows, userId })),
     mine: async (range: { from: IsoDate; to: IsoDate }) =>
       (await request<{ kpi: MyKpi }>(`/kpi-reports/mine?from=${range.from}&to=${range.to}`)).kpi,
     team: async (teamId: string, range: { from: IsoDate; to: IsoDate }) =>

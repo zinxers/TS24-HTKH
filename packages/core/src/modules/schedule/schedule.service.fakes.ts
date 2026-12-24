@@ -9,6 +9,7 @@ import type {
   WorkScheduleStore,
 } from '../../unit-of-work';
 import { readFileSync } from 'node:fs';
+import { fakeActors } from '../auth/lock-actor.fakes';
 import type { TemplateStore } from '../reports/template-store';
 import { ScheduleService, type ScheduleUserStore } from './schedule.service';
 
@@ -70,6 +71,7 @@ export class Fake {
     softDeleteDays: async () => 0,
   };
   audits: AuditEntry[] = [];
+  actors = fakeActors(H, M, S);
 
   users: ScheduleUserStore = { listActive: async () => this.people };
   teams: TeamStore = { list: async () => this.teamRows };
@@ -107,6 +109,7 @@ export class Fake {
   uow: UnitOfWork = {
     transaction: (fn) =>
       fn({
+        users: this.actors.users,
         // Proxy ghi tên hàm và gọi với this = store gốc, đúng cả với method kiểu class.
         schedules: new Proxy(this.schedules, {
           get: (target, key, receiver) => {

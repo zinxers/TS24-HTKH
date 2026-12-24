@@ -1,8 +1,9 @@
 import type { AuditEntry, RateVersionRow } from '@ts24-htkh/db';
 import { DEFAULT_KPI_RATES, isoDate, type CurrentUser, type IsoDate } from '@ts24-htkh/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ForbiddenError, ValidationError } from '../../errors';
+import { AuthError, ForbiddenError, ValidationError } from '../../errors';
 import type { AuditStore, KpiRateStore, Repos, UnitOfWork } from '../../unit-of-work';
+import { fakeActors } from '../auth/lock-actor.fakes';
 import { KpiRateService } from './kpi-rate.service';
 
 const user = (id: string, role: CurrentUser['role']): CurrentUser => ({
@@ -23,6 +24,7 @@ class Fake {
   versions = new Map<string, Record<string, number>>([['2000-01-01', { ...DEFAULT_KPI_RATES }]]);
   audits: AuditEntry[] = [];
   upserts: string[] = [];
+  actors = fakeActors(H, M, S);
 
   kpiRates: KpiRateStore = {
     listVersions: async () =>
@@ -44,7 +46,7 @@ class Fake {
   };
 
   uow: UnitOfWork = {
-    transaction: (fn) => fn({ kpiRates: this.kpiRates, audit: this.audit } as Repos),
+    transaction: (fn) => fn({ users: this.actors.users, kpiRates: this.kpiRates, audit: this.audit } as Repos),
   };
 }
 
@@ -73,6 +75,16 @@ describe('set', () => {
     await expect(service.set(actor, { from: isoDate('2026-11-20'), rates })).rejects.toEqual(
       new ForbiddenError('Chỉ Trưởng phòng được đổi đơn giá'),
     );
+    expect(fake.upserts).toEqual([]);
+    expect(fake.audits).toEqual([]);
+  });
+
+  it.each([
+    ['bị khóa', { status: 'locked' }, AuthError],
+    ['thành Quản lý', { role: 'manager', team_id: 'team-a' }, ForbiddenError],
+  ])('Trưởng phòng vừa %s → bị chặn, không ghi gì', async (_n, patch, error) => {
+    fake.actors.rows.set('H', { ...fake.actors.rows.get('H')!, ...patch });
+    await expect(service.set(H, { from: isoDate('2026-11-20'), rates })).rejects.toBeInstanceOf(error);
     expect(fake.upserts).toEqual([]);
     expect(fake.audits).toEqual([]);
   });

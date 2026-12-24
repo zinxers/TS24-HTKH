@@ -20,6 +20,7 @@ import type { TeamRow } from '@ts24-htkh/db';
 import { fillReport, QR_PER_PERSON_ROW, REPORT_LAYOUT, reportFileName, WR_ROWS, type Cells } from '@ts24-htkh/xlsx-report';
 import { ConflictError, ValidationError } from '../../errors';
 import type { KpiTeamStore, ReportNoteStore, TeamStore, UnitOfWork } from '../../unit-of-work';
+import { lockActor } from '../auth/lock-actor';
 import { COLS, QR_LINE_LABEL, reportCells, teamCounts, WR_LINES, type TeamCounts } from './report-cells';
 import { ReportPolicy } from './report.policy';
 import type { TemplateStore } from './template-store';
@@ -98,18 +99,21 @@ export class ReportService {
     const fields = Object.fromEntries(Object.entries(dto.fields).filter(([, v]) => v.trim() !== ''));
     const teamId = dto.scope === DEPT_SCOPE ? null : dto.scope;
 
-    await this.deps.uow.transaction(async ({ reportNotes, audit }) => {
+    const me = await this.deps.uow.transaction(async ({ users, reportNotes, audit }) => {
+      const me = await lockActor(users, actor.id);
+      ReportPolicy.assertNotStaff(me, 'report.note.edit');
+      ReportPolicy.assert(me, 'report.note.edit', dto.scope);
       const cur = await reportNotes.findForUpdate(type, dto.start, teamId);
       if ((cur?.version ?? null) !== dto.expectedVersion) throw new ConflictError(MSG_CONFLICT);
       const before = cur?.fields ?? {};
-      if (sameFields(before, fields)) return;
+      if (sameFields(before, fields)) return me;
       const saved = await reportNotes.upsert({
         type,
         periodStart: dto.start,
         teamId,
         fields,
-        actorId: actor.id,
-        actorName: actor.fullName,
+        actorId: me.id,
+        actorName: me.fullName,
         expectedVersion: dto.expectedVersion,
       });
       if (!saved) throw new ConflictError(MSG_CONFLICT);
@@ -118,13 +122,14 @@ export class ReportService {
         .sort();
       // Không ghi nội dung chữ vào nhật ký.
       await audit.record({
-        actorId: actor.id,
+        actorId: me.id,
         action: 'report.note.save',
         targetId: null,
         detail: { type, periodStart: dto.start, scope: dto.scope, keys },
       });
+      return me;
     });
-    return this.readNotes(type, dto.start, this.viewScopes(actor, teams));
+    return this.readNotes(type, dto.start, this.viewScopes(me, teams));
   }
 
   private today(): IsoDate {

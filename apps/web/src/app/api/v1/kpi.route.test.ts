@@ -73,7 +73,14 @@ describe('POST /kpi-reports', () => {
     const res = await reports.POST(req('POST', { rows }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(result);
-    expect(kpiReportService.submit).toHaveBeenCalledWith(USER, rows);
+    expect(kpiReportService.submit).toHaveBeenCalledWith(USER, rows, undefined);
+  });
+
+  it('có userId: chuyển id chủ nháp cho service', async () => {
+    const userId = '00000000-0000-4000-8000-000000000001';
+    kpiReportService.submit.mockResolvedValue({ createdAt: 't', results: [] });
+    await reports.POST(req('POST', { rows: [{}], userId }));
+    expect(kpiReportService.submit).toHaveBeenCalledWith(USER, [{}], userId);
   });
 });
 

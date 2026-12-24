@@ -1,7 +1,9 @@
 import type { KenhSummary, KpiItemRow, NewKpiReport } from '@ts24-htkh/db';
 import { isoDate, KENH, type CurrentUser, type KpiRange } from '@ts24-htkh/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { AuthError, ConflictError } from '../../errors';
 import type { KpiRateStore, KpiReportStore, Repos, UnitOfWork } from '../../unit-of-work';
+import { fakeActors } from '../auth/lock-actor.fakes';
 import { KpiReportService } from './kpi-report.service';
 
 const TEAM_A = '00000000-0000-4000-8000-00000000000a';
@@ -24,6 +26,8 @@ class Fake {
   db = new Map<string, NewKpiReport>();
   inserted: NewKpiReport[][] = [];
   calls: string[] = [];
+  actors = fakeActors(S, H);
+  transactions = 0;
   summary: KenhSummary[] = [];
   rates: Record<string, number> = Object.fromEntries(KENH.map((k, i) => [k, 1000 * (i + 1)]));
 
@@ -72,7 +76,10 @@ class Fake {
   } as unknown as KpiRateStore;
 
   uow: UnitOfWork = {
-    transaction: (fn) => fn({ kpiReports: this.kpiReports } as Repos),
+    transaction: (fn) => {
+      this.transactions++;
+      return fn({ users: this.actors.users, kpiReports: this.kpiReports } as Repos);
+    },
   };
 }
 
@@ -118,10 +125,11 @@ describe('submit', () => {
     expect(fake.inserted[0]!.map((r) => r.rowId)).toEqual(['row-0001']);
   });
 
-  it('chỉ có dòng lỗi → không gọi insertMany', async () => {
+  it('chỉ có dòng lỗi → không mở transaction', async () => {
     const out = await service.submit(S, [null]);
     expect(out.results).toEqual([{ rowId: '', status: 'error', errors: expect.any(Array) }]);
     expect(fake.inserted).toEqual([]);
+    expect(fake.transactions).toBe(0);
   });
 
   it('trùng rowId trong payload → insertMany nhận một dòng, cả hai kết quả ok', async () => {
@@ -160,6 +168,30 @@ describe('submit', () => {
         noiDung: 'Hỗ trợ cài đặt',
       },
     ]);
+  });
+
+  it('vừa đổi team và họ tên → dòng ghi theo team, họ tên mới', async () => {
+    fake.actors.rows.set('S', { ...fake.actors.rows.get('S')!, team_id: 'team-moi', full_name: 'Tên Mới' });
+    await service.submit(S, [valid('row-0001')]);
+    expect(fake.inserted[0]![0]).toMatchObject({ userId: 'S', teamId: 'team-moi', fullName: 'Tên Mới' });
+  });
+
+  it('nháp của tài khoản khác → ConflictError, không ghi dòng nào', async () => {
+    await expect(service.submit(S, [valid('row-0001')], 'H')).rejects.toEqual(
+      new ConflictError('Trình duyệt đã đăng nhập tài khoản khác. Tải lại trang rồi gửi lại.'),
+    );
+    expect(fake.inserted).toEqual([]);
+  });
+
+  it.each([['trùng người gửi', 'S'], ['không có (client cũ)', undefined]])('chủ nháp %s → ghi như thường', async (_n, ownerId) => {
+    await service.submit(S, [valid('row-0001')], ownerId);
+    expect(fake.inserted[0]![0]).toMatchObject({ rowId: 'row-0001', userId: 'S' });
+  });
+
+  it('vừa bị khóa → AuthError, không ghi dòng nào', async () => {
+    fake.actors.rows.set('S', { ...fake.actors.rows.get('S')!, status: 'locked' });
+    await expect(service.submit(S, [valid('row-0001')])).rejects.toBeInstanceOf(AuthError);
+    expect(fake.inserted).toEqual([]);
   });
 
   it('Trưởng phòng gửi → teamId null, ok', async () => {

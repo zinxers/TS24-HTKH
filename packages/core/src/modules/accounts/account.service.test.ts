@@ -1,7 +1,7 @@
 import { EmailTakenError, type AuditEntry, type TeamRow, type UserRow } from '@ts24-htkh/db';
 import type { CurrentUser, Role } from '@ts24-htkh/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors';
+import { AuthError, ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors';
 import type { AuditStore, Repos, SessionStore, TeamStore, Ts24SessionStore, UnitOfWork, UserStore } from '../../unit-of-work';
 import type { PasswordHasher } from '../auth/password-hasher';
 import { AccountService } from './account.service';
@@ -405,6 +405,73 @@ describe('transferHead', () => {
 
   it('người làm không phải Trưởng phòng → ForbiddenError', async () => {
     await expect(service.transferHead(actor('M'), input)).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});
+
+describe('quyền đổi sau khi request bắt đầu', () => {
+  const input = { email: 'x@example.com', fullName: 'X', role: 'staff' as const, teamId: A, password: PASSWORD };
+  const change = (id: string, patch: Partial<UserRow>) => fake.users.set(id, { ...fake.users.get(id)!, ...patch });
+  const snapshot = () => structuredClone([...fake.users]);
+
+  /** Không ghi gì: hàng người dùng, mật khẩu, audit, phiên đều như trước. */
+  async function expectRejected(run: () => Promise<unknown>, error: Error) {
+    const before = snapshot();
+    await expect(run()).rejects.toEqual(error);
+    expect(snapshot()).toEqual(before);
+    expect(fake.hashes).toEqual([]);
+    expect(fake.audits).toEqual([]);
+    expect(fake.deletedSessions).toEqual([]);
+  }
+
+  const expired = new AuthError('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại');
+  const forbidden = new ForbiddenError('Bạn không có quyền thực hiện thao tác này');
+  const notFound = new NotFoundError('Không tìm thấy tài khoản');
+
+  it.each<[string, (a: CurrentUser) => Promise<unknown>]>([
+    ['create', (a) => service.create(a, input)],
+    ['update', (a) => service.update(a, 'S', { fullName: 'Tên mới' })],
+    ['setStatus', (a) => service.setStatus(a, 'S', 'locked')],
+    ['delete', (a) => service.delete(a, 'S')],
+    ['setPassword', (a) => service.setPassword(a, 'S', PASSWORD)],
+    ['transferHead', (a) => service.transferHead(a, { toUserId: 'S', newRole: 'manager', newTeamId: A })],
+    ['updateProfile', (a) => service.updateProfile(a, 'Tên tôi')],
+  ])('%s: người thao tác vừa bị khóa hoặc bị xóa → AuthError', async (_name, run) => {
+    const a = actor('H');
+    change('H', { status: 'locked' });
+    await expectRejected(() => run(a), expired);
+    change('H', { status: 'active', deleted_at: '2026-12-01T00:00:00.000Z' });
+    await expectRejected(() => run(a), expired);
+  });
+
+  it.each<[string, (a: CurrentUser) => Promise<unknown>]>([
+    ['update', (a) => service.update(a, 'S', { fullName: 'Tên mới' })],
+    ['create Quản lý', (a) => service.create(a, { ...input, role: 'manager' })],
+    ['updateProfile', (a) => service.updateProfile(a, 'Tên tôi')],
+  ])('%s: Trưởng phòng vừa thành Quản lý → ForbiddenError', async (_name, run) => {
+    const a = actor('H');
+    change('H', { role: 'manager', team_id: A });
+    await expectRejected(() => run(a), forbidden);
+  });
+
+  describe.each<[string, Partial<UserRow>]>([
+    ['thành Nhân viên', { role: 'staff' }],
+    ['sang team khác', { team_id: B }],
+  ])('Quản lý vừa %s', (_change, patch) => {
+    it.each<[string, (a: CurrentUser) => Promise<unknown>, Error]>([
+      ['create', (a) => service.create(a, input), forbidden],
+      ['setStatus', (a) => service.setStatus(a, 'S', 'locked'), notFound],
+      ['delete', (a) => service.delete(a, 'S'), notFound],
+      ['setPassword', (a) => service.setPassword(a, 'S', PASSWORD), notFound],
+    ])('%s trên team cũ → bị chặn', async (_name, run, error) => {
+      const a = actor('M');
+      change('M', patch);
+      await expectRejected(() => run(a), error);
+    });
+  });
+
+  it('khóa cả người thao tác và đích', async () => {
+    await service.setStatus(actor('M'), 'S', 'locked');
+    expect(fake.calls.filter((c) => c.startsWith('lock:'))).toEqual(['lock:M', 'lock:S']);
   });
 });
 

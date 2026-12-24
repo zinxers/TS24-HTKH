@@ -9,6 +9,7 @@ import {
 import type { RateVersionRow } from '@ts24-htkh/db';
 import { ValidationError } from '../../errors';
 import type { KpiRateStore, UnitOfWork } from '../../unit-of-work';
+import { lockActor } from '../auth/lock-actor';
 import { KpiPolicy } from './kpi.policy';
 
 const MSG_PAST = 'Ngày áp dụng phải từ hôm nay trở đi';
@@ -37,10 +38,12 @@ export class KpiRateService {
     if (!parsed.success) throw new ValidationError(parsed.error.issues[0]?.message ?? 'Đơn giá không hợp lệ');
     const { from, rates } = parsed.data;
     if (from < toVnDate(this.deps.now?.() ?? new Date())) throw new ValidationError(MSG_PAST);
-    return this.deps.uow.transaction(async ({ kpiRates, audit }) => {
+    return this.deps.uow.transaction(async ({ users, kpiRates, audit }) => {
+      const me = await lockActor(users, actor.id);
+      KpiPolicy.assert(me, 'rate.set');
       const before = await kpiRates.findVersion(from);
-      await kpiRates.upsertVersion(from, rates, actor.id);
-      await audit.record({ actorId: actor.id, action: 'rate.set', targetId: null, detail: { from, before, after: rates } });
+      await kpiRates.upsertVersion(from, rates, me.id);
+      await audit.record({ actorId: me.id, action: 'rate.set', targetId: null, detail: { from, before, after: rates } });
       return (await kpiRates.listVersions()).map(toVersion);
     });
   }

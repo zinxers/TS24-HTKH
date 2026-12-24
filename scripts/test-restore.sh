@@ -30,8 +30,8 @@ TAM=postgresql://postgres@localhost:55432
 
 q() { psql -X -q -At -v ON_ERROR_STOP=1 "$TAM/$1" -c "$2"; }
 dem() { psql -X -At -F ' ' -v ON_ERROR_STOP=1 "$1" -f scripts/row-counts.sql; }
-# Dữ liệu thành md5; bỏ chú thích và khóa \restrict ngẫu nhiên của pg_dump.
-md5() { pg_dump --data-only --schema=public "$1" 2> /dev/null | sed -E '/^(--|\\(un)?restrict)/d' | md5sum; }
+# Dữ liệu thành md5; bỏ chú thích và khóa \restrict ngẫu nhiên của pg_dump. Bỏ hai bảng phiên: phục hồi luôn xóa chúng.
+md5() { pg_dump --data-only --schema=public --exclude-table-data=public.user_session --exclude-table-data=public.ts24_session "$1" 2> /dev/null | sed -E '/^(--|\\(un)?restrict)/d' | md5sum; }
 dich() { q postgres "drop database if exists $1" && q postgres "create database $1 template mau"; }
 nap() { TARGET_URL="$TAM/$1" DUMP_FILE="$2" COUNTS_FILE="$T/counts" scripts/restore-db.sh; }
 
@@ -43,6 +43,14 @@ nap_lai() { nap a "$T/tot.dump" && diff "$T/nguon.counts" "$T/counts"; }
 giu_nguyen() {
   local truoc
   truoc=$(md5 "$TAM/a") && hong "$@" && [ "$truoc" = "$(md5 "$TAM/a")" ]
+}
+bo_phien() {
+  dich s && nap s "$T/tot.dump" &&
+    q s "insert into user_session (user_id, token_hash, expires_at) select id, 'x', now() + interval '1 day' from app_user limit 1;
+      insert into ts24_session (user_id, session_id_enc, odoo_uid, odoo_login, odoo_name) select id, 'x', 1, 'x', 'x' from app_user limit 1" &&
+    [ "$(q s 'select (select count(*) from user_session), (select count(*) from ts24_session)')" = '1|1' ] &&
+    pg_dump --dbname="$TAM/s" --format=custom --schema=public --no-owner --no-privileges --file="$T/phien.dump" &&
+    nap a "$T/phien.dump" && diff "$T/nguon.counts" "$T/counts" && [ "$(md5 "$TAM/a")" = "$(cat "$T/nguon.md5")" ]
 }
 cat_cut() {
   head -c $(($(stat -c %s "$T/tot.dump") / 2)) "$T/tot.dump" > "$T/cut.dump"
@@ -80,6 +88,15 @@ kiem() {
       GITHUB_STEP_SUMMARY="$T/tom-tat" scripts/restore-check.sh
 }
 trong_tom_tat() { grep -qF -- "$1" "$T/tom-tat" || { echo "tóm tắt thiếu: $1"; cat "$T/tom-tat"; return 1; }; }
+mo_lai_tai_khoan() {
+  q p "set session_replication_role = replica;
+    update app_user set status = 'locked' where id = (select id from app_user where status = 'active' and deleted_at is null order by id limit 1);
+    update app_user set password_hash = 'khac' where id = (select id from app_user where status = 'active' and deleted_at is null order by id desc limit 1)" &&
+    kiem "$T/tot.dump" > "$T/out" 2>&1 && trong_tom_tat 'mọi người đăng nhập lại' &&
+    trong_tom_tat '**Cảnh báo:** 1 tài khoản đang khóa hoặc đã xóa' && trong_tom_tat '**Cảnh báo:** 1 tài khoản sẽ quay về mật khẩu cũ' &&
+    q p "select email from app_user union select id::text from app_user union select password_hash from app_user where password_hash is not null" > "$T/nhay-cam" &&
+    [ -s "$T/nhay-cam" ] && ! grep -Ff "$T/nhay-cam" "$T/out" "$T/tom-tat" && nap p "$T/tot.dump"
+}
 kiem_tot() {
   local p f
   # Runner chưa có role ts24_app: đổi tên role đang có để thấy script tự tạo.
@@ -87,6 +104,7 @@ kiem_tot() {
     q p 'set session_replication_role = replica; delete from kpi_report where id in (select id from kpi_report limit 1)' && dem "$TAM/p" > "$T/truoc" &&
     p=$(awk '$1 == "kpi_report" { print $2 }' "$T/truoc") && f=$(awk '$1 == "kpi_report" { print $2 }' "$T/nguon.counts") &&
     kiem "$T/tot.dump" && [ "$p" != "$f" ] && trong_tom_tat "| kpi_report | $p | $f |" && trong_tom_tat ts24-htkh-20261220-2207 &&
+    trong_tom_tat 'mọi người đăng nhập lại' &&
     diff "$T/nguon.counts" "$T/counts" && dem "$TAM/p" | diff "$T/truoc" - && ! grep 'Cảnh báo' "$T/tom-tat" &&
     [ "$(q postgres "select count(*) from pg_roles where rolname = 'ts24_app'")" = 1 ]
 }
@@ -118,7 +136,8 @@ trong_container() {
     export PGOPTIONS='-c default_transaction_read_only=on'
     pg_dump --dbname="$NGUON" --format=custom --schema=public --schema=supabase_migrations --no-owner --no-privileges --file="$T/tot.dump"
     pg_dump --dbname="$NGUON" --format=custom --schema=public --schema-only --no-owner --no-privileges --file="$T/schema.dump"
-    dem "$NGUON" > "$T/nguon.counts"
+    # Phục hồi không nạp phiên: hai bảng phiên phải về 0, dù DB local đang có phiên.
+    dem "$NGUON" | sed -E 's/^(user_session|ts24_session) .*/\1 0/' > "$T/nguon.counts"
     md5 "$NGUON" > "$T/nguon.md5"
   )
   export PGOPTIONS='-c client_min_messages=warning'
@@ -129,6 +148,7 @@ trong_container() {
 
   ok 'nạp file tốt: khớp số dòng và nội dung' nap_tot
   ok 'nạp lần hai lên DB có dữ liệu: số dòng không đổi' nap_lai
+  ok 'bản sao lưu có phiên: nạp xong hai bảng phiên rỗng' bo_phien
   ok 'file cắt cụt: dữ liệu cũ giữ nguyên' cat_cut
   ok 'vi phạm ràng buộc: hoàn tác, log chỉ có mã lỗi' vi_pham
   ok 'dump không có dữ liệu: hoàn tác' chi_schema
@@ -138,6 +158,7 @@ trong_container() {
 
   dung_production
   ok 'nạp thử: bảng so sánh đúng, production không đổi' kiem_tot
+  ok 'tài khoản khóa sau lúc sao lưu: cảnh báo số lượng, không lộ email' mo_lai_tai_khoan
   ok 'bản sao lưu thiếu bảng mới: đạt kèm cảnh báo' thieu_bang
   ok 'bản sao lưu có bảng production đã bỏ: đỏ' thua_bang
   ok 'lệch phiên bản migration: đạt kèm cảnh báo' lech_migration

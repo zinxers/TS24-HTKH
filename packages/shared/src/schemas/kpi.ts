@@ -53,6 +53,8 @@ export const kpiSubmitSchema = z.object({
     .array(z.unknown())
     .min(1, 'Không có dòng nào để gửi')
     .max(MAX_ROWS_PER_SUBMIT, `Mỗi lần gửi tối đa ${MAX_ROWS_PER_SUBMIT} dòng`),
+  /** Chủ của nháp đang gửi. Client cũ không gửi trường này. */
+  userId: z.uuid().optional(),
 });
 
 export function checkKpiRow(input: unknown): {
