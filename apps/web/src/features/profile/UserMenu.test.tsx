@@ -7,7 +7,8 @@ import { UserMenu } from './UserMenu';
 
 vi.mock('./resize-image', () => ({ resizeAvatar: vi.fn() }));
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+const replace = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 
 const USER = { id: 'u1', email: 'nhan.vien.1a@example.com', fullName: 'Lê Văn Một A', role: 'staff' as const, teamId: 't1', avatarKey: null };
 /** Chỉ Trưởng phòng được đổi họ tên. */
@@ -197,5 +198,110 @@ describe('UserMenu: đổi mật khẩu', () => {
     const form = submit();
     expect(await within(form).findByRole('alert')).toHaveTextContent('Mật khẩu hiện tại không đúng');
     expect(value.setNotice).not.toHaveBeenCalled();
+  });
+});
+
+describe('UserMenu: đăng xuất', () => {
+  const DRAFT = 'ts24-htkh:kpi-draft:u1';
+  const BATCH = 'ts24-htkh:ts24-last-batch:u1';
+  const draft = (n: number) =>
+    localStorage.setItem(DRAFT, JSON.stringify(Array.from({ length: n }, (_, i) => ({ rowId: `dong-so-${i}`, ticket: `HT/${i}`, kenh: '', phanLoai: '', noiDung: '' }))));
+  const batch = (...states: string[]) =>
+    localStorage.setItem(BATCH, JSON.stringify({ b1: { at: '2026-12-22T02:41:00Z', rows: states.map((state, i) => ({ line: i + 2, mst: 'M', khach: '', noiDung: '', state, text: '' })) } }));
+  const logoutOk = () => vi.spyOn(apiClient.auth, 'logout').mockResolvedValue(undefined);
+
+  function clickLogout() {
+    const view = renderWithUser(<UserMenu />, USER);
+    fireEvent.click(screen.getByRole('button', { name: /^Tài khoản / }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Đăng xuất' }));
+    return view;
+  }
+  const answer = (name: string) => fireEvent.click(within(screen.getByRole('dialog', { name: 'Đăng xuất?' })).getByRole('button', { name }));
+
+  beforeEach(() => {
+    localStorage.clear();
+    replace.mockReset();
+  });
+  afterEach(() => localStorage.clear());
+
+  it('máy không còn dữ liệu: đăng xuất ngay, không hỏi', async () => {
+    const logout = logoutOk();
+    clickLogout();
+    expect(logout).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
+  });
+
+  it('localStorage bị chặn: vẫn đăng xuất được', async () => {
+    const logout = logoutOk();
+    draft(1);
+    const blocked = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('chặn', 'SecurityError');
+    });
+    clickLogout();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
+    expect(logout).toHaveBeenCalledOnce();
+    blocked.mockRestore();
+  });
+
+  it('còn nháp và lô có dòng chưa rõ: hỏi, nêu số dòng, nhắc kiểm tra trên TS24, chưa đăng xuất', async () => {
+    const logout = logoutOk();
+    draft(3);
+    batch('unknown', 'err', 'wait', 'wait', 'wait');
+    clickLogout();
+    const dialog = screen.getByRole('dialog', { name: 'Đăng xuất?' });
+    expect(within(dialog).getByText('Máy này còn 3 dòng KPI chưa gửi và 5 dòng của lô Excel gần nhất.')).toBeInTheDocument();
+    expect(dialog).toHaveTextContent('Lô còn dòng chưa rõ: kiểm tra trên TS24 trước khi xóa.');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(logout).not.toHaveBeenCalled();
+    answer('Hủy');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('button', { name: /^Tài khoản / })).toHaveFocus();
+    expect(logout).not.toHaveBeenCalled();
+    expect(localStorage.getItem(DRAFT)).not.toBeNull();
+  });
+
+  it.each([
+    [() => draft(2), 'Máy này còn 2 dòng KPI chưa gửi.'],
+    [() => batch('wait'), 'Máy này còn 1 dòng của lô Excel gần nhất.'],
+  ])('chỉ còn một loại: bỏ vế bằng 0, không nhắc dòng chưa rõ', (fill, text) => {
+    fill();
+    clickLogout();
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('chưa rõ');
+  });
+
+  it.each([
+    ['Xóa và đăng xuất', false],
+    ['Giữ và đăng xuất', true],
+  ])('"%s": đăng xuất rồi về trang đăng nhập, dữ liệu còn: %s', async (button, kept) => {
+    const logout = logoutOk().mockImplementation(async () => {
+      expect(localStorage.getItem(DRAFT)).not.toBeNull(); // chỉ xóa sau khi đăng xuất xong
+    });
+    draft(1);
+    batch('wait');
+    clickLogout();
+    answer(button);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
+    expect(logout).toHaveBeenCalledOnce();
+    // Hộp còn mở và khóa tới khi trang đổi: không gõ thêm được vào nháp đang hiện phía sau.
+    await new Promise((r) => setTimeout(r, 0));
+    for (const b of within(screen.getByRole('dialog', { name: 'Đăng xuất?' })).getAllByRole('button')) expect(b).toBeDisabled();
+    expect(localStorage.getItem(DRAFT) !== null).toBe(kept);
+    expect(localStorage.getItem(BATCH) !== null).toBe(kept);
+  });
+
+  it('"Xóa và đăng xuất" mà đăng xuất lỗi: dữ liệu còn nguyên, báo lỗi, ở lại trang', async () => {
+    vi.spyOn(apiClient.auth, 'logout').mockRejectedValue(new ApiError('INTERNAL', 500, 'Lỗi máy chủ'));
+    draft(1);
+    batch('wait');
+    const { value } = clickLogout();
+    answer('Xóa và đăng xuất');
+    await waitFor(() => expect(value.setNotice).toHaveBeenLastCalledWith('Đăng xuất không thành công: Lỗi máy chủ'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('button', { name: /^Tài khoản / })).toHaveFocus();
+    expect(localStorage.getItem(DRAFT)).not.toBeNull();
+    expect(localStorage.getItem(BATCH)).not.toBeNull();
+    expect(replace).not.toHaveBeenCalled();
   });
 });

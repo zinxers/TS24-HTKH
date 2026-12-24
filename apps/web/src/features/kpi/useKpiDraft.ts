@@ -43,10 +43,10 @@ function load(userId: string): DraftRow[] {
     if (!Array.isArray(parsed)) return [];
     return (parsed as DraftRow[]).filter((r) => typeof r?.rowId === 'string' && ROW_ID.test(r.rowId)).map((r) => ({
       rowId: r.rowId,
-      ticket: r.ticket ?? '',
-      kenh: r.kenh ?? '',
-      phanLoai: r.phanLoai ?? '',
-      noiDung: r.noiDung ?? '',
+      ticket: String(r.ticket ?? ''),
+      kenh: String(r.kenh ?? ''),
+      phanLoai: String(r.phanLoai ?? ''),
+      noiDung: String(r.noiDung ?? ''),
       errors: {},
     }));
   } catch {
@@ -70,6 +70,17 @@ export function appendDraftRows(userId: string, add: Editable[]): DraftRow[] {
 
 /** Dòng chưa nhập gì, vd dòng cuối vừa thêm bằng Enter. */
 export const isBlankRow = (r: DraftRow) => ![r.ticket, r.kenh, r.phanLoai, r.noiDung].some((s) => s.trim());
+
+/** Số dòng nháp có nội dung đang lưu trên máy. */
+export const countDraftRows = (userId: string) => load(userId).filter((r) => !isBlankRow(r)).length;
+
+export function clearDraft(userId: string): void {
+  try {
+    localStorage.removeItem(keyOf(userId));
+  } catch {
+    /* localStorage bị chặn thì không có gì để xóa */
+  }
+}
 
 /** Nháp nhập KPI tự lưu ở localStorage theo người dùng; localStorage hỏng thì vẫn dùng được trong phiên. */
 export function useKpiDraft(userId: string) {

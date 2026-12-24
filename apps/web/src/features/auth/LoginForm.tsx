@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { ShieldMark } from '../../components/Logo';
 import { ApiError, apiClient } from '../../lib/api-client';
+import { clearOdooOptions } from '../ts24/useOdooOptions';
 import { tiltFor } from './tilt';
 
 const ic = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -45,6 +46,7 @@ export function LoginForm() {
     setError(null);
     try {
       await apiClient.auth.login({ email, password, remember });
+      clearOdooOptions();
       router.replace('/');
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Lỗi hệ thống, vui lòng thử lại');
