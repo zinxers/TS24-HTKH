@@ -288,6 +288,36 @@ describe('useExcelBatch.restore', () => {
     expect(a.result.current.error).toMatch(/đã đổi ở tab khác/);
   });
 
+  // Tab `first` tạo rồi chờ đăng nhập lại, tab `late` bấm Tạo đúng lúc đó, rồi `first` đăng nhập xong.
+  async function overlap(first: ReturnType<typeof setup>['hook'], late: ReturnType<typeof setup>['hook'], login: () => void) {
+    const create = vi.spyOn(apiClient.ts24, 'createTicket').mockReset().mockRejectedValue(AUTH);
+    let running!: Promise<void>;
+    await act(async () => void (running = first.result.current.start({ template: T, dateKey: '08/12', fullName: 'Nguyễn Minh', count: 2 })));
+    expect(first.result.current.phase).toBe('run');
+    create.mockReset().mockImplementation(async (i) => created(i.mst));
+    await run(late);
+    await act(async () => {
+      login();
+      await running;
+    });
+    expect(create.mock.calls.map(([i]) => i.mst).sort()).toEqual(['M1', 'M2']);
+    expect(late.result.current.error).toMatch(/đã đổi ở tab khác/);
+    expect(first.result.current.rows.map((r) => r.state)).toEqual(['ok', 'ok']);
+  }
+
+  it.each(['tab cũ tạo tiếp', 'tab nạp lại bấm Tạo'])('lô chờ đăng nhập ở tab kia: %s bị chặn, không trùng ticket', async (late) => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1), xrow(2)]);
+    vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValue(AUTH);
+    let login = () => {};
+    const onAuth = vi.fn(() => new Promise<boolean>((r) => (login = () => r(true))));
+    const a = setup(onAuth.mockResolvedValueOnce(false)).hook;
+    await act(() => a.result.current.load(file()));
+    await run(a); // đóng hộp đăng nhập: cả hai dòng về chờ
+    const b = setup(onAuth).hook;
+    await act(() => b.result.current.restore(waiting()));
+    await (late === 'tab cũ tạo tiếp' ? overlap(b, a, () => login()) : overlap(a, b, () => login()));
+  });
+
   it('localStorage hỏng: dừng rồi tạo tiếp vẫn được', async () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
