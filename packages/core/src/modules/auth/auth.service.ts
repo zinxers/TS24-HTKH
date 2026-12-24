@@ -112,7 +112,7 @@ export class AuthService {
     if (!user) throw new NotFoundError('Không tìm thấy tài khoản với email này');
     const hash = await this.deps.hasher.hash(password);
     await this.deps.uow.transaction(async ({ users, sessions, ts24Sessions }) => {
-      await users.setPasswordHash(user.id, hash);
+      await users.setPasswordHash(user.id, hash, false);
       await sessions.deleteByUser(user.id);
       await ts24Sessions.deleteByUser(user.id);
     });

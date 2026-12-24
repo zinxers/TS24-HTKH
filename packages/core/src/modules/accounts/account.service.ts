@@ -54,7 +54,7 @@ export class AccountService {
     const passwordHash = await this.deps.hasher.hash(input.password);
     try {
       return await this.deps.uow.transaction(async ({ users, audit }) => {
-        const row = await users.create({ ...input, passwordHash });
+        const row = await users.create({ ...input, passwordHash, mustChangePassword: false });
         await audit.record({
           actorId: actor.id,
           action: 'account.create',
@@ -138,7 +138,7 @@ export class AccountService {
     await this.deps.uow.transaction(async ({ users, sessions, audit, ts24Sessions }) => {
       const target = await this.lockVisible(users, actor, id);
       AccountPolicy.assert(actor, 'account.set_password', toTarget(target));
-      await users.setPasswordHash(id, hash);
+      await users.setPasswordHash(id, hash, false);
       await audit.record({ actorId: actor.id, action: 'account.set_password', targetId: id, detail: {} });
       await sessions.deleteByUser(id);
       await ts24Sessions.deleteByUser(id);

@@ -130,12 +130,36 @@ describe('UserRepository: đăng nhập', () => {
       const users = new UserRepository(tx);
       const id = await idOf(tx, 'nhan.vien.2b@example.com');
       await tx`update app_user set failed_login_count = 10, login_blocked_until = now() + interval '1 hour' where id = ${id}`;
-      await users.setPasswordHash(id, '$argon2id$moi');
+      await users.setPasswordHash(id, '$argon2id$moi', false);
       expect(await users.findCredentialsByEmail('nhan.vien.2b@example.com')).toMatchObject({
         passwordHash: '$argon2id$moi',
         failedLoginCount: 0,
         loginBlockedUntil: null,
       });
+    });
+  });
+});
+
+describe('UserRepository: cờ phải đổi mật khẩu', () => {
+  it('tài khoản đang có: cờ false', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const rows = await tx<{ n: number }[]>`select count(*)::int as n from app_user where must_change_password`;
+      expect(rows[0]!.n).toBe(0);
+      expect(await new UserRepository(tx).findByEmail('quan.ly.1@example.com')).toHaveProperty(
+        'must_change_password',
+        false,
+      );
+    });
+  });
+
+  it('setPasswordHash bật rồi tắt cờ theo tham số', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const users = new UserRepository(tx);
+      const id = await idOf(tx, 'nhan.vien.2b@example.com');
+      await users.setPasswordHash(id, '$argon2id$moi', true);
+      expect((await users.findById(id))?.must_change_password).toBe(true);
+      await users.setPasswordHash(id, '$argon2id$moi-2', false);
+      expect((await users.findById(id))?.must_change_password).toBe(false);
     });
   });
 });
@@ -229,6 +253,31 @@ describe('SessionRepository', () => {
       expect(await count()).toBe(1);
       await sessions.deleteByUser(id);
       expect(await count()).toBe(0);
+    });
+  });
+
+  it('findActiveWithUser trả must_change_password', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const id = await idOf(tx, 'quan.ly.2@example.com');
+      const sessions = new SessionRepository(tx);
+      await sessions.create(id, 'hash-co', future(), false);
+      expect((await sessions.findActiveWithUser('hash-co'))?.user.must_change_password).toBe(false);
+      await new UserRepository(tx).setPasswordHash(id, '$argon2id$moi', true);
+      expect((await sessions.findActiveWithUser('hash-co'))?.user.must_change_password).toBe(true);
+    });
+  });
+
+  it('deleteOthersByUser chỉ xóa phiên khác của cùng người', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const id = await idOf(tx, 'nhan.vien.3a@example.com');
+      const sessions = new SessionRepository(tx);
+      await sessions.create(id, 'giu', future(), false);
+      await sessions.create(id, 'khac', future(), false);
+      await sessions.create(await idOf(tx, 'nhan.vien.3b@example.com'), 'nguoi-khac', future(), false);
+      await sessions.deleteOthersByUser(id, 'giu');
+      expect(await sessions.findActiveWithUser('giu')).not.toBeNull();
+      expect(await sessions.findActiveWithUser('khac')).toBeNull();
+      expect(await sessions.findActiveWithUser('nguoi-khac')).not.toBeNull();
     });
   });
 });

@@ -21,6 +21,7 @@ function row(id: string, role: Role, teamId: string | null, status = 'active'): 
     failed_login_count: 0,
     login_blocked_until: null,
     avatar_key: null,
+    must_change_password: false,
     created_at: '2026-11-18T00:00:00.000Z',
     updated_at: '2026-11-18T00:00:00.000Z',
     deleted_at: null,

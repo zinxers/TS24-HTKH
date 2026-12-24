@@ -26,6 +26,7 @@ interface FakeUser {
   password_hash: string | null;
   failed_login_count: number;
   login_blocked_until: string | null;
+  must_change_password: boolean;
 }
 
 interface FakeSession {
@@ -96,9 +97,11 @@ class Fake {
       u.login_blocked_until = null;
       return true;
     },
-    setPasswordHash: async (id, hash) => {
+    setPasswordHash: async (id, hash, mustChange) => {
       this.calls.push(`setPasswordHash:${id}:${this.transactions}`);
-      this.users.find((x) => x.id === id)!.password_hash = hash;
+      const u = this.users.find((x) => x.id === id)!;
+      u.password_hash = hash;
+      u.must_change_password = mustChange;
     },
   } as UserStore;
 
@@ -122,6 +125,10 @@ class Fake {
     deleteByUser: async (userId) => {
       this.calls.push(`deleteByUser:${userId}:${this.transactions}`);
       this.sessions = this.sessions.filter((x) => x.userId !== userId);
+    },
+    deleteOthersByUser: async (userId, keepTokenHash) => {
+      this.calls.push(`deleteOthersByUser:${userId}:${keepTokenHash}:${this.transactions}`);
+      this.sessions = this.sessions.filter((x) => x.userId !== userId || x.tokenHash === keepTokenHash);
     },
     deleteExpiredByUser: async (userId) => {
       this.calls.push(`deleteExpiredByUser:${userId}`);
@@ -155,6 +162,7 @@ class Fake {
       failed_login_count: u.failed_login_count,
       login_blocked_until: u.login_blocked_until,
       avatar_key: null,
+      must_change_password: u.must_change_password,
       created_at: NOW.toISOString(),
       updated_at: NOW.toISOString(),
       deleted_at: null,
@@ -179,6 +187,7 @@ beforeEach(() => {
     password_hash: `h:${CORRECT}`,
     failed_login_count: 0,
     login_blocked_until: null,
+    must_change_password: false,
   });
   hasher = new FakeHasher();
   service = new AuthService({
