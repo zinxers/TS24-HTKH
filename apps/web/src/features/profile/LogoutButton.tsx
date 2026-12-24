@@ -6,21 +6,25 @@ import { BusyLabel } from '../../components/BusyLabel';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../../lib/errors';
 
-/** Đăng xuất rồi về /login; `onDone` chỉ chạy khi đã đăng xuất xong. Lỗi thì gọi `onError`, ở lại và trả false. */
+/**
+ * Đăng xuất rồi về /login; `onDone` chỉ chạy khi đã đăng xuất xong. Lỗi thì gọi `onError` và ở lại.
+ * Thành công thì promise không bao giờ xong: nơi gọi giữ trạng thái đang xử lý tới khi trang đổi,
+ * nếu không người dùng gõ tiếp được và nháp vừa xóa bị ghi lại.
+ */
 export function useLogout(onError: (message: string | null) => void) {
   const router = useRouter();
-  return async (onDone?: () => void): Promise<boolean> => {
+  return async (onDone?: () => void): Promise<void> => {
     onError(null);
     try {
       await apiClient.auth.logout();
     } catch (e) {
       // Cookie còn thì chuyển về /login cũng bị proxy đưa lại `/`: báo lỗi và ở lại.
       onError(`Đăng xuất không thành công: ${errorMessage(e)}`);
-      return false;
+      return;
     }
     onDone?.();
     router.replace('/login');
-    return true;
+    await new Promise<never>(() => {});
   };
 }
 
@@ -42,7 +46,8 @@ export function LogoutButton({
   async function onClick() {
     if (onAsk()) return;
     setPending(true);
-    if (!(await logout())) setPending(false);
+    await logout();
+    setPending(false);
   }
 
   return (

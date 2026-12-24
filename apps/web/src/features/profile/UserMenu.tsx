@@ -47,8 +47,8 @@ export function UserMenu() {
       message: `Dùng máy chung thì nên xóa để người sau không đọc được.${unknown > 0 ? '\nLô còn dòng chưa rõ: kiểm tra trên TS24 trước khi xóa.' : ''}`,
       confirmLabel: 'Xóa và đăng xuất',
       danger: true,
-      alt: { label: 'Giữ và đăng xuất', run: async () => void (await logout()) },
-      run: async () => void (await logout(() => clearDeviceData(user.id))),
+      alt: { label: 'Giữ và đăng xuất', run: () => logout() },
+      run: () => logout(() => clearDeviceData(user.id)),
     });
     return true;
   }

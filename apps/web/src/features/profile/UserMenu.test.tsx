@@ -232,7 +232,19 @@ describe('UserMenu: đăng xuất', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
   });
 
-  it('còn nháp và lô có dòng chưa rõ: hỏi, nêu số dòng, nhắc kiểm tra trên TS24, chưa đăng xuất', () => {
+  it('localStorage bị chặn: vẫn đăng xuất được', async () => {
+    const logout = logoutOk();
+    draft(1);
+    const blocked = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('chặn', 'SecurityError');
+    });
+    clickLogout();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
+    expect(logout).toHaveBeenCalledOnce();
+    blocked.mockRestore();
+  });
+
+  it('còn nháp và lô có dòng chưa rõ: hỏi, nêu số dòng, nhắc kiểm tra trên TS24, chưa đăng xuất', async () => {
     const logout = logoutOk();
     draft(3);
     batch('unknown', 'err', 'wait', 'wait', 'wait');
@@ -243,6 +255,8 @@ describe('UserMenu: đăng xuất', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(logout).not.toHaveBeenCalled();
     answer('Hủy');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('button', { name: /^Tài khoản / })).toHaveFocus();
     expect(logout).not.toHaveBeenCalled();
     expect(localStorage.getItem(DRAFT)).not.toBeNull();
   });
@@ -270,6 +284,9 @@ describe('UserMenu: đăng xuất', () => {
     answer(button);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
     expect(logout).toHaveBeenCalledOnce();
+    // Hộp còn mở và khóa tới khi trang đổi: không gõ thêm được vào nháp đang hiện phía sau.
+    await new Promise((r) => setTimeout(r, 0));
+    for (const b of within(screen.getByRole('dialog', { name: 'Đăng xuất?' })).getAllByRole('button')) expect(b).toBeDisabled();
     expect(localStorage.getItem(DRAFT) !== null).toBe(kept);
     expect(localStorage.getItem(BATCH) !== null).toBe(kept);
   });
@@ -282,6 +299,7 @@ describe('UserMenu: đăng xuất', () => {
     answer('Xóa và đăng xuất');
     await waitFor(() => expect(value.setNotice).toHaveBeenLastCalledWith('Đăng xuất không thành công: Lỗi máy chủ'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('button', { name: /^Tài khoản / })).toHaveFocus();
     expect(localStorage.getItem(DRAFT)).not.toBeNull();
     expect(localStorage.getItem(BATCH)).not.toBeNull();
     expect(replace).not.toHaveBeenCalled();
