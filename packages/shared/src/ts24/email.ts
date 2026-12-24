@@ -39,7 +39,7 @@ const pickOrNull = ts24Pick.nullable();
 /** Một dòng Email thông báo gửi lên `POST /ts24/emails`. */
 export const ts24CreateEmailSchema = z.object({
   mst: z.string().min(1, 'Thiếu MST').max(50, 'MST quá dài'),
-  email: z.string().trim().max(254, 'Email quá dài').regex(TS24_EMAIL_RE, 'Email không đúng định dạng'),
+  email: z.string().trim().max(254, { error: 'Email quá dài', abort: true }).regex(TS24_EMAIL_RE, 'Email không đúng định dạng'),
   title: z.string().min(1, 'Thiếu tiêu đề').max(200, 'Tiêu đề tối đa 200 ký tự'),
   mailBody: z.string().min(1, 'Thiếu nội dung').max(10000, 'Nội dung tối đa 10000 ký tự'),
   ticketType: ts24Pick,

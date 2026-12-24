@@ -27,7 +27,7 @@ const rowId = z
 // NFC, bỏ mọi khoảng trắng, viết hoa rồi mới kiểm.
 const ticket = z.preprocess(
   (v) => (typeof v === 'string' ? v.normalize('NFC').replace(/\s+/g, '').toUpperCase() : v),
-  z.string({ error: MSG.ticket }).regex(/^TICKET\/[0-9]+$/, MSG.ticket),
+  z.string({ error: MSG.ticket }).regex(/^TICKET\/[0-9]{1,12}$/, MSG.ticket),
 );
 
 /** Trường thừa (team, name, email, timestamp...) bị zod bỏ: server lấy từ người dùng đang đăng nhập. */

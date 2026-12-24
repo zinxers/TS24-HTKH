@@ -217,3 +217,12 @@ describe('schema KPI theo team', () => {
     expect(msg(trendQuerySchema.safeParse({ team: 'x', unit: 'week' }))).toBe('Team không hợp lệ');
   });
 });
+
+describe('độ dài mã ticket', () => {
+  it.each([
+    ['TICKET/123456789012', true],
+    ['TICKET/1234567890123', false],
+  ])('tối đa 12 chữ số: %s → %s', (ticket, ok) => {
+    expect(kpiRowSchema.shape.ticket.safeParse(ticket).success).toBe(ok);
+  });
+});

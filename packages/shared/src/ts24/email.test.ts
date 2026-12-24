@@ -71,3 +71,10 @@ describe('ts24CreateEmailSchema', () => {
     expect(ts24CreateEmailSchema.safeParse({ ...base, draft: { ...base.draft, count: 2 } }).success).toBe(false);
   });
 });
+
+describe('ts24CreateEmailSchema: độ dài email', () => {
+  it('email quá dài: báo đúng một lỗi, không chạy tiếp mẫu định dạng', () => {
+    const r = ts24CreateEmailSchema.shape.email.safeParse('a@' + '.'.repeat(20_000) + ',');
+    expect(r.error?.issues.map((i) => i.message)).toEqual(['Email quá dài']);
+  });
+});
