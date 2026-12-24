@@ -6,7 +6,7 @@ type Sendable = Pick<ExcelRow, 'kenhCode' | 'dup'> & { partner: NonNullable<Exce
 
 /**
  * Dòng cần xem của lô Excel gần nhất, lưu trên máy đang dùng. Chỉ dòng `wait` (chắc chắn chưa gửi) có `send` và nạp lại được.
- * `stamp` đổi ở mỗi lần ghi: tab khác đã nhận rồi ghi lại cùng dòng thì danh sách cũ không khớp nữa, `claimWaiting` từ chối.
+ * `stamp` đổi sau mỗi lần nhận: tab khác đã nhận rồi ghi lại cùng dòng thì danh sách cũ không khớp nữa, `claimWaiting` từ chối.
  */
 export type LastBatch = {
   at: string;
@@ -31,14 +31,15 @@ function read(userId: string): Stored {
  * tab đóng giữa chừng thì ticket có thể đã được tạo.
  */
 export function saveLastBatch(userId: string, batchId: string, rows: ExcelRow[]): void {
-  const stamp = crypto.randomUUID();
+  const next = read(userId);
+  // Nhận là bỏ hết dòng chờ khỏi mục, nên lần ghi đầu sau khi nhận có mã mới; các lần ghi sau trong lô giữ mã đó.
+  const stamp = waitingOf(userId, batchId)[0]?.stamp ?? crypto.randomUUID();
   const keep = rows.flatMap((r): LastBatch['rows'] => {
     if (r.state === 'ok') return [];
     const state = r.state === 'run' ? 'unknown' : r.state;
     const text = state === 'err' ? excelStatus(r).text.slice(2) : state === 'wait' ? 'Chưa gửi' : TS24_CREATE_UNSURE_MSG;
     return [{ line: r.line, mst: r.mst, khach: r.partner?.name ?? '', noiDung: r.noiDung, state, text, ...(state === 'wait' && { stamp }), ...(state === 'wait' && r.partner && { send: { kenhCode: r.kenhCode, partner: r.partner, dup: r.dup } }) }];
   });
-  const next = read(userId);
   if (keep.length > 0) next[batchId] = { at: new Date().toISOString(), rows: keep };
   else delete next[batchId];
   if (Object.keys(next).length === 0) return clearLastBatch(userId);

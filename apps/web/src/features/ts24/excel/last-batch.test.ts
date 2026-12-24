@@ -91,6 +91,13 @@ it('tab khác nhận rồi ghi lại đúng các dòng đó: danh sách cũ khô
   expect(loadLastBatch('u1')!.rows.map((r) => r.line)).toEqual([3]);
 });
 
+it('lô ghi thêm nhưng chưa ai nhận dòng chờ: danh sách đọc giữa lô vẫn nhận được', () => {
+  saveLastBatch('u1', 'a', [row(3, { state: 'run' }), row(4, { state: 'wait' })]);
+  const waiting = loadLastBatch('u1')!.rows.filter((r) => r.state === 'wait');
+  saveLastBatch('u1', 'a', [row(3), row(4, { state: 'wait' })]);
+  expect(claimWaiting('u1', waiting)).toBe(true);
+});
+
 it('danh sách đã đổi ở tab khác thì không nhận', () => {
   saveLastBatch('u1', 'a', [row(3, { state: 'wait' }), row(4, { state: 'wait' })]);
   const waiting = loadLastBatch('u1')!.rows;
