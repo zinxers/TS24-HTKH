@@ -112,6 +112,22 @@ describe('Ts24TicketService.lookup', () => {
     ]);
   });
 
+  it('kết quả chung đầy giới hạn: tra lại từng MST để không MST nào bị thiếu khách', async () => {
+    const A = Array.from({ length: 45 }, (_, i) => ({ id: i + 1, name: `A${i}`, vat: '111', email: false }));
+    const B = [{ id: 90, name: 'B1', vat: '222', email: false }, { id: 91, name: 'B2', vat: '222', email: false }];
+    const t = setup({
+      'res.partner/search_read': (args, kwargs) => {
+        const [field, , q] = (args[0] as unknown[][])[0] as [string, string, string[]];
+        return field === 'vat' ? [...A, ...B].filter((p) => q.includes(p.vat)).slice(0, kwargs.limit as number) : [];
+      },
+    });
+    const r = await t.svc.lookup(actor, ['111', '222']);
+    expect(r.items.map((i) => [i.partner?.id, i.candidates.length])).toEqual([[2, 20], [91, 2]]);
+    expect(t.calls.map((c) => [(c.args[0] as unknown[][])[0], c.kwargs.limit])).toEqual([
+      [['vat', 'in', ['111', '222']], 40], [['vat', 'in', ['111']], 20], [['vat', 'in', ['222']], 20],
+    ]);
+  });
+
   it('name ilike fallback runs at most TS24_PARALLEL at once, results in input order', async () => {
     let inFlight = 0;
     let peak = 0;
