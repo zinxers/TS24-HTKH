@@ -389,12 +389,12 @@ describe('useExcelBatch.pickPartner', () => {
   });
 
   it('dropDups giữ dòng trùng đã chọn khách khác', async () => {
-    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([many(1), { ...many(2), dup: 2 }, { ...many(3), dup: 2 }]);
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([many(1), { ...many(1), line: 3, dup: 2 }, { ...many(1), line: 4, dup: 2 }]);
     const { hook } = setup();
     await act(() => hook.result.current.load(file()));
     act(() => hook.result.current.pickPartner(hook.result.current.rows[1]!.id, cands[0]!));
     act(() => hook.result.current.dropDups());
-    expect(hook.result.current.rows.map((r) => r.mst)).toEqual(['M1', 'M2']);
+    expect(hook.result.current.rows.map((r) => r.line)).toEqual([2, 3]);
   });
 
   it('tab khác đã tạo các dòng chưa gửi: đổi khách ở tab cũ không đưa dòng trở lại, không tạo trùng', async () => {

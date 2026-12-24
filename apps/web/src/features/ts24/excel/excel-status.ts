@@ -25,12 +25,13 @@ export function excelStatus(r: ExcelRow): { text: string; tone: ExcelTone } {
   }
 }
 
-/** Tính lại `dup` theo khách đang chọn: cùng nội dung nhưng khác khách thì không phải dòng trùng. */
+/** Tính lại `dup` theo khách đang chọn: cùng nội dung nhưng khác khách thì không phải dòng trùng. Chỉ để hiện; phần nhớ giữ `dup` gốc. */
 export function excelDups(rows: ExcelRow[]): ExcelRow[] {
   return rows.map((r) => {
-    if (!r.dup || !rows.some((x) => x.line === r.dup)) return r; // dòng gốc đã tạo ở lô trước: không so được khách, giữ cảnh báo
-    const same = rows.find((x) => x.line < r.line && (x.line === r.dup || x.dup === r.dup) && x.partner?.id === r.partner?.id);
-    return { ...r, dup: same?.line };
+    // So cả nội dung: nạp lại hai lô cùng lúc thì số dòng có thể trùng nhau.
+    const alike = rows.filter((x) => (x.line === r.dup || x.dup === r.dup) && x.mst === r.mst && x.kenhCode === r.kenhCode && x.noiDung === r.noiDung);
+    if (!r.dup || !alike.some((x) => x.line === r.dup)) return r; // dòng gốc đã tạo ở lô trước: không so được khách, giữ cảnh báo
+    return { ...r, dup: alike.find((x) => x.line < r.line && x.partner?.id === r.partner?.id)?.line };
   });
 }
 

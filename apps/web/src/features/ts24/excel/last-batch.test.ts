@@ -105,3 +105,9 @@ it('danh sách đã đổi ở tab khác thì không nhận', () => {
   expect(claimWaiting('u1', waiting)).toBe(false);
   expect(loadLastBatch('u1')!.rows.map((r) => r.line)).toEqual([4]);
 });
+
+it('đổi khách rồi đổi lại sau khi nạp: vẫn còn cảnh báo trùng với dòng đã tạo', () => {
+  const other = { id: 99, name: 'Khách khác' };
+  saveLastBatch('u1', 'b1', [row(2), row(3, { state: 'wait', partner: other, dup: 2 })]);
+  expect(loadLastBatch('u1')!.rows[0]!.send).toMatchObject({ partner: other, dup: 2 });
+});

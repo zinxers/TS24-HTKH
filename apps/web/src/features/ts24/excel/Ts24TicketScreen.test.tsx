@@ -89,7 +89,7 @@ describe('Ts24TicketScreen', () => {
 
   it('hai dòng trùng nhưng chọn khách khác nhau: không báo trùng, không có nút bỏ; chọn lại cùng khách thì báo lại', async () => {
     const many = { partner: P(12, 'Cty A'), candidates: cands };
-    await setup([row(2, '1', many), row(3, '1', { ...many, dup: 2 })]);
+    await setup([row(2, '1', many), row(3, '1', { ...many, noiDung: 'Nội dung 2', dup: 2 })]);
     expect(await screen.findByText('Chờ — Trùng dòng 2')).toBeInTheDocument();
     const pick = (id: string) => fireEvent.change(screen.getByRole('combobox', { name: 'Khách dòng 3' }), { target: { value: id } });
     pick('11');

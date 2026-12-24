@@ -1,5 +1,5 @@
 import { TS24_CREATE_UNSURE_MSG } from '@ts24-htkh/shared';
-import { excelDups, excelStatus, type ExcelRow } from './excel-status';
+import { excelStatus, type ExcelRow } from './excel-status';
 
 /** Phần cần thêm để nạp lại một dòng chưa gửi. */
 type Sendable = Pick<ExcelRow, 'kenhCode' | 'dup'> & { partner: NonNullable<ExcelRow['partner']>; candidates?: ExcelRow['candidates'] };
@@ -34,7 +34,7 @@ export function saveLastBatch(userId: string, batchId: string, rows: ExcelRow[])
   const next = read(userId);
   // Nhận là bỏ hết dòng chờ khỏi mục, nên lần ghi đầu sau khi nhận có mã mới; các lần ghi sau trong lô giữ mã đó.
   const stamp = waitingOf(userId, batchId)[0]?.stamp ?? crypto.randomUUID();
-  const keep = excelDups(rows).flatMap((r): LastBatch['rows'] => {
+  const keep = rows.flatMap((r): LastBatch['rows'] => {
     if (r.state === 'ok') return [];
     const state = r.state === 'run' ? 'unknown' : r.state;
     const text = state === 'err' ? excelStatus(r).text.slice(2) : state === 'wait' ? 'Chưa gửi' : TS24_CREATE_UNSURE_MSG;
