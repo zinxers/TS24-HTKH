@@ -77,6 +77,10 @@ class Fake {
     recordFailedLogin: async (id, threshold, blockSeconds) => {
       this.calls.push(`recordFailedLogin:${id}`);
       const u = this.users.find((x) => x.id === id)!;
+      if (u.login_blocked_until && Date.parse(u.login_blocked_until) <= this.now.getTime()) {
+        u.failed_login_count = 0;
+        u.login_blocked_until = null;
+      }
       u.failed_login_count += 1;
       if (u.failed_login_count >= threshold) {
         u.login_blocked_until = new Date(this.now.getTime() + blockSeconds * 1000).toISOString();

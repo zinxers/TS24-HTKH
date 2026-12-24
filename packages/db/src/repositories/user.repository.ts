@@ -130,7 +130,10 @@ export class UserRepository extends BaseRepository<UserRow> {
     return row ?? null;
   }
 
-  /** Tăng nguyên tử trong một câu: hai lần sai song song không mất lượt đếm. */
+  /**
+   * Tăng nguyên tử trong một câu: hai lần sai song song không mất lượt đếm.
+   * Lần chặn trước đã hết hạn thì đếm lại từ 1.
+   */
   async recordFailedLogin(
     id: string,
     threshold: number,
@@ -138,8 +141,9 @@ export class UserRepository extends BaseRepository<UserRow> {
   ): Promise<FailedLoginResult | null> {
     const [row] = await this.sql<FailedLoginResult[]>`
       update app_user
-      set failed_login_count = failed_login_count + 1,
+      set failed_login_count = case when login_blocked_until <= now() then 1 else failed_login_count + 1 end,
         login_blocked_until = case
+          when login_blocked_until <= now() then null
           when failed_login_count + 1 >= ${threshold} then now() + make_interval(secs => ${blockSeconds})
           else login_blocked_until
         end

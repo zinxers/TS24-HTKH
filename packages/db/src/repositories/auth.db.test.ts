@@ -57,6 +57,16 @@ describe('UserRepository: đăng nhập', () => {
     });
   });
 
+  it('recordFailedLogin sau khi hết chặn: đếm lại từ 1, bỏ mốc chặn cũ', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const users = new UserRepository(tx);
+      const id = await idOf(tx, 'nhan.vien.1b@example.com');
+      await tx`update app_user set failed_login_count = 10, login_blocked_until = now() - interval '1 second' where id = ${id}`;
+      expect(await users.recordFailedLogin(id, 10, 900)).toEqual({ failedLoginCount: 1, loginBlockedUntil: null });
+      expect(await users.recordFailedLogin(id, 10, 900)).toEqual({ failedLoginCount: 2, loginBlockedUntil: null });
+    });
+  });
+
   it('recordFailedLogin với id không có → null', async () => {
     await inRollback(appSql(), async (tx) => {
       const users = new UserRepository(tx);
