@@ -153,13 +153,15 @@ export class UserRepository extends BaseRepository<UserRow> {
   }
 
   /**
-   * Về 0 khi đăng nhập đúng, nhưng chỉ khi không đang bị chặn (kiểm và ghi trong một câu):
-   * một lần sai song song có thể vừa đặt chặn trong lúc verify. Trả false nếu đang bị chặn.
+   * Về 0 khi đăng nhập đúng, nhưng chỉ khi không đang bị chặn và hash vừa kiểm vẫn là hash hiện tại
+   * (kiểm và ghi trong một câu): chặn hoặc mật khẩu mới có thể vừa được đặt trong lúc verify.
+   * Trả false nếu không đổi gì.
    */
-  async clearFailedLoginsUnlessBlocked(id: string): Promise<boolean> {
+  async clearFailedLoginsUnlessBlocked(id: string, verifiedHash: string): Promise<boolean> {
     const rows = await this.sql`
       update app_user set failed_login_count = 0, login_blocked_until = null
-      where id = ${id} and (login_blocked_until is null or login_blocked_until <= now())
+      where id = ${id} and password_hash = ${verifiedHash} and deleted_at is null
+        and (login_blocked_until is null or login_blocked_until <= now())
       returning id`;
     return rows.length > 0;
   }

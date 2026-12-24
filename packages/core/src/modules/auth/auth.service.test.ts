@@ -87,9 +87,10 @@ class Fake {
       }
       return { failedLoginCount: u.failed_login_count, loginBlockedUntil: u.login_blocked_until };
     },
-    clearFailedLoginsUnlessBlocked: async (id) => {
+    clearFailedLoginsUnlessBlocked: async (id, verifiedHash) => {
       this.calls.push(`clearFailedLoginsUnlessBlocked:${id}`);
       const u = this.users.find((x) => x.id === id)!;
+      if (u.password_hash !== verifiedHash) return false;
       if (u.login_blocked_until && Date.parse(u.login_blocked_until) > this.now.getTime()) return false;
       u.failed_login_count = 0;
       u.login_blocked_until = null;
@@ -239,6 +240,21 @@ describe('login', () => {
     expect(fake.sessions).toHaveLength(0);
   });
 
+  it('mật khẩu bị đặt lại trong lúc verify → câu chung, không tạo phiên', async () => {
+    hasher.verify = async () => {
+      user().password_hash = 'h:mat-khau-moi';
+      return true;
+    };
+    await expect(service.login('quan.ly.1@example.com', CORRECT)).rejects.toEqual(new AuthError(MSG_WRONG));
+    expect(fake.sessions).toEqual([]);
+  });
+
+  it('xóa đếm và tạo phiên trong cùng một transaction', async () => {
+    await service.login('quan.ly.1@example.com', CORRECT);
+    expect(fake.transactions).toBe(1);
+    expect(fake.sessions).toHaveLength(1);
+  });
+
   it('lần sai thứ 10: câu chặn theo số đếm, không phụ thuộc đồng hồ app lệch với DB', async () => {
     fake.userStore.recordFailedLogin = async () => ({
       failedLoginCount: 10,
@@ -373,8 +389,8 @@ describe('setPassword', () => {
     await service.login(user().email, CORRECT);
     await service.setPassword(' Quan.Ly.1@Example.com ', 'mat-khau-moi');
     expect(user().password_hash).toBe('h:mat-khau-moi');
-    expect(fake.calls).toContain('setPasswordHash:u1:1');
-    expect(fake.calls).toContain('deleteByUser:u1:1');
+    expect(fake.calls).toContain('setPasswordHash:u1:2');
+    expect(fake.calls).toContain('deleteByUser:u1:2');
     expect(fake.sessions).toHaveLength(0);
   });
 });
