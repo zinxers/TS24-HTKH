@@ -26,7 +26,7 @@ const line = (userId: string, kenh: Kenh, ticket: string, teamId = 't1', created
 });
 const many = (n: number, userId: string, kenh: Kenh, teamId = 't1', createdAt?: string): ReconcileLine[] =>
   Array.from({ length: n }, (_, i) => line(userId, kenh, `TICKET/${1000 + i}`, teamId, createdAt));
-const run = (users: ReconcileUser[], lines: ReconcileLine[], rule?: 1 | 2 | 3 | 4) =>
+const run = (users: ReconcileUser[], lines: ReconcileLine[], rule?: 1 | 2 | 3 | 4 | 5) =>
   reconcileFlags({ teams, users, lines, rateVersions: [], range } satisfies ReconcileInput).filter((f) => !rule || f.rule === rule);
 const U3 = [user('a', 'An'), user('b', 'Bê'), user('c', 'Cê')];
 const NT: Kenh = 'PI Nhận thông tin';
@@ -105,6 +105,42 @@ describe('reconcileFlags', () => {
     expect(f).toHaveLength(1);
     expect(f[0]!.text).toBe('2 ticket cùng kênh do 2 người tính');
     expect(f[0]!.count).toBe(4);
+  });
+
+  it('QT5 một người ghi lặp cùng ticket + kênh', () => {
+    const E: Kenh = 'Email Hoàn Thành';
+    const f = run(U3, [line('a', E, 'TICKET/8'), line('a', E, 'TICKET/8'), line('a', E, 'TICKET/8')]);
+    expect(f.map((x) => x.rule)).toEqual([5]);
+    expect(f[0]!.people.map((p) => p.userId)).toEqual(['a']);
+    expect(f[0]!.text).toBe('TICKET/8 · Email Hoàn Thành ghi 3 lần');
+    expect(f[0]!.count).toBe(3);
+    expect(f[0]!.money).toBe(4500);
+  });
+
+  it('QT5 gộp nhiều ticket của một người vào một cờ', () => {
+    const recs = ['TICKET/1', 'TICKET/2'].flatMap((t) => [line('a', NT, t), line('a', NT, t)]);
+    const f = run(U3, [...recs, line('a', NT, 'TICKET/3')], 5);
+    expect(f).toHaveLength(1);
+    expect(f[0]!.text).toBe('2 ticket ghi lặp cùng kênh, thừa 2 dòng');
+    expect(f[0]!.count).toBe(4);
+  });
+
+  it('QT5 một ticket lặp ở nhiều kênh', () => {
+    const E: Kenh = 'Email Hoàn Thành';
+    const recs = [line('a', NT, 'TICKET/8'), line('a', NT, 'TICKET/8'), line('a', NT, 'TICKET/8'), line('a', E, 'TICKET/8'), line('a', E, 'TICKET/8')];
+    const f = run(U3, recs);
+    expect(f.map((x) => x.rule)).toEqual([5]);
+    expect(f[0]!.text).toBe('TICKET/8 ghi lặp ở 2 kênh, thừa 3 dòng');
+    expect(f[0]!.count).toBe(5);
+  });
+
+  it('QT5 im khi khác kênh, khác người, hoặc là Quản lý', () => {
+    expect(run(U3, [line('a', NT, 'TICKET/1'), line('a', 'PI Hoàn Thành', 'TICKET/1'), line('b', NT, 'TICKET/1')], 5)).toEqual([]);
+    expect(run([user('m', 'Quản', 't1', 'manager')], [line('m', NT, 'TICKET/1'), line('m', NT, 'TICKET/1')], 5)).toEqual([]);
+  });
+
+  it('hai người cùng ticket, một người ghi lặp: có cả QT4 và QT5', () => {
+    expect(run(U3, [line('a', NT, 'TICKET/1'), line('a', NT, 'TICKET/1'), line('b', NT, 'TICKET/1')]).map((x) => x.rule)).toEqual([4, 5]);
   });
 
   it('Quản lý và Trưởng phòng không bị gắn cờ', () => {

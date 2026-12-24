@@ -43,7 +43,7 @@ export interface ReconcileFlagItem {
   name: string;
 }
 export interface ReconcileFlag {
-  rule: 1 | 2 | 3 | 4;
+  rule: 1 | 2 | 3 | 4 | 5;
   people: { userId: string; name: string; team: string }[];
   text: string;
   count: number;

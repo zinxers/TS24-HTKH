@@ -7,6 +7,7 @@ const HIGH_TEXT = RECONCILE_HIGH.join(' / ');
 const isHigh = (l: ReconcileLine): boolean => RECONCILE_HIGH.includes(l.kenh);
 const isHt = (l: ReconcileLine): boolean => l.kenh.endsWith(' Hoàn Thành');
 const ticketKey = (l: ReconcileLine): string => l.ticket;
+const ticketKenhKey = (l: ReconcileLine): string | null => (ticketKey(l) ? `${ticketKey(l)}\n${l.kenh}` : null);
 
 function group<T>(rows: T[], keyFn: (r: T) => string | null): { key: string; rows: T[] }[] {
   const g = new Map<string, T[]>();
@@ -81,11 +82,26 @@ export function reconcileFlags(input: ReconcileInput): ReconcileFlag[] {
       const rows3 = bad.flatMap((t) => t.rows);
       flag(3, [p.key], `${bad.length === 1 ? bad[0]!.key : `${bad.length} ticket`} ghi từ 2 kênh Hoàn Thành`, rows3.length, rows3);
     }
+    // QT5: một ticket + kênh ghi >= 2 dòng; gộp mọi ticket của người vào một cờ
+    const dup = group(p.rows, ticketKenhKey).filter((g) => g.rows.length >= 2);
+    if (dup.length) {
+      const rows5 = dup.flatMap((g) => g.rows);
+      const [ticket, kenh] = dup[0]!.key.split('\n');
+      const nTickets = new Set(rows5.map(ticketKey)).size;
+      const extra = rows5.length - dup.length;
+      const text =
+        dup.length === 1
+          ? `${ticket} · ${kenh} ghi ${rows5.length} lần`
+          : nTickets === 1
+            ? `${ticket} ghi lặp ở ${dup.length} kênh, thừa ${extra} dòng`
+            : `${nTickets} ticket ghi lặp cùng kênh, thừa ${extra} dòng`;
+      flag(5, [p.key], text, rows5.length, rows5);
+    }
   }
 
   // QT4: một ticket + kênh trả cho >= 2 người; một cờ cho mỗi tập người
   const sets = new Map<string, { ids: string[]; groups: { key: string; rows: ReconcileLine[] }[] }>();
-  for (const g of group(paid, (l) => (ticketKey(l) ? `${ticketKey(l)}\n${l.kenh}` : null))) {
+  for (const g of group(paid, ticketKenhKey)) {
     const ids = group(g.rows, (l) => l.userId).map((p) => p.key).sort();
     if (ids.length < 2) continue;
     const k = ids.join('\n');
