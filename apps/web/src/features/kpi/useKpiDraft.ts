@@ -71,6 +71,17 @@ export function appendDraftRows(userId: string, add: Editable[]): DraftRow[] {
 /** Dòng chưa nhập gì, vd dòng cuối vừa thêm bằng Enter. */
 export const isBlankRow = (r: DraftRow) => ![r.ticket, r.kenh, r.phanLoai, r.noiDung].some((s) => s.trim());
 
+/** Số dòng nháp có nội dung đang lưu trên máy. */
+export const countDraftRows = (userId: string) => load(userId).filter((r) => !isBlankRow(r)).length;
+
+export function clearDraft(userId: string): void {
+  try {
+    localStorage.removeItem(keyOf(userId));
+  } catch {
+    /* localStorage bị chặn thì không có gì để xóa */
+  }
+}
+
 /** Nháp nhập KPI tự lưu ở localStorage theo người dùng; localStorage hỏng thì vẫn dùng được trong phiên. */
 export function useKpiDraft(userId: string) {
   const [rows, setRows] = useState<DraftRow[]>(() => load(userId));
