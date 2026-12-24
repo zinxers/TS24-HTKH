@@ -380,6 +380,27 @@ describe('useExcelBatch.pickPartner', () => {
     expect(create.mock.calls.map(([i]) => i.partnerId)).toEqual([21, 23]);
   });
 
+  it('nạp lại, đổi khách rồi đóng tab trước khi Tạo: lần sau nạp lại đúng khách đã đổi', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([many(1), many(2)]);
+    const create = vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValue(AUTH);
+    const a = setup(vi.fn(async () => false)).hook;
+    await act(() => a.result.current.load(file()));
+    await run(a);
+    const b = setup().hook;
+    await act(() => b.result.current.restore(waiting()));
+    act(() => b.result.current.pickPartner(b.result.current.rows[1]!.id, cands[0]!));
+    act(() => b.result.current.pickPartner(b.result.current.rows[1]!.id, cands[2]!));
+    b.unmount();
+    expect(waiting().map((r) => r.khach)).toEqual(['Cty 22', 'Cty 23']);
+
+    create.mockReset().mockImplementation(async (i) => created(i.mst));
+    const c = setup().hook;
+    await act(() => c.result.current.restore(waiting()));
+    await run(c);
+    await run(a); // tab đầu còn danh sách cũ: không được tạo lại
+    expect(create.mock.calls.map(([i]) => i.partnerId)).toEqual([22, 23]);
+  });
+
   it('lô nhớ từ bản cũ không có danh sách khách: vẫn nạp lại được', async () => {
     const send = { kenhCode: 'C', partner: P(22, 'Cty 22') };
     localStorage.setItem('ts24-htkh:ts24-last-batch:u1', JSON.stringify({ cu: { at: '2026-12-24T02:41:00.000Z', rows: [{ line: 2, mst: 'M1', khach: 'Cty 22', noiDung: 'ND', state: 'wait', text: 'Chưa gửi', send }] } }));
