@@ -62,9 +62,9 @@ describe('Ts24TicketService.readExcel', () => {
     const t = setup();
     t.lookup.mockResolvedValue({
       items: [
-        { mst: '111', partner: { id: 5, name: 'A', vat: '111', email: '' }, error: '' },
-        { mst: '222', partner: null, error: 'Không tìm thấy khách hàng có MST 222' },
-        { mst: '444', partner: null, error: '' },
+        { mst: '111', partner: { id: 5, name: 'A', vat: '111', email: '' }, candidates: [], error: '' },
+        { mst: '222', partner: null, candidates: [], error: 'Không tìm thấy khách hàng có MST 222' },
+        { mst: '444', partner: null, candidates: [], error: '' },
       ],
     });
     const { rows } = await t.svc.readExcel(actor, bytes);
@@ -77,6 +77,20 @@ describe('Ts24TicketService.readExcel', () => {
       [null, ''],
       [null, 'Không tìm thấy khách hàng có MST 444'],
     ]);
+  });
+
+  it('chuyển nguyên danh sách khách trùng MST vào dòng; dòng lỗi thì rỗng', async () => {
+    sheet.read.mockReturnValue([HEAD, ['111', 'C', 'a'], ['222', 'C', 'b'], ['111', 'X', 'c']]);
+    const t = setup();
+    const candidates = [{ id: 4, name: 'A', vat: '111', email: 'a@x.vn' }, { id: 5, name: 'B', vat: '111', email: '' }];
+    t.lookup.mockResolvedValue({
+      items: [
+        { mst: '111', partner: candidates[1], candidates, error: '' },
+        { mst: '222', partner: null, candidates: [], error: 'Không tìm thấy khách hàng có MST 222' },
+      ],
+    });
+    const { rows } = await t.svc.readExcel(actor, bytes);
+    expect(rows.map((r) => [r.partner, r.candidates])).toEqual([[{ id: 5, name: 'B' }, candidates], [null, []], [null, []]]);
   });
 
   it('không có MST hợp lệ thì không gọi TS24', async () => {

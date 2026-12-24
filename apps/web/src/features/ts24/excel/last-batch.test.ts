@@ -6,7 +6,7 @@ import { claimWaiting, clearLastBatch, loadLastBatch, saveLastBatch } from './la
 const KEY = 'ts24-htkh:ts24-last-batch:u1';
 const row = (line: number, p: Partial<ExcelRow> = {}): ExcelRow => ({
   id: `r${line}`, state: 'ok', line, mst: `M${line}`, kenhCode: 'C', noiDung: `ND ${line}`, error: '',
-  partner: { id: line, name: `Cty ${line}` }, lookupError: '', closed: true, ...p,
+  partner: { id: line, name: `Cty ${line}` }, candidates: [], lookupError: '', closed: true, ...p,
 });
 
 beforeEach(() => localStorage.clear());

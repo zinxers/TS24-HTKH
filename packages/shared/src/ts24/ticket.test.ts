@@ -172,7 +172,7 @@ describe('12a helpers', () => {
 
 describe('Ts24LookupItem', () => {
   it('là kiểu chung cho kết quả tra khách', () => {
-    const item: import('./ticket').Ts24LookupItem = { mst: '0101234567', partner: null, error: 'x' };
+    const item: import('./ticket').Ts24LookupItem = { mst: '0101234567', partner: null, candidates: [], error: 'x' };
     expect(item.partner).toBeNull();
   });
 });

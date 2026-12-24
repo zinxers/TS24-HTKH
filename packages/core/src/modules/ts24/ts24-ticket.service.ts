@@ -54,9 +54,9 @@ export class Ts24TicketService {
     const uniq = [...new Set(msts)];
     const found = await this.findPartners(actor, uniq);
     const items = uniq.map((mst, i): Ts24LookupItem => {
-      const p = ts24PickPartner(found[i]?.cands ?? []);
-      if (!p) return { mst, partner: null, error: `Không tìm thấy khách hàng có MST ${mst}` };
-      return { mst, partner: { id: p.id, name: p.name, vat: p.vat || '', email: p.email || '' }, error: '' };
+      const all = (found[i]?.cands ?? []).map((p) => ({ id: p.id, name: p.name, vat: p.vat || '', email: p.email || '' }));
+      const partner = ts24PickPartner(all);
+      return { mst, partner, candidates: all.length > 1 ? all : [], error: partner ? '' : `Không tìm thấy khách hàng có MST ${mst}` };
     });
     return { items };
   }

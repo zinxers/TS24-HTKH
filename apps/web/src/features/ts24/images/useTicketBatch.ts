@@ -11,6 +11,7 @@ import {
   ts24KenhRows,
   ts24Stamp,
   ts24Title,
+  type Ts24Partner,
   type Ts24Pick,
   type Ts24TicketTemplate,
 } from '@ts24-htkh/shared';
@@ -30,6 +31,7 @@ export type ImageRow = BatchItem & {
   kenhCode: 'C' | 'PI';
   noiDung: string;
   partner: { id: number; name: string } | null;
+  candidates: Ts24Partner[];
   closed: boolean;
 };
 export type ReadyTemplate = Ts24TicketTemplate & { ticketType: Ts24Pick; tag: Ts24Pick; team: Ts24Pick };
@@ -37,7 +39,7 @@ type Ctx = { template: ReadyTemplate; dateKey: string; fullName: string };
 
 function parseRow(file: File): ImageRow {
   const p = parseTs24ImageName(file.name); // tên gốc, không phải tên .jpg sau khi thu nhỏ
-  const row: ImageRow = { id: crypto.randomUUID(), state: 'wait', file, mst: '', kenhCode: 'C', noiDung: '', partner: null, closed: false };
+  const row: ImageRow = { id: crypto.randomUUID(), state: 'wait', file, mst: '', kenhCode: 'C', noiDung: '', partner: null, candidates: [], closed: false };
   if (!p.ok) return { ...row, state: 'err', error: p.error };
   Object.assign(row, { mst: p.mst, kenhCode: p.kenhCode, noiDung: p.noiDung });
   return file.size > MAX_FILE ? { ...row, state: 'err', error: 'Ảnh lớn hơn 5 MB' } : row;
@@ -62,12 +64,12 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
     const add = files.map(parseRow);
     const msts = [...new Set(add.filter((r) => r.state === 'wait').map((r) => r.mst))];
     try {
-      const found = new Map<string, { partner: ImageRow['partner']; error: string }>();
+      const found = new Map<string, Pick<ImageRow, 'partner' | 'candidates'> & { error: string }>();
       for (let i = 0; i < msts.length; i += TS24_LOOKUP_MAX)
         for (const it of await apiClient.ts24.lookup(msts.slice(i, i + TS24_LOOKUP_MAX))) found.set(it.mst, it);
       for (const r of add.filter((x) => x.state === 'wait')) {
         const it = found.get(r.mst);
-        if (it?.partner) r.partner = { id: it.partner.id, name: it.partner.name };
+        if (it?.partner) Object.assign(r, { partner: { id: it.partner.id, name: it.partner.name }, candidates: it.candidates });
         else Object.assign(r, { state: 'err', error: it?.error || `Không tìm thấy khách hàng có MST ${r.mst}` });
       }
       setRows((rs) => [...rs, ...add]);
@@ -169,6 +171,12 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
     setPhase('idle');
   }
 
+  /** Đổi khách của một dòng còn chờ; lô đang chạy thì bỏ qua. */
+  function pickPartner(rowId: string, { id, name }: Ts24Partner): void {
+    if (phase === 'run') return;
+    setRows((rs) => rs.map((r) => (r.id === rowId && r.state === 'wait' ? { ...r, partner: { id, name } } : r)));
+  }
+
   /** Xóa danh sách ảnh và tóm tắt; chỉ gọi khi lô không chạy. */
   function clear(): void {
     setRows([]);
@@ -177,5 +185,5 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
     reported.current.clear();
   }
 
-  return { rows, phase, progress, summary, error, addFiles, start, clear, stop: () => void (signal.current.stopped = true) };
+  return { rows, phase, progress, summary, error, addFiles, pickPartner, start, clear, stop: () => void (signal.current.stopped = true) };
 }

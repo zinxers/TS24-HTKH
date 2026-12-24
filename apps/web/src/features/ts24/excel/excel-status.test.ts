@@ -3,7 +3,7 @@ import { excelCounts, excelStatus, excelSummary, type ExcelRow } from './excel-s
 
 const row = (p: Partial<ExcelRow> = {}): ExcelRow => ({
   id: 'r1', state: 'wait', line: 2, mst: '0101', kenhCode: 'C', noiDung: 'In HĐ', error: '',
-  partner: { id: 7, name: 'Cty A' }, lookupError: '', closed: false, ...p,
+  partner: { id: 7, name: 'Cty A' }, candidates: [], lookupError: '', closed: false, ...p,
 });
 const ok = (name: string, warning = '') => ({ odooId: 1, name, warning, closed: true });
 

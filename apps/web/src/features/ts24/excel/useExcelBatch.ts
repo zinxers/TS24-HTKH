@@ -9,6 +9,7 @@ import {
   ts24KenhRows,
   ts24Stamp,
   ts24Title,
+  type Ts24Partner,
 } from '@ts24-htkh/shared';
 import { apiClient } from '../../../lib/api-client';
 import { errorMessage } from '../../../lib/errors';
@@ -88,7 +89,7 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
     setRestored(true);
     setRows(
       waiting.flatMap((r) =>
-        r.send ? [{ ...r.send, id: crypto.randomUUID(), line: r.line, mst: r.mst, noiDung: r.noiDung, error: '', lookupError: '', state: 'wait' as const, closed: false }] : [],
+        r.send ? [{ ...r.send, id: crypto.randomUUID(), line: r.line, mst: r.mst, noiDung: r.noiDung, candidates: [], error: '', lookupError: '', state: 'wait' as const, closed: false }] : [],
       ),
     );
   }
@@ -180,8 +181,21 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
     setPhase('idle');
   }
 
+  /** Đổi khách của một dòng còn chờ; lô đang chạy thì bỏ qua. */
+  function pickPartner(rowId: string, { id, name }: Ts24Partner): void {
+    if (running.current) return;
+    const next = rowsRef.current.map((r) => (r.id === rowId && r.state === 'wait' ? { ...r, partner: { id, name } } : r));
+    setRows(next);
+    // Lô đã dừng đang được nhớ trên máy: ghi khách mới để nạp lại không dùng khách cũ.
+    // Chỉ ghi khi mục của chính lô này còn nguyên: tab khác đã nhận các dòng thì ghi vào sẽ tạo trùng ticket.
+    const batch = old.current;
+    if (!batch?.claim || JSON.stringify(waitingOf(userId, batch.id)) !== JSON.stringify(batch.claim)) return;
+    saveLastBatch(userId, batch.id, next);
+    batch.claim = waitingOf(userId, batch.id);
+  }
+
   /** Bỏ các dòng chờ trùng với dòng trước trong file. */
   const dropDups = () => setRows((rs) => rs.filter((r) => !(r.state === 'wait' && r.dup)));
 
-  return { rows, phase, progress, summary, error, restored, load, restore, start, dropDups, clear: reset, stop: () => void (signal.current.stopped = true) };
+  return { rows, phase, progress, summary, error, restored, load, restore, pickPartner, start, dropDups, clear: reset, stop: () => void (signal.current.stopped = true) };
 }

@@ -1,3 +1,5 @@
+import type { Ts24Partner } from '@ts24-htkh/shared';
+import { PartnerCell } from '../PartnerCell';
 import type { ImageRow } from './useTicketBatch';
 
 /** Trạng thái dòng, câu chữ theo spec 6.2. */
@@ -16,8 +18,8 @@ export function rowStatus(r: ImageRow): string {
   }
 }
 
-/** Bảng ảnh: desktop là bảng; ≤640px mỗi ảnh một thẻ 2 hàng (tên/MST, trạng thái). */
-export function BatchTable({ rows }: { rows: ImageRow[] }) {
+/** Bảng ảnh: desktop là bảng; ≤640px mỗi ảnh một thẻ 2 hàng (tên/MST, trạng thái), thêm hàng chọn khách khi MST ra nhiều khách. */
+export function BatchTable({ rows, locked, onPick }: { rows: ImageRow[]; locked: boolean; onPick: (rowId: string, partner: Ts24Partner) => void }) {
   return (
     <div className="ts24-batch-wrap">
       <table className="ts24-batch" aria-label="Ảnh trong lô">
@@ -46,7 +48,15 @@ export function BatchTable({ rows }: { rows: ImageRow[] }) {
               <td className="c-name" title={r.file.name}>{r.file.name}</td>
               <td className="c-mst">{r.mst || '–'}</td>
               <td className="c-kenh">{r.mst ? r.kenhCode : '–'}</td>
-              <td className="c-khach">{r.partner?.name ?? '–'}</td>
+              <td className="c-khach">
+                <PartnerCell
+                  label={`Khách của ${r.file.name}`}
+                  partner={r.partner}
+                  candidates={r.candidates}
+                  disabled={locked || r.state !== 'wait'}
+                  onPick={(p) => onPick(r.id, p)}
+                />
+              </td>
               <td className="c-st">
                 {rowStatus(r)}
                 {r.result?.warning && <span className="warn">{r.result.warning}</span>}

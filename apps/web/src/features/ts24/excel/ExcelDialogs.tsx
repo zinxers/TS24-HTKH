@@ -16,6 +16,7 @@ type Props = {
   future: boolean;
   count: 1 | 2;
   dups: number[];
+  partnerHint: string | null;
   progress: { done: number; total: number };
   leaveOpen: boolean;
   onStay: () => void;
@@ -32,6 +33,7 @@ export function ExcelDialogs(p: Props) {
     `Ngày áp dụng ${p.date.split('-').reverse().join('/')}${p.future ? ' (ở tương lai, kiểm tra lại)' : ''}. Ticket đóng ngay sau khi tạo; mỗi ticket thêm ${p.count} dòng nháp vào Báo cáo.`,
     ...(p.bad > 0 ? [`Bỏ qua ${p.bad} dòng lỗi.`] : []),
     ...(p.dups.length > 0 ? [`Dòng ${lineList(p.dups)} trùng MST, Kênh và Nội dung với dòng trước.`] : []),
+    ...(p.partnerHint ? [p.partnerHint] : []),
   ].join('\n');
   return (
     <>

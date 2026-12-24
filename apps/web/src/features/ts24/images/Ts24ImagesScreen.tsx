@@ -14,6 +14,7 @@ import { useKpiDraft } from '../../kpi/useKpiDraft';
 import { BatchActions, batchBlocked, batchCounts } from '../BatchActions';
 import { BatchNotice, runningNotice } from '../BatchNotice';
 import { Ts24LoginDialog } from '../Ts24LoginDialog';
+import { partnerHint } from '../PartnerCell';
 import { OdooSelect } from '../OdooSelect';
 import { TemplateField } from '../TemplateField';
 import { TemplateSummary } from '../TemplateSummary';
@@ -140,12 +141,12 @@ export function Ts24ImagesScreen() {
       >
         {batch.error && <p role="alert" className="banner-error">{batch.error}</p>}
       </BatchNotice>
-      {batch.rows.length > 0 && <BatchTable rows={batch.rows} />}
+      {batch.rows.length > 0 && <BatchTable rows={batch.rows} locked={running} onPick={batch.pickPartner} />}
 
       <ConfirmDialog
         open={ask === 'create'}
         title="Tạo ticket TS24?"
-        message={`Tạo ${valid} ticket, Odoo gửi email cho khách, không thu hồi được.`}
+        message={[`Tạo ${valid} ticket, Odoo gửi email cho khách, không thu hồi được.`, partnerHint(batch.rows)].filter(Boolean).join('\n')}
         confirmLabel="Tạo ticket"
         finalFocus={runningNotice}
         onCancel={() => setAsk(null)}
