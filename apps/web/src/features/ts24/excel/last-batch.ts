@@ -4,10 +4,13 @@ import { excelStatus, type ExcelRow } from './excel-status';
 /** Phần cần thêm để nạp lại một dòng chưa gửi. */
 type Sendable = Pick<ExcelRow, 'kenhCode' | 'dup'> & { partner: NonNullable<ExcelRow['partner']> };
 
-/** Dòng cần xem của lô Excel gần nhất, lưu trên máy đang dùng. Chỉ dòng `wait` (chắc chắn chưa gửi) có `send` và nạp lại được. */
+/**
+ * Dòng cần xem của lô Excel gần nhất, lưu trên máy đang dùng. Chỉ dòng `wait` (chắc chắn chưa gửi) có `send` và nạp lại được.
+ * `stamp` đổi ở mỗi lần ghi: tab khác đã nhận rồi ghi lại cùng dòng thì danh sách cũ không khớp nữa, `claimWaiting` từ chối.
+ */
 export type LastBatch = {
   at: string;
-  rows: { line: number; mst: string; khach: string; noiDung: string; state: 'unknown' | 'err' | 'wait'; text: string; send?: Sendable }[];
+  rows: { line: number; mst: string; khach: string; noiDung: string; state: 'unknown' | 'err' | 'wait'; text: string; send?: Sendable; stamp?: string }[];
 };
 
 /** Mỗi lô một mục: hai tab chạy cùng lúc không ghi đè nhau. */
@@ -28,11 +31,12 @@ function read(userId: string): Stored {
  * tab đóng giữa chừng thì ticket có thể đã được tạo.
  */
 export function saveLastBatch(userId: string, batchId: string, rows: ExcelRow[]): void {
+  const stamp = crypto.randomUUID();
   const keep = rows.flatMap((r): LastBatch['rows'] => {
     if (r.state === 'ok') return [];
     const state = r.state === 'run' ? 'unknown' : r.state;
     const text = state === 'err' ? excelStatus(r).text.slice(2) : state === 'wait' ? 'Chưa gửi' : TS24_CREATE_UNSURE_MSG;
-    return [{ line: r.line, mst: r.mst, khach: r.partner?.name ?? '', noiDung: r.noiDung, state, text, ...(state === 'wait' && r.partner && { send: { kenhCode: r.kenhCode, partner: r.partner, dup: r.dup } }) }];
+    return [{ line: r.line, mst: r.mst, khach: r.partner?.name ?? '', noiDung: r.noiDung, state, text, ...(state === 'wait' && { stamp }), ...(state === 'wait' && r.partner && { send: { kenhCode: r.kenhCode, partner: r.partner, dup: r.dup } }) }];
   });
   const next = read(userId);
   if (keep.length > 0) next[batchId] = { at: new Date().toISOString(), rows: keep };
