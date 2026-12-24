@@ -14,7 +14,7 @@ type Entry = { method: number; size: number; local: number };
 /**
  * Mở zip và trả hàm đọc từng mục theo tên (undefined khi không có). Chỉ giải nén mục được hỏi.
  * `maxBytes` là trần chung cho mọi lần đọc, tính theo byte giải nén thật chứ không theo kích thước khai báo.
- * shortcut: không đọc zip64, nâng khi nhận file trên 4 GB (hiện file tải lên tối đa 4 MB).
+ * shortcut: không đọc zip64 (Excel chỉ dùng cho file trên 4 GB); thêm khi có công cụ khác xuất file nhỏ kiểu zip64.
  */
 export function openZip(bytes: Uint8Array, maxBytes: number): (name: string) => Uint8Array | undefined {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
