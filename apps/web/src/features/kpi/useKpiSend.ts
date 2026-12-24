@@ -15,7 +15,7 @@ const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false });
 
 /** Gửi nháp KPI: kiểm trên máy trước, chỉ gửi dòng hợp lệ, chia lượt; dòng sai ở lại kèm lỗi. */
-export function useKpiSend(draft: ReturnType<typeof useKpiDraft>, ask: (action: PendingAction) => void) {
+export function useKpiSend(draft: ReturnType<typeof useKpiDraft>, ask: (action: PendingAction) => void, userId: string) {
   const [sent, setSent] = useState<SentRow[]>([]);
   const [progress, setProgress] = useState<string | null>(null);
   const { rows } = draft;
@@ -47,7 +47,7 @@ export function useKpiSend(draft: ReturnType<typeof useKpiDraft>, ask: (action: 
           for (const [idx, batch] of batches.entries()) {
             i = idx;
             setProgress(`Đang gửi lượt ${idx + 1}/${k}`);
-            const { createdAt, results } = await apiClient.kpi.submit(batch.map(toInput));
+            const { createdAt, results } = await apiClient.kpi.submit(batch.map(toInput), userId);
             draft.applyResults(results);
             const done = batch.filter((r) => results.some((y) => y.rowId === r.rowId && y.status === 'ok'));
             setSent((prev) => [...done.map((r) => ({ ...toInput(r), when: hhmm(createdAt) })).reverse(), ...prev]);
@@ -57,11 +57,11 @@ export function useKpiSend(draft: ReturnType<typeof useKpiDraft>, ask: (action: 
           if (e instanceof ApiError && e.status === 401) throw e;
           const api = e instanceof ApiError ? e : null;
           // Không có phản hồi thì chưa chắc server chưa ghi; gửi lại an toàn vì server bỏ qua row_id đã có.
-          const why = api ? errorMessage(e) : 'Không kết nối được máy chủ, hãy kiểm tra mạng';
+          const why = api ? errorMessage(e).replace(/\.$/, '') : 'Không kết nối được máy chủ, hãy kiểm tra mạng';
           const refused = api !== null && api.status >= 400 && api.status < 500; // gửi lại y nguyên vẫn bị từ chối
           const text =
             i > 0
-              ? `Đã gửi ${x}/${good.length} dòng. ${why}. Bấm Gửi để gửi tiếp.`
+              ? `Đã gửi ${x}/${good.length} dòng. ${why}.${refused ? '' : ' Bấm Gửi để gửi tiếp.'}`
               : `Gửi chưa xong ${good.length} dòng, nháp vẫn còn trên máy này. ${why}.${refused ? '' : ' Bấm Gửi để thử lại, dòng đã ghi nhận không bị tính hai lần.'}`;
           throw new ApiError(api?.code ?? 'PARTIAL', api?.status ?? 0, text);
         } finally {

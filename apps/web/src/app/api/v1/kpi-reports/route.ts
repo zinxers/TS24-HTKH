@@ -9,7 +9,7 @@ export function POST(req: Request): Promise<Response> {
   return handle(async () => {
     const user = await requireUser();
     // Từng dòng được service kiểm; dòng rác thành lỗi theo dòng, không làm hỏng cả lần gửi.
-    const { rows } = parseVi(kpiSubmitSchema, await readJson(req));
-    return Response.json(await getContainer().kpiReportService.submit(user, rows));
+    const { rows, userId } = parseVi(kpiSubmitSchema, await readJson(req));
+    return Response.json(await getContainer().kpiReportService.submit(user, rows, userId));
   });
 }

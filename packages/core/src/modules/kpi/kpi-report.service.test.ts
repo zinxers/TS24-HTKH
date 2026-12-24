@@ -1,7 +1,7 @@
 import type { KenhSummary, KpiItemRow, NewKpiReport } from '@ts24-htkh/db';
 import { isoDate, KENH, type CurrentUser, type KpiRange } from '@ts24-htkh/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { AuthError } from '../../errors';
+import { AuthError, ConflictError } from '../../errors';
 import type { KpiRateStore, KpiReportStore, Repos, UnitOfWork } from '../../unit-of-work';
 import { fakeActors } from '../auth/lock-actor.fakes';
 import { KpiReportService } from './kpi-report.service';
@@ -174,6 +174,18 @@ describe('submit', () => {
     fake.actors.rows.set('S', { ...fake.actors.rows.get('S')!, team_id: 'team-moi', full_name: 'Tên Mới' });
     await service.submit(S, [valid('row-0001')]);
     expect(fake.inserted[0]![0]).toMatchObject({ userId: 'S', teamId: 'team-moi', fullName: 'Tên Mới' });
+  });
+
+  it('nháp của tài khoản khác → ConflictError, không ghi dòng nào', async () => {
+    await expect(service.submit(S, [valid('row-0001')], 'H')).rejects.toEqual(
+      new ConflictError('Trình duyệt đã đăng nhập tài khoản khác. Tải lại trang rồi gửi lại.'),
+    );
+    expect(fake.inserted).toEqual([]);
+  });
+
+  it.each([['trùng người gửi', 'S'], ['không có (client cũ)', undefined]])('chủ nháp %s → ghi như thường', async (_n, ownerId) => {
+    await service.submit(S, [valid('row-0001')], ownerId);
+    expect(fake.inserted[0]![0]).toMatchObject({ rowId: 'row-0001', userId: 'S' });
   });
 
   it('vừa bị khóa → AuthError, không ghi dòng nào', async () => {

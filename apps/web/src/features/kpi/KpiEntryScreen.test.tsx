@@ -143,6 +143,28 @@ describe('KpiEntryScreen', () => {
       expect(msg).toContain('Gửi thành 3 lượt, mỗi lượt tối đa 300 dòng.');
       await waitFor(() => expect(foot().queryByRole('button', { name: /^Gửi/ })).toBeNull());
       expect(sizes(submit)).toEqual([300, 300, 50]);
+      // Gửi kèm id chủ nháp ở mọi lượt.
+      expect(submit.mock.calls.map((c) => c[1])).toEqual(['u1', 'u1', 'u1']);
+    });
+
+    const OTHER = 'Trình duyệt đã đăng nhập tài khoản khác. Tải lại trang rồi gửi lại.';
+
+    it('409 tài khoản khác: hiện câu lỗi, nháp còn nguyên, không mời bấm Gửi lại', async () => {
+      seed(2);
+      vi.spyOn(apiClient.kpi, 'submit').mockRejectedValue(new ApiError('CONFLICT', 409, OTHER));
+      await sendAll(2);
+      const text = `Gửi chưa xong 2 dòng, nháp vẫn còn trên máy này. ${OTHER}`;
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(JSON.parse(localStorage.getItem('ts24-htkh:kpi-draft:u1')!)).toHaveLength(2);
+    });
+
+    it('409 ở lượt 2: báo số đã gửi, không mời bấm Gửi tiếp', async () => {
+      seed(301);
+      vi.spyOn(apiClient.kpi, 'submit')
+        .mockImplementationOnce(async (rows) => okAll(rows))
+        .mockRejectedValueOnce(new ApiError('CONFLICT', 409, OTHER));
+      await sendAll(301);
+      expect(await screen.findByText(`Đã gửi 300/301 dòng. ${OTHER}`)).toBeInTheDocument();
     });
 
     it('300 dòng: một lượt, không có câu chia lượt', async () => {
