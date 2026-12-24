@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Nạp dữ liệu public của một bản sao lưu vào DB đích trong một transaction: nạp đủ, hoặc giữ nguyên dữ liệu cũ.
+# Không nạp phiên đăng nhập và phiên TS24.
 # Vào: TARGET_URL, DUMP_FILE (dump custom đã giải mã), COUNTS_FILE (file ghi số dòng sau khi nạp),
 #      EXPECTED_COUNTS_FILE (tùy chọn, số dòng phải khớp). DB đích phải có sẵn schema.
 # Log của repo public ai cũng xem được: giấu stderr có thể kèm dữ liệu hay chuỗi kết nối, psql chỉ in mã lỗi.
@@ -27,6 +28,8 @@ pg_restore --data-only --schema=public --file="$tmp/data.sql" "$DUMP_FILE" 2> /d
   echo "set local session_replication_role = replica;"
   echo "do \$\$ begin execute (select 'truncate ' || string_agg(format('public.%I', tablename), ', ') || ' restart identity cascade' from pg_tables where schemaname = 'public'); end \$\$;"
   cat "$tmp/data.sql"
+  # Phiên trong bản sao lưu có thể đã bị thu hồi sau lúc sao lưu: xóa, mọi người đăng nhập lại.
+  echo "delete from public.user_session; delete from public.ts24_session;"
   # Dump đúng định dạng nhưng không có dữ liệu: hoàn tác thay vì để DB trống.
   echo "do \$\$ begin if not exists (select from public.app_user) then raise exception using errcode = 'P0002'; end if; end \$\$;"
 } > "$tmp/load.sql"

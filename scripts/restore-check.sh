@@ -13,6 +13,7 @@ set -euo pipefail
 dung() { echo "::error::$1" >&2; exit 1; }
 sql() { psql -X -q -At -F ' ' -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate --dbname="$@"; }
 phien_ban='select version from supabase_migrations.schema_migrations order by 1'
+tai_khoan="select id, status = 'active' and deleted_at is null, md5(password_hash) from public.app_user"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -21,7 +22,8 @@ trap 'rm -rf "$tmp"' EXIT
 {
   pg_dump --dbname="$SOURCE_URL" --schema=public --schema-only --no-owner --no-privileges --format=custom --file="$tmp/schema.dump" &&
     sql "$SOURCE_URL" --file="$(dirname "$0")/row-counts.sql" > "$tmp/hien-tai" &&
-    sql "$SOURCE_URL" -c "$phien_ban" > "$tmp/mig-hien-tai"
+    sql "$SOURCE_URL" -c "$phien_ban" > "$tmp/mig-hien-tai" &&
+    sql "$SOURCE_URL" -c "$tai_khoan" > "$tmp/tk-hien-tai"
 } 2> /dev/null || dung "Không đọc được production."
 
 # Policy RLS trong schema nhắc tới role ts24_app; pg_restore --schema không tự tạo schema.
@@ -47,6 +49,10 @@ awk '$4 == "TABLE" && $5 == "DATA" && $6 == "public" { print $7 }' "$tmp/muc-luc
 bang_moi=$(chi_co "$tmp/hien-tai" "$tmp/bang-sao-luu")
 mig_thieu=$(chi_co "$tmp/mig-hien-tai" "$tmp/mig-sao-luu")
 mig_thua=$(chi_co "$tmp/mig-sao-luu" "$tmp/mig-hien-tai")
+# Log công khai: chỉ in số lượng tài khoản, không in id, email hay hash.
+sql "$TEMP_URL" -c "$tai_khoan" > "$tmp/tk-sao-luu"
+mo_lai=$(awk 'FILENAME == ARGV[1] { co[$1] = $2; next } $2 == "t" && co[$1] != "t" { n++ } END { print n + 0 }' "$tmp/tk-hien-tai" "$tmp/tk-sao-luu")
+mat_khau_cu=$(awk 'FILENAME == ARGV[1] { co[$1] = $3; next } ($1 in co) && co[$1] != $3 { n++ } END { print n + 0 }' "$tmp/tk-hien-tai" "$tmp/tk-sao-luu")
 {
   echo "Bản sao lưu: $BACKUP_NAME"
   echo
@@ -54,6 +60,10 @@ mig_thua=$(chi_co "$tmp/mig-sao-luu" "$tmp/mig-hien-tai")
   echo '|---|---:|---:|'
   awk 'NR == FNR { cu[$1] = $2; next } { printf "| %s | %s | %s |\n", $1, cu[$1], $2 }' "$tmp/hien-tai" "$COUNTS_FILE"
   echo
+  echo 'Phiên đăng nhập và phiên TS24 không được phục hồi: mọi người đăng nhập lại.'
+  echo
+  if [ "$mo_lai" -gt 0 ]; then echo "**Cảnh báo:** $mo_lai tài khoản đang khóa hoặc đã xóa trên production sẽ hoạt động trở lại"; echo; fi
+  if [ "$mat_khau_cu" -gt 0 ]; then echo "**Cảnh báo:** $mat_khau_cu tài khoản sẽ quay về mật khẩu cũ"; echo; fi
   if [ -n "$bang_moi" ]; then echo "**Cảnh báo:** bản sao lưu chưa có các bảng sau, phục hồi xong chúng sẽ rỗng: $bang_moi"; echo; fi
   if [ -n "$mig_thieu" ]; then echo "**Cảnh báo:** migration production có mà bản sao lưu chưa có: $mig_thieu"; echo; fi
   if [ -n "$mig_thua" ]; then echo "**Cảnh báo:** migration bản sao lưu có mà production chưa có: $mig_thua"; echo; fi

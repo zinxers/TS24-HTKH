@@ -20,14 +20,22 @@ Cấu hình một lần: `production.md` mục 2. Cần Trưởng phòng đồng
    - `confirm`: gõ `ts24-htkh`. Gõ sai hoặc chọn nhánh khác thì cả hai job bị bỏ qua (Skipped).
 4. Chờ job **Kiểm tra** xanh. Mở trang tóm tắt của lần chạy, xem bảng số dòng và các dòng **Cảnh báo**. Job này đỏ thì
    production chưa bị đụng tới.
+   Có cảnh báo tài khoản hoạt động trở lại: trước khi duyệt, chạy trong Supabase SQL Editor và giữ kết quả để khóa lại ở
+   bước 7 (không dán vào GitHub, log ở đó công khai):
+
+   ```sql
+   select full_name, email, status, deleted_at from app_user where status = 'locked' or deleted_at is not null;
+   ```
+
 5. **Review deployments** → chọn `production-restore` → **Approve and deploy** để ghi production, hoặc **Reject** để dừng.
    Duyệt ngay sau khi xem bảng; để qua ngày hoặc vừa chạy migration thì Reject rồi chạy lại, vì bảng so sánh đã cũ.
    Không thấy bước chờ duyệt mà job Phục hồi tự chạy: Environment thiếu người duyệt, sửa theo `production.md` mục 2.
 6. Job **Phục hồi** sao lưu hiện trạng, rồi nạp. Đọc câu lỗi nếu đỏ:
    - "đã hoàn tác; dữ liệu cũ giữ nguyên": production không đổi.
    - "Đã nạp nhưng ...": dữ liệu **đã** thay. Số dòng lệch thường do còn người đang ghi; bảng tắt RLS thì bật lại ngay.
-7. Xanh thì đăng nhập web, xem KPI một nhân viên. **Khóa lại tài khoản của người đã nghỉ** nếu họ bị khóa sau lúc sao
-   lưu: tài khoản, mật khẩu và phiên đăng nhập đều quay về lúc đó. Rồi báo phòng dùng lại.
+7. Xanh thì đăng nhập web, xem KPI một nhân viên. **Khóa lại tài khoản của người đã nghỉ** theo danh sách giữ ở bước 4:
+   tài khoản và mật khẩu quay về lúc sao lưu. Phiên đăng nhập và phiên TS24 không được nạp, mọi người đăng nhập lại; ai đổi
+   mật khẩu sau lúc sao lưu thì dùng mật khẩu cũ. Rồi báo phòng dùng lại.
 8. Xóa file trong release nháp.
 
 **Diễn tập** (mỗi tháng): làm bước 2 tới 4 rồi **Reject**. Production không đổi, không cần báo phòng ngừng dùng.
@@ -142,8 +150,9 @@ Schema, role, quyền, RLS lấy từ migration (nguồn chuẩn); bản sao lư
 7. Kiểm: số dòng (lệnh mục 3, đổi sang `$TARGET_URL`) khớp log run (số dòng trong log đếm ngay sau `pg_dump` bằng
    kết nối khác, nếu có người ghi lúc 02:00 có thể lệch vài dòng); RLS (`production.md` mục 3) ra 0; đăng nhập web
    được; xem KPI một nhân viên. Rồi báo cả phòng dùng lại.
-8. Phiên đăng nhập (`user_session`) và phiên TS24 (`ts24_session`) nạp theo bản sao lưu. Project mới mà đặt
-   `TS24_SESSION_KEY` khác thì chạy `delete from ts24_session;` (ADR-0012); người dùng gặp lỗi phiên thì đăng nhập lại.
+8. Quy trình tay nạp cả phiên đăng nhập và phiên TS24 cũ: chạy `delete from user_session; delete from ts24_session;` trên
+   DB đích trước khi báo phòng dùng lại, mọi người đăng nhập lại. Khóa lại tài khoản của người đã nghỉ nếu họ bị khóa
+   sau lúc sao lưu.
 9. Xóa `data.sql` (dữ liệu thật không mã hóa) cùng `ts24.dump` (mục 5).
 
 ## 5. Dọn

@@ -32,7 +32,8 @@ một khóa ghi. Repo public: log, ô nhập và artifact của workflow ai cũn
 - **Rủi ro chính:** ai chiếm được tài khoản GitHub của chủ repo có thể tự duyệt và ghi hoặc xóa dữ liệu. Giảm bằng
   Environment, người duyệt, chỉ `main`, xác thực hai lớp. Nghi lộ thì đổi mật khẩu `postgres` ngay
   (`docs/runbooks/production.md` mục 2).
-- Phục hồi làm mất mọi thứ nhập sau lúc sao lưu; tài khoản, mật khẩu và phiên đăng nhập cũng quay về lúc đó.
+- Phục hồi làm mất mọi thứ nhập sau lúc sao lưu; tài khoản và mật khẩu cũng quay về lúc đó. Phiên đăng nhập và
+  phiên TS24 bị xóa, mọi người đăng nhập lại.
 - DB hỏng tới mức không sao lưu hiện trạng được thì workflow dừng: làm theo quy trình tay trong `khoi-phuc-backup.md`.
 - Chưa kiểm được trước khi merge: `GITHUB_TOKEN` tải file từ release nháp (kiểm ở lần diễn tập đầu); bước ghi vào
   production thật (diễn tập có Reject không chạy tới).
