@@ -197,7 +197,7 @@ it('ghi dòng đang gửi vào máy trước khi gọi createTicket; xong thì b
 });
 
 it('dropDups bỏ dòng chờ bị trùng, giữ dòng khác', async () => {
-  vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1), xrow(2, { dup: 2 }), xrow(3, { error: 'Thiếu MST', dup: 2 })]);
+  vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1), xrow(2, { partner: P(1, 'Cty 1'), dup: 2 }), xrow(3, { error: 'Thiếu MST', dup: 2 })]);
   const { hook } = setup();
   await act(() => hook.result.current.load(file()));
   act(() => hook.result.current.dropDups());
@@ -220,7 +220,7 @@ describe('useExcelBatch.restore', () => {
     saveLastBatch('u1', 'cu', [
       { ...xrow(1), id: 'a', state: 'unknown', closed: false },
       { ...xrow(2), id: 'b', state: 'wait', closed: false },
-      { ...xrow(3, { dup: 3 }), id: 'c', state: 'wait', closed: false },
+      { ...xrow(3, { partner: P(2, 'Cty 2'), dup: 3 }), id: 'c', state: 'wait', closed: false },
     ]);
   const waiting = () => loadLastBatch('u1')!.rows.filter((r) => r.state === 'wait');
 
@@ -233,7 +233,7 @@ describe('useExcelBatch.restore', () => {
     expect(hook.result.current.restored).toBe(true);
     expect(create).not.toHaveBeenCalled();
     await run(hook);
-    expect(create.mock.calls.map(([i]) => [i.mst, i.partnerId])).toEqual([['M2', 2], ['M3', 3]]);
+    expect(create.mock.calls.map(([i]) => [i.mst, i.partnerId])).toEqual([['M2', 2], ['M3', 2]]);
     expect(loadLastBatch('u1')!.rows.map((r) => r.mst)).toEqual(['M1']);
   });
 
@@ -362,7 +362,7 @@ describe('useExcelBatch.pickPartner', () => {
     expect(partners(hook)[0]).toEqual(P(21, 'Cty 21'));
   });
 
-  it('dừng giữa lô, đổi khách rồi nạp lại ở lần mở sau: tạo bằng khách đã chọn', async () => {
+  it('dừng giữa lô, đổi khách rồi nạp lại ở lần mở sau: còn danh sách khách, tạo bằng khách đã chọn', async () => {
     vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([many(1), many(2)]);
     const create = vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValue(AUTH);
     const a = setup(vi.fn(async () => false)).hook;
@@ -375,9 +375,26 @@ describe('useExcelBatch.pickPartner', () => {
     create.mockReset().mockImplementation(async (i) => created(i.mst));
     const b = setup().hook;
     await act(() => b.result.current.restore(waiting()));
-    expect(b.result.current.rows.map((r) => r.candidates)).toEqual([[], []]);
+    expect(b.result.current.rows.map((r) => r.candidates)).toEqual([cands, cands]);
     await run(b);
     expect(create.mock.calls.map(([i]) => i.partnerId)).toEqual([21, 23]);
+  });
+
+  it('lô nhớ từ bản cũ không có danh sách khách: vẫn nạp lại được', async () => {
+    const send = { kenhCode: 'C', partner: P(22, 'Cty 22') };
+    localStorage.setItem('ts24-htkh:ts24-last-batch:u1', JSON.stringify({ cu: { at: '2026-12-24T02:41:00.000Z', rows: [{ line: 2, mst: 'M1', khach: 'Cty 22', noiDung: 'ND', state: 'wait', text: 'Chưa gửi', send }] } }));
+    const { hook } = setup();
+    await act(() => hook.result.current.restore(waiting()));
+    expect(hook.result.current.rows).toMatchObject([{ partner: send.partner, candidates: [] }]);
+  });
+
+  it('dropDups giữ dòng trùng đã chọn khách khác', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([many(1), { ...many(2), dup: 2 }, { ...many(3), dup: 2 }]);
+    const { hook } = setup();
+    await act(() => hook.result.current.load(file()));
+    act(() => hook.result.current.pickPartner(hook.result.current.rows[1]!.id, cands[0]!));
+    act(() => hook.result.current.dropDups());
+    expect(hook.result.current.rows.map((r) => r.mst)).toEqual(['M1', 'M2']);
   });
 
   it('tab khác đã tạo các dòng chưa gửi: đổi khách ở tab cũ không đưa dòng trở lại, không tạo trùng', async () => {

@@ -18,7 +18,7 @@ import { isTs24Auth } from '../ts24-errors';
 import { runTicketBatch } from '../images/ticket-batch';
 import type { ReadyTemplate } from '../images/useTicketBatch';
 import { claimWaiting, clearLastBatch, saveLastBatch, waitingOf, type LastBatch } from './last-batch';
-import { excelSummary, type ExcelRow } from './excel-status';
+import { excelDups, excelSummary, type ExcelRow } from './excel-status';
 
 type Ctx = { template: ReadyTemplate; dateKey: string; fullName: string; count: 1 | 2 };
 
@@ -89,7 +89,7 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
     setRestored(true);
     setRows(
       waiting.flatMap((r) =>
-        r.send ? [{ ...r.send, id: crypto.randomUUID(), line: r.line, mst: r.mst, noiDung: r.noiDung, candidates: [], error: '', lookupError: '', state: 'wait' as const, closed: false }] : [],
+        r.send ? [{ ...r.send, id: crypto.randomUUID(), line: r.line, mst: r.mst, noiDung: r.noiDung, candidates: r.send.candidates ?? [], error: '', lookupError: '', state: 'wait' as const, closed: false }] : [],
       ),
     );
   }
@@ -194,8 +194,11 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
     batch.claim = waitingOf(userId, batch.id);
   }
 
-  /** Bỏ các dòng chờ trùng với dòng trước trong file. */
-  const dropDups = () => setRows((rs) => rs.filter((r) => !(r.state === 'wait' && r.dup)));
+  /** Bỏ các dòng chờ trùng với dòng trước trong file (cùng khách đang chọn). */
+  const dropDups = () => setRows((rs) => {
+    const drop = new Set(excelDups(rs).filter((r) => r.state === 'wait' && r.dup).map((r) => r.id));
+    return rs.filter((r) => !drop.has(r.id));
+  });
 
   return { rows, phase, progress, summary, error, restored, load, restore, pickPartner, start, dropDups, clear: reset, stop: () => void (signal.current.stopped = true) };
 }

@@ -50,7 +50,7 @@ describe('Ts24TicketScreen', () => {
   });
 
   it('nhãn nguyên văn và bảng hiện dòng trùng', async () => {
-    await setup([row(2, '1'), row(3, '2', { dup: 2 })]);
+    await setup([row(2, '1'), row(3, '1', { dup: 2 })]);
     expect(await screen.findByText('Chờ — Trùng dòng 2')).toBeInTheDocument();
     for (const t of ['Ngày áp dụng', 'Dòng nháp mỗi ticket']) expect(screen.getByLabelText(t)).toBeInTheDocument();
     for (const t of ['Ticket Type', 'Tags']) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
@@ -59,7 +59,7 @@ describe('Ts24TicketScreen', () => {
   });
 
   it('hộp xác nhận đúng chữ; Hủy không gọi createTicket', async () => {
-    await setup([row(2, '1'), row(3, '2', { dup: 2 })]);
+    await setup([row(2, '1'), row(3, '1', { dup: 2 })]);
     const createTicket = vi.spyOn(apiClient.ts24, 'createTicket');
     fireEvent.click(await screen.findByRole('button', { name: 'Tạo 2 ticket' }));
     const text = dialog().textContent ?? '';
@@ -85,6 +85,21 @@ describe('Ts24TicketScreen', () => {
     await waitFor(() => expect(createTicket).toHaveBeenCalledTimes(3));
     expect(createTicket.mock.calls.map(([i]) => i.partnerId)).toEqual([11, 12, 4]);
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Khách dòng 2' })).toBeDisabled());
+  });
+
+  it('hai dòng trùng nhưng chọn khách khác nhau: không báo trùng, không có nút bỏ; chọn lại cùng khách thì báo lại', async () => {
+    const many = { partner: P(12, 'Cty A'), candidates: cands };
+    await setup([row(2, '1', many), row(3, '1', { ...many, dup: 2 })]);
+    expect(await screen.findByText('Chờ — Trùng dòng 2')).toBeInTheDocument();
+    const pick = (id: string) => fireEvent.change(screen.getByRole('combobox', { name: 'Khách dòng 3' }), { target: { value: id } });
+    pick('11');
+    expect(screen.queryByText(/Trùng dòng/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo 2 ticket' }));
+    expect(dialog()).not.toHaveTextContent('trùng MST, Kênh và Nội dung');
+    expect(within(dialog()).queryByRole('button', { name: /dòng trùng/ })).toBeNull();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Hủy' }));
+    pick('12');
+    expect(screen.getByText('Chờ — Trùng dòng 2')).toBeInTheDocument();
   });
 
   it('không có dòng chờ nào nhiều khách: hộp xác nhận không nhắc', async () => {
@@ -253,7 +268,7 @@ describe('Ts24TicketScreen: dòng trùng và lô trước', () => {
     localStorage.clear();
     clearOdooOptions();
   });
-  const twelve = () => Array.from({ length: 12 }, (_, i) => row(i + 2, String(i + 1), i >= 10 ? { dup: 2 } : {}));
+  const twelve = () => Array.from({ length: 12 }, (_, i) => (i >= 10 ? row(i + 2, '1', { dup: 2 }) : row(i + 2, String(i + 1))));
   const ask = async () => fireEvent.click(await screen.findByRole('button', { name: 'Tạo 12 ticket' }));
   const btn = (name: string) => within(dialog()).getByRole('button', { name });
 

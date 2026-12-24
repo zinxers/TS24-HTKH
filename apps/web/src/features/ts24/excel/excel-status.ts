@@ -25,6 +25,15 @@ export function excelStatus(r: ExcelRow): { text: string; tone: ExcelTone } {
   }
 }
 
+/** Tính lại `dup` theo khách đang chọn: cùng nội dung nhưng khác khách thì không phải dòng trùng. */
+export function excelDups(rows: ExcelRow[]): ExcelRow[] {
+  return rows.map((r) => {
+    if (!r.dup || !rows.some((x) => x.line === r.dup)) return r; // dòng gốc đã tạo ở lô trước: không so được khách, giữ cảnh báo
+    const same = rows.find((x) => x.line < r.line && (x.line === r.dup || x.dup === r.dup) && x.partner?.id === r.partner?.id);
+    return { ...r, dup: same?.line };
+  });
+}
+
 /** Tổng kết lô: x đã tạo, z đã đóng, k dòng nháp, left còn chờ. Lỗi và chưa rõ đếm riêng bằng `excelCounts`. */
 export const excelSummary = (x: number, z: number, k: number, left: number): string =>
   `Đã tạo ${x} ticket, đóng ${z}, thêm ${k} dòng nháp vào Báo cáo.${left ? ` Còn ${left} dòng chờ.` : ''}`;

@@ -51,6 +51,7 @@ export function BatchTable({ rows, locked, onPick }: { rows: ImageRow[]; locked:
               <td className="c-khach">
                 <PartnerCell
                   label={`Khách của ${r.file.name}`}
+                  mst={r.mst}
                   partner={r.partner}
                   candidates={r.candidates}
                   disabled={locked || r.state !== 'wait'}

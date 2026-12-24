@@ -1,8 +1,9 @@
 import { useId } from 'react';
-import type { Ts24Partner } from '@ts24-htkh/shared';
+import { TS24_PARTNER_MAX, ts24MstQuery, type Ts24Partner } from '@ts24-htkh/shared';
 
 type Props = {
   label: string;
+  mst: string;
   partner: { id: number; name: string } | null;
   /** Các khách khớp MST; rỗng khi chỉ có một khách hoặc không có khách. */
   candidates: Ts24Partner[];
@@ -13,11 +14,14 @@ type Props = {
 const join = (...parts: string[]) => parts.filter(Boolean).join(' · ');
 
 /** Ô Khách của bảng Ticket từ ảnh và từ Excel: tên khách, hoặc ô chọn khi MST ra nhiều khách. */
-export function PartnerCell({ label, partner, candidates, disabled, onPick }: Props) {
+export function PartnerCell({ label, mst, partner, candidates, disabled, onPick }: Props) {
   const noteId = useId();
   if (candidates.length === 0) return partner?.name ?? '–';
   const picked = candidates.find((c) => c.id === partner?.id);
   const detail = picked && join(picked.vat, picked.email); // ô chọn hẹp cắt mất MST, email nên nhắc lại ở dưới
+  // Không khách nào đúng MST thì TS24 tìm theo tên.
+  const byMst = candidates.some((c) => c.vat === ts24MstQuery(mst));
+  const more = candidates.length >= TS24_PARTNER_MAX ? ', có thể còn nữa' : '';
   return (
     <div className="ts24-partner">
       <select
@@ -33,7 +37,7 @@ export function PartnerCell({ label, partner, candidates, disabled, onPick }: Pr
       </select>
       <div id={noteId}>
         {detail && <small>{detail}</small>}{' '}
-        <small>{candidates.length} khách trùng MST</small>
+        <small>{candidates.length} khách {byMst ? 'trùng MST' : 'có tên chứa MST'}{more}</small>
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
 import { TS24_CREATE_UNSURE_MSG } from '@ts24-htkh/shared';
-import { excelStatus, type ExcelRow } from './excel-status';
+import { excelDups, excelStatus, type ExcelRow } from './excel-status';
 
 /** Phần cần thêm để nạp lại một dòng chưa gửi. */
-type Sendable = Pick<ExcelRow, 'kenhCode' | 'dup'> & { partner: NonNullable<ExcelRow['partner']> };
+type Sendable = Pick<ExcelRow, 'kenhCode' | 'dup'> & { partner: NonNullable<ExcelRow['partner']>; candidates?: ExcelRow['candidates'] };
 
 /**
  * Dòng cần xem của lô Excel gần nhất, lưu trên máy đang dùng. Chỉ dòng `wait` (chắc chắn chưa gửi) có `send` và nạp lại được.
@@ -34,11 +34,11 @@ export function saveLastBatch(userId: string, batchId: string, rows: ExcelRow[])
   const next = read(userId);
   // Nhận là bỏ hết dòng chờ khỏi mục, nên lần ghi đầu sau khi nhận có mã mới; các lần ghi sau trong lô giữ mã đó.
   const stamp = waitingOf(userId, batchId)[0]?.stamp ?? crypto.randomUUID();
-  const keep = rows.flatMap((r): LastBatch['rows'] => {
+  const keep = excelDups(rows).flatMap((r): LastBatch['rows'] => {
     if (r.state === 'ok') return [];
     const state = r.state === 'run' ? 'unknown' : r.state;
     const text = state === 'err' ? excelStatus(r).text.slice(2) : state === 'wait' ? 'Chưa gửi' : TS24_CREATE_UNSURE_MSG;
-    return [{ line: r.line, mst: r.mst, khach: r.partner?.name ?? '', noiDung: r.noiDung, state, text, ...(state === 'wait' && { stamp }), ...(state === 'wait' && r.partner && { send: { kenhCode: r.kenhCode, partner: r.partner, dup: r.dup } }) }];
+    return [{ line: r.line, mst: r.mst, khach: r.partner?.name ?? '', noiDung: r.noiDung, state, text, ...(state === 'wait' && { stamp }), ...(state === 'wait' && r.partner && { send: { kenhCode: r.kenhCode, partner: r.partner, dup: r.dup, candidates: r.candidates.length > 0 ? r.candidates : undefined } }) }];
   });
   if (keep.length > 0) next[batchId] = { at: new Date().toISOString(), rows: keep };
   else delete next[batchId];
