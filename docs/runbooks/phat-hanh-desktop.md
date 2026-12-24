@@ -17,8 +17,9 @@ Khóa ký chỉ nằm trong Environment, không để ở cấp repo.
    - **Deployment branches and tags** → Selected branches and tags: nhánh `main` và tag `desktop-v*`.
    - Thiếu bước này thì GitHub tự tạo Environment không có bảo vệ ở lần chạy đầu.
 2. **Trước khi merge**, người dùng tự nhập lại `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` vào **Environment secrets**, lấy từ bản sao riêng. GitHub không cho xem lại giá trị đã lưu: không còn bản sao thì dừng, không xóa secret cũ ở cấp repo.
-3. **Sau khi merge**: Actions → Release desktop → Run workflow trên `main`, bấm duyệt (mục 3). Đạt khi build xanh **và** log bước `tauri-action` không có cảnh báo dưới đây.
-4. **Chỉ khi bước 3 đạt**: xóa hai secret `TAURI_SIGNING_*` ở cấp repo (Settings → Secrets and variables → Actions → Repository secrets).
+   - Kiểm mục **Environment secrets** của `release-desktop` liệt kê đủ và đúng từng chữ hai tên trên. Thiếu hoặc sai tên thì GitHub lặng lẽ dùng secret cùng tên ở cấp repo: build thử vẫn xanh, không cảnh báo, nhưng chưa hề thử khóa mới nhập.
+3. **Sau khi merge**: kiểm lại hai tên ở bước 2, rồi Actions → Release desktop → Run workflow trên `main`, bấm duyệt (mục 3). Đạt khi build xanh **và** log bước `tauri-action` không có cảnh báo dưới đây.
+4. **Chỉ khi bước 3 đạt**: xóa hai secret `TAURI_SIGNING_*` ở cấp repo (Settings → Secrets and variables → Actions → Repository secrets). Xóa xong chạy build thử thêm một lần để chắc chỉ Environment là đủ.
 5. Áp ruleset `.github/rulesets/protect-desktop-tags.json` (Settings → Rules → Rulesets → Import a ruleset): chỉ admin của repo tạo, sửa, xóa được tag `desktop-v*`.
 
 ### Nhận biết nhập nhầm khóa
