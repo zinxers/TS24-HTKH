@@ -1,6 +1,6 @@
 # @ts24-htkh/set-password
 
-Lệnh CLI cho người vận hành đặt (hoặc đặt lại) mật khẩu đăng nhập của một tài khoản. Đặt xong, mọi phiên cũ của tài khoản đó bị đăng xuất.
+Lệnh CLI cho người vận hành đặt (hoặc đặt lại) mật khẩu đăng nhập của một tài khoản. Đặt xong, mọi phiên cũ của tài khoản đó bị đăng xuất và chủ tài khoản phải đổi mật khẩu ở lần đăng nhập đầu (ADR-0019).
 
 ## Cách dùng
 

@@ -26,6 +26,7 @@ export interface CreateUserInput {
   role: 'manager' | 'staff';
   teamId: string;
   passwordHash: string;
+  mustChangePassword: boolean;
 }
 
 export interface UpdateUserPatch {
@@ -54,7 +55,7 @@ export class UserRepository extends BaseRepository<UserRow> {
   private columns() {
     return this.sql`
       id, email, full_name, role, team_id, status, failed_login_count, login_blocked_until,
-      avatar_key, created_at, updated_at, deleted_at, deleted_by`;
+      avatar_key, must_change_password, created_at, updated_at, deleted_at, deleted_by`;
   }
 
   override async findById(id: string): Promise<UserRow | null> {
@@ -74,7 +75,8 @@ export class UserRepository extends BaseRepository<UserRow> {
     const byTeam = filter.teamId === undefined ? this.sql`` : this.sql`and u.team_id = ${filter.teamId}`;
     return this.sql<UserListRow[]>`
       select u.id, u.email, u.full_name, u.role, u.team_id, u.status, u.failed_login_count,
-        u.login_blocked_until, u.avatar_key, u.created_at, u.updated_at, u.deleted_at, u.deleted_by,
+        u.login_blocked_until, u.avatar_key, u.must_change_password, u.created_at, u.updated_at,
+        u.deleted_at, u.deleted_by,
         t.name as team_name
       from app_user u left join team t on t.id = u.team_id
       where u.deleted_at is null ${byTeam}
@@ -84,8 +86,9 @@ export class UserRepository extends BaseRepository<UserRow> {
   async create(input: CreateUserInput): Promise<UserRow> {
     try {
       const [row] = await this.sql<UserRow[]>`
-        insert into app_user (email, full_name, role, team_id, password_hash)
-        values (${normalize(input.email)}, ${input.fullName}, ${input.role}, ${input.teamId}, ${input.passwordHash})
+        insert into app_user (email, full_name, role, team_id, password_hash, must_change_password)
+        values (${normalize(input.email)}, ${input.fullName}, ${input.role}, ${input.teamId}, ${input.passwordHash},
+          ${input.mustChangePassword})
         returning ${this.columns()}`;
       return row!;
     } catch (error) {
@@ -166,10 +169,11 @@ export class UserRepository extends BaseRepository<UserRow> {
     return rows.length > 0;
   }
 
-  async setPasswordHash(id: string, hash: string): Promise<void> {
+  /** `mustChange`: người khác đặt mật khẩu này, chủ tài khoản phải đổi ở lần đăng nhập đầu. */
+  async setPasswordHash(id: string, hash: string, mustChange: boolean): Promise<void> {
     await this.sql`
       update app_user
-      set password_hash = ${hash}, failed_login_count = 0, login_blocked_until = null
+      set password_hash = ${hash}, must_change_password = ${mustChange}, failed_login_count = 0, login_blocked_until = null
       where id = ${id}`;
   }
 }

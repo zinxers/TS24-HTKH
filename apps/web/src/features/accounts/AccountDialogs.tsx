@@ -62,7 +62,7 @@ export function CreateAccountDialog({
     <FormDialog
       title="Tạo tài khoản"
       submitLabel="Tạo"
-      hint="Người dùng đăng nhập bằng email và mật khẩu này. Email không đổi được sau khi tạo."
+      hint="Người dùng đăng nhập bằng email và mật khẩu này. Người dùng phải đổi mật khẩu này ở lần đăng nhập đầu. Email không đổi được sau khi tạo."
       {...common}
       onSubmit={(d) =>
         onSubmit({
@@ -135,7 +135,7 @@ export function PasswordDialog({
     <FormDialog
       title="Đặt mật khẩu"
       submitLabel="Đặt mật khẩu"
-      hint={`Mật khẩu mới cho ${account.fullName} (${account.email}).`}
+      hint={`Mật khẩu mới cho ${account.fullName} (${account.email}). Người dùng phải đổi mật khẩu này ở lần đăng nhập đầu.`}
       {...common}
       onSubmit={(d) => onSubmit(str(d, 'password'))}
     >

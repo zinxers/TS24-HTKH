@@ -1,5 +1,6 @@
+import type { AuditEntry } from '@ts24-htkh/db';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { AuthError, NotFoundError, ValidationError } from '../../errors';
+import { AuthError, NotFoundError, PasswordChangeRequiredError, ValidationError } from '../../errors';
 import type { Repos, SessionStore, UnitOfWork, UserStore } from '../../unit-of-work';
 import { AuthService } from './auth.service';
 import { DUMMY_HASH, type PasswordHasher } from './password-hasher';
@@ -26,6 +27,7 @@ interface FakeUser {
   password_hash: string | null;
   failed_login_count: number;
   login_blocked_until: string | null;
+  must_change_password: boolean;
 }
 
 interface FakeSession {
@@ -53,6 +55,7 @@ class Fake {
   users: FakeUser[] = [];
   sessions: FakeSession[] = [];
   calls: string[] = [];
+  audits: (AuditEntry & { tx: number })[] = [];
   transactions = 0;
   now = NOW;
 
@@ -72,6 +75,11 @@ class Fake {
     },
     findByEmail: async (email) => {
       const u = this.users.find((x) => x.email === email.trim().toLowerCase());
+      return u ? this.row(u) : null;
+    },
+    findByIdForUpdate: async (id) => {
+      this.calls.push(`lock:${id}:${this.transactions}`);
+      const u = this.users.find((x) => x.id === id);
       return u ? this.row(u) : null;
     },
     recordFailedLogin: async (id, threshold, blockSeconds) => {
@@ -96,9 +104,11 @@ class Fake {
       u.login_blocked_until = null;
       return true;
     },
-    setPasswordHash: async (id, hash) => {
+    setPasswordHash: async (id, hash, mustChange) => {
       this.calls.push(`setPasswordHash:${id}:${this.transactions}`);
-      this.users.find((x) => x.id === id)!.password_hash = hash;
+      const u = this.users.find((x) => x.id === id)!;
+      u.password_hash = hash;
+      u.must_change_password = mustChange;
     },
   } as UserStore;
 
@@ -123,6 +133,10 @@ class Fake {
       this.calls.push(`deleteByUser:${userId}:${this.transactions}`);
       this.sessions = this.sessions.filter((x) => x.userId !== userId);
     },
+    deleteOthersByUser: async (userId, keepTokenHash) => {
+      this.calls.push(`deleteOthersByUser:${userId}:${keepTokenHash}:${this.transactions}`);
+      this.sessions = this.sessions.filter((x) => x.userId !== userId || x.tokenHash === keepTokenHash);
+    },
     deleteExpiredByUser: async (userId) => {
       this.calls.push(`deleteExpiredByUser:${userId}`);
     },
@@ -139,7 +153,11 @@ class Fake {
             this.calls.push(`ts24.deleteByUser:${id}:${this.transactions}`);
           },
         } as Repos['ts24Sessions'],
-        audit: { record: async () => {} },
+        audit: {
+          record: async (entry) => {
+            this.audits.push({ ...entry, tx: this.transactions });
+          },
+        },
       } as Partial<Repos> as Repos);
     },
   };
@@ -155,6 +173,7 @@ class Fake {
       failed_login_count: u.failed_login_count,
       login_blocked_until: u.login_blocked_until,
       avatar_key: null,
+      must_change_password: u.must_change_password,
       created_at: NOW.toISOString(),
       updated_at: NOW.toISOString(),
       deleted_at: null,
@@ -179,6 +198,7 @@ beforeEach(() => {
     password_hash: `h:${CORRECT}`,
     failed_login_count: 0,
     login_blocked_until: null,
+    must_change_password: false,
   });
   hasher = new FakeHasher();
   service = new AuthService({
@@ -313,6 +333,28 @@ describe('authenticate', () => {
     expect(fake.sessions).toHaveLength(0);
   });
 
+  it('cờ phải đổi mật khẩu: chặn mọi nơi, chỉ cho qua khi allowPasswordChange', async () => {
+    const { token } = await service.login(user().email, CORRECT);
+    user().must_change_password = true;
+    await expect(service.authenticate(token)).rejects.toThrow(new PasswordChangeRequiredError());
+    await expect(service.authenticate(token, { allowPasswordChange: true })).resolves.toMatchObject({ id: 'u1' });
+  });
+
+  it('cờ phải đổi mật khẩu: bị chặn thì không gia hạn phiên', async () => {
+    const { token } = await service.login(user().email, CORRECT);
+    user().must_change_password = true;
+    fake.sessions[0]!.expiresAt = new Date(NOW.getTime() + IDLE_MS - 301_000);
+    await expect(service.authenticate(token)).rejects.toBeInstanceOf(PasswordChangeRequiredError);
+    expect(fake.calls.some((c) => c.startsWith('extend:'))).toBe(false);
+  });
+
+  it('tài khoản bị khóa và có cờ: vẫn báo khóa dù allowPasswordChange', async () => {
+    const { token } = await service.login(user().email, CORRECT);
+    user().must_change_password = true;
+    user().status = 'locked';
+    await expect(service.authenticate(token, { allowPasswordChange: true })).rejects.toThrow(new AuthError(MSG_LOCKED));
+  });
+
   it('gia hạn dưới 5 phút thì không extend, trên 5 phút thì extend tới now + 6h', async () => {
     const { token } = await service.login(user().email, CORRECT);
     const session = fake.sessions[0]!;
@@ -398,9 +440,116 @@ describe('setPassword', () => {
     await service.login(user().email, CORRECT);
     await service.setPassword(' Quan.Ly.1@Example.com ', 'mat-khau-moi');
     expect(user().password_hash).toBe('h:mat-khau-moi');
+    expect(user().must_change_password).toBe(true);
     expect(fake.calls).toContain('setPasswordHash:u1:2');
     expect(fake.calls).toContain('deleteByUser:u1:2');
     expect(fake.calls).toContain('ts24.deleteByUser:u1:2');
     expect(fake.sessions).toHaveLength(0);
+  });
+});
+
+describe('changePassword', () => {
+  const NEXT = 'mat-khau-moi';
+  /** Đăng nhập hai nơi; trả token của phiên đang dùng. */
+  async function signIn() {
+    const { token, user: actor } = await service.login(user().email, CORRECT);
+    await service.login(user().email, CORRECT);
+    fake.calls = [];
+    fake.transactions = 0;
+    hasher.verifyCalls = [];
+    return { token, actor };
+  }
+  const unchanged = () => {
+    expect(user().password_hash).toBe(`h:${CORRECT}`);
+    expect(fake.sessions).toHaveLength(2);
+    expect(fake.audits).toEqual([]);
+  };
+
+  it('đúng: hash mới, tắt cờ, giữ phiên đang dùng, một audit, cùng một transaction', async () => {
+    const { token, actor } = await signIn();
+    user().must_change_password = true;
+    await service.changePassword(actor, token, CORRECT, NEXT);
+    expect(user()).toMatchObject({ password_hash: `h:${NEXT}`, must_change_password: false });
+    expect(fake.transactions).toBe(1);
+    expect(fake.calls).toEqual([
+      'lock:u1:1',
+      'setPasswordHash:u1:1',
+      `deleteOthersByUser:u1:${hashToken(token, SECRET)}:1`,
+    ]);
+    expect(fake.sessions.map((s) => s.tokenHash)).toEqual([hashToken(token, SECRET)]);
+    expect(fake.audits).toEqual([
+      { actorId: 'u1', action: 'profile.change_password', targetId: 'u1', detail: {}, tx: 1 },
+    ]);
+  });
+
+  it.each(['1234567', 'a'.repeat(129)])('mật khẩu mới sai độ dài → ValidationError', async (next) => {
+    const { token, actor } = await signIn();
+    await expect(service.changePassword(actor, token, CORRECT, next)).rejects.toEqual(
+      new ValidationError('Mật khẩu phải dài 8 đến 128 ký tự'),
+    );
+    unchanged();
+  });
+
+  it('mật khẩu mới trùng mật khẩu hiện tại → ValidationError', async () => {
+    const { token, actor } = await signIn();
+    await expect(service.changePassword(actor, token, CORRECT, CORRECT)).rejects.toEqual(
+      new ValidationError('Mật khẩu mới phải khác mật khẩu hiện tại'),
+    );
+    unchanged();
+  });
+
+  it('sai mật khẩu hiện tại → ValidationError, tính một lần sai', async () => {
+    const { token, actor } = await signIn();
+    await expect(service.changePassword(actor, token, 'sai', NEXT)).rejects.toEqual(
+      new ValidationError('Mật khẩu hiện tại không đúng'),
+    );
+    expect(fake.calls).toEqual(['recordFailedLogin:u1']);
+    unchanged();
+  });
+
+  it('lần sai thứ 10 → câu chặn', async () => {
+    const { token, actor } = await signIn();
+    user().failed_login_count = 9;
+    await expect(service.changePassword(actor, token, 'sai', NEXT)).rejects.toEqual(new ValidationError(MSG_BLOCKED));
+    unchanged();
+  });
+
+  it('đang bị chặn → câu chặn, không verify', async () => {
+    const { token, actor } = await signIn();
+    user().login_blocked_until = new Date(NOW.getTime() + 60_000).toISOString();
+    await expect(service.changePassword(actor, token, CORRECT, NEXT)).rejects.toEqual(new ValidationError(MSG_BLOCKED));
+    expect(hasher.verifyCalls).toEqual([]);
+    unchanged();
+  });
+
+  it('bị chặn trong lúc verify → câu chặn, không ghi', async () => {
+    const { token, actor } = await signIn();
+    hasher.verify = async () => {
+      user().login_blocked_until = new Date(NOW.getTime() + 900_000).toISOString();
+      return true;
+    };
+    await expect(service.changePassword(actor, token, CORRECT, NEXT)).rejects.toEqual(new ValidationError(MSG_BLOCKED));
+    unchanged();
+  });
+
+  it('mật khẩu bị đặt lại trong lúc verify → AuthError, không ghi đè', async () => {
+    const { token, actor } = await signIn();
+    hasher.verify = async () => {
+      user().password_hash = 'h:nguoi-khac-dat';
+      return true;
+    };
+    await expect(service.changePassword(actor, token, CORRECT, NEXT)).rejects.toEqual(new AuthError(MSG_EXPIRED));
+    expect(user().password_hash).toBe('h:nguoi-khac-dat');
+    expect(fake.audits).toEqual([]);
+  });
+
+  it('tài khoản bị khóa trong lúc verify → AuthError, không ghi', async () => {
+    const { token, actor } = await signIn();
+    hasher.verify = async () => {
+      user().status = 'locked';
+      return true;
+    };
+    await expect(service.changePassword(actor, token, CORRECT, NEXT)).rejects.toEqual(new AuthError(MSG_LOCKED));
+    unchanged();
   });
 });

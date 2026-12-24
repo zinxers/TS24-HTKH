@@ -9,6 +9,7 @@ import { usePopover } from '../../components/usePopover';
 import { apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
 import { AvatarDialog } from './AvatarDialog';
+import { CHANGE_PASSWORD_CONFIRM, ChangePasswordDialog } from './ChangePasswordDialog';
 import { LogoutButton } from './LogoutButton';
 import { ROLE_LABEL } from '../accounts/labels';
 import { useConfirmAction } from '../../components/useConfirmAction';
@@ -16,16 +17,16 @@ import { ProfileDialog } from './ProfileDialog';
 
 const WIDTH = 260;
 
-/** Avatar + lời chào + họ tên ở đầu AppBar; mở menu Ảnh đại diện / Sửa họ tên / Đăng xuất. Người dùng lấy từ context. */
+/** Avatar + lời chào + họ tên ở đầu AppBar; mở menu Ảnh đại diện / Sửa họ tên / Đổi mật khẩu / Đăng xuất. Người dùng lấy từ context. */
 export function UserMenu() {
   const { me: user, setMe, setNotice } = useCurrentUser();
   const { pos, container, triggerRef, menuRef, open, toggle, close, onKeyDown } = usePopover(WIDTH);
-  const [dialog, setDialog] = useState<'avatar' | 'name' | null>(null);
+  const [dialog, setDialog] = useState<'avatar' | 'name' | 'password' | null>(null);
   const metaId = useId();
   // Hết phiên khi sửa: tải lại trang để màn hình chạy luồng 401 của nó.
   const action = useConfirmAction(() => window.location.reload());
 
-  function openDialog(which: 'avatar' | 'name') {
+  function openDialog(which: 'avatar' | 'name' | 'password') {
     close();
     action.setError(null);
     setDialog(which);
@@ -66,6 +67,9 @@ export function UserMenu() {
                     Sửa họ tên
                   </button>
                 )}
+                <button role="menuitem" type="button" onClick={() => openDialog('password')}>
+                  Đổi mật khẩu
+                </button>
                 <LogoutButton
                   role="menuitem"
                   className=""
@@ -130,6 +134,23 @@ export function UserMenu() {
                 const updated = await apiClient.me.updateProfile(fullName);
                 setMe(updated);
                 closeDialog();
+              },
+            })
+          }
+        />
+      )}
+      {dialog === 'password' && (
+        <ChangePasswordDialog
+          error={action.error}
+          busy={action.busy}
+          onCancel={closeDialog}
+          onSubmit={(current, next) =>
+            action.ask({
+              ...CHANGE_PASSWORD_CONFIRM,
+              run: async () => {
+                await apiClient.me.changePassword(current, next);
+                closeDialog();
+                setNotice('Đã đổi mật khẩu. Các thiết bị khác đã bị đăng xuất.');
               },
             })
           }

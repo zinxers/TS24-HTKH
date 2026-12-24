@@ -163,6 +163,17 @@ describe('AccountsScreen: thao tác ghi qua ConfirmDialog', () => {
     expect(await within(form).findByRole('alert')).toHaveTextContent('Email đã có tài khoản');
   });
 
+  it('Tạo tài khoản, Đặt mật khẩu: nhắc người dùng phải đổi ở lần đăng nhập đầu', async () => {
+    const NOTE = 'Người dùng phải đổi mật khẩu này ở lần đăng nhập đầu.';
+    setup(H, [H, SA]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo tài khoản' }));
+    const create = screen.getByRole('dialog', { name: 'Tạo tài khoản' });
+    expect(create).toHaveTextContent(NOTE);
+    fireEvent.click(within(create).getByRole('button', { name: 'Hủy' }));
+    await rowAction('Nhân Viên A', 'Đặt mật khẩu…');
+    expect(screen.getByRole('dialog', { name: 'Đặt mật khẩu' })).toHaveTextContent(NOTE);
+  });
+
   it('Bàn giao xong → đăng xuất, về /login', async () => {
     const { value } = setup(H, [H, M, SA]);
     const transfer = vi.spyOn(apiClient.accounts, 'transferHead').mockResolvedValue();

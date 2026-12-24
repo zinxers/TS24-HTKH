@@ -26,7 +26,7 @@ vi.mock('@ts24-htkh/core', async (importOriginal) => ({
   getContainer: () => ({ authService: service }),
 }));
 
-const { AuthError } = await import('@ts24-htkh/core');
+const { AuthError, PasswordChangeRequiredError } = await import('@ts24-htkh/core');
 const login = await import('./login/route');
 const logout = await import('./logout/route');
 const me = await import('./me/route');
@@ -110,7 +110,7 @@ describe('GET /auth/me', () => {
     service.authenticate.mockRejectedValue(new AuthError('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại'));
     const res = await me.GET();
     expect(res.status).toBe(401);
-    expect(service.authenticate).toHaveBeenCalledWith(undefined);
+    expect(service.authenticate).toHaveBeenCalledWith(undefined, undefined);
   });
 
   it('tài khoản bị khóa → 401 câu khóa', async () => {
@@ -121,13 +121,21 @@ describe('GET /auth/me', () => {
     expect((await res.json()).error.message).toBe('Tài khoản đã bị khóa, liên hệ Quản lý hoặc Trưởng phòng');
   });
 
+  it('phải đổi mật khẩu → 403, mã PASSWORD_CHANGE_REQUIRED', async () => {
+    jar.set(COOKIE, { value: TOKEN, options: {} });
+    service.authenticate.mockRejectedValue(new PasswordChangeRequiredError());
+    const res = await me.GET();
+    expect(res.status).toBe(403);
+    expect((await res.json()).error.code).toBe('PASSWORD_CHANGE_REQUIRED');
+  });
+
   it('tài khoản hoạt động → 200 { user }', async () => {
     jar.set(COOKIE, { value: TOKEN, options: {} });
     service.authenticate.mockResolvedValue(USER);
     const res = await me.GET();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ user: USER });
-    expect(service.authenticate).toHaveBeenCalledWith(TOKEN);
+    expect(service.authenticate).toHaveBeenCalledWith(TOKEN, undefined);
   });
 });
 

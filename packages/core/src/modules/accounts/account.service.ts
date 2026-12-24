@@ -18,6 +18,8 @@ import { AccountPolicy, MSG_FORBIDDEN, MSG_NOT_FOUND } from './account.policy';
 
 const MSG_PASSWORD = 'Mật khẩu phải dài 8 đến 128 ký tự';
 const MSG_EMAIL_TAKEN = 'Email đã có tài khoản';
+const MSG_FIRST_CHANGE =
+  'Tài khoản này chưa đổi mật khẩu lần đầu. Chủ tài khoản cần đăng nhập và đổi mật khẩu trước';
 const MSG_NO_TEAM = 'Team không tồn tại';
 
 export interface AccountServiceDeps {
@@ -54,7 +56,7 @@ export class AccountService {
     const passwordHash = await this.deps.hasher.hash(input.password);
     try {
       return await this.deps.uow.transaction(async ({ users, audit }) => {
-        const row = await users.create({ ...input, passwordHash });
+        const row = await users.create({ ...input, passwordHash, mustChangePassword: true });
         await audit.record({
           actorId: actor.id,
           action: 'account.create',
@@ -91,6 +93,7 @@ export class AccountService {
       }
       if (Object.keys(patch).length === 0) return target;
 
+      if (patch.role === 'manager') this.assertOwnPassword(target);
       const updated = await users.update(id, patch);
       await audit.record({ actorId: actor.id, action: 'account.update', targetId: id, detail });
       if (patch.role !== undefined || patch.teamId !== undefined) await sessions.deleteByUser(id);
@@ -138,7 +141,7 @@ export class AccountService {
     await this.deps.uow.transaction(async ({ users, sessions, audit, ts24Sessions }) => {
       const target = await this.lockVisible(users, actor, id);
       AccountPolicy.assert(actor, 'account.set_password', toTarget(target));
-      await users.setPasswordHash(id, hash);
+      await users.setPasswordHash(id, hash, true);
       await audit.record({ actorId: actor.id, action: 'account.set_password', targetId: id, detail: {} });
       await sessions.deleteByUser(id);
       await ts24Sessions.deleteByUser(id);
@@ -156,6 +159,7 @@ export class AccountService {
       const target = await users.findByIdForUpdate(input.toUserId);
       if (!target) throw new NotFoundError(MSG_NOT_FOUND);
       if (target.status !== 'active') throw new ValidationError('Tài khoản nhận bàn giao đang bị khóa');
+      this.assertOwnPassword(target);
 
       await users.update(actor.id, { role: input.newRole, teamId: input.newTeamId });
       await users.update(target.id, { role: 'head', teamId: null });
@@ -194,6 +198,11 @@ export class AccountService {
     const row = await users.findByIdForUpdate(id);
     AccountPolicy.assertVisible(actor, row ? toTarget(row) : null);
     return row!;
+  }
+
+  /** Không nâng quyền tài khoản còn dùng mật khẩu do người khác đặt. */
+  private assertOwnPassword(target: UserRow): void {
+    if (target.must_change_password) throw new ValidationError(MSG_FIRST_CHANGE);
   }
 
   private assertPassword(password: string): void {

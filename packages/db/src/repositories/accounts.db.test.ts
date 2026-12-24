@@ -18,13 +18,14 @@ async function headId(tx: Sql): Promise<string> {
   return row!.id;
 }
 
-async function newStaff(tx: Sql, email: string, sortOrder = 1) {
+async function newStaff(tx: Sql, email: string, sortOrder = 1, mustChangePassword = false) {
   return new UserRepository(tx).create({
     email,
     fullName: 'Nhân viên thử',
     role: 'staff',
     teamId: await teamId(tx, sortOrder),
     passwordHash: 'hash-gia',
+    mustChangePassword,
   });
 }
 
@@ -38,6 +39,16 @@ describe('UserRepository: tài khoản', () => {
       expect(Object.keys(found!)).not.toContain('password_hash');
       const list = await new UserRepository(tx).listActive({});
       expect(list.some((u) => 'password_hash' in u)).toBe(false);
+    });
+  });
+
+  it('create ghi cờ phải đổi mật khẩu; findById, listActive trả cờ', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const users = new UserRepository(tx);
+      const created = await newStaff(tx, 'co.co@example.com', 1, true);
+      expect(created.must_change_password).toBe(true);
+      expect((await newStaff(tx, 'khong.co@example.com')).must_change_password).toBe(false);
+      expect((await users.listActive({})).find((u) => u.id === created.id)?.must_change_password).toBe(true);
     });
   });
 

@@ -21,6 +21,7 @@ function row(id: string, role: Role, teamId: string | null, status = 'active'): 
     failed_login_count: 0,
     login_blocked_until: null,
     avatar_key: null,
+    must_change_password: false,
     created_at: '2026-11-18T00:00:00.000Z',
     updated_at: '2026-11-18T00:00:00.000Z',
     deleted_at: null,
@@ -43,7 +44,7 @@ class Fake {
   deletedSessions: string[] = [];
   deletedTs24: string[] = [];
   calls: string[] = [];
-  hashes: [string, string][] = [];
+  hashes: [string, string, boolean][] = [];
   createError: Error | undefined;
 
   constructor() {
@@ -77,9 +78,14 @@ class Fake {
       [...this.users.values()]
         .filter((r) => !r.deleted_at && (filter.teamId === undefined || r.team_id === filter.teamId))
         .map((r) => ({ ...r, team_name: r.team_id === A ? 'Team A' : r.team_id === B ? 'Team B' : null })),
-    create: async (input: { email: string; fullName: string; role: Role; teamId: string; passwordHash: string }) => {
+    create: async (input: { email: string; fullName: string; role: Role; teamId: string; passwordHash: string; mustChangePassword: boolean }) => {
       if (this.createError) throw this.createError;
-      const r = { ...row('NEW', input.role, input.teamId), email: input.email, full_name: input.fullName };
+      const r = {
+        ...row('NEW', input.role, input.teamId),
+        email: input.email,
+        full_name: input.fullName,
+        must_change_password: input.mustChangePassword,
+      };
       this.users.set('NEW', r);
       return r;
     },
@@ -106,8 +112,8 @@ class Fake {
       this.users.set(id, { ...r, deleted_at: 'now', deleted_by: actorId });
       return true;
     },
-    setPasswordHash: async (id: string, hash: string) => {
-      this.hashes.push([id, hash]);
+    setPasswordHash: async (id: string, hash: string, mustChange: boolean) => {
+      this.hashes.push([id, hash, mustChange]);
     },
   } as unknown as UserStore;
 
@@ -241,6 +247,7 @@ describe('ghi audit_log và xóa phiên', () => {
       password: PASSWORD,
     });
     expect(view).toMatchObject({ email: 'moi@example.com', role: 'staff', teamName: 'Team A' });
+    expect(fake.users.get('NEW')!.must_change_password).toBe(true);
     expect(fake.audits.map((a) => a.action)).toEqual(['account.create']);
     expect(JSON.stringify(fake.audits)).not.toContain(PASSWORD);
     expect(JSON.stringify(view)).not.toContain(PASSWORD);
@@ -298,7 +305,7 @@ describe('ghi audit_log và xóa phiên', () => {
 
   it('setPassword: băm, audit detail {}, xóa phiên, không lộ mật khẩu', async () => {
     await service.setPassword(actor('M'), 'SA', PASSWORD);
-    expect(fake.hashes).toEqual([['SA', `h:${PASSWORD}`]]);
+    expect(fake.hashes).toEqual([['SA', `h:${PASSWORD}`, true]]);
     expect(fake.audits).toEqual([{ actorId: 'M', action: 'account.set_password', targetId: 'SA', detail: {} }]);
     expect(fake.deletedSessions).toEqual(['SA']);
     expect(fake.deletedTs24).toEqual(['SA']);
@@ -323,6 +330,43 @@ describe('ghi audit_log và xóa phiên', () => {
   it.each(['M', 'S'])('updateProfile của %s → ForbiddenError, không đổi gì', async (a) => {
     await expect(service.updateProfile(actor(a), 'Tên tôi')).rejects.toBeInstanceOf(ForbiddenError);
     expect(fake.audits).toEqual([]);
+  });
+});
+
+describe('đích chưa đổi mật khẩu lần đầu', () => {
+  const error = new ValidationError(
+    'Tài khoản này chưa đổi mật khẩu lần đầu. Chủ tài khoản cần đăng nhập và đổi mật khẩu trước',
+  );
+  beforeEach(() => {
+    fake.users.set('SA', { ...fake.users.get('SA')!, must_change_password: true });
+  });
+
+  it('nâng lên Quản lý → ValidationError, không ghi gì', async () => {
+    await expect(service.update(actor('H'), 'SA', { role: 'manager' })).rejects.toEqual(error);
+    expect(fake.users.get('SA')!.role).toBe('staff');
+    expect(fake.audits).toEqual([]);
+    expect(fake.deletedSessions).toEqual([]);
+  });
+
+  it('bàn giao Trưởng phòng → ValidationError, không ghi gì', async () => {
+    await expect(
+      service.transferHead(actor('H'), { toUserId: 'SA', newRole: 'manager', newTeamId: A }),
+    ).rejects.toEqual(error);
+    expect(fake.users.get('H')!.role).toBe('head');
+    expect(fake.users.get('SA')!.role).toBe('staff');
+    expect(fake.audits).toEqual([]);
+    expect(fake.deletedSessions).toEqual([]);
+  });
+
+  it('chỉ đổi họ tên → vẫn được', async () => {
+    await expect(service.update(actor('H'), 'SA', { fullName: 'Tên mới' })).resolves.toMatchObject({
+      fullName: 'Tên mới',
+    });
+  });
+
+  it('hạ Quản lý xuống Nhân viên → vẫn được', async () => {
+    fake.users.set('M', { ...fake.users.get('M')!, must_change_password: true });
+    await expect(service.update(actor('H'), 'M', { role: 'staff' })).resolves.toMatchObject({ role: 'staff' });
   });
 });
 

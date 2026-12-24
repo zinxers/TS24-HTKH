@@ -45,6 +45,7 @@ export type SessionStore = Methods<
   | 'extend'
   | 'deleteByTokenHash'
   | 'deleteByUser'
+  | 'deleteOthersByUser'
   | 'deleteExpiredByUser'
 >;
 

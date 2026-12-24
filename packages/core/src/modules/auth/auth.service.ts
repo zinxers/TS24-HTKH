@@ -1,6 +1,7 @@
 import type { CurrentUser } from '@ts24-htkh/shared';
-import { AuthError, NotFoundError, ValidationError } from '../../errors';
+import { AuthError, NotFoundError, PasswordChangeRequiredError, ValidationError } from '../../errors';
 import type { SessionStore, UnitOfWork, UserStore } from '../../unit-of-work';
+import { AccountPolicy } from '../accounts/account.policy';
 import { toCurrentUser, type LoginResult } from './auth.dto';
 import { DUMMY_HASH, type PasswordHasher } from './password-hasher';
 import { hashToken, newToken } from './session-token';
@@ -13,7 +14,9 @@ export const SESSION_REFRESH_AFTER_SECONDS = 300;
 export const REMEMBER_IDLE_SECONDS = 604800;
 export const REMEMBER_MAX_SECONDS = 2592000;
 
+const MSG_PASSWORD = 'Mật khẩu phải dài 8 đến 128 ký tự';
 const MSG_WRONG = 'Email hoặc mật khẩu không đúng';
+const MSG_WRONG_CURRENT = 'Mật khẩu hiện tại không đúng';
 const MSG_BLOCKED = 'Nhập sai quá nhiều lần, vui lòng thử lại sau 15 phút';
 const MSG_LOCKED = 'Tài khoản đã bị khóa, liên hệ Quản lý hoặc Trưởng phòng';
 const MSG_EXPIRED = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại';
@@ -43,9 +46,7 @@ export class AuthService {
     }
 
     const now = this.now();
-    if (cred.loginBlockedUntil && Date.parse(cred.loginBlockedUntil) > now.getTime()) {
-      throw new AuthError(MSG_BLOCKED);
-    }
+    if (isBlocked(cred.loginBlockedUntil, now)) throw new AuthError(MSG_BLOCKED);
 
     const ok = await hasher.verify(password, cred.passwordHash ?? DUMMY_HASH);
     const verifiedHash = cred.passwordHash;
@@ -75,7 +76,11 @@ export class AuthService {
     return { token, user: toCurrentUser(row) };
   }
 
-  async authenticate(token: string | undefined): Promise<CurrentUser> {
+  /** Chốt duy nhất của cờ phải đổi mật khẩu; chỉ route đổi mật khẩu truyền `allowPasswordChange`. */
+  async authenticate(
+    token: string | undefined,
+    { allowPasswordChange = false }: { allowPasswordChange?: boolean } = {},
+  ): Promise<CurrentUser> {
     if (!token) throw new AuthError(MSG_EXPIRED);
     const { sessions } = this.deps;
     const tokenHash = hashToken(token, this.deps.sessionSecret);
@@ -86,6 +91,7 @@ export class AuthService {
       await sessions.deleteByTokenHash(tokenHash);
       throw new AuthError(MSG_LOCKED);
     }
+    if (found.user.must_change_password && !allowPasswordChange) throw new PasswordChangeRequiredError();
 
     // Lần gia hạn trước = expires_at - idle; chỉ ghi DB khi đã quá 5 phút và hạn mới xa hơn
     // (phiên ghi nhớ đã chạm hạn tối đa thì thôi ghi).
@@ -104,19 +110,59 @@ export class AuthService {
     await this.deps.sessions.deleteByTokenHash(hashToken(token, this.deps.sessionSecret));
   }
 
-  async setPassword(email: string, password: string): Promise<void> {
-    if (password.length < 8 || password.length > 128) {
-      throw new ValidationError('Mật khẩu phải dài 8 đến 128 ký tự');
+  /**
+   * Tự đổi mật khẩu; các phiên khác của mình bị đăng xuất. Nhập sai mật khẩu hiện tại đếm chung với đăng nhập sai,
+   * báo 400 chứ không 401 (401 làm giao diện đăng xuất).
+   */
+  async changePassword(actor: CurrentUser, token: string, current: string, next: string): Promise<void> {
+    AccountPolicy.assert(actor, 'profile.change_password', actor);
+    assertPassword(next);
+    const { users, hasher, uow } = this.deps;
+    const cred = await users.findCredentialsByEmail(actor.email);
+    const verifiedHash = cred?.passwordHash;
+    if (!cred || !verifiedHash) throw new AuthError(MSG_EXPIRED);
+    if (isBlocked(cred.loginBlockedUntil, this.now())) throw new ValidationError(MSG_BLOCKED);
+
+    if (!(await hasher.verify(current, verifiedHash))) {
+      const after = await users.recordFailedLogin(cred.id, MAX_LOGIN_FAILS, LOGIN_BLOCK_SECONDS);
+      throw new ValidationError(after && after.failedLoginCount >= MAX_LOGIN_FAILS ? MSG_BLOCKED : MSG_WRONG_CURRENT);
     }
+    if (next === current) throw new ValidationError('Mật khẩu mới phải khác mật khẩu hiện tại');
+
+    const hash = await hasher.hash(next);
+    await uow.transaction(async (tx) => {
+      // Khóa hàng rồi kiểm lại: khóa, chặn hoặc mật khẩu mới có thể vừa được đặt trong lúc verify và băm.
+      const row = await tx.users.findByIdForUpdate(actor.id);
+      const latest = await tx.users.findCredentialsByEmail(actor.email);
+      if (!row || latest?.passwordHash !== verifiedHash) throw new AuthError(MSG_EXPIRED);
+      if (row.status === 'locked') throw new AuthError(MSG_LOCKED);
+      if (isBlocked(row.login_blocked_until, this.now())) throw new ValidationError(MSG_BLOCKED);
+      await tx.users.setPasswordHash(actor.id, hash, false);
+      await tx.sessions.deleteOthersByUser(actor.id, hashToken(token, this.deps.sessionSecret));
+      await tx.audit.record({ actorId: actor.id, action: 'profile.change_password', targetId: actor.id, detail: {} });
+    });
+  }
+
+  /** Đặt hộ từ dòng lệnh: chủ tài khoản phải đổi ở lần đăng nhập đầu. */
+  async setPassword(email: string, password: string): Promise<void> {
+    assertPassword(password);
     const user = await this.deps.users.findByEmail(email);
     if (!user) throw new NotFoundError('Không tìm thấy tài khoản với email này');
     const hash = await this.deps.hasher.hash(password);
     await this.deps.uow.transaction(async ({ users, sessions, ts24Sessions }) => {
-      await users.setPasswordHash(user.id, hash);
+      await users.setPasswordHash(user.id, hash, true);
       await sessions.deleteByUser(user.id);
       await ts24Sessions.deleteByUser(user.id);
     });
   }
+}
+
+function assertPassword(password: string): void {
+  if (password.length < 8 || password.length > 128) throw new ValidationError(MSG_PASSWORD);
+}
+
+function isBlocked(until: string | null, now: Date): boolean {
+  return until !== null && Date.parse(until) > now.getTime();
 }
 
 function idleSeconds(remember: boolean): number {

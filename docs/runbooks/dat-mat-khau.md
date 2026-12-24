@@ -1,10 +1,14 @@
 # Runbook: đặt mật khẩu, `SESSION_SECRET`, tài khoản bị tạm chặn
 
-Dành cho người vận hành. Quyết định nền: ADR-0008, ADR-0009.
+Dành cho người vận hành. Quyết định nền: ADR-0008, ADR-0009, ADR-0019.
 
-**Đường chính:** đặt mật khẩu trên trang `/accounts` (menu ⋯ → "Đặt mật khẩu…"). Trưởng phòng đặt cho mọi người trừ chính mình; Quản lý đặt cho Nhân Viên team mình. Đặt xong, mọi phiên cũ, gồm phiên TS24, bị xóa và bộ đếm sai về 0; người đó đăng nhập lại web và TS24.
+**Tự đổi mật khẩu:** ai cũng tự đổi được, gồm Trưởng phòng: bấm ảnh đại diện ở đầu trang → "Đổi mật khẩu", nhập mật khẩu hiện tại rồi mật khẩu mới. Phiên đang dùng ở lại, các thiết bị khác bị đăng xuất. Nhập sai mật khẩu hiện tại đếm chung với đăng nhập sai (mục 3).
 
-**CLI (mục 2) chỉ dùng khi khẩn cấp:** chưa có ai đăng nhập được với quyền phù hợp, hoặc Trưởng phòng cần đặt lại mật khẩu của chính mình.
+**Đặt hộ khi quên mật khẩu:** đặt mật khẩu trên trang `/accounts` (menu ⋯ → "Đặt mật khẩu…"). Trưởng phòng đặt cho mọi người trừ chính mình; Quản lý đặt cho Nhân Viên team mình. Đặt xong, mọi phiên cũ, gồm phiên TS24, bị xóa và bộ đếm sai về 0; người đó đăng nhập lại web và TS24.
+
+**Mật khẩu đặt hộ phải đổi ở lần đăng nhập đầu**, kể cả khi đặt bằng CLI: đăng nhập xong app chỉ hiện hộp đổi mật khẩu, đổi xong mới dùng được. Tài khoản chưa đổi thì chưa nâng lên Quản lý hay nhận bàn giao Trưởng phòng được. Người nhận không đăng nhập được bằng mật khẩu vừa đặt thì đặt lại ngay.
+
+**CLI (mục 2) chỉ dùng khi khẩn cấp:** chưa có ai đăng nhập được với quyền phù hợp, hoặc Trưởng phòng quên mật khẩu của chính mình (còn nhớ thì tự đổi trên giao diện).
 
 ## 1. Tạo `SESSION_SECRET`
 
@@ -29,7 +33,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
    Lệnh in `Cơ sở dữ liệu: <host:port>` trước khi hỏi mật khẩu. **Kiểm đúng máy chủ** (local là `127.0.0.1:54322`); sai thì bấm Ctrl+C.
 
-3. Kết quả đúng: `Đã đặt mật khẩu cho <email>, các phiên cũ đã bị đăng xuất`. Mọi phiên cũ, gồm phiên TS24, bị xóa; bộ đếm sai và tạm chặn về 0.
+3. Kết quả đúng: `Đã đặt mật khẩu cho <email>, các phiên cũ đã bị đăng xuất`. Mọi phiên cũ, gồm phiên TS24, bị xóa; bộ đếm sai và tạm chặn về 0. Người đó phải đổi mật khẩu ở lần đăng nhập đầu.
 
 - Mật khẩu 8–128 ký tự. Không truyền mật khẩu trên dòng lệnh (lệnh từ chối).
 - Gửi mật khẩu cho nhân viên qua kênh riêng, không gửi kèm email đăng nhập trong cùng tin.

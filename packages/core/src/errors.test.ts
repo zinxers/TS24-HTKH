@@ -5,6 +5,7 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  PasswordChangeRequiredError,
   Ts24AuthError,
   Ts24Error,
   Ts24LoginError,
@@ -25,6 +26,14 @@ it.each([
   expect(err.status).toBe(status);
   expect(err.code).toBe(code);
   expect(err.message).toBe('x');
+});
+
+it('PasswordChangeRequiredError mã PASSWORD_CHANGE_REQUIRED, 403', () => {
+  expect(new PasswordChangeRequiredError()).toMatchObject({
+    code: 'PASSWORD_CHANGE_REQUIRED',
+    status: 403,
+    message: 'Bạn cần đổi mật khẩu trước khi tiếp tục',
+  });
 });
 
 it('Ts24AuthError mã TS24_AUTH, 401, có thông báo mặc định', () => {

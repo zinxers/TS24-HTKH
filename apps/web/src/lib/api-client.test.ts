@@ -34,6 +34,17 @@ describe('apiClient tài khoản', () => {
     expect(fetch).toHaveBeenCalledWith('/api/v1/accounts/a1', { method: 'DELETE', credentials: 'same-origin' });
   });
 
+  it('me.changePassword gửi PUT JSON, 204 → undefined', async () => {
+    const fetch = mockFetch(204);
+    await expect(apiClient.me.changePassword('cu', 'mat-khau-moi')).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledWith('/api/v1/me/password', {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ current: 'cu', next: 'mat-khau-moi' }),
+    });
+  });
+
   it('teams.list trả mảng team', async () => {
     mockFetch(200, { teams: [{ id: 't', name: 'T' }] });
     await expect(apiClient.teams.list()).resolves.toEqual([{ id: 't', name: 'T' }]);
