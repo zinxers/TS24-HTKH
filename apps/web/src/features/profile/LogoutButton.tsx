@@ -3,33 +3,46 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { BusyLabel } from '../../components/BusyLabel';
-import { ApiError, apiClient } from '../../lib/api-client';
+import { apiClient } from '../../lib/api-client';
+import { errorMessage } from '../../lib/errors';
 
-// Không qua ConfirmDialog: đăng xuất không đổi dữ liệu nghiệp vụ.
-export function LogoutButton({
-  onError,
-  className = 'text-btn',
-  role,
-}: {
-  onError: (message: string | null) => void;
-  className?: string;
-  role?: 'menuitem';
-}) {
+/** Đăng xuất rồi về /login; `onDone` chỉ chạy khi đã đăng xuất xong. Lỗi thì gọi `onError`, ở lại và trả false. */
+export function useLogout(onError: (message: string | null) => void) {
   const router = useRouter();
-  const [pending, setPending] = useState(false);
-
-  async function onClick() {
-    setPending(true);
+  return async (onDone?: () => void): Promise<boolean> => {
     onError(null);
     try {
       await apiClient.auth.logout();
     } catch (e) {
       // Cookie còn thì chuyển về /login cũng bị proxy đưa lại `/`: báo lỗi và ở lại.
-      onError(`Đăng xuất không thành công: ${e instanceof ApiError ? e.message : 'Lỗi hệ thống, vui lòng thử lại'}`);
-      setPending(false);
-      return;
+      onError(`Đăng xuất không thành công: ${errorMessage(e)}`);
+      return false;
     }
+    onDone?.();
     router.replace('/login');
+    return true;
+  };
+}
+
+export function LogoutButton({
+  onError,
+  onAsk,
+  className = 'text-btn',
+  role,
+}: {
+  onError: (message: string | null) => void;
+  /** Trả true: nơi gọi đã mở hộp hỏi, nút không tự đăng xuất. */
+  onAsk: () => boolean;
+  className?: string;
+  role?: 'menuitem';
+}) {
+  const logout = useLogout(onError);
+  const [pending, setPending] = useState(false);
+
+  async function onClick() {
+    if (onAsk()) return;
+    setPending(true);
+    if (!(await logout())) setPending(false);
   }
 
   return (

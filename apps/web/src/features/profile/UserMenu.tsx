@@ -10,7 +10,8 @@ import { apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
 import { AvatarDialog } from './AvatarDialog';
 import { CHANGE_PASSWORD_CONFIRM, ChangePasswordDialog } from './ChangePasswordDialog';
-import { LogoutButton } from './LogoutButton';
+import { clearDeviceData, deviceData } from './device-data';
+import { LogoutButton, useLogout } from './LogoutButton';
 import { ROLE_LABEL } from '../accounts/labels';
 import { useConfirmAction } from '../../components/useConfirmAction';
 import { ProfileDialog } from './ProfileDialog';
@@ -32,6 +33,25 @@ export function UserMenu() {
     setDialog(which);
   }
   const closeDialog = () => setDialog(null);
+  const logout = useLogout(setNotice);
+
+  /** Máy còn nháp KPI hoặc lô Excel thì hỏi giữ hay xóa trước khi đăng xuất. */
+  function askLogout(): boolean {
+    const { draft, batch, unknown } = deviceData(user.id);
+    if (draft + batch === 0) return false;
+    close();
+    const left = [draft > 0 && `${draft} dòng KPI chưa gửi`, batch > 0 && `${batch} dòng của lô Excel gần nhất`];
+    action.ask({
+      title: 'Đăng xuất?',
+      highlight: `Máy này còn ${left.filter(Boolean).join(' và ')}.`,
+      message: `Dùng máy chung thì nên xóa để người sau không đọc được.${unknown > 0 ? '\nLô còn dòng chưa rõ: kiểm tra trên TS24 trước khi xóa.' : ''}`,
+      confirmLabel: 'Xóa và đăng xuất',
+      danger: true,
+      alt: { label: 'Giữ và đăng xuất', run: async () => void (await logout()) },
+      run: async () => void (await logout(() => clearDeviceData(user.id))),
+    });
+    return true;
+  }
 
   return (
     <>
@@ -73,6 +93,7 @@ export function UserMenu() {
                 <LogoutButton
                   role="menuitem"
                   className=""
+                  onAsk={askLogout}
                   onError={(message) => {
                     // Nút đang khóa mất focus: lỗi thì đóng menu, focus về nút avatar, thông báo hiện trên màn hình.
                     if (message) close();
