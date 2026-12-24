@@ -7,7 +7,7 @@ paths:
 
 | Class | Được làm | Không được làm |
 |---|---|---|
-| Entity | Giữ dữ liệu và quy tắc của chính nó (`isHead()`, `canBeDeleted()`) | Gọi DB, gọi HTTP |
+| Entity (hiện chưa có class nào) | Giữ dữ liệu và quy tắc của chính nó | Gọi DB, gọi HTTP |
 | Policy | Trả lời "người này có được làm việc này không", ném `ForbiddenError` | Ghi dữ liệu |
 | Service | Điều phối: kiểm quyền → xử lý → ghi trong transaction → ghi `audit_log` | Biết về request/response HTTP |
 

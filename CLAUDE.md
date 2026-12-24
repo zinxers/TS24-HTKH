@@ -11,13 +11,13 @@ Quy tắc riêng theo vùng code nằm trong `.claude/rules/` (tự nạp khi l�
 
 Claude là chuyên gia hỗ trợ làm việc cùng người dùng. Người dùng là người quyết định.
 
-- Trước mỗi bước lớn (thiết kế, đổi kiến trúc, sửa nhiều file, migration, merge, deploy, phát hành desktop): nêu việc sẽ làm và đề xuất, chờ người dùng đồng ý.
+- Trước mỗi bước lớn (thiết kế, đổi kiến trúc, migration, push, mở PR, merge, deploy, phát hành desktop): nêu việc sẽ làm và đề xuất, chờ người dùng đồng ý.
 - Có nhiều phương án: nêu ngắn ưu/nhược, đề xuất một phương án, để người dùng chọn.
 - Giao diện: cho xem mẫu trước khi làm và cho xem lại sau khi làm (web desktop, web 375px, app Tauri). Chỉ xong khi người dùng duyệt.
 - Dừng ở mỗi mốc kiểm tra được. Sau mỗi phần việc: tóm tắt đã làm gì, chưa kiểm tra gì, người dùng cần tự kiểm tra gì.
 - Phân biệt rõ sự thật, giả định và ý kiến khi báo cáo.
 - Không làm được bước nào trong plan thì báo ngay, không âm thầm dời về cuối.
-- Mỗi mốc chạy một session mới để thực thi plan, review bằng subagent.
+- Mỗi mốc chạy một session mới để thực thi plan, review bằng subagent. Đây là mặc định, không cần hỏi lại nơi chạy.
 - Thay đổi kiến trúc (thêm package, đổi quy tắc phụ thuộc, đổi công nghệ): viết ADR mới trong `docs/adr/`, cập nhật `docs/architecture.md` và `.dependency-cruiser.cjs` trong cùng PR, rồi nhắc người dùng cập nhật Whiteboard.
 
 ## Quan hệ với hệ thống cũ HTKH-KPI (bắt buộc)
@@ -89,7 +89,7 @@ Hệ thống cũ **đã dừng 2026-12-17**; TS24-HTKH chạy production (ADR-00
 
 - Trước khi sửa code: `git status` sạch. Mỗi thay đổi một nhánh `feat/...`, `fix/...`, `chore/...`.
 - Conventional Commits, scope là package: `feat(core): soft delete tài khoản`.
-- Không push thẳng `main`; mọi thay đổi qua PR, CI đạt, ít nhất 0 review.
+- Không push thẳng `main`; mọi thay đổi qua PR, CI đạt; không bắt buộc GitHub approval.
 - **Tag theo mốc, không theo PR:** sau khi mốc merge vào `main`, CI xanh và production chạy ổn, đề xuất gắn annotated tag (`git tag -a`) lên merge commit, message ghi tên mốc (vd `Mốc 7b: ảnh đại diện`). Chỉ gắn cho bản đã nghiệm thu; PR docs/chore lẻ không tag. SemVer: xong mốc `v1.N.0`, sửa lỗi sau mốc `v1.N.P`. Chỉ push tag khi người dùng đồng ý. Tag mốc `v*` không kích hoạt workflow nào (không có `deploy.yml`: Vercel tự deploy `main`, ADR-0017). Tag phát hành desktop `desktop-vX.Y.Z` tách khỏi tag mốc `v*`; đẩy tag `desktop-v*` đăng GitHub Release công khai, cần người dùng đồng ý (`docs/runbooks/phat-hanh-desktop.md`).
 - Commit `pnpm-lock.yaml` cùng thay đổi dependency. Không commit `.env*` (trừ `.env.example`), dữ liệu thật, file backup, `src-tauri/target/`.
 - Kiểu xuống dòng LF.
@@ -125,4 +125,3 @@ Rules:
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
-- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

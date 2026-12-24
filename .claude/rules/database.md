@@ -14,7 +14,7 @@ paths:
 
 ## Schema
 - Bảng mới có `id uuid`, `created_at`, `updated_at`; bảng cho phép xóa có `deleted_at`, `deleted_by`. Ngoại lệ đang có: `work_schedule` (khóa `month`), `ts24_session` và `ts24_template` (khóa theo `user_id`), `ts24_ticket` (`id bigint`), `report_note` (không có `created_at`).
-- Unique trên bảng có soft delete là partial index `where deleted_at is null`. Khóa ngoại `on delete restrict`.
+- Unique trên bảng có soft delete là partial index `where deleted_at is null`. Khóa ngoại của bảng mới dùng `on delete restrict`. Ngoại lệ đang có: `user_id` của `ts24_session`, `ts24_template`, `ts24_ticket` dùng `on delete cascade`.
 - Quy tắc nghiệp vụ quan trọng đặt cả ở DB: `ux_one_head` (đúng một Trưởng phòng), trigger chặn đổi email.
 - RLS bật cho **mọi** bảng trong `public` (mặc định chặn hết); `pnpm check:rls` phải sạch.
 
