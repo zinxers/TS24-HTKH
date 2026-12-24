@@ -13,6 +13,10 @@ async function idOf(tx: Sql, email: string): Promise<string> {
   return row!.id;
 }
 
+async function hashOf(users: UserRepository, email: string): Promise<string> {
+  return (await users.findCredentialsByEmail(email))!.passwordHash!;
+}
+
 const inSeconds = (iso: string | null) => (Date.parse(iso!) - Date.now()) / 1000;
 
 describe('UserRepository: đăng nhập', () => {
@@ -57,6 +61,16 @@ describe('UserRepository: đăng nhập', () => {
     });
   });
 
+  it('recordFailedLogin sau khi hết chặn: đếm lại từ 1, bỏ mốc chặn cũ', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const users = new UserRepository(tx);
+      const id = await idOf(tx, 'nhan.vien.1b@example.com');
+      await tx`update app_user set failed_login_count = 10, login_blocked_until = now() - interval '1 second' where id = ${id}`;
+      expect(await users.recordFailedLogin(id, 10, 900)).toEqual({ failedLoginCount: 1, loginBlockedUntil: null });
+      expect(await users.recordFailedLogin(id, 10, 900)).toEqual({ failedLoginCount: 2, loginBlockedUntil: null });
+    });
+  });
+
   it('recordFailedLogin với id không có → null', async () => {
     await inRollback(appSql(), async (tx) => {
       const users = new UserRepository(tx);
@@ -83,7 +97,7 @@ describe('UserRepository: đăng nhập', () => {
       const users = new UserRepository(tx);
       const id = await idOf(tx, 'nhan.vien.2a@example.com');
       await tx`update app_user set failed_login_count = 10, login_blocked_until = now() - interval '1 second' where id = ${id}`;
-      expect(await users.clearFailedLoginsUnlessBlocked(id)).toBe(true);
+      expect(await users.clearFailedLoginsUnlessBlocked(id, await hashOf(users, 'nhan.vien.2a@example.com'))).toBe(true);
       expect(await users.findCredentialsByEmail('nhan.vien.2a@example.com')).toMatchObject({
         failedLoginCount: 0,
         loginBlockedUntil: null,
@@ -96,8 +110,18 @@ describe('UserRepository: đăng nhập', () => {
       const users = new UserRepository(tx);
       const id = await idOf(tx, 'nhan.vien.2a@example.com');
       await tx`update app_user set failed_login_count = 10, login_blocked_until = now() + interval '1 hour' where id = ${id}`;
-      expect(await users.clearFailedLoginsUnlessBlocked(id)).toBe(false);
+      expect(await users.clearFailedLoginsUnlessBlocked(id, await hashOf(users, 'nhan.vien.2a@example.com'))).toBe(false);
       expect((await users.findCredentialsByEmail('nhan.vien.2a@example.com'))?.failedLoginCount).toBe(10);
+    });
+  });
+
+  it('clearFailedLoginsUnlessBlocked: hash đã đổi → không đổi gì, trả false', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const users = new UserRepository(tx);
+      const id = await idOf(tx, 'nhan.vien.2a@example.com');
+      await tx`update app_user set failed_login_count = 3 where id = ${id}`;
+      expect(await users.clearFailedLoginsUnlessBlocked(id, '$argon2id$cu')).toBe(false);
+      expect((await users.findCredentialsByEmail('nhan.vien.2a@example.com'))?.failedLoginCount).toBe(3);
     });
   });
 

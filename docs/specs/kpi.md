@@ -46,7 +46,7 @@ khoảng ngày xem KPI tối đa 400 ngày (tính cả hai đầu: `from`..`to` 
 - Mỗi dòng gồm `rowId`, `ticket`, `kenh`, `phanLoai`, `noiDung`. Client gửi thêm `team`, tên, email, thời điểm thì bị bỏ qua;
   server lấy `full_name`, `team_id` từ tài khoản trong DB (khác bản cũ: cũ cho chọn team trên từng dòng).
 - `rowId`: `^[A-Za-z0-9-]{8,64}$`. Sai dạng thì lỗi, kể cả khi đã có trong DB.
-- Chuẩn hóa `ticket`: NFC, bỏ mọi khoảng trắng, viết hoa, rồi kiểm `^TICKET/[0-9]+$`. `kenh`, `phanLoai`, `noiDung`: NFC và trim.
+- Chuẩn hóa `ticket`: NFC, bỏ mọi khoảng trắng, viết hoa, rồi kiểm `^TICKET/[0-9]{1,12}$` (tối đa 12 chữ số). `kenh`, `phanLoai`, `noiDung`: NFC và trim.
 - **Lưu một phần**: dòng hợp lệ được lưu, dòng lỗi trả lỗi theo dòng (`results[i]` giữ thứ tự đầu vào, `status` là `ok` hoặc `error` kèm `errors: { field, message }[]`).
 - Trùng `rowId` trong cùng lần gửi: ghi một lần, các dòng sau `ok`. `rowId` đã có trong DB (gửi lại): `ok`, không ghi thêm
   (`insert … on conflict (row_id) do nothing`, một transaction). `row_id` unique toàn bảng, kể cả dòng xóa mềm.

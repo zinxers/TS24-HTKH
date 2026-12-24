@@ -47,18 +47,17 @@ describe('readFirstSheet', () => {
     expect(readFirstSheet(build(sheet, { extra: { 'xl/styles.xml': styles } }))[1]).toEqual(['0101234567', '101234567', '5']);
   });
 
-  it('bỏ qua mục zip không cần và từ chối mục quá lớn', () => {
+  it('mục không cần đọc dù lớn vẫn đọc được sheet đầu', () => {
     const sheet = '<row r="1"><c r="A1" t="inlineStr"><is><t>x</t></is></c></row>';
-    expect(readFirstSheet(build(sheet, { extra: { 'docProps/ok.bin': 'a'.repeat(1000) } }))).toEqual([['x']]);
-    const bomb = build(sheet, { extra: { 'docProps/big.bin': '\0'.repeat(50_000_001) } });
-    expect(() => readFirstSheet(bomb)).toThrow();
-  }, 30_000); // nén 50 MB chậm trên CI
+    const big = '\0'.repeat(20_000_001);
+    const file = build(sheet, { extra: { 'docProps/big.bin': big, 'xl/worksheets/khac.xml': big } });
+    expect(readFirstSheet(file)).toEqual([['x']]);
+  }, 30_000); // nén chậm trên CI
 
-  it('từ chối khi tổng các mục cần đọc vượt 50 MB dù từng mục nhỏ hơn', () => {
-    const sheet = '<row r="1"><c r="A1" t="inlineStr"><is><t>x</t></is></c></row>';
-    const half = '\0'.repeat(26_000_000);
-    const bomb = build(sheet, { extra: { 'xl/worksheets/a.xml': half, 'xl/worksheets/b.xml': half } });
-    expect(() => readFirstSheet(bomb)).toThrow('quá lớn');
+  it('từ chối khi tổng các mục phải đọc vượt 20 MB dù từng mục nhỏ hơn', () => {
+    const half = ' '.repeat(10_000_000);
+    const file = build('<c r="A1" t="s"><v>0</v></c>' + half, { sst: '<si><t>x</t></si>' + half });
+    expect(() => readFirstSheet(file)).toThrow('quá lớn');
   }, 30_000);
 
   it('ô trống bị bỏ thẻ không làm lệch cột', () => {
@@ -68,6 +67,53 @@ describe('readFirstSheet', () => {
   });
 
   const x1 = '<c r="A1" t="inlineStr"><is><t>x</t></is></c>';
+
+  // Ngưỡng rộng cho CI: đọc một lượt chỉ mất vài ms.
+  it.each([
+    ['<c mở mà không đóng', build('<c '.repeat(60_000))],
+    ['<t> không đóng trong sharedStrings', build(x1, { sst: '<si>' + '<t>'.repeat(60_000) + '</si>' })],
+    ['styles.xml', build(x1, { extra: { 'xl/styles.xml': '<numFmt '.repeat(30_000) } })],
+    ['workbook.xml', build(x1, { extra: { 'xl/workbook.xml': '<sheet '.repeat(30_000) } })],
+  ])('thẻ hỏng lặp nhiều lần không làm treo: %s', (_name, file) => {
+    const start = performance.now();
+    try {
+      readFirstSheet(file);
+    } catch {
+      // ném cũng được, miễn là xong ngay
+    }
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  it('id quan hệ so sánh nguyên văn, không phải mẫu', () => {
+    const wb = `<workbook ${SS}><sheets><sheet name="A" r:id=".*"/></sheets></workbook>`;
+    expect(() => readFirstSheet(build(x1, { extra: { 'xl/workbook.xml': wb } }))).toThrow('Không tìm thấy sheet');
+  });
+
+  it('ô dài hơn 32.767 ký tự → ném; đúng 32.767 thì đọc được', () => {
+    const cell = (n: number) => `<c r="A1" t="inlineStr"><is><t>${'a'.repeat(n)}</t></is></c>`;
+    expect(readFirstSheet(build(cell(32_767)))[0]![0]).toHaveLength(32_767);
+    expect(() => readFirstSheet(build(cell(32_768)))).toThrow('Ô có nội dung quá dài');
+  });
+
+  it('một chuỗi chung lặp ở nhiều ô → chặn theo tổng ký tự', () => {
+    const cells = Array.from({ length: 200 }, (_, i) => `<c r="A${i + 1}" t="s"><v>0</v></c>`).join('');
+    expect(() => readFirstSheet(build(cells, { sst: `<si><t>${'a'.repeat(30_000)}</t></si>` }))).toThrow('quá lớn');
+  });
+
+  it('300 dòng, mỗi dòng 10.000 ký tự vẫn đọc được', () => {
+    const cells = Array.from({ length: 300 }, (_, i) => `<c r="A${i + 1}" t="s"><v>0</v></c>`).join('');
+    expect(readFirstSheet(build(cells, { sst: `<si><t>${'a'.repeat(10_000)}</t></si>` }))).toHaveLength(300);
+  });
+
+  it('định dạng hơn 20 số 0 bị bỏ qua', () => {
+    const styles = `<styleSheet><numFmts><numFmt numFmtId="164" formatCode="${'0'.repeat(21)}"/></numFmts><cellXfs><xf numFmtId="164"/></cellXfs></styleSheet>`;
+    expect(readFirstSheet(build('<c r="A1" s="0"><v>5</v></c>', { extra: { 'xl/styles.xml': styles } }))).toEqual([['5']]);
+  });
+
+  it('thẻ rỗng tự đóng: <v/> là ô trống, <si/> vẫn chiếm một chỗ trong chuỗi chung', () => {
+    const sheet = '<c r="A1" t="s"><v/></c><c r="B1" t="s"><v>1</v></c>';
+    expect(readFirstSheet(build(sheet, { sst: '<si/><si><t>b</t></si>' }))).toEqual([['', 'b']]);
+  });
 
   it('ô có dữ liệu ở dòng quá xa thì ném, không dựng hàng triệu dòng', () => {
     expect(() => readFirstSheet(build(x1 + '<c r="A1048576"><v>2</v></c>'))).toThrow('quá nhiều dòng');

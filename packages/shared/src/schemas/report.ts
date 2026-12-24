@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizeText } from '../normalize';
 import type { ReportPeriod, ReportType } from '../period';
 import { DEPT_SCOPE, MAX_NOTE_TEXT, type ReportScope } from '../report';
 import type { Team } from './accounts';
@@ -16,7 +17,7 @@ export const reportQuerySchema = z.object({ start: isoDateField });
 
 const noteText = z
   .string({ error: MSG.text })
-  .transform((s) => s.normalize('NFC').replace(/\r\n/g, '\n').trim())
+  .transform((s) => normalizeText(s, 'NFC').replace(/\r\n/g, '\n').trim())
   .pipe(z.string().max(MAX_NOTE_TEXT, MSG.textMax));
 
 /** Key hợp lệ theo `type` + `scope` do core kiểm. */

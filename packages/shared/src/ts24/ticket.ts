@@ -1,4 +1,5 @@
 // Quy tắc thuần tạo ticket TS24 từ ảnh (chuyển từ Pure.js và Ts24.js của HTKH-KPI).
+import { normalizeText } from '../normalize';
 import { z } from 'zod';
 import { ts24Pick } from '../schemas/ts24';
 import { TS24_OPTION_FIELDS, type Ts24OptionField } from './template';
@@ -28,7 +29,7 @@ export type Ts24MineTicket = Ts24TicketRow & { stage: string | null };
 export type Ts24Mine = { items: Ts24MineTicket[]; synced: string[] };
 type Kenh = 'C' | 'PI';
 
-export const ts24Norm = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim();
+export const ts24Norm = (s: string) => normalizeText(s, 'NFC').replace(/\s+/g, ' ').trim();
 const NAME_ERROR = 'Tên ảnh phải có dạng MST-C|PI-Nội dung.jpg (jpg, jpeg, png)';
 
 export function parseTs24ImageName(
@@ -106,7 +107,7 @@ export const ts24IsClosedStage = (stageId: number, stageName: string): boolean =
   stageId === 1 || /^(đã đóng|closed)$/i.test(stageName);
 
 export const ts24Fold = (s: string): string =>
-  s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+  normalizeText(s, 'NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
 
 export function ts24MstQuery(mst: string): string {
   return /^\d{13}$/.test(mst) ? `${mst.slice(0, 10)}-${mst.slice(10)}` : mst;

@@ -35,7 +35,7 @@ export class AuthService {
   }
 
   async login(email: string, password: string, remember = false): Promise<LoginResult> {
-    const { users, sessions, hasher } = this.deps;
+    const { users, hasher, uow } = this.deps;
     const cred = await users.findCredentialsByEmail(email);
     if (!cred) {
       await hasher.verify(password, DUMMY_HASH);
@@ -48,7 +48,8 @@ export class AuthService {
     }
 
     const ok = await hasher.verify(password, cred.passwordHash ?? DUMMY_HASH);
-    if (!ok || !cred.passwordHash) {
+    const verifiedHash = cred.passwordHash;
+    if (!ok || !verifiedHash) {
       const after = await users.recordFailedLogin(cred.id, MAX_LOGIN_FAILS, LOGIN_BLOCK_SECONDS);
       // Theo số đếm (DB đặt chặn khi đếm >= ngưỡng), không so đồng hồ app với now() của DB.
       throw new AuthError(after && after.failedLoginCount >= MAX_LOGIN_FAILS ? MSG_BLOCKED : MSG_WRONG);
@@ -59,12 +60,18 @@ export class AuthService {
 
     const row = await users.findByEmail(email);
     if (!row) throw new AuthError(MSG_WRONG);
-    // Kiểm chặn lần nữa, nguyên tử với việc xóa đếm: chặn có thể vừa được đặt trong lúc verify.
-    if (!(await users.clearFailedLoginsUnlessBlocked(cred.id))) throw new AuthError(MSG_BLOCKED);
-    await sessions.deleteExpiredByUser(cred.id);
-    // Lúc tạo, hạn tối đa tính từ đồng hồ app; về sau tính từ created_at của DB. Hai đồng hồ lệch vài giây: chấp nhận.
     const token = newToken();
-    await sessions.create(cred.id, hashToken(token, this.deps.sessionSecret), expiryFrom(now, remember, now), remember);
+    await uow.transaction(async (tx) => {
+      // Kiểm chặn và mật khẩu lần nữa, nguyên tử với việc xóa đếm: cả hai có thể vừa đổi trong lúc verify.
+      // Câu này khóa hàng tới hết transaction: lần đặt lại mật khẩu song song chạy sau và xóa cả phiên vừa tạo.
+      if (!(await tx.users.clearFailedLoginsUnlessBlocked(cred.id, verifiedHash))) {
+        const current = await tx.users.findCredentialsByEmail(email);
+        throw new AuthError(current?.passwordHash === verifiedHash ? MSG_BLOCKED : MSG_WRONG);
+      }
+      await tx.sessions.deleteExpiredByUser(cred.id);
+      // Lúc tạo, hạn tối đa tính từ đồng hồ app; về sau tính từ created_at của DB. Hai đồng hồ lệch vài giây: chấp nhận.
+      await tx.sessions.create(cred.id, hashToken(token, this.deps.sessionSecret), expiryFrom(now, remember, now), remember);
+    });
     return { token, user: toCurrentUser(row) };
   }
 
@@ -104,9 +111,10 @@ export class AuthService {
     const user = await this.deps.users.findByEmail(email);
     if (!user) throw new NotFoundError('Không tìm thấy tài khoản với email này');
     const hash = await this.deps.hasher.hash(password);
-    await this.deps.uow.transaction(async ({ users, sessions }) => {
+    await this.deps.uow.transaction(async ({ users, sessions, ts24Sessions }) => {
       await users.setPasswordHash(user.id, hash);
       await sessions.deleteByUser(user.id);
+      await ts24Sessions.deleteByUser(user.id);
     });
   }
 }

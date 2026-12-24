@@ -130,7 +130,10 @@ export class UserRepository extends BaseRepository<UserRow> {
     return row ?? null;
   }
 
-  /** Tăng nguyên tử trong một câu: hai lần sai song song không mất lượt đếm. */
+  /**
+   * Tăng nguyên tử trong một câu: hai lần sai song song không mất lượt đếm.
+   * Lần chặn trước đã hết hạn thì đếm lại từ 1.
+   */
   async recordFailedLogin(
     id: string,
     threshold: number,
@@ -138,8 +141,9 @@ export class UserRepository extends BaseRepository<UserRow> {
   ): Promise<FailedLoginResult | null> {
     const [row] = await this.sql<FailedLoginResult[]>`
       update app_user
-      set failed_login_count = failed_login_count + 1,
+      set failed_login_count = case when login_blocked_until <= now() then 1 else failed_login_count + 1 end,
         login_blocked_until = case
+          when login_blocked_until <= now() then null
           when failed_login_count + 1 >= ${threshold} then now() + make_interval(secs => ${blockSeconds})
           else login_blocked_until
         end
@@ -149,13 +153,15 @@ export class UserRepository extends BaseRepository<UserRow> {
   }
 
   /**
-   * Về 0 khi đăng nhập đúng, nhưng chỉ khi không đang bị chặn (kiểm và ghi trong một câu):
-   * một lần sai song song có thể vừa đặt chặn trong lúc verify. Trả false nếu đang bị chặn.
+   * Về 0 khi đăng nhập đúng, nhưng chỉ khi không đang bị chặn và hash vừa kiểm vẫn là hash hiện tại
+   * (kiểm và ghi trong một câu): chặn hoặc mật khẩu mới có thể vừa được đặt trong lúc verify.
+   * Trả false nếu không đổi gì.
    */
-  async clearFailedLoginsUnlessBlocked(id: string): Promise<boolean> {
+  async clearFailedLoginsUnlessBlocked(id: string, verifiedHash: string): Promise<boolean> {
     const rows = await this.sql`
       update app_user set failed_login_count = 0, login_blocked_until = null
-      where id = ${id} and (login_blocked_until is null or login_blocked_until <= now())
+      where id = ${id} and password_hash = ${verifiedHash} and deleted_at is null
+        and (login_blocked_until is null or login_blocked_until <= now())
       returning id`;
     return rows.length > 0;
   }

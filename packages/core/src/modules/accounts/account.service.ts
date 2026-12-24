@@ -135,12 +135,13 @@ export class AccountService {
     this.assertPassword(password);
     // Băm trước khi mở transaction: argon2 chậm, không giữ khóa hàng trong lúc băm.
     const hash = await this.deps.hasher.hash(password);
-    await this.deps.uow.transaction(async ({ users, sessions, audit }) => {
+    await this.deps.uow.transaction(async ({ users, sessions, audit, ts24Sessions }) => {
       const target = await this.lockVisible(users, actor, id);
       AccountPolicy.assert(actor, 'account.set_password', toTarget(target));
       await users.setPasswordHash(id, hash);
       await audit.record({ actorId: actor.id, action: 'account.set_password', targetId: id, detail: {} });
       await sessions.deleteByUser(id);
+      await ts24Sessions.deleteByUser(id);
     });
   }
 

@@ -9,7 +9,7 @@ Mốc 2b cần đăng nhập cho web và cửa sổ Tauri (cùng tên miền, co
 
 ## Quyết định
 - **Mật khẩu**: argon2id qua `crypto.argon2` của Node 26 (m = 19456 KiB, t = 2, p = 1, salt 16 byte, tag 32 byte, chuỗi PHC), so sánh `timingSafeEqual`. Độ dài 8–128 ký tự khi đặt. Email không có vẫn chạy băm giả (`DUMMY_HASH`) và trả cùng câu báo với sai mật khẩu.
-- **Nhập sai**: sai 10 lần → tạm chặn 15 phút (`app_user.login_blocked_until`), tự hết. Đếm tăng nguyên tử trong một câu `update … returning`; chỉ về 0 khi đăng nhập đúng. `status = 'locked'` chỉ do quản lý đặt, kiểm sau khi đúng mật khẩu.
+- **Nhập sai**: sai 10 lần → tạm chặn 15 phút (`app_user.login_blocked_until`), tự hết. Đếm tăng nguyên tử trong một câu `update … returning`; về 0 khi đăng nhập đúng hoặc được đặt lại mật khẩu; lần sai đầu tiên sau khi hết chặn đếm lại từ 1. `status = 'locked'` chỉ do quản lý đặt, kiểm sau khi đúng mật khẩu.
 - **Phiên**: bảng `user_session`. Cookie `__Host-ts24-htkh-session` chứa token ngẫu nhiên 32 byte (base64url); DB chỉ lưu `HMAC-SHA256(SESSION_SECRET, token)`. Hết hạn sau 6 giờ không thao tác; gia hạn tối đa mỗi 5 phút một lần ghi DB.
 - **Cookie**: `HttpOnly; Secure; SameSite=Lax; Path=/`, không `Max-Age`, không `Domain`. Chống CSRF bằng `SameSite=Lax` + mọi thao tác ghi chỉ qua `POST/PUT/PATCH/DELETE`.
 - **API**: `requireUser()` (`apps/web/src/app/api/v1/_lib/require-user.ts`) là bước đầu của mọi route có xác thực; lỗi qua `handle()` chung. `proxy.ts` ở lớp giao diện chỉ gợi ý điều hướng theo cookie có/không.

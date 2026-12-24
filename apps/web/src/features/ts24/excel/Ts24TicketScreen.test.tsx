@@ -309,7 +309,7 @@ describe('Ts24TicketScreen: dòng trùng và lô trước', () => {
     expect(await screen.findByRole('button', { name: 'Tạo 2 ticket' })).toBeEnabled();
     expect([...document.querySelectorAll('td.c-no')].map((c) => c.textContent)).toEqual(['5', '6']);
     expect(screen.queryByRole('region', { name: 'Lô trước' })).toBeNull();
-    expect(screen.getByLabelText('Chọn file')).toHaveFocus();
+    await waitFor(() => expect(screen.getByLabelText('Chọn file')).toHaveFocus());
     expect(createTicket).not.toHaveBeenCalled();
   });
 });
