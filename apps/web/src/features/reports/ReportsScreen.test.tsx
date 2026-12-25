@@ -8,6 +8,12 @@ import { renderWithUser } from '../../test/render-with-user';
 import { ReportsScreen } from './ReportsScreen';
 import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
+const { push, router } = vi.hoisted(() => {
+  const push = vi.fn();
+  return { push, router: { push } }; // cố định như router thật
+});
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
+
 
 const HEAD: CurrentUser = { id: 'h', email: 'truong.phong@example.com', fullName: 'Trưởng Phòng', role: 'head', teamId: null, avatarKey: null };
 const MANAGER: CurrentUser = { id: 'm2', email: 'quan.ly.2@example.com', fullName: 'Quản Lý Hai', role: 'manager', teamId: TEAMS[1]!.id, avatarKey: null };
@@ -110,6 +116,8 @@ describe('ReportsScreen', () => {
     expect(await screen.findByText(CONFLICT)).toBeInTheDocument();
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
     expect(screen.getByLabelText('SLA đạt')).toHaveValue('chữ của tôi');
+    // Nút Lưu ở cuối form dài: lỗi phải nằm ngay trên hàng nút, không ở đầu form.
+    expect(screen.getByRole('alert').nextElementSibling).toBe(screen.getByRole('button', { name: 'Lưu' }).parentElement);
   });
 
   it('409 rồi lưu lại: giữ ô mình gõ, nhận ô người khác vừa sửa và version mới', async () => {
@@ -197,6 +205,54 @@ describe('ReportsScreen', () => {
     await waitFor(() => expect(load).toHaveBeenLastCalledWith('WR', other));
   });
 
+  it('có chữ chưa lưu mà rời trang: tải lại và link trong app đều hỏi trước', async () => {
+    const link = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/team' }));
+    const went = vi.fn((e: Event) => e.preventDefault());
+    link.addEventListener('click', went);
+    onTestFinished(() => link.remove());
+    const reload = () => {
+      const e = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    await asHead();
+    expect(reload()).toBe(false);
+    fireEvent.change(screen.getByLabelText('SLA đạt'), { target: { value: 'x' } });
+    expect(reload()).toBe(true);
+    fireEvent.click(link);
+    expect(went).not.toHaveBeenCalled();
+    const ask = screen.getByRole('dialog', { name: 'Bỏ nội dung chưa lưu?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Hủy' }));
+    expect(screen.getByLabelText('SLA đạt')).toHaveValue('x');
+    fireEvent.click(link);
+    fireEvent.click(within(confirmDialog()).getByRole('button', { name: 'Bỏ nội dung' }));
+    await waitFor(() => expect(went).toHaveBeenCalledTimes(1));
+  });
+
+  it('link đã bị gỡ khi xác nhận (bảng lệnh Ctrl+K đóng lại): chuyển trang trong app, không tải lại', async () => {
+    const link = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/team?x=1' }));
+    const clicked = vi.spyOn(link, 'click');
+    await asHead();
+    fireEvent.change(screen.getByLabelText('SLA đạt'), { target: { value: 'x' } });
+    fireEvent.click(link);
+    link.remove();
+    fireEvent.click(within(confirmDialog()).getByRole('button', { name: 'Bỏ nội dung' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/team?x=1'));
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it('đang tải file mà bấm Lưu: lỗi tải vẫn hiện ở chỗ nút Tải', async () => {
+    let fail!: (e: Error) => void;
+    vi.spyOn(apiClient.reports, 'file').mockReturnValue(new Promise((_, no) => (fail = no)));
+    await asHead();
+    fireEvent.click(screen.getByRole('button', { name: 'Tải file xlsx' }));
+    fireEvent.change(screen.getByLabelText('SLA đạt'), { target: { value: 'x' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    fireEvent.click(within(confirmDialog()).getByRole('button', { name: 'Hủy' }));
+    fail(new ApiError('FORBIDDEN', 403, 'Bạn không có quyền'));
+    expect((await screen.findByRole('alert')).closest('.notes')).toBeNull();
+  });
+
   it('có chữ chưa lưu mà bấm "Tải file xlsx": hỏi trước; không có thì tải ngay', async () => {
     await asHead();
     const file = vi.spyOn(apiClient.reports, 'file').mockResolvedValue({ blob: new Blob(['x']), fileName: 'WR-TEC-261123.xlsx' });
@@ -231,6 +287,7 @@ describe('ReportsScreen', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click');
     fireEvent.click(screen.getByRole('button', { name: 'Tải file xlsx' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Bạn không có quyền');
+    expect(screen.getByRole('alert').closest('.notes')).toBeNull(); // lỗi tải file ở gần nút Tải, không ở cạnh nút Lưu
     expect(click).not.toHaveBeenCalled();
   });
 

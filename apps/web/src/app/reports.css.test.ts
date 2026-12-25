@@ -26,6 +26,13 @@ describe('reports.css: hàng .pick', () => {
   });
 });
 
+// Đo 2026-12-25: --muted kèm opacity .55 dưới 4.5:1.
+it('số 0 ở Đối soát dùng --muted, không mờ thêm', () => {
+  const r = rule('.rc-table td.z');
+  expect(r).toContain('color: var(--muted)');
+  expect(r).not.toContain('opacity');
+});
+
 it('cảnh báo đối soát là cảnh báo nghiệp vụ: màu hổ phách, đỏ chỉ cho lỗi hệ thống', () => {
   const r = rule('.content .rc-warn');
   expect(r).toContain('background: var(--amber-bg)');

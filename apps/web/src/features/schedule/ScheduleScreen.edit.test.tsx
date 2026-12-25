@@ -7,6 +7,11 @@ import * as save from '../reports/saveBlob';
 import { ScheduleScreen } from './ScheduleScreen';
 import { dialog, get, HEAD, plan, useScheduleMocks, view } from './schedule-screen.fixtures';
 
+vi.mock('next/navigation', () => {
+  const router = { push: vi.fn() }; // cố định như router thật
+  return { useRouter: () => router };
+});
+
 useScheduleMocks();
 
 const CELL = /Nhân Viên Một, Thứ 3 01\/12/;

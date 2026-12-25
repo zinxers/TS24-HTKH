@@ -22,12 +22,14 @@ interface Props {
   meta: ReportNoteScope | undefined;
   dirty: boolean;
   busy: boolean;
+  /** Lỗi của lần lưu gần nhất. */
+  error?: string | null;
   onChange: (key: string, value: string) => void;
   onSave: () => void;
 }
 
 /** Form chữ của một phạm vi: nhóm theo mục, ô ngắn xếp lưới, ô dài là textarea có bộ đếm. */
-export function NotesForm({ type, fields, values, meta, dirty, busy, onChange, onSave }: Props) {
+export function NotesForm({ type, fields, values, meta, dirty, busy, error, onChange, onSave }: Props) {
   const sections = [...new Set(fields.map((f) => f.section))];
 
   const field = (f: ReportField, hideLabel: boolean) => {
@@ -63,6 +65,11 @@ export function NotesForm({ type, fields, values, meta, dirty, busy, onChange, o
           </section>
         );
       })}
+      {error && (
+        <p role="alert" className="banner-error">
+          {error}
+        </p>
+      )}
       <div className="notes-foot">
         <span className="muted">{meta?.updatedAt && meta.updatedByName ? `Sửa lần cuối: ${meta.updatedByName}, ${fmtInstant(meta.updatedAt)}` : 'Chưa có nội dung đã lưu'}</span>
         <button className="btn btn-primary" type="button" disabled={!dirty || busy} onClick={onSave}>

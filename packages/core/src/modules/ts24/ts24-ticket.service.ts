@@ -56,7 +56,9 @@ export class Ts24TicketService {
     const items = uniq.map((mst, i): Ts24LookupItem => {
       const all = (found[i]?.cands ?? []).map((p) => ({ id: p.id, name: p.name, vat: p.vat || '', email: p.email || '' }));
       const partner = ts24PickPartner(all);
-      return { mst, partner, candidates: all.length > 1 ? all : [], error: partner ? '' : `Không tìm thấy khách hàng có MST ${mst}` };
+      // Một khách đúng MST thì không có gì để chọn hay kiểm; một khách chỉ khớp tên vẫn phải trả để giao diện nhắc.
+      const sure = all.length === 1 && !!found[i]?.byVat;
+      return { mst, partner, candidates: sure ? [] : all, error: partner ? '' : `Không tìm thấy khách hàng có MST ${mst}` };
     });
     return { items };
   }

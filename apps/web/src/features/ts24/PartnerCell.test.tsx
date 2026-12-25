@@ -46,6 +46,12 @@ describe('PartnerCell', () => {
     expect(screen.getByText('20 khách trùng MST, có thể còn nữa')).toBeInTheDocument(); // MST 13 số viết liền vẫn là đúng MST
   });
 
+  it('một khách chỉ khớp tên: hiện tên, MST, email và cảnh báo, không có ô chọn', () => {
+    const { container } = setup({ id: 1, name: 'Cty A' }, [A], false, '999');
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(container).toHaveTextContent('Cty A 0301 · a@x.vn 1 khách có tên chứa MST, không đúng MST');
+  });
+
   it('chọn khách khác thì báo đúng khách; bị khóa thì ô chọn khóa', () => {
     const { onPick, unmount } = setup({ id: 2, name: 'Cty A' }, [A, B, C]);
     fireEvent.change(box(), { target: { value: '1' } });
@@ -57,11 +63,11 @@ describe('PartnerCell', () => {
 });
 
 describe('partnerHint', () => {
-  const r = (mst: string, state = 'wait', candidates: Ts24Partner[] = [A, B]) => ({ mst, state, candidates });
+  const r = (line: number, mst: string, state = 'wait', candidates: Ts24Partner[] = [A, B]) => ({ line, mst, state, candidates });
   it('tách dòng trùng MST và dòng chỉ tìm được theo tên', () => {
-    expect(partnerHint([r('0301'), r('0301', 'ok'), r('0301', 'wait', [])])).toBe('1 dòng có nhiều khách trùng MST. Kiểm tra cột Khách trước khi tạo.');
-    expect(partnerHint([r('999'), r('999')])).toBe('2 dòng có nhiều khách tìm theo tên. Kiểm tra cột Khách trước khi tạo.');
-    expect(partnerHint([r('0301'), r('999')])).toBe('1 dòng có nhiều khách trùng MST, 1 dòng có nhiều khách tìm theo tên. Kiểm tra cột Khách trước khi tạo.');
-    expect(partnerHint([r('0301', 'ok')])).toBeNull();
+    expect(partnerHint([r(2, '0301'), r(3, '0301', 'ok'), r(4, '0301', 'wait', [])])).toBe('Dòng 2 có nhiều khách trùng MST. Kiểm tra cột Khách trước khi tạo.');
+    expect(partnerHint([r(2, '999'), r(5, '999', 'wait', [A])])).toBe('Dòng 2, 5 chỉ khớp theo tên, không đúng MST. Kiểm tra cột Khách trước khi tạo.');
+    expect(partnerHint([r(2, '0301'), r(3, '999')])).toBe('Dòng 3 chỉ khớp theo tên, không đúng MST. Dòng 2 có nhiều khách trùng MST. Kiểm tra cột Khách trước khi tạo.');
+    expect(partnerHint([r(2, '0301', 'ok')])).toBeNull();
   });
 });

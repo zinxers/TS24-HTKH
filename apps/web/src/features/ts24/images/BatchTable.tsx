@@ -1,5 +1,5 @@
 import type { Ts24Partner } from '@ts24-htkh/shared';
-import { PartnerCell } from '../PartnerCell';
+import { nameOnly, PartnerCell } from '../PartnerCell';
 import type { ImageRow } from './useTicketBatch';
 
 /** Trạng thái dòng, câu chữ theo spec 6.2. */
@@ -14,11 +14,11 @@ export function rowStatus(r: ImageRow): string {
     case 'err':
       return `✗ ${r.error ?? ''}`;
     default:
-      return 'Chờ';
+      return nameOnly(r) ? 'Chờ, kiểm tra khách' : 'Chờ';
   }
 }
 
-/** Bảng ảnh: desktop là bảng; ≤640px mỗi ảnh một thẻ 2 hàng (tên/MST, trạng thái), thêm hàng chọn khách khi MST ra nhiều khách. */
+/** Bảng ảnh: desktop là bảng; ≤640px mỗi ảnh một thẻ 2 hàng (số, tên, MST; trạng thái), thêm hàng Khách khi MST ra nhiều khách hoặc chỉ khớp tên. */
 export function BatchTable({ rows, locked, onPick }: { rows: ImageRow[]; locked: boolean; onPick: (rowId: string, partner: Ts24Partner) => void }) {
   return (
     <div className="ts24-batch-wrap">
@@ -58,7 +58,7 @@ export function BatchTable({ rows, locked, onPick }: { rows: ImageRow[]; locked:
                   onPick={(p) => onPick(r.id, p)}
                 />
               </td>
-              <td className="c-st">
+              <td className={r.state === 'wait' && nameOnly(r) ? 'c-st tone-warn' : 'c-st'}>
                 {rowStatus(r)}
                 {r.result?.warning && <span className="warn">{r.result.warning}</span>}
               </td>

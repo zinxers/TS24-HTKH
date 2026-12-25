@@ -9,6 +9,11 @@ import { ScheduleTable } from './ScheduleTable';
 import { dialog, get, HEAD, MANAGER, plan, STAFF, useScheduleMocks, view } from './schedule-screen.fixtures';
 import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
+vi.mock('next/navigation', () => {
+  const router = { push: vi.fn() }; // cố định như router thật
+  return { useRouter: () => router };
+});
+
 useScheduleMocks();
 
 describe('ScheduleScreen', () => {

@@ -18,6 +18,12 @@ describe('excelStatus (Ts24.html:667-671, 753)', () => {
   it('trùng dòng → Chờ — Trùng dòng N, tone warn', () => {
     expect(excelStatus(row({ dup: 2 }))).toEqual({ text: 'Chờ — Trùng dòng 2', tone: 'warn' });
   });
+  it('khách chỉ khớp tên → nhắc kiểm tra khách, tone warn; đúng MST thì không', () => {
+    const c = (vat: string) => [{ id: 7, name: 'Cty 0101', vat, email: '' }];
+    expect(excelStatus(row({ candidates: c('0999') }))).toEqual({ text: 'Chờ, kiểm tra khách', tone: 'warn' });
+    expect(excelStatus(row({ candidates: c('0999'), dup: 2 }))).toEqual({ text: 'Chờ, kiểm tra khách — Trùng dòng 2', tone: 'warn' });
+    expect(excelStatus(row({ candidates: c('0101') }))).toEqual({ text: 'Chờ', tone: 'wait' });
+  });
   it('chờ và đang chạy', () => {
     expect(excelStatus(row())).toEqual({ text: 'Chờ', tone: 'wait' });
     expect(excelStatus(row({ state: 'run' }))).toEqual({ text: 'Đang tạo…', tone: 'run' });

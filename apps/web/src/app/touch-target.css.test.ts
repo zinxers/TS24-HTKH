@@ -104,10 +104,21 @@ describe('ô đang focus không bị che, không tràn ngang', () => {
     expect(rules(css('globals.css'), 'html')).toContain('scroll-padding-bottom: 92px');
   });
 
-  it('bảng ảnh dưới 640px: ô Khách hiện lại, chiếm trọn hàng khi có ô chọn', () => {
-    const narrow = rules(blocks(css('ts24.css'), '@media (max-width: 640px)'), '.ts24-batch td.c-khach:has(select)');
+  it('bảng ảnh dưới 640px: ô Khách hiện lại, chiếm trọn hàng khi cần chọn hoặc kiểm tra khách', () => {
+    const narrow = rules(blocks(css('ts24.css'), '@media (max-width: 640px)'), '.ts24-batch td.c-khach:has(.ts24-partner)');
     expect(narrow).toContain('display: block');
     expect(narrow).toContain('grid-column: 1 / -1');
+  });
+
+  it('thẻ ảnh dưới 640px hiện số dòng: hộp xác nhận nhắc theo số', () => {
+    const narrow = blocks(css('ts24.css'), '@media (max-width: 640px)');
+    expect(rules(narrow, '.ts24-batch td.c-no')).not.toContain('display: none');
+  });
+
+  it('dock dưới 768px: khung trong cuộn, nền kính đứng yên', () => {
+    const narrow = blocks(css('shell.css'), '@media (max-width: 767px)');
+    expect(rules(narrow, '.dock')).not.toContain('overflow-x: auto');
+    expect(rules(narrow, '.dock-in')).toContain('overflow-x: auto');
   });
 
   it('bảng lịch dưới 768px chừa chỗ cho cột Họ tên dính trái (130px)', () => {

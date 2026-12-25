@@ -20,6 +20,7 @@ import { errorMessage } from '../accounts/labels';
 import { useConfirmAction } from '../../components/useConfirmAction';
 import { fmtDate } from '../../lib/format';
 import { useCurrentUser } from '../../lib/current-user';
+import { useDirtyGuard } from '../schedule/useDirtyGuard';
 import { NotesForm } from './NotesForm';
 import { ReconcilePanel } from './ReconcilePanel';
 import { ReportTable } from './ReportTable';
@@ -56,6 +57,8 @@ export function ReportsScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   // Chỉ các ô người dùng đã gõ của phạm vi hiện tại; ô khác lấy bản đã lưu mới nhất (sau 409 vẫn đúng).
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
+  // Lỗi hiện cạnh nút vừa bấm: Lưu ở cuối form, Tải file ở trên form.
+  const [errorAt, setErrorAt] = useState<'save' | 'file'>('file');
   const [downloading, setDownloading] = useState(false);
   const [recon, setRecon] = useState(false);
   const actions = useConfirmAction(() => void leave());
@@ -111,6 +114,7 @@ export function ReportsScreen() {
       run: async () => fn(),
     });
   };
+  useDirtyGuard(dirty, guard);
   const pickType = (t: ReportType) =>
     (t !== type || recon) &&
     guard(() => {
@@ -130,6 +134,7 @@ export function ReportsScreen() {
 
   const save = () => {
     if (!dirty || !curScope) return;
+    setErrorAt('save');
     const input = { start, scope: curScope, fields: values, expectedVersion: meta?.version ?? null };
     actions.ask({
       title: 'Lưu nội dung chữ?',
@@ -156,6 +161,7 @@ export function ReportsScreen() {
   };
 
   const onDownload = () => {
+    setErrorAt('file');
     if (dirty) {
       actions.ask({
         title: 'Tải file khi chưa lưu?',
@@ -171,7 +177,10 @@ export function ReportsScreen() {
     saveFile()
       .catch((e: unknown) => {
         if (e instanceof ApiError && e.status === 401) void leave();
-        else actions.setError(errorMessage(e));
+        else {
+          setErrorAt('file'); // có thể đã bấm Lưu trong lúc chờ
+          actions.setError(errorMessage(e));
+        }
       })
       .finally(() => setDownloading(false));
   };
@@ -199,6 +208,7 @@ export function ReportsScreen() {
       meta={meta}
       dirty={dirty}
       busy={actions.busy}
+      error={errorAt === 'save' ? actions.error : null}
       onChange={(k, v) =>
         setDraft((d) => {
           // Trả về như bản đã lưu thì bỏ key, để bản mới của người khác (sau 409) không bị ghi đè.
@@ -293,7 +303,7 @@ export function ReportsScreen() {
                   ))}
                 </div>
               )}
-              {actions.error && (
+              {errorAt === 'file' && actions.error && (
                 <p role="alert" className="banner-error">
                   {actions.error}
                 </p>

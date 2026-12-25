@@ -12,7 +12,7 @@
 @media (max-width: 767px) { .ts24-grid, .ts24-grid-3 { grid-template-columns: 1fr; } }
 .ts24-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; position: relative; }
 .ts24-row > label, .ts24-login label { font-size: var(--fs-small); color: var(--muted); }
-.ts24-card input, .ts24-card select, .ts24-card textarea, .ts24-card .odoo-select-btn { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 12px; border-radius: var(--r-input); border: 1.25px solid var(--line-2); background: var(--soft); color: var(--ink); }
+.ts24-card input, .ts24-card select, .ts24-card textarea, .ts24-card .odoo-select-btn { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 12px; border-radius: var(--r-input); border: 1.25px solid var(--line-input); background: var(--soft); color: var(--ink); }
 .ts24-card :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
 .ts24-login label { display: block; margin-bottom: 6px; }
 .ts24-login input { width: 260px; max-width: 100%; }
@@ -49,10 +49,11 @@
 .ts24-batch th { padding: 10px 12px; color: var(--muted); font-size: var(--fs-small); font-weight: 500; text-align: left; }
 .ts24-batch td { padding: 8px 12px; border-top: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ts24-batch td.c-st { white-space: normal; }
-/* Ô chọn khách khi MST ra nhiều khách (PartnerCell). */
-.ts24-batch td.c-khach:has(select) { overflow: visible; }
+/* Ô khách cần chọn hoặc cần kiểm tra (PartnerCell). */
+.ts24-batch td.c-khach:has(.ts24-partner) { overflow: visible; }
 .ts24-partner { display: grid; gap: 4px; min-width: 0; }
-.ts24-partner select { width: 100%; min-width: 0; height: 36px; padding: 0 8px; border: 1.25px solid var(--line-2); border-radius: var(--r-input); background: var(--soft); color: var(--ink); font: inherit; text-overflow: ellipsis; }
+.ts24-partner select { width: 100%; min-width: 0; height: 36px; padding: 0 8px; border: 1.25px solid var(--line-input); border-radius: var(--r-input); background: var(--soft); color: var(--ink); font: inherit; text-overflow: ellipsis; }
+.ts24-partner span { white-space: normal; overflow-wrap: anywhere; }
 .ts24-partner select:disabled { opacity: 0.6; }
 .ts24-partner small { display: block; color: var(--muted); font-size: var(--fs-badge); white-space: normal; overflow-wrap: anywhere; }
 .ts24-batch td .warn { display: block; color: var(--muted); font-size: var(--fs-badge); }
@@ -67,14 +68,14 @@
 @media (max-width: 640px) {
   .ts24-batch-wrap { overflow: visible; border: 0; background: none; box-shadow: none; }
   .ts24-batch, .ts24-batch tbody { display: block; min-width: 0; }
-  .ts24-batch colgroup, .ts24-batch thead, .ts24-batch td.c-no, .ts24-batch td.c-kenh, .ts24-batch td.c-khach { display: none; }
-  .ts24-batch tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; margin-bottom: 8px; padding: 12px 14px; border: 1.25px solid var(--edge); border-radius: var(--r-block); background: var(--card); box-shadow: var(--shadow-card); }
+  .ts24-batch colgroup, .ts24-batch thead, .ts24-batch td.c-kenh, .ts24-batch td.c-khach { display: none; }
+  .ts24-batch tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; margin-bottom: 8px; padding: 12px 14px; border: 1.25px solid var(--edge); border-radius: var(--r-block); background: var(--card); box-shadow: var(--shadow-card); }
   .ts24-batch tr.st-err { background: var(--red-bg); }
   .ts24-batch tr.st-unknown { background: var(--amber-bg); }
   .ts24-batch td { padding: 0; border: 0; }
-  .ts24-batch td.c-mst { color: var(--muted); }
+  .ts24-batch td.c-no, .ts24-batch td.c-mst { color: var(--muted); }
   .ts24-batch td.c-st { grid-column: 1 / -1; }
-  .ts24-batch td.c-khach:has(select) { display: block; grid-column: 1 / -1; }
+  .ts24-batch td.c-khach:has(.ts24-partner) { display: block; grid-column: 1 / -1; }
 }
 .odoo-select { position: relative; }
 .odoo-select-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; cursor: pointer; }

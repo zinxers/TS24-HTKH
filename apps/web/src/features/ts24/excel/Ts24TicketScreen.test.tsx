@@ -80,7 +80,7 @@ describe('Ts24TicketScreen', () => {
     const createTicket = vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 7, name: 'HT/7', warning: '', closed: true });
     fireEvent.change(await screen.findByRole('combobox', { name: 'Khách dòng 2' }), { target: { value: '11' } });
     fireEvent.click(screen.getByRole('button', { name: 'Tạo 3 ticket' }));
-    expect(dialog()).toHaveTextContent('2 dòng có nhiều khách trùng MST. Kiểm tra cột Khách trước khi tạo.');
+    expect(dialog()).toHaveTextContent('Dòng 2, 3 có nhiều khách trùng MST. Kiểm tra cột Khách trước khi tạo.');
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Tạo 3 ticket' }));
     await waitFor(() => expect(createTicket).toHaveBeenCalledTimes(3));
     expect(createTicket.mock.calls.map(([i]) => i.partnerId)).toEqual([11, 12, 4]);

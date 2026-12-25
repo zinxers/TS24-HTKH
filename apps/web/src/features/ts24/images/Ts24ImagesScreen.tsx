@@ -146,7 +146,7 @@ export function Ts24ImagesScreen() {
       <ConfirmDialog
         open={ask === 'create'}
         title="Tạo ticket TS24?"
-        message={[`Tạo ${valid} ticket, Odoo gửi email cho khách, không thu hồi được.`, partnerHint(batch.rows)].filter(Boolean).join('\n')}
+        message={[`Tạo ${valid} ticket, Odoo gửi email cho khách, không thu hồi được.`, partnerHint(batch.rows.map((r, i) => ({ ...r, line: i + 1 })))].filter(Boolean).join('\n')}
         confirmLabel="Tạo ticket"
         finalFocus={runningNotice}
         onCancel={() => setAsk(null)}
