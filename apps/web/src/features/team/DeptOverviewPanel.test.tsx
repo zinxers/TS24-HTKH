@@ -90,3 +90,15 @@ describe('DeptOverviewPanel: kỳ đang chạy', () => {
     expect(await at(iso)).toBeNull();
   });
 });
+
+it('ticket theo phân loại của cả phòng: có cột Team, nằm sau bảng nhóm kênh, bị che khi đổi kỳ', async () => {
+  const { rerender } = render(<DeptOverviewPanel range={RANGE} />);
+  const table = await screen.findByRole('table', { name: 'Ticket theo phân loại' });
+  expect(within(table).getByRole('row', { name: /Phạm Dung/ })).toHaveTextContent('Không thuộc team');
+  expect(within(table).getByRole('row', { name: /^Tổng/ })).toHaveTextContent('27');
+  const groups = screen.getByRole('table', { name: 'Nhóm kênh × team' });
+  expect(groups.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  vi.mocked(apiClient.kpi.overview).mockReturnValue(new Promise(() => undefined));
+  rerender(<DeptOverviewPanel range={{ start: '2026-09-16', end: '2026-10-15' } as never} />);
+  expect(table.closest('.stale')).toHaveAttribute('inert');
+});

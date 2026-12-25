@@ -7,6 +7,7 @@ import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtDate, fmtNumber } from '../../lib/format';
+import { PhanLoaiTable } from './PhanLoaiTable';
 import { TrendCard } from './TrendCard';
 
 const pct = (change: number | null) => {
@@ -56,7 +57,7 @@ export function DeptOverviewPanel({ range }: { range: Period }) {
 
   if (error) return <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />;
   if (!data) return loading ? <ContentSkeleton cards={3} /> : null;
-  const { teams, noTeam, totals, groups, prev } = data;
+  const { teams, noTeam, totals, people, groups, prev } = data;
   const today = toVnDate(new Date());
 
   return (
@@ -166,6 +167,7 @@ export function DeptOverviewPanel({ range }: { range: Period }) {
         </table>
       </div>
 
+      <PhanLoaiTable rows={people} totals={totals} showTeam />
       </div>
 
       <TrendCard team="all" title="Xu hướng cả phòng" initialUnit="month" />

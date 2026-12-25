@@ -46,10 +46,24 @@ export interface DeptLine {
   change: number | null;
 }
 
+export interface DeptPersonRow {
+  userId: string;
+  fullName: string;
+  avatarKey: string | null;
+  /** Tài khoản chưa xóa và không bị khóa; chuyển team vẫn là true. */
+  active: boolean;
+  /** Team hiện tại; tài khoản đã xóa: team đầu tiên có ticket trong kỳ. null = "Không thuộc team". */
+  team: Team | null;
+  byPhanLoai: PhanLoaiCounts;
+  total: number;
+}
+
 export interface DeptOverview {
   teams: (DeptLine & { team: Team })[];
   noTeam: DeptLine;
-  totals: { total: number; money: number; active: number; people: number; prevTotal: number; change: number | null };
+  totals: DeptLine & { byPhanLoai: PhanLoaiCounts };
+  /** Mỗi người một hàng, gồm cả người chưa có ticket; số hàng = `totals.people`. */
+  people: DeptPersonRow[];
   groups: { name: string; byTeam: number[]; noTeam: number; total: number }[];
   prev: { from: IsoDate; to: IsoDate };
 }

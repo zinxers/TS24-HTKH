@@ -9,6 +9,8 @@ import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtNumber } from '../../lib/format';
 import { MemberPanel } from './MemberPanel';
+import { PhanLoaiTable } from './PhanLoaiTable';
+import { SortHead, sortRows, type Sort, type SortCol } from './sortable';
 import { TrendCard } from './TrendCard';
 
 const groupSum = (byKenh: KenhCounts, kenh: readonly (keyof KenhCounts)[]) => kenh.reduce((s, k) => s + byKenh[k], 0);
@@ -20,15 +22,7 @@ const NUM_COLS: { name: string; value: (r: TeamKpiRow) => number }[] = [
   ...KENH_GROUPS.map((g) => ({ name: g.name, value: (r: TeamKpiRow) => groupSum(r.byKenh, g.kenh) })),
   { name: 'Ngày có BC', value: (r) => r.days },
 ];
-const NAME = 'Họ tên';
-
-/** null = thứ tự API. Bằng nhau thì giữ thứ tự API (sort ổn định). */
-function sortRows(rows: TeamKpiRow[], sort: { col: string; desc: boolean } | null): TeamKpiRow[] {
-  if (!sort) return rows;
-  const col = NUM_COLS.find((c) => c.name === sort.col);
-  const cmp = (a: TeamKpiRow, b: TeamKpiRow) => (col ? col.value(a) - col.value(b) : a.fullName.localeCompare(b.fullName, 'vi'));
-  return [...rows].sort((a, b) => (sort.desc ? cmp(b, a) : cmp(a, b)));
-}
+const COLS: SortCol<TeamKpiRow>[] = [{ name: 'Họ tên', value: (r) => r.fullName, text: true }, ...NUM_COLS];
 
 /**
  * Tab một team: 3 thẻ số, bảng thành viên, chi tiết người được bấm, xu hướng team. Chỉ xem.
@@ -54,7 +48,7 @@ export function TeamTable({
   const [reloadKey, setReloadKey] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [sort, setSort] = useState<{ col: string; desc: boolean } | null>(null);
+  const [sort, setSort] = useState<Sort>(null);
 
   useEffect(() => {
     let stale = false;
@@ -79,8 +73,6 @@ export function TeamTable({
   if (!data || hold) return loading || hold ? <ContentSkeleton cards={3} /> : null;
   const { rows, totals } = data;
   const allZero = rows.length > 0 && rows.every((r) => r.total === 0 && r.days === 0); // days đếm cả dòng gửi khi ở team khác
-  // Cột mới: số giảm dần, tên tăng dần; bấm lại thì đảo chiều.
-  const sortBy = (col: string) => setSort((s) => ({ col, desc: s?.col === col ? !s.desc : col !== NAME }));
   const closeMember = () => {
     document.getElementById(`member-${picked}`)?.focus();
     setPicked(null);
@@ -124,24 +116,10 @@ export function TeamTable({
           <div className="scroll-x">
             <table className="team-table members" aria-label="Thành viên">
               <thead>
-                <tr>
-                  {[NAME, ...NUM_COLS.map((c) => c.name)].map((name) => {
-                    const dir = sort?.col === name ? (sort.desc ? 'descending' : 'ascending') : undefined;
-                    return (
-                      <th key={name} scope="col" className={name === NAME ? 'name' : undefined} aria-sort={dir}>
-                        <button type="button" onClick={() => sortBy(name)}>
-                          {name}
-                          <span className="arr" aria-hidden="true">
-                            {dir && (sort!.desc ? '↓' : '↑')}
-                          </span>
-                        </button>
-                      </th>
-                    );
-                  })}
-                </tr>
+                <SortHead cols={COLS} sort={sort} onSort={setSort} />
               </thead>
               <tbody>
-                {sortRows(rows, sort).map((r) => (
+                {sortRows(rows, COLS, sort).map((r) => (
                   <tr key={r.userId} className={r.active ? undefined : 'off'}>
                     <th scope="row" className="name">
                       <div className="with-avatar">
@@ -185,6 +163,7 @@ export function TeamTable({
         </>
       )}
 
+      <PhanLoaiTable rows={rows} totals={totals} />
       </div>
 
       <TrendCard team={teamId} title="Xu hướng" />

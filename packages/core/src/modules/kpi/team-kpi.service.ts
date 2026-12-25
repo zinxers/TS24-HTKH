@@ -14,7 +14,6 @@ import {
   type KpiRange,
   type KpiTrend,
   type PhanLoai,
-  type PhanLoaiCounts,
   type Role,
   type Period,
   type Team,
@@ -31,6 +30,7 @@ import type {
   UserStore,
   WorkScheduleStore,
 } from '../../unit-of-work';
+import { deptPeople, zeroPhanLoai } from './dept-people';
 import { teamFollowUp } from './team-follow-up';
 import { teamKpiFile } from './team-kpi-file';
 import { TeamKpiPolicy } from './team-kpi.policy';
@@ -48,7 +48,6 @@ const MSG_NO_TEAM = 'Team không hợp lệ';
 const MSG_NO_MEMBER = 'Không tìm thấy thành viên';
 
 const zeroKenh = () => Object.fromEntries(KENH.map((k) => [k, 0])) as KenhCounts;
-const zeroPhanLoai = () => Object.fromEntries(PHAN_LOAI.map((p) => [p, 0])) as PhanLoaiCounts;
 const toRange = (p: Period): KpiRange => ({ from: p.start, to: p.end });
 const change = (total: number, prevTotal: number) =>
   prevTotal ? Math.round(((total - prevTotal) * 100) / prevTotal) : null;
@@ -103,10 +102,12 @@ export class TeamKpiService {
     TeamKpiPolicy.assert(actor, 'dept.kpi.view');
     const prev = toRange(previousPeriod({ start: range.from, end: range.to }));
     const teams = await this.listTeams();
-    const [tables, noTeamCells, prevCounts] = await Promise.all([
+    const [tables, noTeamCells, prevCounts, users, noTeamNames] = await Promise.all([
       Promise.all(teams.map((t) => this.table(t.id, range))),
       this.deps.kpiTeam.teamCells(null, range),
       this.deps.kpiTeam.countByTeam(prev),
+      this.deps.users.listActive({}),
+      this.deps.kpiTeam.latestNames(null, range),
     ]);
     const prevOf = (teamId: string | null) => prevCounts.find((c) => c.teamId === teamId)?.count ?? 0;
     const lineOf = (teamId: string | null, total: number, money: number, active: number, people: number): DeptLine => {
@@ -140,6 +141,14 @@ export class TeamKpiService {
       ...rowsAll.filter((r) => r.total > 0).map((r) => r.userId),
       ...noTeamCells.map((c) => c.userId),
     ]).size;
+    const peopleRows = deptPeople({
+      tables: teams.map((team, i) => ({ team, rows: tables[i]!.rows })),
+      noTeamCells,
+      noTeamNames,
+      users,
+    });
+    const byPhanLoai = zeroPhanLoai();
+    for (const r of peopleRows) for (const p of PHAN_LOAI) byPhanLoai[p] += r.byPhanLoai[p];
     const groups = KENH_GROUPS.map((g) => {
       const count = (byKenh: KenhCounts) => g.kenh.reduce((n, k) => n + byKenh[k], 0);
       const byTeam = tables.map((t) => count(t.totals.byKenh));
@@ -156,7 +165,9 @@ export class TeamKpiService {
         people,
         prevTotal: deptPrev,
         change: change(sum('total'), deptPrev),
+        byPhanLoai,
       },
+      people: peopleRows,
       groups,
       prev,
     };
