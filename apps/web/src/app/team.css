@@ -112,6 +112,7 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
   .team-cards .team-card-art, .team-cards .team-card-tx span { display: none; }
   .team-table th, .team-table td { padding-left: 8px; padding-right: 8px; }
   .team-table .name { min-width: 140px; white-space: normal; } /* tên dài xuống dòng: các cột số đầu nằm trong khung 375px */
+  .team-table .txt { white-space: normal; } /* "Không thuộc team" xuống dòng để cột Tổng nằm trong khung */
   .team-table.narrow { min-width: 0; }
   .team-table:is(.members, .phan-loai) .avatar { flex: none; }
   .fu-sk .sk:first-child { height: 42px; }
