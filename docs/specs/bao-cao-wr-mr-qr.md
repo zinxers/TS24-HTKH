@@ -1,7 +1,7 @@
-# Báo cáo WR / MR / QR
+# Báo cáo WR / MR / QR / YR
 
 Nguồn quy tắc: `HTKH-KPI/app/src/Pure.js` dòng 939-1180 (`REPORT_FORMS_`, `reportCells`, `reportPreview`) và `HTKH-KPI/app/src/Weekly.js` (hệ thống cũ, chỉ tham khảo).
-Chuyển sang `@ts24-htkh/shared` (`report.ts`), `@ts24-htkh/xlsx-report`, `packages/core/src/modules/reports/`. Thiết kế: `docs/superpowers/specs/2026-11-23-moc-6a-bao-cao-wr-mr-qr-design.md`.
+Chuyển sang `@ts24-htkh/shared` (`report.ts`), `@ts24-htkh/xlsx-report`, `packages/core/src/modules/reports/`. Thiết kế: `docs/superpowers/specs/2026-11-23-moc-6a-bao-cao-wr-mr-qr-design.md`; báo cáo năm: `docs/superpowers/specs/2026-12-25-bao-cao-nam-yr-design.md`.
 Đối soát KPI (6b) xem `docs/specs/doi-soat.md`. Ngoài Mốc 6a: lịch làm việc, gửi email, lưu file qua Tauri.
 
 ## Quy tắc
@@ -9,12 +9,27 @@ Chuyển sang `@ts24-htkh/shared` (`report.ts`), `@ts24-htkh/xlsx-report`, `pack
 - **Kỳ:** `start` phải là `start` của một kỳ trong `reportPeriods(type, today)`, khác thì 400 "Kỳ báo cáo không hợp lệ". Xuất được cả kỳ đang chạy; giao diện mặc định chọn kỳ gần nhất đã kết thúc.
 - **Số liệu:** lấy từ KPI đã snapshot theo team tại lúc gửi. `tổng đài` = nhóm `PI / PO`, `chat` = nhóm `Chat`, `email` = nhóm `Email`; Teamviewer, Trường hợp khó, Chăm sóc KH chỉ vào `total`. Dòng không có team không vào báo cáo.
 - **Cột team:** C, D, E theo `team.sort_order` 1, 2, 3. Không có đúng 3 team là lỗi cấu hình (500), không xuất file lệch cột.
-- **Ô chung:** `A6` = nhãn kỳ; `B5` = `Ngày gửi: dd/mm/yyyy` (ngày xuất, giờ Việt Nam); ô ký (WR `D60`, MR/QR `D55`) = `TP.` hoặc `PP.` + ` Hỗ Trợ Khách Hàng` theo vai trò người xuất.
+- **Ô chung:** `A6` = nhãn kỳ; `B5` = `Ngày gửi: dd/mm/yyyy` (ngày xuất, giờ Việt Nam); ô ký (WR `D60`, MR/QR `D55`, YR `D45`) = `TP.` hoặc `PP.` + ` Hỗ Trợ Khách Hàng` theo vai trò người xuất.
 - **WR:** mỗi team ghi dòng 27 tổng đài, 28 chat, 29 email, 30 hoàn thành (= 27+28+29), 33 lỗi, 34 cấu hình, 35 hỗ trợ. `B10` = max(tổng tiếp nhận, tổng phân loại).
 - **MR:** `B9` = `B23` = tổng; `C23` = mũi tên so với tháng trước cùng phạm vi (`null` khi kỳ đang chạy); xóa trống `C24`-`C28`.
 - **QR:** `B9` = tổng; dòng 34 mỗi team = làm tròn(total / people, 1 chữ số) khi people > 0.
+- **YR:** số liệu như WR, không có ô tổng (xem mục Báo cáo năm).
 - **Chiều cao dòng:** tự giãn theo độ dài chữ, 15,75 pt mỗi dòng + 3 pt, tối đa 409 pt.
 - **Xem trước và file** cùng tính từ một tập ô, nên luôn khớp.
+
+## Báo cáo năm (YR)
+
+- Kỳ: năm N = 16/12 năm N-1 → hết 15/12 năm N, tối đa 6 năm, bắt đầu từ năm 2026. Số liệu cộng trực tiếp từ KPI mỗi lần mở, không chốt vào bảng riêng.
+- Năm 2026 chỉ có số liệu từ 16/11/2026 (`KPI_DATA_FROM`); màn hình ghi chú và người dùng bổ sung tay trong file Excel.
+- "Tổng ticket" trên màn hình = max(tổng tiếp nhận, tổng phân loại) như WR; file không ghi vì mẫu không có ô tổng.
+- Không có chữ Cả phòng: Trưởng phòng thấy 3 tab team. Chữ gồm dòng 26-28 theo cột team, `C33`-`C35` đánh giá và đề xuất, `C39`-`C41` kế hoạch năm tới.
+
+| Dòng | Số liệu mỗi team |
+|---|---|
+| 12, 13, 14 | tổng đài, chat, email |
+| 15, 16, 17 | lỗi, cấu hình, hỗ trợ |
+| 18 | hoàn thành (= 12+13+14) |
+| 19, 20 | đang xử lý, tồn đọng: để trống |
 
 ## Quyền
 
@@ -38,9 +53,9 @@ Hàm thuần `canReport(actor, action, scope)` trong `packages/core/src/policies
 
 ## Tên file và API
 
-- Tên file: `WR-TEC-yyMMdd.xlsx` (ngày xuất, giờ Việt Nam; tiền tố theo loại: `WR`, `MR`, `QR`). Mẫu gốc nằm ở `templates/report-{WR,MR,QR}.xlsx`.
+- Tên file: `WR-TEC-yyMMdd.xlsx` (ngày xuất, giờ Việt Nam; tiền tố theo loại: `WR`, `MR`, `QR`, `YR`). Mẫu gốc nằm ở `templates/report-{WR,MR,QR,YR}.xlsx`.
 - `GET /api/v1/reports/{type}?start=` xem trước và chữ; `PUT /api/v1/reports/{type}/notes` lưu chữ; `GET /api/v1/reports/{type}/file?start=` tải file. Nhân viên nhận 403.
 
 ## Vị trí ô trong code
 
-`REPORT_LAYOUT`, `WR_ROWS`, `MR_TREND`, `QR_PER_PERSON_ROW` trong `packages/xlsx-report/src/layout.ts`; tính ô trong `packages/core/src/modules/reports/report-cells.ts`.
+`REPORT_LAYOUT`, `WR_ROWS`, `YR_ROWS`, `LINE_ROWS`, `MR_TREND`, `QR_PER_PERSON_ROW` trong `packages/xlsx-report/src/layout.ts`; tính ô trong `packages/core/src/modules/reports/report-cells.ts`.

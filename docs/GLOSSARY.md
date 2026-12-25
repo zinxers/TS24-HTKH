@@ -5,6 +5,7 @@
 | WR | Weekly Report: báo cáo tuần, theo tuần TS24. Mẫu `templates/report-WR.xlsx`. |
 | MR | Monthly Report: báo cáo tháng, theo tháng TS24. Mẫu `templates/report-MR.xlsx`. |
 | QR | Quarterly Report: báo cáo quý, theo quý cố định. Mẫu `templates/report-QR.xlsx`. |
+| YR | Yearly Report: báo cáo năm, 16/12 năm trước → 15/12. Mẫu `templates/report-YR.xlsx`. |
 | Phạm vi (Cả phòng / team) | Nơi áp dụng của số liệu và chữ báo cáo. Cả phòng (`'dept'`, `team_id` null) chỉ Trưởng phòng xem và sửa; phạm vi team do Trưởng phòng hoặc Quản lý của team đó. |
 | Nội dung chữ (`report_note`) | Phần chữ nhập tay trong báo cáo, lưu theo loại, kỳ và phạm vi; có `version` để chặn ghi đè (409). |
 | Đối soát KPI | Bảng đối chiếu số ticket và tiền KPI từng nhân viên trong một khoảng ngày, kèm file `doi-soat.xlsx` để P. IT và P. HCNS ký. Chỉ Trưởng phòng xem. Quy tắc: `docs/specs/doi-soat.md`. |

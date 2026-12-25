@@ -75,13 +75,13 @@ Hệ thống cũ **đã dừng 2026-12-17**; TS24-HTKH chạy production (ADR-00
 
 ## Quy tắc nghiệp vụ (giữ từ hệ thống cũ)
 
-- **Kỳ TS24:** tuần = thứ Sáu tuần trước → hết thứ Năm; tháng N = ngày 16 tháng N-1 → hết ngày 15 tháng N; quý cố định (Quý 4 = 16/09 → 15/12, Quý 1 = 16/12 năm trước → 15/03). Chỉ tính bằng `@ts24-htkh/shared` (`period`, `quarter`).
+- **Kỳ TS24:** tuần = thứ Sáu tuần trước → hết thứ Năm; tháng N = ngày 16 tháng N-1 → hết ngày 15 tháng N; quý cố định (Quý 4 = 16/09 → 15/12, Quý 1 = 16/12 năm trước → 15/03); năm N = 16/12 năm N-1 → hết 15/12 năm N. Chỉ tính bằng `@ts24-htkh/shared` (`period`, `quarter`).
 - **Lịch làm việc:** tuần lịch = thứ Hai → thứ Bảy; tháng N gồm các tuần có thứ Sáu nằm trong tháng dương lịch N. Chỉ Trưởng phòng sửa và công bố.
 - **Đúng một Trưởng phòng** (unique index `ux_one_head`); tài khoản Trưởng phòng không xóa được.
 - **Email là ID cố định:** trigger chặn đổi email; cần email khác thì tạo tài khoản mới, khóa tài khoản cũ.
 - Phó phòng phụ trách team được cấp vai trò `manager` của team đó.
 - Thao tác tài khoản chỉ ghi `app_user` và `audit_log`, không thay đổi `kpi_report`. Báo cáo lưu họ tên và team tại lúc gửi.
-- Báo cáo WR/MR/QR: `@ts24-htkh/xlsx-report` điền mẫu gốc bằng sửa XML ô, giữ nguyên định dạng; Quản lý ký `PP.`, Trưởng phòng ký `TP.`.
+- Báo cáo WR/MR/QR/YR: `@ts24-htkh/xlsx-report` điền mẫu gốc bằng sửa XML ô, giữ nguyên định dạng; Quản lý ký `PP.`, Trưởng phòng ký `TP.`.
 - Mọi thao tác thay đổi dữ liệu trên giao diện qua `ConfirmDialog`, trừ thao tác chỉ thêm dòng trống. Thao tác chỉ xem không hỏi.
 - **TS24:** không lưu/log mật khẩu TS24; `session_id` chỉ ở server, mã hóa; hết phiên trả `TS24_AUTH`; không bao giờ tự gửi lại lệnh tạo ticket.
 
