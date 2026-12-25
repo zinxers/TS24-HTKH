@@ -26,7 +26,7 @@ Hệ thống cũ **đã dừng 2026-12-17**; TS24-HTKH chạy production (ADR-00
 
 - **Không sửa, không commit, không `clasp push`, không deploy repo cũ** (`D:\Downloads\AI\HTKH-KPI`) từ dự án này.
 - Repo cũ chỉ để **tham khảo**: quy tắc nghiệp vụ, test (`app/tests/*.test.js`), mẫu xlsx. Chuyển quy tắc sang thì chuyển kèm test và ghi nguồn trong `docs/specs/`.
-- Google Sheet `HTKH-KPI-data` không bao giờ ghi. Dữ liệu đã chép xong (Mốc 15); `tools/sheets-migration` đã xóa (ADR-0016).
+- Google Sheet `HTKH-KPI-data` không bao giờ ghi.
 - Không dùng chung tài khoản dịch vụ, khóa hay secret giữa hai hệ thống.
 - Tên miền, tên app, tên package dùng `ts24-htkh`, không dùng lại `htkh-kpi`.
 
