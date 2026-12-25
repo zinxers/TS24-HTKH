@@ -110,6 +110,12 @@ describe('ô đang focus không bị che, không tràn ngang', () => {
     expect(narrow).toContain('grid-column: 1 / -1');
   });
 
+  it('dock dưới 768px: khung trong cuộn, nền kính đứng yên', () => {
+    const narrow = blocks(css('shell.css'), '@media (max-width: 767px)');
+    expect(rules(narrow, '.dock')).not.toContain('overflow-x: auto');
+    expect(rules(narrow, '.dock-in')).toContain('overflow-x: auto');
+  });
+
   it('bảng lịch dưới 768px chừa chỗ cho cột Họ tên dính trái (130px)', () => {
     const pad = /scroll-padding-left: (\d+)px/.exec(rules(blocks(css('schedule.css'), '@media (max-width: 767px)'), '.sch-wrap'));
     expect(Number(pad?.[1])).toBeGreaterThan(130);

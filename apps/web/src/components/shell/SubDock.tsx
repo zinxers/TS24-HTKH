@@ -27,16 +27,18 @@ export function SubDock({ section, role, badges }: SubDockProps) {
   if (!tabs.length) return null;
   return (
     <nav className="dock" aria-label={section.label}>
-      {tabs.map((t) => {
-        const on = isTabActive(t.href, pathname);
-        return (
-          <Link key={t.href} href={t.href} ref={on ? current : undefined} aria-current={on ? 'page' : undefined}>
-            {on && <motion.span className="dock-ind" layoutId="dock-active" transition={SPRING} />}
-            <span className="dock-lbl">{t.label}</span>
-            {badges?.[t.href]}
-          </Link>
-        );
-      })}
+      <div className="dock-in">
+        {tabs.map((t) => {
+          const on = isTabActive(t.href, pathname);
+          return (
+            <Link key={t.href} href={t.href} ref={on ? current : undefined} aria-current={on ? 'page' : undefined}>
+              {on && <motion.span className="dock-ind" layoutId="dock-active" transition={SPRING} />}
+              <span className="dock-lbl">{t.label}</span>
+              {badges?.[t.href]}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

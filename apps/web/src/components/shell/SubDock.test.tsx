@@ -34,6 +34,14 @@ describe('SubDock', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('tab nằm trong khung cuộn riêng, tách khỏi nền kính', () => {
+    render(<SubDock section={section('/ts24')} role="staff" />);
+    const nav = screen.getByRole('navigation', { name: 'TS24 Helpdesk' });
+    expect(nav.children).toHaveLength(1);
+    expect(nav.firstElementChild).toHaveClass('dock-in');
+    expect(within(nav.firstElementChild as HTMLElement).getAllByRole('link').length).toBeGreaterThan(1);
+  });
+
   it('badges gắn theo href tab', () => {
     path.current = '/ts24/images';
     render(<SubDock section={section('/ts24')} role="staff" badges={{ '/ts24/close': <span>7</span> }} />);

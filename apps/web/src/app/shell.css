@@ -9,7 +9,8 @@
 /* Dock và rail nằm đè panel sáng: kính đậm hơn AppBar để chữ trắng đủ tương phản (số đo ở DESIGN.md). */
 .dock, .rail { --chrome: light-dark(rgba(98, 90, 82, 0.85), rgba(28, 24, 20, 0.45)); --chrome-hover: light-dark(rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.2)); }
 /* ---------- Dock tab con: viên thuốc kính khói cố định giữa đáy ---------- */
-.dock { position: fixed; left: 50%; bottom: 22px; z-index: 20; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 7px; display: flex; gap: 4px; border-radius: var(--r-pill); color: #fff; isolation: isolate; }
+.dock { position: fixed; left: 50%; bottom: 22px; z-index: 20; transform: translateX(-50%); max-width: calc(100vw - 32px); border-radius: var(--r-pill); color: #fff; isolation: isolate; }
+.dock-in { display: flex; gap: 4px; padding: 7px; border-radius: inherit; }
 .dock::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--chrome); backdrop-filter: var(--blur); border: 1.25px solid var(--edge); box-shadow: var(--shadow-glass); }
 .dock a { position: relative; flex: none; height: 40px; padding: 0 22px; display: flex; align-items: center; gap: 8px; border-radius: var(--r-pill); color: #fff; font-size: var(--fs-control); font-weight: 500; white-space: nowrap; text-decoration: none; transition: background 0.25s, color 0.35s; }
 .dock a:hover:not([aria-current]) { background: var(--chrome-hover); }
@@ -115,8 +116,9 @@ dialog.palette { width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh 
   .shell { width: auto; padding: 12px 12px 110px; gap: 12px; }
   .frame { padding: 0; }
   .panel { padding: 22px 16px 28px; border-radius: var(--r-dialog); }
-  .dock { position: relative; left: auto; bottom: auto; transform: none; max-width: none; justify-self: start; width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .dock::-webkit-scrollbar { display: none; }
+  .dock { position: relative; left: auto; bottom: auto; transform: none; max-width: none; justify-self: start; width: 100%; overflow: hidden; }
+  .dock-in { overflow-x: auto; scrollbar-width: none; } /* chỉ tab cuộn, nền kính đứng yên */
+  .dock-in::-webkit-scrollbar { display: none; }
   .dock-hold { display: block; height: 58px; } /* bằng dock: tab 44 + đệm 14 */
   .dock-ind { inset: 0; }
   .toasts { right: 16px; bottom: 92px; }
