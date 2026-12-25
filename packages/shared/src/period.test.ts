@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { isoDate } from './date';
 import {
+  KPI_DATA_FROM,
   monthPeriod,
   previousPeriod,
   quarterPeriod,
@@ -9,6 +10,7 @@ import {
   runningMonthPeriod,
   trendPeriods,
   weekPeriod,
+  yearPeriod,
 } from './period';
 
 const p = (start: string, end: string) => ({ start, end });
@@ -123,5 +125,28 @@ describe('period', () => {
   it('16/12 thuộc Quý 1 năm sau, 15/12 còn Quý 4', () => {
     expect(quarterPeriod(d('2026-12-16'))).toEqual(p('2026-12-16', '2027-03-15'));
     expect(quarterPeriod(d('2026-12-15'))).toEqual(p('2026-09-16', '2026-12-15'));
+  });
+
+  it('yearPeriod: 16/12 năm trước .. 15/12, bằng 4 quý cộng lại', () => {
+    expect(yearPeriod(d('2026-12-15'))).toEqual(p('2025-12-16', '2026-12-15'));
+    expect(yearPeriod(d('2026-12-16'))).toEqual(p('2026-12-16', '2027-12-15'));
+    expect(yearPeriod(d('2026-12-25'), -1)).toEqual(p('2025-12-16', '2026-12-15'));
+    const y = yearPeriod(d('2027-05-01'));
+    expect(quarterPeriod(y.start).start).toBe(y.start);
+    expect(quarterPeriod(y.start, 3).end).toBe(y.end);
+  });
+
+  it('KPI_DATA_FROM: ngày đầu hệ thống có số liệu', () => {
+    expect(KPI_DATA_FROM).toBe('2026-11-16');
+  });
+
+  it('reportPeriods YR: từ năm 2026, tối đa 6 năm, mới nhất trước', () => {
+    const y = reportPeriods('YR', d('2026-12-25'));
+    expect(y.map((x) => x.label)).toEqual(['Năm 2027', 'Năm 2026']);
+    expect(y[0]).toMatchObject({ start: '2026-12-16', end: '2027-12-15', running: true });
+    expect(y[1]).toMatchObject({ start: '2025-12-16', end: '2026-12-15', running: false });
+    expect(reportPeriods('YR', d('2026-12-15')).map((x) => x.label)).toEqual(['Năm 2026']);
+    const later = reportPeriods('YR', d('2035-06-01')).map((x) => x.label);
+    expect(later).toEqual(['Năm 2035', 'Năm 2034', 'Năm 2033', 'Năm 2032', 'Năm 2031', 'Năm 2030']);
   });
 });

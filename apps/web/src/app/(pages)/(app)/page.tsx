@@ -19,7 +19,7 @@ const LINK_DESC: Record<string, string> = {
   '/kpi/rates': 'Đơn giá theo loại việc',
   '/schedule': 'Trực T7, OFF chiều theo tuần',
   '/team': 'So sánh team, chi tiết người',
-  '/reports': 'WR/MR/QR, đối soát, xlsx',
+  '/reports': 'WR/MR/QR/YR, đối soát, xlsx',
   '/accounts': 'Thêm, khoá, phân team',
 };
 

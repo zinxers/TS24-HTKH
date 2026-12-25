@@ -1,4 +1,4 @@
-import type { CurrentUser } from '@ts24-htkh/shared';
+import type { CurrentUser, ReportType } from '@ts24-htkh/shared';
 import { DEPT_SCOPE, reportPeriods } from '@ts24-htkh/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type MockInstance } from 'vitest';
@@ -13,7 +13,7 @@ const HEAD: CurrentUser = { id: 'h', email: 'truong.phong@example.com', fullName
 const MANAGER: CurrentUser = { id: 'm2', email: 'quan.ly.2@example.com', fullName: 'Quản Lý Hai', role: 'manager', teamId: TEAMS[1]!.id, avatarKey: null };
 const CONFLICT = 'Nội dung vừa được người khác sửa, vui lòng tải lại';
 
-const periods = (t: 'WR' | 'MR' | 'QR') => reportPeriods(t, TODAY as never);
+const periods = (t: ReportType) => reportPeriods(t, TODAY as never);
 const confirmDialog = () => screen.getAllByRole('dialog').at(-1)!;
 let load: MockInstance<typeof apiClient.reports.preview>;
 
@@ -28,6 +28,13 @@ afterEach(() => vi.useRealTimers());
 const asHead = async () => {
   renderWithUser(<ReportsScreen />, HEAD);
   await screen.findByRole('table', { name: 'Số liệu theo team' });
+};
+
+const NOTE = 'Hệ thống chỉ có số liệu từ 16/11/2026. Số năm 2026 chưa đủ, cần bổ sung trong file Excel.';
+const pickYear = async () => {
+  await asHead();
+  fireEvent.click(screen.getByRole('button', { name: 'Năm (YR)' }));
+  await screen.findByRole('tab', { name: 'TaxOnline' });
 };
 
 describe('ReportsScreen', () => {
@@ -236,6 +243,43 @@ describe('ReportsScreen', () => {
     renderWithUser(<ReportsScreen />, MANAGER);
     await screen.findByRole('table', { name: 'Số liệu theo team' });
     expect(screen.queryByRole('button', { name: 'Đối soát KPI' })).toBeNull();
+  });
+
+  it('YR: mặc định năm vừa kết thúc, có ghi chú thiếu số; năm 2027 không có ghi chú', async () => {
+    vi.setSystemTime(new Date('2026-12-25T03:00:00Z'));
+    await pickYear();
+    expect(load).toHaveBeenLastCalledWith('YR', '2025-12-16');
+    expect(screen.getByText(NOTE)).toBeInTheDocument();
+    expect(screen.getByText(/YR-TEC-261225\.xlsx/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Kỳ'), { target: { value: '2026-12-16' } });
+    await waitFor(() => expect(load).toHaveBeenLastCalledWith('YR', '2026-12-16'));
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
+
+  it('YR khi chỉ có một năm đang chạy: mở năm đó, không lỗi', async () => {
+    await pickYear(); // giờ giả 2026-11-23
+    expect(load).toHaveBeenLastCalledWith('YR', '2025-12-16');
+  });
+
+  it('YR: 3 tab team, không có Cả phòng, lưu đúng team đầu; về WR có lại Cả phòng', async () => {
+    const save = vi.spyOn(apiClient.reports, 'saveNotes').mockResolvedValue({ scopes: TEAMS.map((t) => scopeNote(t.id)) });
+    await pickYear();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['TaxOnline', 'iBHXH', 'iXHD']);
+    expect(screen.getByRole('tab', { name: 'TaxOnline' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.change(screen.getByLabelText('Kế hoạch năm tới'), { target: { value: 'kế hoạch' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    fireEvent.click(within(confirmDialog()).getByRole('button', { name: 'Lưu' }));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith('YR', { start: '2025-12-16', scope: TEAMS[0]!.id, fields: { yrKeHoach: 'kế hoạch' }, expectedVersion: null }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Tuần (WR)' }));
+    expect(await screen.findByRole('tab', { name: 'Cả phòng' })).toBeInTheDocument();
+  });
+
+  it('YR: phím → từ tab đầu sang team thứ hai', async () => {
+    await pickYear();
+    fireEvent.keyDown(screen.getByRole('tablist'), { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { name: 'iBHXH' })).toHaveAttribute('aria-selected', 'true');
   });
 });
 

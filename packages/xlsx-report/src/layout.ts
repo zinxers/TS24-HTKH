@@ -1,10 +1,11 @@
 import type { ReportType } from '@ts24-htkh/shared';
 
-/** Vị trí ô của mẫu WR/MR/QR. Nguồn: REPORT_FORMS_ và hằng số liên quan trong Pure.js của HTKH-KPI. */
+/** Vị trí ô của mẫu WR/MR/QR/YR. Nguồn WR/MR/QR: REPORT_FORMS_ và hằng số liên quan trong Pure.js của HTKH-KPI. */
 export interface ReportLayout {
   teamCols: readonly ['C', 'D', 'E'];
   signer: string;
-  total: string;
+  /** Ô tổng ticket; mẫu YR không có. */
+  total?: string;
   /** Độ rộng (ký tự) của C:E gộp trong mẫu. */
   merged: number;
   /** Độ rộng ký tự của ô; 0 khi mẫu cũ không ghi (ô không xuống dòng). */
@@ -90,10 +91,27 @@ export const REPORT_LAYOUT: Record<ReportType, ReportLayout> = {
       qrDeXuat: { row: 48, stacked: true },
     },
   },
+  YR: {
+    teamCols: COLS,
+    signer: 'D45',
+    merged: 107,
+    summary: {},
+    team: {
+      yrThoiGian: { row: 26 },
+      yrDungHan: { row: 27 },
+      yrTaiPhat: { row: 28 },
+      yrCaiTien: { row: 33, stacked: true },
+      yrKeHoach: { row: 39, stacked: true },
+    },
+  },
 };
 
 /** Dòng WR điền theo team (cột C-E). */
 export const WR_ROWS = { tongDai: 27, chat: 28, email: 29, hoanThanh: 30, loi: 33, cauHinh: 34, hoTro: 35 } as const;
+/** Dòng YR điền theo team; mẫu còn dòng 19 Đang xử lý, 20 Tồn đọng để trống. */
+export const YR_ROWS = { tongDai: 12, chat: 13, email: 14, loi: 15, cauHinh: 16, hoTro: 17, hoanThanh: 18 } as const;
+/** Loại báo cáo có bảng số liệu theo kênh và phân loại. */
+export const LINE_ROWS: Partial<Record<ReportType, Record<keyof typeof WR_ROWS, number>>> = { WR: WR_ROWS, YR: YR_ROWS };
 export const QR_PER_PERSON_ROW = 34;
 export const MR_TREND = { total: 'B23', arrow: 'C23', clear: ['C24', 'C25', 'C26', 'C27', 'C28'] } as const;
 

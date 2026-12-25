@@ -34,8 +34,8 @@ flowchart TB
 | File storage | `packages/storage` | Interface `FileStorage` + `SupabaseFileStorage` (gọi HTTP, bucket private `avatars`) | Bucket public |
 
 Package dùng chung:
-- `packages/shared`: logic thuần (kỳ, quý, tuần lịch), hằng số, schema zod. Không IO, không phụ thuộc package nào.
-- `packages/xlsx-report`: điền mẫu WR/MR/QR, đối soát, lịch làm việc bằng sửa XML ô.
+- `packages/shared`: logic thuần (kỳ, quý, năm, tuần lịch), hằng số, schema zod. Không IO, không phụ thuộc package nào.
+- `packages/xlsx-report`: điền mẫu WR/MR/QR/YR, đối soát, lịch làm việc bằng sửa XML ô.
 - `packages/platform`: interface `Platform` (hiện chỉ `saveFile`: lưu file) + `webPlatform`, `tauriPlatform`, chọn lúc chạy bằng `getPlatform()`.
 - `packages/config`: tsconfig, eslint, prettier.
 
@@ -87,7 +87,7 @@ ts24-htkh/
 ├─ tools/
 │  └─ set-password/               CLI đặt mật khẩu khẩn cấp; đường chính là trang /accounts (runbooks/dat-mat-khau.md)
 ├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate, report_note, work_schedule, holiday, ts24_session, ts24_template, ts24_ticket; view kpi_report_priced), seed.sql, config.toml
-├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, doi-soat.xlsx, lich-lam-viec.xlsx, ke-hoach-nam.xlsx, ts24-ticket-mau.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
+├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, report-YR.xlsx, doi-soat.xlsx, lich-lam-viec.xlsx, ke-hoach-nam.xlsx, ts24-ticket-mau.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
 ├─ docs/                          architecture.md, adr/, specs/, superpowers/ (specs/, plans/ theo mốc), runbooks/, GLOSSARY.md
 ├─ .claude/rules/                 quy tắc cho Claude Code theo vùng code
 ├─ .github/workflows/             ci.yml (job `check`, job `desktop` Windows chỉ khi đổi `apps/desktop`/`packages/platform`); release-desktop.yml (tag `desktop-v*`, chờ duyệt, ADR-0020); backup.yml (sao lưu DB production hằng ngày, ADR-0017); restore.yml (phục hồi DB production, chạy tay, chờ duyệt, ADR-0018). Không có deploy.yml: Vercel tự deploy `main`. Ruleset: .github/rulesets/

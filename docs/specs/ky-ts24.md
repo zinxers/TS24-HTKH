@@ -8,8 +8,9 @@ Chuyển từ hệ thống cũ HTKH-KPI, giữ nguyên kết quả. Thiết kế
 - **Tuần TS24:** thứ Sáu tuần trước → hết thứ Năm. Tuần 1 bắt đầu thứ Sáu đầu tiên của năm; tuần vắt qua năm mới mang số tuần của năm cũ.
 - **Tháng N:** ngày 16 tháng N-1 → hết ngày 15 tháng N. Từ ngày 16 là kỳ tháng sau.
 - **Quý cố định:** Quý 1 = 16/12 năm trước → 15/03, Quý 2 = 16/03 → 15/06, Quý 3 = 16/06 → 15/09, Quý 4 = 16/09 → 15/12.
+- **Năm:** năm N = 16/12 năm N-1 → hết 15/12 năm N, bằng 4 quý cộng lại.
 - **Tuần lịch:** thứ Hai → thứ Bảy; tháng N gồm các tuần có thứ Sáu nằm trong tháng dương lịch N.
-- **Nhãn ô A6 mẫu xlsx:** `Tuần <n> tháng MM/YYYY`, `Tháng MM/YYYY`, `Qúy MM/YYYY` (chữ "Qúy" đúng như mẫu). Tháng/năm lấy từ ngày cuối kỳ.
+- **Nhãn ô A6 mẫu xlsx:** `Tuần <n> tháng MM/YYYY`, `Tháng MM/YYYY`, `Qúy MM/YYYY` (chữ "Qúy" đúng như mẫu), `Năm YYYY`. Tháng/năm lấy từ ngày cuối kỳ.
 - Kỳ tính cả hai đầu. Múi giờ nghiệp vụ: `Asia/Ho_Chi_Minh`.
 
 ## Kiểu ngày
@@ -33,6 +34,7 @@ Ngày là chuỗi `IsoDate` (`YYYY-MM-DD`) để kết quả không lệch theo 
 | `scheduleMonthOf` (1197) | `scheduleMonthOf(d)` | `schedule-weeks.ts` |
 | `scheduleMonthShift` (1202) | `scheduleMonthShift(month, n)` | `schedule-weeks.ts` |
 | `addDays_`, `dayOf_`, `dayCount_`, `pad2` | `addDays`, `daysBetween`, `makeDate`, `dayOfWeek`, `parts` | `date.ts` |
+| (mới) | `yearPeriod(d, offset)`, `KPI_DATA_FROM` | `period.ts` |
 | (mới) | `isIsoDate`, `isoDate`, `toVnDate` | `date.ts` |
 
 Kỳ trả về `{ start, end }` thay cho mảng `[start, end]`.
@@ -45,7 +47,7 @@ Kỳ trả về `{ start, end }` thay cho mảng `[start, end]`.
 | `period.test.js` 144-203 (trendPeriods, reportPeriods WR/MR/QR, quarterPeriod) | `period.test.ts` |
 | `schedule.test.js` 8-12 (scheduleWeeks, scheduleMonthOf, scheduleMonthShift) | `schedule-weeks.test.ts` |
 | (mới) ngày sai dạng, năm nhuận, mốc nửa đêm giờ VN | `date.test.ts` |
-| (mới) 16/12 thuộc Quý 1 năm sau; năm có 01/01 là thứ Sáu | `period.test.ts` |
+| (mới) 16/12 thuộc Quý 1 năm sau; năm có 01/01 là thứ Sáu; yearPeriod, reportPeriods YR | `period.test.ts` |
 
 ## Chưa chuyển (mốc sau)
 

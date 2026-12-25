@@ -9,6 +9,7 @@ const msg = (r: { success: boolean; error?: { issues: { message: string }[] } })
 describe('report schemas', () => {
   it('loại báo cáo', () => {
     expect(reportTypeSchema.parse('MR')).toBe('MR');
+    expect(reportTypeSchema.parse('YR')).toBe('YR');
     expect(msg(reportTypeSchema.safeParse('XX'))).toBe('Loại báo cáo không hợp lệ');
   });
 

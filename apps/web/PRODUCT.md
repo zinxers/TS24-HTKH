@@ -10,7 +10,7 @@ web
 
 Nhân viên, Quản lý (Phó phòng phụ trách team) và Trưởng phòng của Phòng Hỗ trợ khách hàng (HTKH), Công ty CP TS24. Họ dùng app mỗi ngày trong giờ làm việc trên máy tính văn phòng (Windows, trình duyệt hoặc app desktop Tauri mở cùng web), đôi khi trên điện thoại (375px).
 
-Việc chính: nhân viên gửi báo cáo KPI và xem KPI của mình, xem lịch làm việc, tạo và đóng ticket TS24 hàng loạt (từ ảnh, Excel, email). Quản lý và Trưởng phòng theo dõi KPI theo team, xuất báo cáo WR/MR/QR, sửa và công bố lịch, quản lý tài khoản.
+Việc chính: nhân viên gửi báo cáo KPI và xem KPI của mình, xem lịch làm việc, tạo và đóng ticket TS24 hàng loạt (từ ảnh, Excel, email). Quản lý và Trưởng phòng theo dõi KPI theo team, xuất báo cáo WR/MR/QR/YR, sửa và công bố lịch, quản lý tài khoản.
 
 ## Product Purpose
 

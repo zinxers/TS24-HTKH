@@ -28,6 +28,12 @@ describe('fillReport', () => {
   it('ô không có trong mẫu thì lỗi', () => {
     expect(() => fillReport(template, 'WR', { Z99: 1 })).toThrow('Không thấy ô Z99 trong file mẫu');
   });
+
+  it('YR: chữ dài 704 ký tự làm dòng cao hơn mẫu', () => {
+    const yr = readFileSync(new URL('../../../templates/report-YR.xlsx', import.meta.url));
+    const sheet = strFromU8(unzipSync(fillReport(yr, 'YR', { C40: 'a'.repeat(704) }))['xl/worksheets/sheet1.xml']!);
+    expect(Number(/<row r="40"[^>]* ht="([\d.]+)"/.exec(sheet)![1])).toBe(113.25); // ceil(704/107) = 7 dòng × 15,75 + 3
+  });
 });
 
 describe('reportFileName', () => {

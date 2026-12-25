@@ -17,11 +17,11 @@ import {
   type Team,
 } from '@ts24-htkh/shared';
 import type { TeamRow } from '@ts24-htkh/db';
-import { fillReport, QR_PER_PERSON_ROW, REPORT_LAYOUT, reportFileName, WR_ROWS, type Cells } from '@ts24-htkh/xlsx-report';
+import { fillReport, LINE_ROWS, QR_PER_PERSON_ROW, reportFileName, type Cells } from '@ts24-htkh/xlsx-report';
 import { ConflictError, ValidationError } from '../../errors';
 import type { KpiTeamStore, ReportNoteStore, TeamStore, UnitOfWork } from '../../unit-of-work';
 import { lockActor } from '../auth/lock-actor';
-import { COLS, QR_LINE_LABEL, reportCells, teamCounts, WR_LINES, type TeamCounts } from './report-cells';
+import { COLS, QR_LINE_LABEL, reportCells, reportTotal, teamCounts, WR_LINES, type TeamCounts } from './report-cells';
 import { ReportPolicy } from './report.policy';
 import type { TemplateStore } from './template-store';
 
@@ -44,12 +44,12 @@ const toTeam = (t: TeamRow): Team => ({ id: t.id, name: t.name, shortName: t.sho
 const sameFields = (a: Record<string, string>, b: Record<string, string>) =>
   Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => a[k] === b[k]);
 
-/** Tính ô, xem trước, xuất file và lưu chữ báo cáo WR/MR/QR. Số theo team_id chụp lúc gửi; dòng không team bỏ qua. */
+/** Tính ô, xem trước, xuất file và lưu chữ báo cáo WR/MR/QR/YR. Số theo team_id chụp lúc gửi; dòng không team bỏ qua. */
 export class ReportService {
   constructor(private readonly deps: ReportServiceDeps) {}
 
   async preview(actor: CurrentUser, type: ReportType, start: IsoDate): Promise<ReportPreview> {
-    const { period, cells, columns, notes } = await this.compute(actor, type, start);
+    const { period, cells, counts, columns, notes } = await this.compute(actor, type, start);
     const line = (label: string, row: number) => ({
       label,
       values: COLS.map((col) => {
@@ -57,18 +57,18 @@ export class ReportService {
         return typeof v === 'number' ? v : null;
       }),
     });
-    const rows =
-      type === 'WR'
-        ? WR_LINES.map((l) => line(l.label, WR_ROWS[l.key]))
-        : type === 'QR'
-          ? [line(QR_LINE_LABEL, QR_PER_PERSON_ROW)]
-          : [];
+    const lineRows = LINE_ROWS[type];
+    const rows = lineRows
+      ? WR_LINES.map((l) => line(l.label, lineRows[l.key]))
+      : type === 'QR'
+        ? [line(QR_LINE_LABEL, QR_PER_PERSON_ROW)]
+        : [];
     const arrow = type === 'MR' ? cells.C23 : null;
     return {
       type,
       period,
       teams: columns.map((t) => (t ? toTeam(t) : null)),
-      total: Number(cells[REPORT_LAYOUT[type].total]),
+      total: reportTotal(type, counts),
       trend: arrow === '↑' || arrow === '↓' || arrow === '=' ? arrow : null,
       rows,
       notes,
@@ -193,6 +193,6 @@ export class ReportService {
       notes: Object.fromEntries(notes.scopes.map((s) => [s.scope, s.fields])),
       teamIds: columns.map((t) => t?.id ?? null),
     });
-    return { period, cells, columns, notes };
+    return { period, cells, counts, columns, notes };
   }
 }

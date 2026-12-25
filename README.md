@@ -27,7 +27,7 @@ Hệ thống báo cáo và hỗ trợ công việc của Phòng Hỗ trợ khác
 - **KPI theo team:** Quản lý theo dõi team mình, Trưởng phòng xem toàn phòng.
 - **TS24 Helpdesk:** tạo ticket hàng loạt từ ảnh hoặc Excel, gửi email thông báo từ Excel, đóng ticket.
 - **Lịch làm việc:** xếp lịch trực thứ Bảy và nghỉ chiều theo tuần, quản lý ngày lễ, xuất Excel và kế hoạch năm.
-- **Báo cáo tổng hợp:** báo cáo tuần (WR), tháng (MR), quý (QR) theo mẫu Excel có sẵn; đối soát KPI.
+- **Báo cáo tổng hợp:** báo cáo tuần (WR), tháng (MR), quý (QR), năm (YR) theo mẫu Excel có sẵn; đối soát KPI.
 - **Quản lý tài khoản:** tạo, khóa, đặt mật khẩu, bàn giao vai trò Trưởng phòng.
 
 ### Phân quyền
@@ -36,7 +36,7 @@ Hệ thống báo cáo và hỗ trợ công việc của Phòng Hỗ trợ khác
 |---|---|---|---|
 | Gửi KPI, xem KPI của mình, dùng TS24 Helpdesk | Có | Có | Có |
 | Xem đơn giá KPI, xem lịch đã công bố | Có | Có | Có |
-| KPI theo team, báo cáo WR/MR/QR | Không | Team mình | Toàn phòng |
+| KPI theo team, báo cáo WR/MR/QR/YR | Không | Team mình | Toàn phòng |
 | Quản lý tài khoản | Không | Nhân viên team mình | Toàn phòng |
 | Đổi đơn giá, sửa và công bố lịch, ngày lễ, đối soát | Không | Không | Có |
 
@@ -85,6 +85,7 @@ Tài khoản do Quản lý hoặc Trưởng phòng cấp, không có trang tự 
 | Quý 2 | 16/03 đến 15/06 |
 | Quý 3 | 16/06 đến 15/09 |
 | Quý 4 | 16/09 đến 15/12 |
+| Năm N | 16/12 năm N-1 đến hết 15/12 năm N |
 
 Nhấn `Ctrl+K` ở bất kỳ trang nào để tìm và chuyển trang nhanh.
 
@@ -211,7 +212,7 @@ Luồng chính: giao diện → API → `core` → `db` / `storage`. Quy tắc p
 
 - [Kiến trúc](docs/architecture.md) và [các quyết định kiến trúc (ADR)](docs/adr/)
 - [Thuật ngữ](docs/GLOSSARY.md)
-- Quy tắc nghiệp vụ: [KPI](docs/specs/kpi.md), [kỳ TS24](docs/specs/ky-ts24.md), [lịch làm việc](docs/specs/lich-lam-viec.md), [báo cáo WR/MR/QR](docs/specs/bao-cao-wr-mr-qr.md), [đối soát](docs/specs/doi-soat.md), [TS24](docs/specs/ts24.md)
+- Quy tắc nghiệp vụ: [KPI](docs/specs/kpi.md), [kỳ TS24](docs/specs/ky-ts24.md), [lịch làm việc](docs/specs/lich-lam-viec.md), [báo cáo WR/MR/QR/YR](docs/specs/bao-cao-wr-mr-qr.md), [đối soát](docs/specs/doi-soat.md), [TS24](docs/specs/ts24.md)
 - Vận hành: [production](docs/runbooks/production.md), [phát hành desktop](docs/runbooks/phat-hanh-desktop.md), [khôi phục bản sao lưu](docs/runbooks/khoi-phuc-backup.md), [đặt mật khẩu](docs/runbooks/dat-mat-khau.md)
 
 ## Đóng góp
