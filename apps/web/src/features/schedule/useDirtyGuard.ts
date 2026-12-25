@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
 /**
@@ -7,6 +8,7 @@ import { useEffect, useRef } from 'react';
  * `go` đi tiếp tới link đó.
  */
 export function useDirtyGuard(dirty: boolean, ask: (go: () => void) => void) {
+  const router = useRouter();
   const latest = useRef(ask);
   useEffect(() => {
     latest.current = ask;
@@ -26,6 +28,8 @@ export function useDirtyGuard(dirty: boolean, ask: (go: () => void) => void) {
       e.preventDefault();
       e.stopPropagation();
       latest.current(() => {
+        // Link đã bị gỡ (bảng lệnh Ctrl+K đóng lại): click sẽ tải lại cả trang và trình duyệt hỏi lần nữa.
+        if (!a.isConnected) return router.push(a.pathname + a.search + a.hash);
         leaving = true;
         a.click();
         leaving = false;
@@ -36,5 +40,5 @@ export function useDirtyGuard(dirty: boolean, ask: (go: () => void) => void) {
       window.removeEventListener('beforeunload', onUnload);
       document.removeEventListener('click', onClick, true);
     };
-  }, [dirty]);
+  }, [dirty, router]);
 }

@@ -177,7 +177,10 @@ export function ReportsScreen() {
     saveFile()
       .catch((e: unknown) => {
         if (e instanceof ApiError && e.status === 401) void leave();
-        else actions.setError(errorMessage(e));
+        else {
+          setErrorAt('file'); // có thể đã bấm Lưu trong lúc chờ
+          actions.setError(errorMessage(e));
+        }
       })
       .finally(() => setDownloading(false));
   };
