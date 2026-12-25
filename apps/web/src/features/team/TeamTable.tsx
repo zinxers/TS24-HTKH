@@ -9,6 +9,7 @@ import { apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { fmtNumber } from '../../lib/format';
 import { MemberPanel } from './MemberPanel';
+import { PhanLoaiTable } from './PhanLoaiTable';
 import { SortHead, sortRows, type Sort, type SortCol } from './sortable';
 import { TrendCard } from './TrendCard';
 
@@ -162,6 +163,7 @@ export function TeamTable({
         </>
       )}
 
+      <PhanLoaiTable rows={rows} totals={totals} />
       </div>
 
       <TrendCard team={teamId} title="Xu hướng" />

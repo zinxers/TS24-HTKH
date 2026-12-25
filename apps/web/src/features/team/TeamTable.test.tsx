@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../lib/api-client';
-import { TEAMS, row, teamKpi, trend } from './fixtures.test-utils';
+import { TEAMS, phanLoai, row, teamKpi, trend } from './fixtures.test-utils';
 import { TeamTable } from './TeamTable';
 import { LOAD_FAIL, expectRetry } from '../../test/retry';
 
@@ -240,5 +240,35 @@ describe('TeamTable: cột và sắp xếp', () => {
     await screen.findByRole('button', { name: 'Nhiều' });
     expect(names()).toEqual(['Nhiều', 'Ít']);
     expect(head('Tổng')).toHaveAttribute('aria-sort', 'descending');
+  });
+});
+
+describe('TeamTable: ticket theo phân loại', () => {
+  const NAME = { name: 'Ticket theo phân loại' };
+
+  it('bảng nằm sau bảng Thành viên, không có cột Team', async () => {
+    team.mockResolvedValue(teamKpi([row({ total: 3, byPhanLoai: phanLoai(1) })]));
+    render(<TeamTable teamId="t1" range={RANGE} />);
+    const table = await screen.findByRole('table', NAME);
+    expect(within(table).queryByRole('columnheader', { name: 'Team' })).toBeNull();
+    expect(within(table).getByRole('row', { name: /Lê Thị An/ })).toHaveTextContent(/3111$/);
+    const members = screen.getByRole('table', { name: 'Thành viên' });
+    expect(members.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('team chưa có ticket trong kỳ: không có bảng', async () => {
+    team.mockResolvedValue(teamKpi([row({ total: 0, money: 0, days: 2 })]));
+    render(<TeamTable teamId="t1" range={RANGE} />);
+    await screen.findByRole('table', { name: 'Thành viên' });
+    expect(screen.queryByRole('table', NAME)).toBeNull();
+  });
+
+  it('đổi kỳ khi mạng chậm: bảng cũng bị che', async () => {
+    team.mockResolvedValue(teamKpi([row({ total: 3, byPhanLoai: phanLoai(1) })]));
+    const { rerender } = render(<TeamTable teamId="t1" range={RANGE} />);
+    await screen.findByRole('table', NAME);
+    team.mockReturnValue(new Promise(() => undefined));
+    rerender(<TeamTable teamId="t1" range={{ start: '2026-11-16', end: '2026-12-15' } as never} />);
+    expect(screen.getByRole('table', { ...NAME, hidden: true }).closest('.stale')).toHaveAttribute('inert');
   });
 });
