@@ -1,5 +1,6 @@
 import type { Ts24ExcelRow } from '@ts24-htkh/shared';
 import type { BatchItem } from '../images/ticket-batch';
+import { nameOnly } from '../PartnerCell';
 
 /** Khách của một dòng đã gửi có cùng nội dung. */
 type DupOf = { line: number; partnerId?: number };
@@ -27,8 +28,10 @@ export function excelStatus(r: ExcelRow): { text: string; tone: ExcelTone } {
       return { text: `? ${r.error ?? ''}`, tone: 'unknown' };
     case 'err':
       return { text: `✗ ${r.error || r.lookupError || `Không tìm thấy khách hàng có MST ${r.mst}`}`, tone: 'err' };
-    default:
-      return r.dup ? { text: `Chờ — Trùng dòng ${r.dup}`, tone: 'warn' } : { text: 'Chờ', tone: 'wait' };
+    default: {
+      const check = nameOnly(r);
+      return { text: `Chờ${check ? ', kiểm tra khách' : ''}${r.dup ? ` — Trùng dòng ${r.dup}` : ''}`, tone: check || r.dup ? 'warn' : 'wait' };
+    }
   }
 }
 

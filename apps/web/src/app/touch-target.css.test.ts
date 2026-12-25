@@ -104,8 +104,8 @@ describe('ô đang focus không bị che, không tràn ngang', () => {
     expect(rules(css('globals.css'), 'html')).toContain('scroll-padding-bottom: 92px');
   });
 
-  it('bảng ảnh dưới 640px: ô Khách hiện lại, chiếm trọn hàng khi có ô chọn', () => {
-    const narrow = rules(blocks(css('ts24.css'), '@media (max-width: 640px)'), '.ts24-batch td.c-khach:has(select)');
+  it('bảng ảnh dưới 640px: ô Khách hiện lại, chiếm trọn hàng khi cần chọn hoặc kiểm tra khách', () => {
+    const narrow = rules(blocks(css('ts24.css'), '@media (max-width: 640px)'), '.ts24-batch td.c-khach:has(.ts24-partner)');
     expect(narrow).toContain('display: block');
     expect(narrow).toContain('grid-column: 1 / -1');
   });

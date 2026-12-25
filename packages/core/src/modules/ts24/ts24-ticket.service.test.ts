@@ -160,6 +160,14 @@ describe('Ts24TicketService.lookup', () => {
     expect(r.items[0]?.partner?.id).toBe(2);
   });
 
+  it('chỉ khớp tên và ra đúng một khách: vẫn trả candidates để giao diện nhắc kiểm tra', async () => {
+    const t = setup({
+      'res.partner/search_read': (args) => ((args[0] as unknown[][])[0]![0] === 'vat' ? [] : [{ id: 1, name: 'Chi nhánh 030', vat: '0399', email: false }]),
+    });
+    const only = { id: 1, name: 'Chi nhánh 030', vat: '0399', email: '' };
+    expect((await t.svc.lookup(actor, ['030'])).items).toEqual([{ mst: '030', partner: only, candidates: [only], error: '' }]);
+  });
+
   it('nhiều khách cùng MST: trả đủ danh sách theo thứ tự TS24, vat và email false thành chuỗi rỗng', async () => {
     const t = setup({
       'res.partner/search_read': (args) => ((args[0] as unknown[][])[0]![0] === 'vat' ? [] : [

@@ -49,10 +49,11 @@
 .ts24-batch th { padding: 10px 12px; color: var(--muted); font-size: var(--fs-small); font-weight: 500; text-align: left; }
 .ts24-batch td { padding: 8px 12px; border-top: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ts24-batch td.c-st { white-space: normal; }
-/* Ô chọn khách khi MST ra nhiều khách (PartnerCell). */
-.ts24-batch td.c-khach:has(select) { overflow: visible; }
+/* Ô khách cần chọn hoặc cần kiểm tra (PartnerCell). */
+.ts24-batch td.c-khach:has(.ts24-partner) { overflow: visible; }
 .ts24-partner { display: grid; gap: 4px; min-width: 0; }
 .ts24-partner select { width: 100%; min-width: 0; height: 36px; padding: 0 8px; border: 1.25px solid var(--line-2); border-radius: var(--r-input); background: var(--soft); color: var(--ink); font: inherit; text-overflow: ellipsis; }
+.ts24-partner span { white-space: normal; overflow-wrap: anywhere; }
 .ts24-partner select:disabled { opacity: 0.6; }
 .ts24-partner small { display: block; color: var(--muted); font-size: var(--fs-badge); white-space: normal; overflow-wrap: anywhere; }
 .ts24-batch td .warn { display: block; color: var(--muted); font-size: var(--fs-badge); }
@@ -74,7 +75,7 @@
   .ts24-batch td { padding: 0; border: 0; }
   .ts24-batch td.c-mst { color: var(--muted); }
   .ts24-batch td.c-st { grid-column: 1 / -1; }
-  .ts24-batch td.c-khach:has(select) { display: block; grid-column: 1 / -1; }
+  .ts24-batch td.c-khach:has(.ts24-partner) { display: block; grid-column: 1 / -1; }
 }
 .odoo-select { position: relative; }
 .odoo-select-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; cursor: pointer; }

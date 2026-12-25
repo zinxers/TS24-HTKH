@@ -147,13 +147,23 @@ describe('Ts24ImagesScreen', () => {
     expect(screen.getByRole('combobox', { name: 'Khách của 2-C-B.jpg' })).toHaveValue('22');
     expect(screen.queryByRole('combobox', { name: 'Khách của 3-C-C.jpg' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Tạo 3 ticket' }));
-    expect(dialog()).toHaveTextContent('2 dòng có nhiều khách trùng MST. Kiểm tra cột Khách trước khi tạo.');
+    expect(dialog()).toHaveTextContent('Dòng 1, 2 có nhiều khách trùng MST. Kiểm tra cột Khách trước khi tạo.');
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Tạo ticket' }));
     await waitFor(() => expect(createTicket).toHaveBeenCalledTimes(3));
     expect(createTicket.mock.calls.map(([i]) => [i.mst, i.partnerId])).toEqual([['1', 13], ['2', 22], ['3', 3]]);
     await screen.findByText(/^Đã tạo 3/);
     expect(screen.getByRole('combobox', { name: 'Khách của 1-C-A.jpg' })).toBeDisabled(); // đã gửi: không đổi nữa
     expect(screen.getByRole('combobox', { name: 'Khách của 1-C-A.jpg' })).toHaveValue('13');
+  });
+
+  it('khách chỉ khớp tên: dòng và hộp xác nhận đều nhắc kiểm tra', async () => {
+    setup();
+    const only = { id: 9, name: 'Chi nhánh 1', vat: '0999', email: '' };
+    vi.mocked(apiClient.ts24.lookup).mockResolvedValue([{ mst: '1', partner: only, candidates: [only], error: '' }]);
+    await drop([img('1-C-A.jpg')]);
+    expect(await screen.findByText('Chờ, kiểm tra khách')).toHaveClass('tone-warn');
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo 1 ticket' }));
+    expect(dialog()).toHaveTextContent('Dòng 1 chỉ khớp theo tên, không đúng MST.');
   });
 
   it('lô đang chạy: khóa ô chọn khách kể cả dòng còn chờ', async () => {
