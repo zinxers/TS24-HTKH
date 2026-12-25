@@ -68,12 +68,12 @@
 @media (max-width: 640px) {
   .ts24-batch-wrap { overflow: visible; border: 0; background: none; box-shadow: none; }
   .ts24-batch, .ts24-batch tbody { display: block; min-width: 0; }
-  .ts24-batch colgroup, .ts24-batch thead, .ts24-batch td.c-no, .ts24-batch td.c-kenh, .ts24-batch td.c-khach { display: none; }
-  .ts24-batch tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; margin-bottom: 8px; padding: 12px 14px; border: 1.25px solid var(--edge); border-radius: var(--r-block); background: var(--card); box-shadow: var(--shadow-card); }
+  .ts24-batch colgroup, .ts24-batch thead, .ts24-batch td.c-kenh, .ts24-batch td.c-khach { display: none; }
+  .ts24-batch tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; margin-bottom: 8px; padding: 12px 14px; border: 1.25px solid var(--edge); border-radius: var(--r-block); background: var(--card); box-shadow: var(--shadow-card); }
   .ts24-batch tr.st-err { background: var(--red-bg); }
   .ts24-batch tr.st-unknown { background: var(--amber-bg); }
   .ts24-batch td { padding: 0; border: 0; }
-  .ts24-batch td.c-mst { color: var(--muted); }
+  .ts24-batch td.c-no, .ts24-batch td.c-mst { color: var(--muted); }
   .ts24-batch td.c-st { grid-column: 1 / -1; }
   .ts24-batch td.c-khach:has(.ts24-partner) { display: block; grid-column: 1 / -1; }
 }

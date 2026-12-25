@@ -18,7 +18,7 @@ export function rowStatus(r: ImageRow): string {
   }
 }
 
-/** Bảng ảnh: desktop là bảng; ≤640px mỗi ảnh một thẻ 2 hàng (tên/MST, trạng thái), thêm hàng Khách khi MST ra nhiều khách hoặc chỉ khớp tên. */
+/** Bảng ảnh: desktop là bảng; ≤640px mỗi ảnh một thẻ 2 hàng (số, tên, MST; trạng thái), thêm hàng Khách khi MST ra nhiều khách hoặc chỉ khớp tên. */
 export function BatchTable({ rows, locked, onPick }: { rows: ImageRow[]; locked: boolean; onPick: (rowId: string, partner: Ts24Partner) => void }) {
   return (
     <div className="ts24-batch-wrap">
