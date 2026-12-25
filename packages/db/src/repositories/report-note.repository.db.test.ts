@@ -64,6 +64,20 @@ describe('ReportNoteRepository', () => {
     });
   });
 
+  it('nhận loại YR, vẫn chặn loại lạ', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const { actorId, teamId } = await fixture(tx);
+      const repo = new ReportNoteRepository(tx);
+      const saved = await repo.upsert({ type: 'YR', periodStart: P, teamId, actorId, actorName: 'Tên', fields: { yrKeHoach: 'x' }, expectedVersion: null });
+      expect(saved!.version).toBe(1);
+      expect(await repo.list('YR', P)).toHaveLength(1);
+      await expect(
+        tx`insert into report_note (report_type, period_start, team_id, updated_by, updated_by_name)
+           values ('XR', ${P}::date, null, ${actorId}::uuid, 'x')`,
+      ).rejects.toMatchObject({ code: '23514' });
+    });
+  });
+
   for (const scope of ['team', 'dept'] as const) {
     it(`xung đột trả null và giữ nguyên dòng (${scope})`, async () => {
       await inRollback(adminSql(), async (tx) => {
