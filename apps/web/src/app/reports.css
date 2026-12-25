@@ -19,7 +19,7 @@
 .notes section:first-child h3 { margin-top: 0; }
 .nf { display: grid; gap: 4px; margin-bottom: 12px; }
 .nf label { font-size: var(--fs-small); color: var(--muted); }
-.nf input, .nf textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 12px; border-radius: var(--r-input); border: 1.25px solid var(--line-2); background: var(--soft); color: var(--ink); }
+.nf input, .nf textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 12px; border-radius: var(--r-input); border: 1.25px solid var(--line-input); background: var(--soft); color: var(--ink); }
 .nf input:focus-visible, .nf textarea:focus-visible { outline: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 35%, transparent); border-color: var(--ink-2); }
 .nf textarea { min-height: 72px; resize: vertical; }
 .nf .cnt { justify-self: end; font-size: var(--fs-badge); color: var(--muted); }

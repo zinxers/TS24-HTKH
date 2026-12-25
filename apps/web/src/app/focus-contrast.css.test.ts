@@ -108,6 +108,20 @@ describe('tương phản nền sáng và dấu chỗ đang đứng', () => {
   it('team.css không ghi đè màu "Xem bảng số"', () => {
     expect(rules('team.css', '.trend-data summary')).not.toContain('color:');
   });
+  // Đo 2026-12-25: viền --line-2 của ô nhập chỉ 1.2:1 (sáng), 2:1 (tối); --line-input ≥ 3:1.
+  it.each([
+    ['kpi.css', '.kin'],
+    ['kpi.css', '.import-text'],
+    ['reports.css', '.nf input'],
+    ['reports.css', '.nf textarea'],
+    ['ts24.css', '.ts24-card input'],
+    ['ts24.css', '.ts24-card select'],
+    ['ts24.css', '.ts24-card textarea'],
+    ['ts24.css', '.ts24-card .odoo-select-btn'],
+    ['ts24.css', '.ts24-partner select'],
+  ])('%s: %s có viền --line-input', (file, sel) => {
+    expect(rules(file, sel)).toMatch(/border: [\d.]+px solid var\(--line-input\)/);
+  });
   it('TS24: chữ gợi ý --muted, dấu * --ink', () => {
     expect(rules('ts24.css', '.ts24-card :is(input, textarea)::placeholder')).toMatch(/color: var\(--muted\);\s*opacity: 1/);
     expect(rules('ts24.css', '.ts24-req')).toContain('color: var(--ink)');

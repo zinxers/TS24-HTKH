@@ -23,6 +23,7 @@
   --faint: light-dark(#5f5850, #9a9187); /* chữ phụ. Sáng: 4.8:1 trên --card đặt trên --panel trên nền đen (#6f685f cũ chỉ 3.8:1) · tối 5.3:1 */
   --line: light-dark(rgba(40, 30, 20, 0.08), rgba(255, 255, 255, 0.08));
   --line-2: light-dark(rgba(40, 30, 20, 0.12), rgba(255, 255, 255, 0.14));
+  --line-input: light-dark(rgba(40, 30, 20, 0.64), rgba(255, 255, 255, 0.36)); /* viền ô nhập: đo 3.2–4.0:1 sáng · 3.8–4.2:1 tối */
   --solid: light-dark(#181818, #f5f1ec); /* nút chính */
   --on-solid: light-dark(#ffffff, #161412); /* 17.8:1 · 16.3:1 */
   --btn-soft: light-dark(#f3f3f3, rgba(255, 255, 255, 0.12));
