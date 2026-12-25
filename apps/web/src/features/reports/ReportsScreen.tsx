@@ -1,6 +1,15 @@
 'use client';
 
-import { DEPT_SCOPE, reportFieldsFor, reportPeriods, toVnDate, type ReportPreview, type ReportType } from '@ts24-htkh/shared';
+import {
+  DEPT_SCOPE,
+  KPI_DATA_FROM,
+  reportFieldsFor,
+  reportPeriods,
+  toVnDate,
+  type IsoDate,
+  type ReportPreview,
+  type ReportType,
+} from '@ts24-htkh/shared';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { LoadError } from '../../components/LoadError';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -20,19 +29,27 @@ const TYPES: { type: ReportType; label: string }[] = [
   { type: 'WR', label: 'Tuần (WR)' },
   { type: 'MR', label: 'Tháng (MR)' },
   { type: 'QR', label: 'Quý (QR)' },
+  { type: 'YR', label: 'Năm (YR)' },
 ];
 const CONFLICT = 'Nội dung vừa được người khác sửa, vui lòng tải lại';
 const PANEL = 'report-scope-panel';
+const MISSING = 'Hệ thống chỉ có số liệu từ 16/11/2026. Số năm 2026 chưa đủ, cần bổ sung trong file Excel.';
+
+/** Kỳ gần nhất đã kết thúc; YR trước 16/12/2026 chỉ có năm đang chạy. */
+const defaultPeriod = (type: ReportType, today: IsoDate) => {
+  const list = reportPeriods(type, today);
+  return list[1] ?? list[0]!;
+};
 
 /**
- * Trang /reports. Trưởng phòng: 3 cột team + chữ 4 phạm vi (Cả phòng, từng team). Quản lý: chỉ team mình.
+ * Trang /reports. Trưởng phòng: 3 cột team + chữ 4 phạm vi (Cả phòng, từng team; YR không có Cả phòng). Quản lý: chỉ team mình.
  * Ẩn/hiện chỉ là gợi ý; API kiểm quyền.
  */
 export function ReportsScreen() {
   const { me, leave } = useCurrentUser();
   const today = useMemo(() => toVnDate(new Date()), []);
   const [type, setType] = useState<ReportType>('WR');
-  const [start, setStart] = useState(() => reportPeriods('WR', today)[1]!.start);
+  const [start, setStart] = useState(() => defaultPeriod('WR', today).start);
   const [scope, setScope] = useState<string>(DEPT_SCOPE);
   const [preview, setPreview] = useState<ReportPreview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -44,9 +61,13 @@ export function ReportsScreen() {
   const actions = useConfirmAction(() => void leave());
 
   const isHead = me.role === 'head';
-  const curScope = isHead ? scope : (me.teamId ?? null);
+  const teams = preview?.teams.filter((t) => t !== null) ?? [];
+  const tabs = [...(type === 'YR' ? [] : [DEPT_SCOPE]), ...teams.map((t) => t.id)];
+  // `scope` là tab đã chọn; loại không có tab đó (YR không có Cả phòng) thì dùng tab đầu.
+  const headScope = tabs.includes(scope) ? scope : (tabs[0] ?? null);
+  const curScope = isHead ? headScope : (me.teamId ?? null);
   const periods = useMemo(() => reportPeriods(type, today), [type, today]);
-  const period = periods.find((p) => p.start === start) ?? periods[1]!;
+  const period = periods.find((p) => p.start === start) ?? defaultPeriod(type, today);
 
   useEffect(() => {
     if (recon) return;
@@ -72,7 +93,6 @@ export function ReportsScreen() {
   const saved = meta?.fields ?? {};
   const values = { ...saved, ...draft };
   const dirty = Object.entries(draft ?? {}).some(([k, v]) => v.trim() !== (saved[k] ?? '').trim());
-  const teams = preview?.teams.filter((t) => t !== null) ?? [];
   const scopeName = (s: string) => (s === DEPT_SCOPE ? 'Cả phòng' : (teams.find((t) => t.id === s)?.shortName ?? ''));
 
   /** Có chữ chưa lưu thì hỏi trước khi bỏ. */
@@ -98,7 +118,7 @@ export function ReportsScreen() {
       if (t === type) return;
       setPreview(null);
       setType(t);
-      setStart(reportPeriods(t, today)[1]!.start);
+      setStart(defaultPeriod(t, today).start);
     });
   const pickRecon = () => !recon && guard(() => setRecon(true));
   const pickStart = (s: string) =>
@@ -106,7 +126,7 @@ export function ReportsScreen() {
       setPreview(null);
       setStart(s as typeof start);
     });
-  const pickScope = (s: string) => s !== scope && guard(() => setScope(s));
+  const pickScope = (s: string) => s !== curScope && guard(() => setScope(s));
 
   const save = () => {
     if (!dirty || !curScope) return;
@@ -156,12 +176,11 @@ export function ReportsScreen() {
       .finally(() => setDownloading(false));
   };
 
-  const tabs = [DEPT_SCOPE, ...teams.map((t) => t.id)];
   const showTabs = isHead && teams.length > 0;
 
   // Mẫu tablist WAI-ARIA như /team: ←/→ vòng quanh, Home/End.
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = tabs.indexOf(scope);
+    const i = tabs.indexOf(curScope ?? '');
     const next = ({ ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 } as Record<string, number>)[e.key];
     if (next === undefined) return;
     e.preventDefault();
@@ -194,7 +213,7 @@ export function ReportsScreen() {
 
   return (
     <>
-      <PageHead title="Báo cáo tổng hợp" desc="Báo cáo tuần, tháng, quý và đối soát KPI." count={isHead ? 'Cả phòng' : teams[0]?.shortName} />
+      <PageHead title="Báo cáo tổng hợp" desc="Báo cáo tuần, tháng, quý, năm và đối soát KPI." count={isHead ? 'Cả phòng' : teams[0]?.shortName} />
 
       <div className="pick">
         <div className="chips" role="group" aria-label="Loại báo cáo">
@@ -229,6 +248,7 @@ export function ReportsScreen() {
           <p className="muted">
             Từ {fmtDate(period.start)} đến {fmtDate(period.end)}
           </p>
+          {type === 'YR' && period.start < KPI_DATA_FROM && <p className="muted">{MISSING}</p>}
 
           {!isHead && !me.teamId && me.role === 'manager' && (
             <p role="alert" className="banner-error">
@@ -263,9 +283,9 @@ export function ReportsScreen() {
                       className={id === DEPT_SCOPE ? 'chip dept' : 'chip'}
                       type="button"
                       role="tab"
-                      aria-selected={scope === id}
-                      aria-controls={scope === id ? PANEL : undefined}
-                      tabIndex={scope === id ? 0 : -1}
+                      aria-selected={curScope === id}
+                      aria-controls={curScope === id ? PANEL : undefined}
+                      tabIndex={curScope === id ? 0 : -1}
                       onClick={() => pickScope(id)}
                     >
                       {scopeName(id)}
@@ -279,7 +299,7 @@ export function ReportsScreen() {
                 </p>
               )}
               {showTabs ? (
-                <div role="tabpanel" id={PANEL} aria-labelledby={`scope-${scope}`}>
+                <div role="tabpanel" id={PANEL} aria-labelledby={`scope-${curScope}`}>
                   {form}
                 </div>
               ) : (
