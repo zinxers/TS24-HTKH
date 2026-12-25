@@ -140,7 +140,7 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
   .team-table thead button::after { content: ''; position: absolute; inset: 0 -8px; } /* cột hẹp ("Tổng" 27px): vùng chạm gồm cả đệm ô */
   .team-table tbody .name button { display: inline-flex; align-items: center; min-height: 44px; }
   /* Nút đã cao 44px: bỏ đệm ô để hàng không cao thêm. */
-  .team-table:is(.members, .phan-loai) :is(thead th, tbody .name) { padding-block: 2px; }
+  .team-table:is(.members, .phan-loai) thead th, .team-table.members tbody .name { padding-block: 2px; }
 }
 
 /* Số của kỳ trước trong lúc chờ kỳ mới (TeamTable, DeptOverviewPanel): thành khối xám như khung chờ, giữ nguyên chỗ. */
