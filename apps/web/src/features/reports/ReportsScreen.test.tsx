@@ -110,6 +110,8 @@ describe('ReportsScreen', () => {
     expect(await screen.findByText(CONFLICT)).toBeInTheDocument();
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
     expect(screen.getByLabelText('SLA đạt')).toHaveValue('chữ của tôi');
+    // Nút Lưu ở cuối form dài: lỗi phải nằm ngay trên hàng nút, không ở đầu form.
+    expect(screen.getByRole('alert').nextElementSibling).toBe(screen.getByRole('button', { name: 'Lưu' }).parentElement);
   });
 
   it('409 rồi lưu lại: giữ ô mình gõ, nhận ô người khác vừa sửa và version mới', async () => {
@@ -255,6 +257,7 @@ describe('ReportsScreen', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click');
     fireEvent.click(screen.getByRole('button', { name: 'Tải file xlsx' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Bạn không có quyền');
+    expect(screen.getByRole('alert').closest('.notes')).toBeNull(); // lỗi tải file ở gần nút Tải, không ở cạnh nút Lưu
     expect(click).not.toHaveBeenCalled();
   });
 
