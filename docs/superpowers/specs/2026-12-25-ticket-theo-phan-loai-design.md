@@ -1,6 +1,6 @@
 # Bảng "Ticket theo phân loại" trong KPI theo team (design)
 
-Trạng thái: chờ duyệt.
+Trạng thái: đã duyệt (2026-12-25).
 
 ## 1. Mục đích
 
