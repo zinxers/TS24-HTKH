@@ -19,7 +19,7 @@ paths:
 - RLS bật cho **mọi** bảng trong `public` (mặc định chặn hết); `pnpm check:rls` phải sạch.
 
 ## Soft delete
-- Mặc định soft delete. Hard delete chỉ qua job dọn dẹp đã duyệt, cho bảng phụ.
+- Mặc định soft delete. Hard delete chỉ qua job dọn dẹp đã duyệt, cho bảng phụ. Ngoại lệ: `user_session` và `ts24_session` là dữ liệu phiên, được xóa hẳn lúc chạy.
 - `kpi_report`: soft delete, bắt buộc `delete_reason`.
 - `audit_log`: chỉ thêm; revoke `update`, `delete`.
 - `work_schedule`: không xóa, giữ bản nháp và bản công bố theo version.
