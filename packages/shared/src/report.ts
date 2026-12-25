@@ -8,7 +8,7 @@ export interface ReportField {
   long?: true;
 }
 
-/** `summary`: phần phòng (scope 'dept'); `team`: phần riêng từng team. Key duy nhất trên cả 3 loại. */
+/** `summary`: phần phòng (scope 'dept'); `team`: phần riêng từng team. Key duy nhất trên cả 4 loại. */
 export const REPORT_FIELDS: Record<ReportType, { summary: readonly ReportField[]; team: readonly ReportField[] }> = {
   WR: {
     summary: [
@@ -70,6 +70,16 @@ export const REPORT_FIELDS: Record<ReportType, { summary: readonly ReportField[]
       { key: 'qrNhanSu', section: 'IV', label: 'Phụ thuộc nhân sự chủ chốt (nếu có)', long: true },
       { key: 'qrQuaTai', section: 'IV', label: 'Rủi ro quá tải', long: true },
       { key: 'qrDeXuat', section: 'V', label: 'Đề xuất chiến lược quý tới', long: true },
+    ],
+  },
+  YR: {
+    summary: [],
+    team: [
+      { key: 'yrThoiGian', section: 'II', label: 'Thời gian xử lý trung bình', long: true },
+      { key: 'yrDungHan', section: 'II', label: 'Tỷ lệ xử lý đúng hạn', long: true },
+      { key: 'yrTaiPhat', section: 'II', label: 'Tỷ lệ yêu cầu tái phát', long: true },
+      { key: 'yrCaiTien', section: 'III', label: 'Đánh giá và đề xuất cải tiến', long: true },
+      { key: 'yrKeHoach', section: 'IV', label: 'Kế hoạch năm tới', long: true },
     ],
   },
 };

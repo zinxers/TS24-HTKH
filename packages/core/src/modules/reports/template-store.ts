@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-export type TemplateName = 'report-WR' | 'report-MR' | 'report-QR' | 'doi-soat' | 'lich-lam-viec' | 'ke-hoach-nam' | 'ts24-ticket-mau' | 'ts24-email-mau';
+export type TemplateName = 'report-WR' | 'report-MR' | 'report-QR' | 'report-YR' | 'doi-soat' | 'lich-lam-viec' | 'ke-hoach-nam' | 'ts24-ticket-mau' | 'ts24-email-mau';
 
 export interface TemplateStore {
   load(name: TemplateName): Promise<Uint8Array>;

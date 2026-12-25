@@ -11,7 +11,7 @@ const MSG = {
   textMax: 'Mỗi ô tối đa 2.000 ký tự',
 };
 
-export const reportTypeSchema = z.enum(['WR', 'MR', 'QR'], { error: MSG.type });
+export const reportTypeSchema = z.enum(['WR', 'MR', 'QR', 'YR'], { error: MSG.type });
 
 export const reportQuerySchema = z.object({ start: isoDateField });
 

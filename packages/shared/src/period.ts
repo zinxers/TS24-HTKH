@@ -14,7 +14,7 @@ export interface ReportPeriod extends Period {
   running: boolean;
 }
 
-export type ReportType = 'WR' | 'MR' | 'QR';
+export type ReportType = 'WR' | 'MR' | 'QR' | 'YR';
 
 /** Ngày đầu tiên hệ thống có số liệu KPI. */
 export const KPI_DATA_FROM: IsoDate = isoDate('2026-11-16');
@@ -77,12 +77,14 @@ export function tsWeekNumber(start: IsoDate): number {
   return Math.round(daysBetween(firstFriday, start) / 7) + 1;
 }
 
-/** Kỳ của màn hình báo cáo, mới nhất trước: [0] đang chạy. WR 12 tuần, MR 6 tháng, QR 6 quý. */
+/** Kỳ của màn hình báo cáo, mới nhất trước: [0] đang chạy. WR 12 tuần, MR 6 tháng, QR 6 quý, YR 6 năm có số liệu. */
 export function reportPeriods(type: ReportType, today: IsoDate): ReportPeriod[] {
   const list =
     type === 'QR'
       ? [0, -1, -2, -3, -4, -5].map((o) => quarterPeriod(today, o))
-      : trendPeriods(type === 'WR' ? 'week' : 'month', today).reverse();
+      : type === 'YR'
+        ? [0, -1, -2, -3, -4, -5].map((o) => yearPeriod(today, o)).filter((p) => p.end >= KPI_DATA_FROM)
+        : trendPeriods(type === 'WR' ? 'week' : 'month', today).reverse();
   return list.map((p, i) => {
     const { year, month } = parts(p.end);
     const mm = `${pad2(month)}/${year}`;
@@ -91,7 +93,9 @@ export function reportPeriods(type: ReportType, today: IsoDate): ReportPeriod[] 
         ? `Tuần ${tsWeekNumber(p.start)} tháng ${mm}`
         : type === 'MR'
           ? `Tháng ${mm}`
-          : `Qúy ${pad2(month / 3)}/${year}`; // "Qúy" đúng chữ trong mẫu xlsx
+          : type === 'YR'
+            ? `Năm ${year}`
+            : `Qúy ${pad2(month / 3)}/${year}`; // "Qúy" đúng chữ trong mẫu xlsx
     return { ...p, label, running: i === 0 };
   });
 }

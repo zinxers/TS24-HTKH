@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { strFromU8, unzipSync } from 'fflate';
 import { REPORT_FIELDS, type ReportType } from '@ts24-htkh/shared';
 import { describe, expect, it } from 'vitest';
-import { MR_TREND, QR_PER_PERSON_ROW, REPORT_LAYOUT, WR_ROWS } from './layout';
+import { MR_TREND, QR_PER_PERSON_ROW, REPORT_LAYOUT, WR_ROWS, YR_ROWS } from './layout';
 
-const TYPES: ReportType[] = ['WR', 'MR', 'QR'];
+const TYPES: ReportType[] = ['WR', 'MR', 'QR', 'YR'];
 
 describe.each(TYPES)('mẫu %s', (type) => {
   const file = new URL(`../../../templates/report-${type}.xlsx`, import.meta.url);
@@ -12,13 +12,15 @@ describe.each(TYPES)('mẫu %s', (type) => {
   const layout = REPORT_LAYOUT[type];
 
   it('có mọi ô của layout trong sheet1.xml', () => {
-    const refs = ['A6', 'B5', layout.signer, layout.total];
+    const refs = ['A6', 'B5', layout.signer];
+    if (layout.total) refs.push(layout.total);
     for (const f of Object.values(layout.summary)) refs.push(f.cell);
     for (const f of Object.values(layout.team)) {
       if (f.stacked) for (let i = 0; i < 3; i++) refs.push(`C${f.row + i}`);
       else for (const c of layout.teamCols) refs.push(`${c}${f.row}`);
     }
     if (type === 'WR') for (const row of Object.values(WR_ROWS)) for (const c of layout.teamCols) refs.push(`${c}${row}`);
+    if (type === 'YR') for (const row of Object.values(YR_ROWS)) for (const c of layout.teamCols) refs.push(`${c}${row}`);
     if (type === 'QR') for (const c of layout.teamCols) refs.push(`${c}${QR_PER_PERSON_ROW}`);
     if (type === 'MR') refs.push(MR_TREND.total, MR_TREND.arrow, ...MR_TREND.clear);
     const missing = refs.filter((r) => !sheet.includes(`<c r="${r}"`));

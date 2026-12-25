@@ -1,7 +1,7 @@
 // Chuyển từ HTKH-KPI/app/tests/report.test.js (các ca reportCells, periodicCounts, ghi chú).
 import { isoDate, type Role } from '@ts24-htkh/shared';
 import { describe, expect, it } from 'vitest';
-import { reportCells, teamCounts, type TeamCounts } from './report-cells';
+import { reportCells, reportTotal, teamCounts, type TeamCounts } from './report-cells';
 
 const [T1, T2, T3] = ['t1', 't2', 't3'];
 const IDS = [T1, T2, T3];
@@ -179,4 +179,33 @@ describe('reportCells chữ', () => {
     expect(r.C49).toBe('d');
     expect(r.D34).toBe(5);
   });
+});
+
+describe('reportCells YR', () => {
+  it('dòng 12-18 theo team, nhãn, chữ ký; không ghi Đang xử lý, Tồn đọng', () => {
+    const c = reportCells('YR', [t, zero, t], o({ label: 'Năm 2026' }));
+    expect([12, 13, 14, 15, 16, 17, 18].map((r) => c[`C${r}`])).toEqual([5, 2, 1, 1, 2, 7, 8]);
+    expect([12, 13, 14, 15, 16, 17, 18].map((r) => c[`D${r}`])).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(c.A6).toBe('Năm 2026');
+    expect(c.D45).toBe('TP. Hỗ Trợ Khách Hàng');
+    expect('C19' in c || 'C20' in c || 'undefined' in c).toBe(false);
+  });
+
+  it('Quản lý: chỉ cột team mình, ký PP', () => {
+    const c = reportCells('YR', [null, t, null], o({ role: 'manager' }));
+    expect(c.D18).toBe(8);
+    expect('C12' in c || 'E12' in c).toBe(false);
+    expect(c.D45).toBe('PP. Hỗ Trợ Khách Hàng');
+  });
+
+  it('chữ team: dòng 26-28 theo cột, III và IV theo dòng', () => {
+    const c = reportCells('YR', [t, t, t], o({ notes: { [T2]: { yrThoiGian: 'a', yrDungHan: 'b', yrTaiPhat: 'c', yrCaiTien: 'd', yrKeHoach: 'e' } } }));
+    expect([c.D26, c.D27, c.D28, c.C34, c.C40]).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+});
+
+it('reportTotal: WR và YR lấy max(tiếp nhận, phân loại); MR, QR lấy total', () => {
+  expect(reportTotal('WR', [t, null, null])).toBe(10);
+  expect(reportTotal('YR', [{ ...t, total: 99 }, null, null])).toBe(10);
+  expect(reportTotal('QR', [{ ...t, total: 99 }, null, null])).toBe(99);
 });

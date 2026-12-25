@@ -8,6 +8,7 @@ const SECTIONS: Record<ReportType, Record<string, string>> = {
   WR: { I: 'I. Tóm tắt', III: 'III. Chỉ số team', IV: 'IV. Vấn đề nổi bật', V: 'V. Kế hoạch tuần tới' },
   MR: { I: 'I. Tóm tắt', II: 'II. KPI tháng', III: 'III. Phân tích Root Cause', IV: 'IV. Đánh giá chất lượng dịch vụ', V: 'V. Đề xuất cải tiến' },
   QR: { I: 'I. Tổng quan hỗ trợ quý', II: 'II. Phân tích xu hướng', III: 'III. Hiệu suất đội ngũ', IV: 'IV. Rủi ro', V: 'V. Đề xuất chiến lược quý tới' },
+  YR: { II: 'II. Hiệu quả xử lý yêu cầu', III: 'III. Đánh giá và đề xuất cải tiến', IV: 'IV. Kế hoạch năm tới' },
 };
 const WARN_AT = MAX_NOTE_TEXT - 200;
 

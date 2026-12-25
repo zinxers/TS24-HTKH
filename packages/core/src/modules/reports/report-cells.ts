@@ -1,4 +1,4 @@
-// Ô cần ghi vào mẫu WR/MR/QR. Chuyển nguyên từ HTKH-KPI/app/src/Pure.js: periodicCounts, reportCells, addWeeklyNotes_.
+// Ô cần ghi vào mẫu WR/MR/QR/YR. WR/MR/QR chuyển nguyên từ HTKH-KPI/app/src/Pure.js: periodicCounts, reportCells, addWeeklyNotes_.
 import {
   DEPT_SCOPE,
   KENH_GROUPS,
@@ -9,7 +9,7 @@ import {
   type ReportType,
   type Role,
 } from '@ts24-htkh/shared';
-import { MR_TREND, QR_PER_PERSON_ROW, REPORT_LAYOUT, WR_ROWS, type Cells } from '@ts24-htkh/xlsx-report';
+import { LINE_ROWS, MR_TREND, QR_PER_PERSON_ROW, REPORT_LAYOUT, type Cells, type WR_ROWS } from '@ts24-htkh/xlsx-report';
 
 export interface TeamCounts {
   total: number;
@@ -24,7 +24,7 @@ export interface TeamCounts {
 
 export const COLS = REPORT_LAYOUT.WR.teamCols;
 
-/** Nhãn dòng xem trước; dòng ô lấy từ WR_ROWS. */
+/** Nhãn dòng xem trước của WR và YR; dòng ô lấy từ LINE_ROWS. */
 export const WR_LINES: { label: string; key: keyof typeof WR_ROWS; value: (c: TeamCounts) => number }[] = [
   { label: 'Tổng đài (ĐT)', key: 'tongDai', value: (c) => c.tongDai },
   { label: 'Chat', key: 'chat', value: (c) => c.chat },
@@ -76,23 +76,26 @@ const vnDay = (d: IsoDate) => {
   return `${String(p.day).padStart(2, '0')}/${String(p.month).padStart(2, '0')}/${p.year}`;
 };
 
+/** Tổng ticket. WR, YR: max(tổng tiếp nhận, tổng phân loại); MR, QR: mọi dòng KPI. */
+export function reportTotal(type: ReportType, counts: (TeamCounts | null)[]): number {
+  const sum = (f: (c: TeamCounts) => number) => counts.reduce((s, c) => s + (c ? f(c) : 0), 0);
+  if (!LINE_ROWS[type]) return sum((c) => c.total);
+  return Math.max(sum((c) => c.tongDai + c.chat + c.email), sum((c) => c.loi + c.cauHinh + c.hoTro));
+}
+
 /** `counts[i]` null = cột ngoài phạm vi người xuất; ô không có key giữ nguyên như mẫu. */
 export function reportCells(type: ReportType, counts: (TeamCounts | null)[], o: CellOptions): Cells {
   const layout = REPORT_LAYOUT[type];
   const cells: Cells = { A6: o.label, B5: `Ngày gửi: ${vnDay(o.sentDay)}` };
   cells[layout.signer] = `${o.role === 'manager' ? 'PP.' : 'TP.'} Hỗ Trợ Khách Hàng`;
-  let total = 0;
-  let tiepNhan = 0;
-  let phanLoai = 0;
+  const rows = LINE_ROWS[type];
+  const total = reportTotal(type, counts);
   counts.forEach((c, i) => {
     if (!c) return;
-    total += c.total;
-    tiepNhan += c.tongDai + c.chat + c.email;
-    phanLoai += c.loi + c.cauHinh + c.hoTro;
-    if (type === 'WR') for (const l of WR_LINES) cells[`${COLS[i]}${WR_ROWS[l.key]}`] = l.value(c);
+    if (rows) for (const l of WR_LINES) cells[`${COLS[i]}${rows[l.key]}`] = l.value(c);
     if (type === 'QR' && c.people) cells[`${COLS[i]}${QR_PER_PERSON_ROW}`] = Math.round((c.total / c.people) * 10) / 10;
   });
-  cells[layout.total] = type === 'WR' ? Math.max(tiepNhan, phanLoai) : total;
+  if (layout.total) cells[layout.total] = total;
   if (type === 'MR') {
     cells[MR_TREND.total] = total;
     // Kỳ đang chạy ít ngày hơn kỳ trước: không mũi tên thay vì báo giảm sai.

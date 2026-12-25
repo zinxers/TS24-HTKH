@@ -5,6 +5,8 @@ import { ForbiddenError, ValidationError } from '../../errors';
 import { actor, err, Fake, H, line, M, OCT, S, T1, T2, T3, WEEK } from './report.service.fakes';
 import { FsTemplateStore } from './template-store';
 
+const Y2026 = isoDate('2025-12-16');
+
 describe('ReportService quyền và kỳ', () => {
   it('Nhân viên xem trước → 403', async () => {
     const e = await err(new Fake().service().preview(S, 'WR', WEEK));
@@ -74,6 +76,21 @@ describe('ReportService.preview', () => {
     expect((await f.service().preview(M, 'MR', OCT)).trend).toBe('↑'); // vẫn 2 > 1
     expect((await f.service().preview(H, 'MR', isoDate('2026-11-16'))).trend).toBeNull(); // đang chạy
   });
+
+  it('YR: 7 dòng như WR, cộng cả năm; năm 2025 không chọn được', async () => {
+    const p = await new Fake().service().preview(H, 'YR', Y2026);
+    expect(p.period.label).toBe('Năm 2026');
+    expect(p.rows).toHaveLength(7);
+    expect(p.rows[0]!.values).toEqual([3, 10, 0]);
+    expect(p.rows[3]!.values).toEqual([4, 10, 0]);
+    expect(p.total).toBe(14);
+    expect(await err(new Fake().service().preview(H, 'YR', isoDate('2024-12-16')))).toBeInstanceOf(ValidationError);
+  });
+  it('YR: Quản lý chỉ thấy team mình, Nhân viên 403', async () => {
+    const p = await new Fake().service().preview(M, 'YR', Y2026);
+    expect(p.rows[0]!.values).toEqual([3, null, null]);
+    expect(await err(new Fake().service().preview(S, 'YR', Y2026))).toBeInstanceOf(ForbiddenError);
+  });
 });
 
 describe('ReportService.file', () => {
@@ -91,6 +108,11 @@ describe('ReportService.file', () => {
     const out = await f.service(templates).file(H, 'WR', WEEK);
     expect(out.fileName).toBe('WR-TEC-261123.xlsx');
     expect([...out.bytes.slice(0, 2)]).toEqual([0x50, 0x4b]); // "PK"
+  });
+
+  it('YR: điền được mẫu năm', async () => {
+    const out = await new Fake().service(templates).file(H, 'YR', Y2026);
+    expect(out.fileName).toBe('YR-TEC-261123.xlsx');
   });
 
   it('Nhân viên → 403', async () => {

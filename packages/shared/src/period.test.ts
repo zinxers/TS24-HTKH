@@ -139,4 +139,14 @@ describe('period', () => {
   it('KPI_DATA_FROM: ngày đầu hệ thống có số liệu', () => {
     expect(KPI_DATA_FROM).toBe('2026-11-16');
   });
+
+  it('reportPeriods YR: từ năm 2026, tối đa 6 năm, mới nhất trước', () => {
+    const y = reportPeriods('YR', d('2026-12-25'));
+    expect(y.map((x) => x.label)).toEqual(['Năm 2027', 'Năm 2026']);
+    expect(y[0]).toMatchObject({ start: '2026-12-16', end: '2027-12-15', running: true });
+    expect(y[1]).toMatchObject({ start: '2025-12-16', end: '2026-12-15', running: false });
+    expect(reportPeriods('YR', d('2026-12-15')).map((x) => x.label)).toEqual(['Năm 2026']);
+    const later = reportPeriods('YR', d('2035-06-01')).map((x) => x.label);
+    expect(later).toEqual(['Năm 2035', 'Năm 2034', 'Năm 2033', 'Năm 2032', 'Năm 2031', 'Năm 2030']);
+  });
 });
