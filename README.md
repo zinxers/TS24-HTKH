@@ -4,6 +4,8 @@ Hệ thống báo cáo và hỗ trợ công việc của Phòng Hỗ trợ khác
 
 [![CI](https://github.com/zinxers/TS24-HTKH/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zinxers/TS24-HTKH/actions/workflows/ci.yml)
 
+Phiên bản hiện tại: [v1.3.0](https://github.com/zinxers/TS24-HTKH/releases/tag/v1.3.0) (25/12/2026). App desktop đánh số phiên bản riêng, xem [Cài app Windows](#cài-app-windows).
+
 ![Màn hình Báo cáo KPI](docs/superpowers/specs/gd5-shots/sau/kpi-1440-light.webp)
 
 *Ảnh chụp trên máy local với dữ liệu giả.*
@@ -27,8 +29,8 @@ Hệ thống báo cáo và hỗ trợ công việc của Phòng Hỗ trợ khác
 - **KPI theo team:** Quản lý theo dõi team mình, Trưởng phòng xem toàn phòng.
 - **TS24 Helpdesk:** tạo ticket hàng loạt từ ảnh hoặc Excel, gửi email thông báo từ Excel, đóng ticket.
 - **Lịch làm việc:** xếp lịch trực thứ Bảy và nghỉ chiều theo tuần, quản lý ngày lễ, xuất Excel và kế hoạch năm.
-- **Báo cáo tổng hợp:** báo cáo tuần (WR), tháng (MR), quý (QR), năm (YR) theo mẫu Excel có sẵn; đối soát KPI.
-- **Quản lý tài khoản:** tạo, khóa, đặt mật khẩu, bàn giao vai trò Trưởng phòng.
+- **Báo cáo tổng hợp:** báo cáo tuần (WR), tháng (MR), quý (QR), năm (YR) theo mẫu Excel có sẵn; đối soát KPI, cảnh báo ticket ghi lặp cùng kênh.
+- **Quản lý tài khoản:** tạo, khóa, đặt lại mật khẩu, bàn giao vai trò Trưởng phòng. Mỗi người tự đổi mật khẩu của mình.
 
 ### Phân quyền
 
@@ -54,6 +56,12 @@ App tự kiểm tra và cài bản mới mỗi lần mở. App cần có mạng 
 
 Tài khoản do Quản lý hoặc Trưởng phòng cấp, không có trang tự đăng ký. Quên mật khẩu thì liên hệ Quản lý hoặc Trưởng phòng để đặt lại.
 
+### Mật khẩu và đăng xuất
+
+- **Lần đăng nhập đầu:** mật khẩu do người khác đặt phải đổi ngay, đổi xong mới dùng được hệ thống.
+- **Tự đổi mật khẩu:** bấm ảnh đại diện ở đầu trang → **Đổi mật khẩu**. Các thiết bị khác sẽ bị đăng xuất.
+- **Đăng xuất:** nếu máy còn nháp KPI hoặc lô Excel, hệ thống hỏi giữ hay xóa. Dùng máy chung thì nên chọn **Xóa và đăng xuất**.
+
 ### Gửi báo cáo KPI
 
 1. Mở **Báo cáo KPI**.
@@ -65,7 +73,7 @@ Tài khoản do Quản lý hoặc Trưởng phòng cấp, không có trang tự 
 ### Tạo ticket TS24
 
 1. Mở **TS24 Helpdesk** → **Cấu hình TS24**, đăng nhập bằng tài khoản TS24 của bạn và lưu Template. Tài khoản TS24 phải trùng email đăng nhập hệ thống này.
-2. Chọn **Tạo từ ảnh**, **Ticket** (Excel) hoặc **Email** (Excel), thả file vào và kiểm tra từng dòng.
+2. Chọn **Tạo từ ảnh**, **Ticket** (Excel) hoặc **Email** (Excel), thả file vào và kiểm tra từng dòng. Khi tạo từ ảnh hoặc ở tab **Ticket**, nếu MST có nhiều khách khớp thì chọn đúng khách ở cột Khách.
 3. Bấm nút tạo, rồi xem kết quả: `✓` thành công, `✗` lỗi, `?` không rõ kết quả.
 
 > **Lưu ý:** với dòng `?`, hãy kiểm tra trên TS24 trước khi tạo lại để tránh trùng ticket hoặc gửi trùng email.
