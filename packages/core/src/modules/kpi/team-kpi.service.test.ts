@@ -52,7 +52,7 @@ const line = (userId: string, fullName: string, teamId: string | null, kenh: str
   createdAt: `${date}T01:00:00.000Z`,
 });
 
-const user = (id: string, fullName: string, role: string, teamId: string, status = 'active') =>
+const user = (id: string, fullName: string, role: string, teamId: string | null, status = 'active') =>
   ({ id, full_name: fullName, role, team_id: teamId, status, avatar_key: id === ANH ? 'anh-cua-anh' : id === BAO ? 'anh-cua-bao' : null }) as UserListRow;
 
 class Fake {
@@ -61,6 +61,7 @@ class Fake {
     user(ANH, 'Ánh', 'manager', A),
     user(BAO, 'Bảo Mới', 'staff', B),
     user(CUONG, 'Cường', 'staff', B),
+    user('H', 'Trưởng Phòng H', 'head', null),
   ];
   lines: Line[] = [
     line(BAO, 'Bảo cũ', A, 'PI Hoàn Thành', 1000, '2026-11-01'),
@@ -81,7 +82,7 @@ class Fake {
   } as TeamStore;
 
   userStore = {
-    listActive: async ({ teamId }: { teamId?: string }) => this.users.filter((u) => u.team_id === teamId),
+    listActive: async ({ teamId }: { teamId?: string }) => this.users.filter((u) => teamId === undefined || u.team_id === teamId),
   } as UserStore;
 
   private inRange = (r: KpiRange) => this.lines.filter((l) => l.date >= r.from && l.date <= r.to);
@@ -285,9 +286,30 @@ describe('overview', () => {
     expect(o.noTeam).toEqual({ total: 1, money: 500, active: 1, people: 1, prevTotal: 0, change: null });
     // Cả phòng: prevTotal cộng mọi team kể cả null (1), change = (6-1)/1 = 500%.
     // Người đếm theo userId khác nhau: Bảo, Đạt có dòng ở cả A và B chỉ tính một lần (5 người, 3 có BC).
-    expect(o.totals).toEqual({ total: 6, money: 7800, active: 3, people: 5, prevTotal: 1, change: 500 });
+    expect(o.totals).toEqual({
+      total: 6,
+      money: 7800,
+      active: 3,
+      people: 5,
+      prevTotal: 1,
+      change: 500,
+      byPhanLoai: { 'Hỗ trợ sử dụng': 5, 'Cấu hình phần mềm': 0, 'Lỗi hệ thống, lỗi tích hợp': 1 },
+    });
     expect(o.groups.find((g) => g.name === 'PI / PO')).toEqual({ name: 'PI / PO', byTeam: [2, 0], noTeam: 0, total: 2 });
     expect(o.groups.find((g) => g.name === 'Chăm sóc KH')).toEqual({ name: 'Chăm sóc KH', byTeam: [0, 0], noTeam: 1, total: 1 });
+  });
+
+  it('people: mỗi người một hàng, khớp số người và tổng ticket của phòng', async () => {
+    const o = await service.overview(H, RANGE);
+    expect(o.people.map((p) => [p.fullName, p.team?.shortName ?? null, p.active, p.total])).toEqual([
+      ['Ánh', 'TA', true, 0],
+      ['Bảo Mới', 'TB', true, 3],
+      ['Cường', 'TB', true, 0],
+      ['Đạt', 'TA', false, 2],
+      ['Trưởng Phòng H', null, true, 1],
+    ]);
+    expect(o.people).toHaveLength(o.totals.people);
+    expect(Object.values(o.totals.byPhanLoai).reduce((a, b) => a + b, 0)).toBe(o.totals.total);
   });
 
   it('kỳ trước có dòng không thuộc team → noTeam.prevTotal và change tính riêng, cộng vào Cả phòng', async () => {
