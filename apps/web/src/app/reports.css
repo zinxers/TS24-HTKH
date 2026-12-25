@@ -46,7 +46,7 @@
 .rc-table tr.mgr td.note { text-align: left; font-size: var(--fs-badge); }
 .rc-table tr.sum td { font-weight: 600; background: linear-gradient(var(--fill), var(--fill)), var(--card-solid); border-top: 1px solid var(--ink); }
 .rc-table td.kpi { font-weight: 600; }
-.rc-table td.z { color: var(--muted); opacity: .55; }
+.rc-table td.z { color: var(--muted); }
 .flags { margin-top: 28px; }
 .flags h2 { font-size: var(--fs-section); margin: 0 0 4px; }
 .flag-list { list-style: none; padding: 0; margin: 12px 0 0; }
