@@ -20,6 +20,7 @@ import { errorMessage } from '../accounts/labels';
 import { useConfirmAction } from '../../components/useConfirmAction';
 import { fmtDate } from '../../lib/format';
 import { useCurrentUser } from '../../lib/current-user';
+import { useDirtyGuard } from '../schedule/useDirtyGuard';
 import { NotesForm } from './NotesForm';
 import { ReconcilePanel } from './ReconcilePanel';
 import { ReportTable } from './ReportTable';
@@ -111,6 +112,7 @@ export function ReportsScreen() {
       run: async () => fn(),
     });
   };
+  useDirtyGuard(dirty, guard);
   const pickType = (t: ReportType) =>
     (t !== type || recon) &&
     guard(() => {
