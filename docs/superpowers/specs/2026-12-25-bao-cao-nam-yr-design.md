@@ -1,6 +1,6 @@
 # Báo cáo năm (YR): thiết kế
 
-Trạng thái: chờ người dùng duyệt. Mẫu gốc: `YR-TEC-2025.xlsx` (báo cáo năm 2025 của phòng, không commit).
+Trạng thái: người dùng đã duyệt 2026-12-25. Mẫu gốc: `YR-TEC-2025.xlsx` (báo cáo năm 2025 của phòng, không commit).
 
 ## Mục đích
 
@@ -28,7 +28,7 @@ YR là loại thứ tư của `ReportType`, dùng lại toàn bộ luồng WR/MR
 
 ## Kỳ năm
 
-- Năm N = 16/12 năm N-1 → hết 15/12 năm N, bằng đúng 4 quý TS24. Đề xuất của Claude, người dùng chưa phản đối.
+- Năm N = 16/12 năm N-1 → hết 15/12 năm N, bằng đúng 4 quý TS24. Đề xuất của Claude, người dùng đã duyệt.
 - Hàm `yearPeriod(d, offset)` trong `packages/shared/src/period.ts`. Nhãn ô `A6`: `Năm 2026`.
 - Danh sách kỳ: mới nhất trước, tối đa 6 năm, không có năm trước 2026 vì hệ thống không có số liệu. Mặc định chọn năm gần nhất đã kết thúc, như các loại khác.
 - Năm 2026 chỉ có số liệu từ 16/11/2026. Màn hình hiện ghi chú: "Hệ thống chỉ có số liệu từ 16/11/2026. Số năm 2026 chưa đủ, cần bổ sung trong file Excel." Từ năm 2027 không còn ghi chú.
@@ -75,7 +75,7 @@ Làm từ file 2025, giữ logo, khung, font, khổ in của sheet `BM-ANH-10.1`
 - Sửa `V. Kế hoạch năm tới` thành `IV. Kế hoạch năm tới` vì mẫu nhảy từ III sang V.
 - Bỏ 4 sheet ẩn năm 2019 cùng biểu đồ, chữ dùng chung có tên nhân viên, `calcChain`, đường dẫn `absPath`.
 - Hạ chiều cao dòng 33-35, 39-41 về 49,15 pt; dòng tự giãn theo chữ khi xuất.
-- Giữ nguyên khung thông tin biểu mẫu `D1:E4`, gồm số hiệu `797/2024/QTBC-TS24` và ngày ban hành `19.22.2024`. Ngày này không hợp lệ, cần người dùng cho giá trị đúng.
+- Giữ nguyên khung thông tin biểu mẫu `D1:E4`, gồm số hiệu `797/2024/QTBC-TS24`, trừ ngày ban hành `E3`: sửa `19.22.2024` thành `19.12.2024` (người dùng cho giá trị đúng).
 - Tên file xuất: `YR-TEC-yyMMdd.xlsx`.
 
 ## Quyền
