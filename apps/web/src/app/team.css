@@ -41,6 +41,7 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
 .team-table th, .team-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .team-table thead th { font-size: var(--fs-small); color: var(--muted); font-weight: 500; text-align: right; }
 .team-table thead th:first-child { text-align: left; }
+.team-table .txt { text-align: left; }
 .team-table .name { position: sticky; left: 0; z-index: 1; min-width: 180px; background: var(--card-solid); text-align: left; font-weight: 400; }
 .team-table tbody .name button { all: unset; cursor: pointer; color: var(--link); }
 /* Tiêu đề bấm để sắp xếp; mũi tên nằm trong đệm phải của ô nên cột không rộng thêm. */
@@ -112,7 +113,7 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
   .team-table th, .team-table td { padding-left: 8px; padding-right: 8px; }
   .team-table .name { min-width: 140px; white-space: normal; } /* tên dài xuống dòng: các cột số đầu nằm trong khung 375px */
   .team-table.narrow { min-width: 0; }
-  .team-table.members .avatar { flex: none; }
+  .team-table:is(.members, .phan-loai) .avatar { flex: none; }
   .fu-sk .sk:first-child { height: 42px; }
   /* Mỗi người hai hàng: tên và số thiếu, rồi 8 chấm. Hàng thành lưới nên bảng khai role trong FollowUpCard. */
   .fu-table { min-width: 0; }
@@ -138,7 +139,7 @@ button.team-card[aria-selected='true']:hover { box-shadow: inset 0 0 0 1px var(-
   .team-table thead button::after { content: ''; position: absolute; inset: 0 -8px; } /* cột hẹp ("Tổng" 27px): vùng chạm gồm cả đệm ô */
   .team-table tbody .name button { display: inline-flex; align-items: center; min-height: 44px; }
   /* Nút đã cao 44px: bỏ đệm ô để hàng không cao thêm. */
-  .team-table.members thead th, .team-table.members tbody .name { padding-block: 2px; }
+  .team-table:is(.members, .phan-loai) :is(thead th, tbody .name) { padding-block: 2px; }
 }
 
 /* Số của kỳ trước trong lúc chờ kỳ mới (TeamTable, DeptOverviewPanel): thành khối xám như khung chờ, giữ nguyên chỗ. */
