@@ -18,7 +18,10 @@ export type AuditAction =
   | 'schedule.publish'
   | 'holiday.add'
   | 'holiday.remove'
-  | 'ts24.mail_send';
+  | 'ts24.mail_send'
+  | 'evaluation.submit'
+  | 'evaluation.approve'
+  | 'evaluation.add_person';
 
 export interface AuditEntry {
   actorId: string;

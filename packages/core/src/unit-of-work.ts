@@ -1,5 +1,6 @@
 import type {
   AuditLogRepository,
+  EvaluationRepository,
   HolidayRepository,
   KpiRateRepository,
   KpiReportRepository,
@@ -73,6 +74,18 @@ export type WorkScheduleStore = Methods<
   'find' | 'latestMonth' | 'lockCreate' | 'insert' | 'saveDraft' | 'publish'
 >;
 
+export type EvaluationStore = Methods<
+  EvaluationRepository,
+  | 'findMonth'
+  | 'lockMonth'
+  | 'listRows'
+  | 'saveRow'
+  | 'latestWork'
+  | 'setSubmission'
+  | 'setApproved'
+  | 'bumpMonth'
+>;
+
 export type HolidayStore = Methods<HolidayRepository, 'between' | 'insertMany' | 'softDeleteDays'>;
 
 export type Ts24SessionStore = Methods<
@@ -96,6 +109,7 @@ export interface Repos {
   reportNotes: ReportNoteStore;
   schedules: WorkScheduleStore;
   holidays: HolidayStore;
+  evaluations: EvaluationStore;
   ts24Sessions: Ts24SessionStore;
 }
 

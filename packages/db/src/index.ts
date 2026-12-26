@@ -28,6 +28,13 @@ export { KpiTeamRepository } from './repositories/kpi-team.repository';
 export { ReconcileRepository } from './repositories/reconcile.repository';
 export { ReportNoteRepository, type ReportNoteInput, type ReportNoteRow } from './repositories/report-note.repository';
 export { WorkScheduleRepository, type WorkScheduleRow } from './repositories/work-schedule.repository';
+export {
+  EvaluationRepository,
+  type EvaluationMonthRow,
+  type EvaluationScoreInput,
+  type EvaluationScoreRow,
+  type EvaluationSubmission,
+} from './repositories/evaluation.repository';
 export { HolidayRepository } from './repositories/holiday.repository';
 export { Ts24SessionRepository, type Ts24SessionRow } from './repositories/ts24-session.repository';
 export { Ts24TemplateRepository, type Ts24TemplateKind } from './repositories/ts24-template.repository';
