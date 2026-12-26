@@ -74,7 +74,7 @@ export function buildRoster({ users, teams, rows, closedTeamIds, previousWork }:
     })),
     candidates: waiting
       .filter((u) => u.team_id !== null && closedTeamIds.includes(u.team_id))
-      .map((u) => ({ userId: u.id, fullName: u.full_name, teamName: u.team_name ?? '' }))
+      .map((u) => ({ userId: u.id, fullName: u.full_name, teamId: u.team_id!, teamName: u.team_name ?? '' }))
       .sort(byName),
   };
 }

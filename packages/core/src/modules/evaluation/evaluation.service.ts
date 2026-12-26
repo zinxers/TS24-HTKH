@@ -7,11 +7,13 @@ import {
   toVnDate,
   type YearMonth,
 } from '@ts24-htkh/shared';
-import { ConflictError, ForbiddenError, ValidationError } from '../../errors';
+import { evaluationFileName, evaluationWorkbook } from '@ts24-htkh/xlsx-report';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors';
 import type { EvaluationAction } from '../../policies/permissions';
 import type { EvaluationStore, Repos, TeamStore, UnitOfWork, UserStore } from '../../unit-of-work';
 import { lockActor } from '../auth/lock-actor';
 import type { TemplateStore } from '../reports/template-store';
+import { assertApprovable, assertScored, snapshot } from './evaluation-approve';
 import { buildRoster } from './evaluation-roster';
 import { isTeamOpen, type MonthState, toView } from './evaluation-view';
 import { EvaluationPolicy, ownScope } from './evaluation.policy';
@@ -32,6 +34,10 @@ const MSG = {
   conflict: 'Bảng đánh giá vừa được sửa ở nơi khác, tải lại trang',
   sent: 'Bảng đã gửi, chỉ Trưởng phòng sửa được',
   unknown: 'Người này không có trong bảng bạn được chấm',
+  submitted: 'Team này đã gửi',
+  emptyTeam: 'Team này chưa có ai để gửi',
+  notCandidate: 'Người này không thêm được vào bảng tháng này',
+  notApproved: 'Tháng này chưa được duyệt',
 };
 
 interface WriteContext {
@@ -71,6 +77,69 @@ export class EvaluationService {
         await this.saveRow(ctx, { ...row, teamId: team.id });
       }
     });
+  }
+
+  /** Quản lý gửi team mình; Trưởng phòng gửi thay được. */
+  async submit(actor: CurrentUser, month: YearMonth, teamId: string): Promise<EvaluationView> {
+    return this.write(actor, 'evaluation.score', teamId, month, async (ctx) => {
+      const { me, repos, state } = ctx;
+      const team = state.roster.teams.find((t) => t.id === teamId);
+      if (!team?.rows.length) throw new ValidationError(MSG.emptyTeam);
+      if (state.row?.submissions[teamId]) throw new ConflictError(MSG.submitted);
+      if (me.role !== 'head' && !isTeamOpen(state.row, teamId)) throw new ForbiddenError(MSG.sent);
+      assertScored(team.rows);
+      await this.convertHead(ctx);
+      await repos.evaluations.setSubmission(month, teamId, {
+        by: me.id,
+        byName: me.fullName,
+        at: this.now().toISOString(),
+      });
+      await repos.audit.record({ actorId: me.id, action: 'evaluation.submit', targetId: null, detail: { month, teamId } });
+    });
+  }
+
+  /** Trưởng phòng thêm người vào team đã chốt, ví dụ người mới chuyển đến. */
+  async addPerson(actor: CurrentUser, month: YearMonth, userId: string): Promise<EvaluationView> {
+    return this.write(actor, 'evaluation.score', 'dept', month, async (ctx) => {
+      const { me, repos, state } = ctx;
+      const person = state.roster.candidates.find((c) => c.userId === userId);
+      if (!person) throw new ValidationError(MSG.notCandidate);
+      const work = (await repos.evaluations.latestWork(month, [userId])).get(userId) ?? '';
+      await this.convertHead(ctx);
+      await this.saveRow(ctx, {
+        userId,
+        teamId: person.teamId,
+        scores: EMPTY_SCORES,
+        surplus: false,
+        excluded: false,
+        work,
+        version: null,
+      });
+      await repos.audit.record({ actorId: me.id, action: 'evaluation.add_person', targetId: userId, detail: { month } });
+    });
+  }
+
+  /** `version` là bản Trưởng phòng đang xem: ai ghi thêm sau đó thì không duyệt. */
+  async approve(actor: CurrentUser, month: YearMonth, version: number): Promise<EvaluationView> {
+    return this.write(actor, 'evaluation.approve', 'dept', month, async (ctx) => {
+      const { me, repos, state } = ctx;
+      if ((state.row?.version ?? 0) !== version) throw new ConflictError(MSG.conflict);
+      assertApprovable(state);
+      const { head } = state.roster;
+      if (head.version === null) await this.saveRow(ctx, { ...head, teamId: null });
+      await this.convertHead(ctx);
+      await repos.evaluations.setApproved(month, snapshot(state), me.id);
+      await repos.audit.record({ actorId: me.id, action: 'evaluation.approve', targetId: null, detail: { month } });
+    });
+  }
+
+  /** File của bản đã duyệt, kể cả khi bảng đang có thay đổi chưa duyệt lại. */
+  async file(actor: CurrentUser, month: YearMonth): Promise<{ fileName: string; bytes: Uint8Array }> {
+    EvaluationPolicy.assert(actor, 'evaluation.export', 'dept');
+    const approved = (await this.deps.evaluations.findMonth(month))?.approved;
+    if (!approved) throw new NotFoundError(MSG.notApproved);
+    const template = await this.deps.templates.load('danh-gia-nhan-vien');
+    return { fileName: evaluationFileName(month), bytes: evaluationWorkbook(template, approved) };
   }
 
   /**
@@ -131,7 +200,10 @@ export class EvaluationService {
   }
 
   private assertOpen(month: YearMonth): void {
-    const today = toVnDate((this.deps.now ?? (() => new Date()))());
-    if (!isEvaluationMonthOpen(month, today)) throw new ValidationError(MSG.notStarted);
+    if (!isEvaluationMonthOpen(month, toVnDate(this.now()))) throw new ValidationError(MSG.notStarted);
+  }
+
+  private now(): Date {
+    return (this.deps.now ?? (() => new Date()))();
   }
 }

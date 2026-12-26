@@ -119,7 +119,7 @@ export interface EvaluationView {
   /** Phó Trưởng phòng: null. */
   head: EvaluationRow | null;
   /** Người Trưởng phòng thêm được vào team đã gửi. Phó Trưởng phòng: []. */
-  candidates: { userId: string; fullName: string; teamName: string }[];
+  candidates: { userId: string; fullName: string; teamId: string; teamName: string }[];
   approvedAt: string | null;
   approvedByName: string | null;
 }

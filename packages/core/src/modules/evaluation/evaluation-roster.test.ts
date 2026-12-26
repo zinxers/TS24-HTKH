@@ -49,9 +49,9 @@ describe('buildRoster', () => {
     const r = roster({ rows: [scoreRow(2, 'Quản Lý Một', 'manager', T1)], closedTeamIds: [T1, T2] });
     expect(names(r)).toEqual([['Quản Lý Một'], []]);
     expect(r.candidates).toEqual([
-      { userId: uid(4), fullName: 'Ánh', teamName: 'Team 1' },
-      { userId: uid(5), fullName: 'Bình', teamName: 'Team 2' },
-      { userId: uid(6), fullName: 'Chi', teamName: 'Team 1' },
+      { userId: uid(4), fullName: 'Ánh', teamId: T1, teamName: 'Team 1' },
+      { userId: uid(5), fullName: 'Bình', teamId: T2, teamName: 'Team 2' },
+      { userId: uid(6), fullName: 'Chi', teamId: T1, teamName: 'Team 1' },
     ]);
   });
 
