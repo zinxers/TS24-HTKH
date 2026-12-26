@@ -304,7 +304,7 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 - Rộng 340px, bo 18px, nền #181818 84% pha trong, chữ trắng, vào bằng `toastIn` 0.5s spring.
 
 ### Dialog
-- Rộng `min(520px, 100vw - 32px)`, đệm 22px, bo 24px, nền `--glass-strong`, `--shadow-pop`; nền sau mờ `blur(6px)`. Nút × tròn (`DialogClose`).
+- Rộng `min(520px, 100vw - 32px)`, đệm 22px, bo 24px, nền `--glass-strong`, `--shadow-pop`; nền sau chỉ phủ tối, không blur (blur cả màn hình làm máy yếu giật khi mở). Nút × tròn (`DialogClose`).
 
 ### Navigation
 - **Rail:** viên thuốc dọc, nút tròn 50px, chữ trắng; mục đang chọn là chấm trắng `rail-ind` (trượt bằng `layoutId`), mục chọn chữ tối. Hover phóng 1.06 spring; tooltip `.tip` kính đậm bên phải.

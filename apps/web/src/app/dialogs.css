@@ -19,8 +19,6 @@ dialog.confirm {
 }
 dialog::backdrop {
   background: rgba(20, 14, 8, 0.22);
-  backdrop-filter: blur(6px);
- 
 }
 dialog h2 {
   margin: 0;
@@ -180,13 +178,8 @@ dialog.confirm .recalc-opt small { display: block; color: var(--muted); font-siz
 /* Giảm trong suốt: bỏ blur, nền đặc hơn. */
 @media (prefers-reduced-transparency: reduce) {
   dialog.confirm,
-  dialog.form-dialog,
-  dialog::backdrop {
-    backdrop-filter: none;
-   
-  }
-  dialog.confirm,
   dialog.form-dialog {
+    backdrop-filter: none;
     background: light-dark(#faf8f5, #241f1c);
   }
 }
