@@ -100,3 +100,25 @@ describe('mẫu report-YR', () => {
     expect(refs.filter((r) => text(r) !== '')).toEqual([]);
   });
 });
+
+describe('mẫu danh-gia-nhan-vien', () => {
+  const files = unzipSync(readFileSync(new URL('../../../templates/danh-gia-nhan-vien.xlsx', import.meta.url)));
+  const read = (p: string) => strFromU8(files[p]!);
+
+  it('hai sheet; sheet 1 trống để code dựng, sheet 2 giữ hướng dẫn dạng inlineStr', () => {
+    const wb = read('xl/workbook.xml');
+    expect(wb).toContain('<sheet name="Bảng Đánh Giá P. HTKH"');
+    expect(wb).toContain('<sheet name="Hướng Dẫn Đánh Giá"');
+    expect(read('xl/worksheets/sheet1.xml')).toContain('<sheetData/>');
+    const guide = read('xl/worksheets/sheet2.xml');
+    expect(guide).not.toContain('t="s"');
+    expect(guide).toContain('QUY CHUẨN VÀ HƯỚNG DẪN ĐÁNH GIÁ');
+  });
+
+  it('không còn chỗ chứa dữ liệu người thật hay thông tin máy', () => {
+    expect(Object.keys(files).filter((f) => /sharedStrings|calcChain|metadata/.test(f))).toEqual([]);
+    for (const p of ['[Content_Types].xml', 'xl/_rels/workbook.xml.rels', 'xl/workbook.xml'])
+      expect(read(p)).not.toMatch(/sharedStrings|calcChain|"[^"]*metadata"|absPath|GoogleSheets/);
+    expect(read('docProps/core.xml')).not.toMatch(/<dc:creator>[^<]|<cp:lastModifiedBy>[^<]/);
+  });
+});
