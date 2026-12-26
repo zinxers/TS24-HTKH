@@ -6,14 +6,16 @@ export interface ReportField {
   section: string;
   label: string;
   long?: true;
+  /** Cách tính khi thống kê Cả phòng; không có = ghép dòng. */
+  stat?: 'percent' | 'hours';
 }
 
 /** `summary`: phần phòng (scope 'dept'); `team`: phần riêng từng team. Key duy nhất trên cả 4 loại. */
 export const REPORT_FIELDS: Record<ReportType, { summary: readonly ReportField[]; team: readonly ReportField[] }> = {
   WR: {
     summary: [
-      { key: 'sla', section: 'I', label: 'SLA đạt' },
-      { key: 'mttr', section: 'I', label: 'MTTR' },
+      { key: 'sla', section: 'I', label: 'SLA đạt', stat: 'percent' },
+      { key: 'mttr', section: 'I', label: 'MTTR', stat: 'hours' },
       { key: 'backlog', section: 'I', label: 'Backlog cuối tuần' },
       { key: 'vanDe', section: 'I', label: 'Vấn đề nổi bật', long: true },
       { key: 'ceo', section: 'I', label: 'Hỗ trợ cần từ CEO (nếu có)', long: true },
@@ -28,8 +30,8 @@ export const REPORT_FIELDS: Record<ReportType, { summary: readonly ReportField[]
   },
   MR: {
     summary: [
-      { key: 'mrSla', section: 'I', label: 'SLA trung bình' },
-      { key: 'mrMttr', section: 'I', label: 'MTTR trung bình' },
+      { key: 'mrSla', section: 'I', label: 'SLA trung bình', stat: 'percent' },
+      { key: 'mrMttr', section: 'I', label: 'MTTR trung bình', stat: 'hours' },
       { key: 'mrBacklog', section: 'I', label: 'Backlog cuối tháng' },
       { key: 'mrXuHuong', section: 'I', label: 'Xu hướng so với tháng trước', long: true },
       { key: 'mrKpiSla', section: 'II', label: 'SLA Compliance' },
@@ -55,9 +57,9 @@ export const REPORT_FIELDS: Record<ReportType, { summary: readonly ReportField[]
   },
   QR: {
     summary: [
-      { key: 'qrSla', section: 'I', label: 'SLA trung bình' },
-      { key: 'qrMttr', section: 'I', label: 'MTTR trung bình' },
-      { key: 'qrRepeat', section: 'I', label: 'Repeat Rate' },
+      { key: 'qrSla', section: 'I', label: 'SLA trung bình', stat: 'percent' },
+      { key: 'qrMttr', section: 'I', label: 'MTTR trung bình', stat: 'hours' },
+      { key: 'qrRepeat', section: 'I', label: 'Repeat Rate', stat: 'percent' },
       { key: 'qrXuHuong', section: 'I', label: 'Xu hướng 3 tháng', long: true },
     ],
     team: [
