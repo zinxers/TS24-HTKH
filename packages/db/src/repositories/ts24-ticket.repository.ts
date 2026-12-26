@@ -49,6 +49,13 @@ export class Ts24TicketRepository {
       order by created_at desc`;
   }
 
+  /** MST và tiêu đề các ticket email người đó tạo từ `since`. */
+  async recentEmails(userId: string, since: Date): Promise<{ mst: string; title: string }[]> {
+    return this.sql<{ mst: string; title: string }[]>`
+      select distinct mst, title from ts24_ticket
+      where user_id = ${userId} and kind = 'email' and created_at >= ${since.toISOString()}`;
+  }
+
   /** closedAt: thời điểm đóng thật theo TS24 (odooId → ISO); thiếu thì dùng now(). */
   async markClosed(
     userId: string,

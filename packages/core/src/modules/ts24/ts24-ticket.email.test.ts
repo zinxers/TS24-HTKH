@@ -20,15 +20,16 @@ const co: Cand = { id: 1, name: 'Cty A', vat: '0301', email: 'info@a.vn', is_com
 const nva: Cand = { id: 2, name: 'Nguyễn A', vat: '0301', email: 'A@a.vn; b@a.vn', is_company: false, parent_id: [1, 'Cty A'] };
 
 /** `byVat` trả cho truy vấn `vat in`, `byName` cho `name ilike`. */
-function setup(byVat: Cand[], byName: Cand[] = []) {
+function setup(byVat: Cand[], byName: Cand[] = [], sent: { mst: string; title: string }[] = []) {
+  const recentEmails = vi.fn<(userId: string, since: Date) => Promise<typeof sent>>(async () => sent);
   const load = vi.fn(async () => new Uint8Array([9]));
   const callKw = vi.fn(async (_sid: string, _m: string, _k: string, args: unknown[][][]) =>
     (args[0]![0]![1] === 'in' ? byVat : byName) as Cand[]);
   const svc = new Ts24TicketService({
     session: { withSession: (_a: unknown, fn: (s: string) => unknown) => fn('sid') } as never,
-    odoo: () => ({ callKw }) as never, tickets: {} as never, templates: { load } as unknown as TemplateStore, audit: {} as never,
+    odoo: () => ({ callKw }) as never, tickets: { recentEmails } as never, templates: { load } as unknown as TemplateStore, audit: {} as never,
   });
-  return { svc, callKw, load };
+  return { svc, callKw, load, recentEmails };
 }
 
 beforeEach(() => sheet.read.mockReset());
@@ -67,6 +68,16 @@ describe('Ts24TicketService.readEmailExcel', () => {
     sheet.read.mockReturnValue([HEAD, ['0301', 'moi@a.vn', 'T', 'N']]);
     const { rows } = await setup([nva, co]).svc.readEmailExcel(actor, bytes);
     expect(rows[0]).toMatchObject({ contact: null, newContact: true, lookupError: '', company: { name: 'Cty A', vat: '0301' } });
+  });
+
+  it('dòng có MST và tiêu đề của ticket email tạo trong 7 ngày: cảnh báo có thể đã gửi', async () => {
+    sheet.read.mockReturnValue([HEAD, ['0301', 'a@a.vn', 'T', 'N'], ['0301', 'a@a.vn', 'T khác', 'N'], ['0302', 'sai', 'T', 'N']]);
+    const t = setup([nva, co], [], [{ mst: '0301', title: 'T' }, { mst: '0302', title: 'T' }]);
+    const { rows } = await t.svc.readEmailExcel(actor, bytes);
+    expect(rows.map((r) => r.maybeSent)).toEqual([true, undefined, undefined]);
+    const [userId, since] = t.recentEmails.mock.calls[0]!;
+    expect(userId).toBe(actor.id);
+    expect(Math.round((Date.now() - since.getTime()) / 86_400_000)).toBe(7);
   });
 
   it('chỉ khớp theo tên và không có liên hệ khớp: báo lỗi', async () => {

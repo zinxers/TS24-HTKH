@@ -197,6 +197,22 @@ describe('Ts24TicketRepository', () => {
     });
   });
 
+  it('recentEmails chỉ trả ticket email của chính người đó từ mốc thời gian', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const repo = new Ts24TicketRepository(tx);
+      const me = await someUser(tx);
+      const [other] = await tx<{ id: string }[]>`
+        select id from app_user where deleted_at is null and id <> ${me} limit 1`;
+      const mail = (userId: string, odooId: number, title: string) => ({ ...t(userId, odooId), kind: 'email' as const, title });
+      await repo.insert(mail(me, 1010, 'Mới'));
+      await repo.insert(mail(me, 1011, 'Cũ'));
+      await repo.insert(mail(other!.id, 1012, 'Người khác'));
+      await repo.insert(t(me, 1013));
+      await tx`update ts24_ticket set created_at = now() - interval '8 days' where odoo_id = 1011`;
+      expect(await repo.recentEmails(me, new Date(Date.now() - 7 * 86_400_000))).toEqual([{ mst: '0101234567', title: 'Mới' }]);
+    });
+  });
+
   it('markClosed dùng closedAt khi có', async () => {
     await inRollback(adminSql(), async (tx) => {
       const repo = new Ts24TicketRepository(tx);

@@ -139,6 +139,24 @@ describe('useKpiDraft', () => {
     expect(JSON.parse(localStorage.getItem(KEY)!)).toHaveLength(1001);
   });
 
+  it('nháp ghi từ lô chạy sau khi rời trang: màn KPI cùng tab nhận ngay, sửa ô không làm mất', () => {
+    const batch = renderHook(() => useKpiDraft('u1'));
+    const { addRows } = batch.result.current;
+    batch.unmount();
+    const { result } = renderHook(() => useKpiDraft('u1'));
+    act(() => void result.current.addRow());
+    act(() => void addRows([{ ticket: 'TICKET/1', noiDung: 'x' }]));
+    expect(result.current.rows.map((r) => r.ticket)).toEqual(['', 'TICKET/1']);
+    act(() => result.current.updateRow(result.current.rows[0]!.rowId, { ticket: 'TICKET/2' }));
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject([{ ticket: 'TICKET/2' }, { ticket: 'TICKET/1' }]);
+  });
+
+  it('nháp thêm cho người dùng khác: bỏ qua', () => {
+    const { result } = renderHook(() => useKpiDraft('u1'));
+    act(() => void appendDraftRows('u2', [{ ticket: 'TICKET/1' }]));
+    expect(result.current.rows).toEqual([]);
+  });
+
   it('clearRows xóa hết và lưu máy', () => {
     const { result } = renderHook(() => useKpiDraft('u1'));
     act(() => result.current.addRows([{ ticket: 'CU/1' }]));

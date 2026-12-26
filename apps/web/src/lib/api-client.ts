@@ -30,7 +30,7 @@ import type {
   TransferHeadInput,
   YearMonth,
 } from '@ts24-htkh/shared';
-import { decodeOrNull, patchJson, postJson, putJson, request, throwApiError } from './api-request';
+import { downloadXlsx, patchJson, postJson, putJson, request } from './api-request';
 import { ts24Api } from './api-client-ts24';
 import { kpiExcelApi } from './api-client-kpi';
 
@@ -97,26 +97,14 @@ export const apiClient = {
       (await request<{ preview: ReportPreview }>(`/reports/${type}?start=${start}`)).preview,
     saveNotes: async (type: ReportType, input: ReportNoteSaveInput) =>
       (await request<{ notes: ReportNotes }>(`/reports/${type}/notes`, putJson(input))).notes,
-    /** Tải .xlsx; lỗi ném ApiError thay vì để trình duyệt lưu JSON lỗi thành file. Tên file lấy từ server. */
-    file: async (type: ReportType, start: IsoDate) => {
-      const res = await fetch(`/api/v1/reports/${type}/file?start=${start}`, { credentials: 'same-origin' });
-      if (!res.ok) return throwApiError(res);
-      const fileName = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? `${type}.xlsx`;
-      return { blob: await res.blob(), fileName };
-    },
+    /** Tải .xlsx báo cáo. */
+    file: (type: ReportType, start: IsoDate) =>
+      downloadXlsx(`/api/v1/reports/${type}/file?start=${start}`, `${type}.xlsx`),
     reconcile: async (range: KpiRange) =>
       (await request<{ reconcile: Reconcile }>(`/reports/reconcile?from=${range.from}&to=${range.to}`)).reconcile,
-    /** Tải .xlsx đối soát; đọc `filename*` (tiếng Việt) trước, rồi `filename`. */
-    reconcileFile: async (range: KpiRange) => {
-      const res = await fetch(`/api/v1/reports/reconcile/file?from=${range.from}&to=${range.to}`, {
-        credentials: 'same-origin',
-      });
-      if (!res.ok) return throwApiError(res);
-      const cd = res.headers.get('content-disposition') ?? '';
-      const star = decodeOrNull(/filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1]);
-      const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || 'doi-soat.xlsx';
-      return { blob: await res.blob(), fileName };
-    },
+    /** Tải .xlsx đối soát. */
+    reconcileFile: (range: KpiRange) =>
+      downloadXlsx(`/api/v1/reports/reconcile/file?from=${range.from}&to=${range.to}`, 'doi-soat.xlsx'),
   },
   ts24: ts24Api,
   holidays: {
@@ -138,24 +126,12 @@ export const apiClient = {
       (await request<{ schedule: ScheduleView }>(`/schedules/${month}/recalculate`, postJson({ plan, version }))).schedule,
     syncPeople: (month: YearMonth, version: number) => scheduleAction(month, 'sync-people', version),
     publish: (month: YearMonth, version: number) => scheduleAction(month, 'publish', version),
-    /** Tải .xlsx lịch; đọc `filename*` trước, rồi `filename`. */
-    file: async (month: YearMonth, which: 'published' | 'draft') => {
-      const res = await fetch(`/api/v1/schedules/${month}/file?version=${which}`, { credentials: 'same-origin' });
-      if (!res.ok) return throwApiError(res);
-      const cd = res.headers.get('content-disposition') ?? '';
-      const star = decodeOrNull(/filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1]);
-      const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || 'lich-lam-viec.xlsx';
-      return { blob: await res.blob(), fileName };
-    },
+    /** Tải .xlsx lịch. */
+    file: (month: YearMonth, which: 'published' | 'draft') =>
+      downloadXlsx(`/api/v1/schedules/${month}/file?version=${which}`, 'lich-lam-viec.xlsx'),
     /** Tải .xlsx kế hoạch năm trình CEO (chỉ Trưởng phòng). */
-    yearPlanFile: async (year: number) => {
-      const res = await fetch(`/api/v1/schedules/year-plan/${year}`, { credentials: 'same-origin' });
-      if (!res.ok) return throwApiError(res);
-      const cd = res.headers.get('content-disposition') ?? '';
-      const star = decodeOrNull(/filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1]);
-      const fileName = star || /filename="([^"]+)"/.exec(cd)?.[1] || 'ke-hoach-nam.xlsx';
-      return { blob: await res.blob(), fileName };
-    },
+    yearPlanFile: (year: number) =>
+      downloadXlsx(`/api/v1/schedules/year-plan/${year}`, 'ke-hoach-nam.xlsx'),
   },
   me: {
     updateProfile: async (fullName: string) =>
