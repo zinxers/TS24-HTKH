@@ -347,7 +347,7 @@ Trang đăng nhập là cảnh tối cố định, không theo giao diện sáng
 - Tiêu đề Space Grotesk 700 32px, chữ thứ hai màu xanh trời `#7dd3fc`. Ô nhập 44px, có icon thư/ổ khóa, nút con mắt hiện mật khẩu.
 - Nút gửi là màu nhấn riêng của trang này: gradient xanh trời `#7dd3fc → #0ea5e9`, chữ `#04121c`, bóng xanh. Không dùng màu này trong khung app (khung app giữ teal).
 - Chuyển động (đo từ mẫu, tự viết):
-  - Viền sáng chạy quanh thẻ: dải `conic-gradient` quay theo `@property --rim-angle` (10s, lặp mãi), chỉ hiện trên viền nhờ `mask-composite: exclude`, kèm một lớp quầng nhòe.
+  - Viền sáng chạy quanh thẻ: dải `conic-gradient` quay theo `@property --rim-angle` (10s một vòng, 3 vòng rồi dừng), chỉ hiện trên viền nhờ `mask-composite: exclude`, kèm một lớp quầng nhòe.
   - Vệt sáng lướt chéo qua thẻ một lần khi vào trang (1.5s).
   - Hai mảnh kính trôi ±3px (6s, qua lại).
   - Thẻ nghiêng 3D theo con trỏ chuột, tối đa 6° mỗi trục, `perspective(1200px)`. Chỉ áp khi đang rê chuột (`[data-tilt]`); khung thẻ đo một lần lúc con trỏ vào.

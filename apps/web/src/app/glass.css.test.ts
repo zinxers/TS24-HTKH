@@ -25,9 +25,9 @@ describe('kính mờ', () => {
 
 describe('đăng nhập chuyển động', () => {
   const l = css('login.css');
-  it('viền sáng xoay bằng @property góc, mảnh kính trôi, vệt sáng lướt một lần', () => {
+  it('viền sáng xoay 3 vòng rồi dừng bằng @property góc, mảnh kính trôi, vệt sáng lướt một lần', () => {
     expect(l).toMatch(/@property --rim-angle/);
-    expect(l).toMatch(/\.login-rim[^{]*\{[^}]*animation:[^;]*rimSpin[^;]*10s[^;]*infinite/);
+    expect(l).toMatch(/\.login-rim[^{]*\{[^}]*animation:[^;]*rimSpin 10s linear 3;/);
     expect(l).toMatch(/\.login-shard\.tl[^{]*\{[^}]*animation:[^;]*shardFloat/);
     expect(l).toMatch(/\.login-sheen::before[^{]*\{[^}]*animation:[^;]*sheenSweep[^;]*1\.5s/);
     // chỉ dựng lớp 3D khi đang rê chuột, thẻ phẳng không nhòe chữ

@@ -71,7 +71,7 @@
   mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box;
   mask-composite: exclude;
   pointer-events: none;
-  animation: rimSpin 10s linear infinite;
+  animation: rimSpin 10s linear 3; /* rồi dừng: chạy mãi thì vẽ lại mỗi khung hình, tốn CPU khi để trang mở */
 }
 /* Quầng sáng mềm theo cùng dải: viền dày hơn, làm nhòe (mask cắt sau filter nên quầng chỉ nằm trên viền). */
 .login-rim.glow { inset: -5px; border-width: 8px; filter: blur(5px); opacity: 0.75; z-index: 1; }
