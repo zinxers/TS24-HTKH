@@ -90,6 +90,12 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
     setSummary(null);
     setProgress({ done: 0, total: items.length });
     const byId = new Map(items.map((r) => [r.id, r]));
+    let drafts = 0;
+    const saveDraft = (r: ImageRow, name: string) => {
+      const draft = ts24DraftRows(name, ts24KenhRows(t.ticketType.name, t.tag.name, r.kenhCode), r.noiDung);
+      addRows(draft);
+      drafts += draft.length;
+    };
     const merge = (patch: Map<string, ImageRow>) => setRows((rs) => rs.map((r) => patch.get(r.id) ?? r));
 
     await runTicketBatch({
@@ -111,7 +117,7 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
           throw new ApiError('IMAGE', 400, e instanceof Error ? e.message : 'Không đọc được ảnh, hãy chọn ảnh khác');
         }
         const kenh = ts24KenhRows(t.ticketType.name, t.tag.name, r.kenhCode);
-        return apiClient.ts24.createTicket({
+        const res = await apiClient.ts24.createTicket({
           kind: 'image',
           autoClose: false,
           partnerId: r.partner!.id,
@@ -138,11 +144,14 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
           subCategory: t.subCategory,
           image,
         });
+        if (res.name) saveDraft(r, res.name); // ngay khi ✓: tắt máy giữa lô không mất nháp
+        return res;
       },
     });
 
     // Cuối lô (hoặc sau khi Dừng): đóng ticket vừa tạo theo nhóm, lỗi đóng không đổi ✓.
     const ok = items.filter((i) => i.state === 'ok' && i.result);
+    const unnamed = ok.filter((r) => !r.result!.name);
     let closeError: string | null = null;
     for (let i = 0; i < ok.length; i += TS24_CLOSE_BATCH) {
       const group = ok.slice(i, i + TS24_CLOSE_BATCH);
@@ -156,8 +165,7 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
         closeError ??= `Chưa đóng được ticket: ${errorMessage(e)}`;
       }
     }
-    const draft = ok.flatMap((r) => ts24DraftRows(r.result!.name, ts24KenhRows(t.ticketType.name, t.tag.name, r.kenhCode), r.noiDung));
-    addRows(draft);
+    for (const r of unnamed) saveDraft(r, r.result!.name); // tên chỉ có sau bước đóng
     if (ok.length > 0) window.dispatchEvent(new Event('ts24:tickets-changed')); // làm mới số ticket mở ở thanh trên
 
     const final = rowsRef.current.map((r) => byId.get(r.id) ?? r);
@@ -166,7 +174,7 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
     setRows(final);
     setError(closeError);
     setSummary(
-      `Đã tạo ${ok.length} (đã đóng ${ok.filter((r) => r.closed).length}), thêm ${draft.length} dòng nháp vào Báo cáo; lỗi ${bad.length}`,
+      `Đã tạo ${ok.length} (đã đóng ${ok.filter((r) => r.closed).length}), thêm ${drafts} dòng nháp vào Báo cáo; lỗi ${bad.length}`,
     );
     setPhase('idle');
   }

@@ -259,11 +259,26 @@ describe('Ts24ImagesScreen', () => {
     expect(screen.getByText('✓ HT/1 · đã đóng')).toBeInTheDocument();
     const draft = JSON.parse(localStorage.getItem(DRAFT_KEY)!) as { ticket: string; kenh: string }[];
     expect(draft).toHaveLength(102);
-    expect(draft.slice(0, 2)).toMatchObject([
+    expect(draft.filter((r) => r.ticket === 'HT/1')).toMatchObject([
       { ticket: 'HT/1', kenh: 'Chat Nhận thông tin' },
       { ticket: 'HT/1', kenh: 'Chat Hoàn Thành' },
     ]);
     expect(screen.queryByText(/Đang tạo ticket, giữ tab này mở/)).toBeNull();
+  });
+
+  it('lưu dòng nháp ngay khi từng ticket tạo xong, không chờ hết lô', async () => {
+    setup();
+    vi.spyOn(apiClient.ts24, 'createTicket')
+      .mockResolvedValueOnce({ odooId: 1, name: 'HT/1', warning: '', closed: false })
+      .mockReturnValue(new Promise(() => {}));
+    await drop([img('0101234567-C-A.jpg'), img('0309876543-C-B.jpg')]);
+    await create(2);
+    await waitFor(() =>
+      expect(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '[]')).toMatchObject([
+        { ticket: 'HT/1', kenh: 'Chat Nhận thông tin' },
+        { ticket: 'HT/1', kenh: 'Chat Hoàn Thành' },
+      ]),
+    );
   });
 
   it('close failure keeps ✓ without đã đóng', async () => {
