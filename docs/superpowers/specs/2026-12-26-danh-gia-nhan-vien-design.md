@@ -1,6 +1,6 @@
 # Đánh giá nhân viên hằng tháng: thiết kế
 
-Trạng thái: chờ người dùng duyệt. Mẫu giao diện: `2026-12-26-danh-gia-nhan-vien-mockup.html` (dữ liệu giả).
+Người dùng duyệt 2026-12-26. Mẫu giao diện: `2026-12-26-danh-gia-nhan-vien-mockup.html` (dữ liệu giả).
 
 ## Mục đích
 
@@ -102,7 +102,7 @@ Quy tắc ghi:
 - Duyệt kèm `version` của tháng mà Trưởng phòng đang xem, lệch thì báo 409, để không duyệt điều chưa thấy. Gửi thì kiểm trực tiếp trên dữ liệu đã lưu.
 - Bản đang làm lấy Mã NV, họ tên, chức vụ hiện tại từ `app_user`. Duyệt mới đóng băng. Duyệt lại thì người đã có trong bản duyệt trước giữ họ tên, chức vụ cũ; Mã NV lấy mã mới nhất.
 - "Có thay đổi" chỉ so điểm, Loại C, đánh dấu không đánh giá và phần công việc, người thêm vào. Chỉ Mã NV đổi thì vẫn bấm Duyệt lại được.
-- `audit_log`: `evaluation.submit` (tháng, team), `evaluation.approve` (tháng). Không ghi điểm vào nhật ký.
+- `audit_log`: `evaluation.submit` (tháng, team), `evaluation.approve` (tháng), `evaluation.add_person` (tháng, người). Không ghi điểm vào nhật ký.
 - Không xóa dòng. RLS và quyền `ts24_app` như `work_schedule`.
 
 ## Giao diện
@@ -129,7 +129,7 @@ Quy tắc ghi:
 
 ## Triển khai
 
-- Migration chỉ thêm (cột, hai bảng), chạy trước khi merge code dùng nó, theo runbook production và chỉ khi người dùng đồng ý. Preview dùng chung DB production nên không thử ghi trên Preview.
+- Migration chỉ thêm (cột, hai bảng), chạy trước khi push nhánh dùng nó, theo runbook production và chỉ khi người dùng đồng ý. Preview dùng chung DB production nên không thử ghi trên Preview.
 - Sau khi lên production, Trưởng phòng nhập Mã NV một lần.
 - Cập nhật `docs/architecture.md`, `docs/GLOSSARY.md`, thêm `docs/specs/danh-gia-nhan-vien.md`. Không cần ADR vì không đổi kiến trúc.
 
