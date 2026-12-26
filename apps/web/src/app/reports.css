@@ -17,6 +17,9 @@
 .notes { padding: 18px; }
 .notes h3 { margin: 16px 0 8px; font-size: var(--fs-control); color: var(--muted); }
 .notes section:first-child h3 { margin-top: 0; }
+.notes-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
+.notes-head h3 { margin: 0; }
+.content .notes-note { margin-bottom: 12px; }
 .nf { display: grid; gap: 4px; margin-bottom: 12px; }
 .nf label { font-size: var(--fs-small); color: var(--muted); }
 .nf input, .nf textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 12px; border-radius: var(--r-input); border: 1.25px solid var(--line-input); background: var(--soft); color: var(--ink); }

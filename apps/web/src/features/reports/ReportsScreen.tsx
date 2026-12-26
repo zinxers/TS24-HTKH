@@ -3,6 +3,7 @@
 import {
   DEPT_SCOPE,
   KPI_DATA_FROM,
+  deptStats,
   reportFieldsFor,
   reportPeriods,
   toVnDate,
@@ -42,6 +43,13 @@ const defaultPeriod = (type: ReportType, today: IsoDate) => {
   return list[1] ?? list[0]!;
 };
 
+/** Trộn chữ mới vào bản nháp. Ô giống bản đã lưu thì bỏ key, để bản mới của người khác (sau 409) không bị ghi đè. */
+const mergeDraft = (draft: Record<string, string> | null, changes: Record<string, string>, saved: Record<string, string>) => {
+  const next = { ...draft, ...changes };
+  for (const k of Object.keys(changes)) if (next[k]!.trim() === (saved[k] ?? '').trim()) delete next[k];
+  return Object.keys(next).length ? next : null;
+};
+
 /**
  * Trang /reports. Trưởng phòng: 3 cột team + chữ 4 phạm vi (Cả phòng, từng team; YR không có Cả phòng). Quản lý: chỉ team mình.
  * Ẩn/hiện chỉ là gợi ý; API kiểm quyền.
@@ -57,8 +65,9 @@ export function ReportsScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   // Chỉ các ô người dùng đã gõ của phạm vi hiện tại; ô khác lấy bản đã lưu mới nhất (sau 409 vẫn đúng).
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
-  // Lỗi hiện cạnh nút vừa bấm: Lưu ở cuối form, Tải file ở trên form.
-  const [errorAt, setErrorAt] = useState<'save' | 'file'>('file');
+  // Lỗi hiện cạnh nút vừa bấm: Lưu ở cuối form, Tải file ở trên form, Thống kê ở mục I.
+  const [errorAt, setErrorAt] = useState<'save' | 'file' | 'stats'>('file');
+  const [statsNote, setStatsNote] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [recon, setRecon] = useState(false);
   const actions = useConfirmAction(() => void leave());
@@ -102,6 +111,7 @@ export function ReportsScreen() {
   const guard = (change: () => void) => {
     const fn = () => {
       actions.setError(null);
+      setStatsNote(null);
       setDraft(null);
       change();
     };
@@ -145,12 +155,40 @@ export function ReportsScreen() {
           const notes = await apiClient.reports.saveNotes(type, input);
           setPreview((p) => p && { ...p, notes });
           setDraft(null);
+          setStatsNote(null);
         } catch (e) {
           if (!(e instanceof ApiError && e.status === 409)) throw e;
           // Giữ bản đang gõ để người dùng chép lại; tải lại để biết version mới.
           actions.setError(CONFLICT);
           setReloadKey((k) => k + 1);
         }
+      },
+    });
+  };
+
+  /** Điền mục I Cả phòng vào bản nháp từ chữ đã lưu mới nhất của 3 team; không tự lưu. */
+  const runStats = () => {
+    setErrorAt('stats');
+    actions.ask({
+      title: 'Thống kê từ 3 team?',
+      message: 'Các ô mục I của Cả phòng sẽ được thay bằng số liệu đã lưu của 3 team. Bấm Lưu sau đó mới ghi lại.',
+      confirmLabel: 'Thống kê',
+      run: async () => {
+        setStatsNote(null);
+        const fresh = await apiClient.reports.preview(type, start);
+        const fieldsOf = (s: string) => fresh.notes.scopes.find((n) => n.scope === s)?.fields ?? {};
+        const { values: stats, missing } = deptStats(
+          type,
+          fresh.teams.flatMap((t) => (t ? [{ name: t.shortName, fields: fieldsOf(t.id) }] : [])),
+        );
+        setPreview(fresh);
+        setDraft((d) => mergeDraft(d, stats, fieldsOf(DEPT_SCOPE)));
+        const lack = missing.map((m) => `${m.label} (${m.teams.join(', ')})`).join('; ');
+        setStatsNote(
+          Object.keys(stats).length === 0
+            ? '3 team chưa có dữ liệu mục I để thống kê.'
+            : `Đã điền mục I từ dữ liệu đã lưu của 3 team. Kiểm tra rồi bấm Lưu.${lack && ` Chưa tính được: ${lack}. Ô trống hoặc không đúng dạng 98%, 0.2h.`}`,
+        );
       },
     });
   };
@@ -209,15 +247,9 @@ export function ReportsScreen() {
       dirty={dirty}
       busy={actions.busy}
       error={errorAt === 'save' ? actions.error : null}
-      onChange={(k, v) =>
-        setDraft((d) => {
-          // Trả về như bản đã lưu thì bỏ key, để bản mới của người khác (sau 409) không bị ghi đè.
-          const next = { ...d, [k]: v };
-          if (v.trim() === (saved[k] ?? '').trim()) delete next[k];
-          return Object.keys(next).length ? next : null;
-        })
-      }
+      onChange={(k, v) => setDraft((d) => mergeDraft(d, { [k]: v }, saved))}
       onSave={save}
+      stats={curScope === DEPT_SCOPE ? { onRun: runStats, note: statsNote, error: errorAt === 'stats' ? actions.error : null } : undefined}
     />
   );
 
