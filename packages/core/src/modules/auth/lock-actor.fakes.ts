@@ -21,6 +21,7 @@ export function fakeActors(...actors: CurrentUser[]): {
         failed_login_count: 0,
         login_blocked_until: null,
         avatar_key: a.avatarKey,
+        employee_code: null,
         must_change_password: false,
         created_at: '2026-11-18T00:00:00.000Z',
         updated_at: '2026-11-18T00:00:00.000Z',

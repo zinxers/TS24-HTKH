@@ -6,6 +6,7 @@ export { BaseRepository } from './repositories/base.repository';
 export { TeamRepository, type TeamRow } from './repositories/team.repository';
 export {
   EmailTakenError,
+  EmployeeCodeTakenError,
   UserRepository,
   type CreateUserInput,
   type FailedLoginResult,

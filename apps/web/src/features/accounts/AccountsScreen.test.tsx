@@ -19,6 +19,7 @@ const account = (id: string, fullName: string, role: AccountView['role'], teamId
   teamName: teamId === A ? 'Team A' : teamId === B ? 'Team B' : null,
   status,
   avatarKey: null,
+  employeeCode: null,
   createdAt: '2026-11-18T00:00:00.000Z',
 });
 
@@ -109,6 +110,31 @@ describe('AccountsScreen: quyền gợi ý', () => {
 });
 
 describe('AccountsScreen: thao tác ghi qua ConfirmDialog', () => {
+  it('Sửa tài khoản: ô Mã NV điền sẵn, chỉ gửi khi đổi', async () => {
+    const coMa = { ...SA, employeeCode: '1001' };
+    setup(H, [H, coMa]);
+    const update = vi.spyOn(apiClient.accounts, 'update').mockResolvedValue({ ...coMa, employeeCode: '1002' });
+    await rowAction('Nhân Viên A', 'Sửa…');
+    const form = screen.getByRole('dialog', { name: 'Sửa tài khoản' });
+    expect(within(form).getByLabelText('Mã NV')).toHaveValue('1001');
+    fireEvent.change(within(form).getByLabelText('Mã NV'), { target: { value: '1002' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Lưu' }));
+    fireEvent.click(within(confirmDialog()).getAllByRole('button').find((b) => b.className.includes('btn-primary'))!);
+    await waitFor(() => expect(update).toHaveBeenCalledWith(SA.id, { employeeCode: '1002' }));
+  });
+
+  it('Sửa tài khoản: không đổi Mã NV thì không gửi', async () => {
+    const coMa = { ...SA, employeeCode: '1001' };
+    setup(H, [H, coMa]);
+    const update = vi.spyOn(apiClient.accounts, 'update').mockResolvedValue(coMa);
+    await rowAction('Nhân Viên A', 'Sửa…');
+    const form = screen.getByRole('dialog', { name: 'Sửa tài khoản' });
+    fireEvent.change(within(form).getByLabelText('Họ tên'), { target: { value: 'Tên Khác' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Lưu' }));
+    fireEvent.click(within(confirmDialog()).getAllByRole('button').find((b) => b.className.includes('btn-primary'))!);
+    await waitFor(() => expect(update).toHaveBeenCalledWith(SA.id, { fullName: 'Tên Khác' }));
+  });
+
   it('Khóa: mở xác nhận trước, chỉ gọi API khi xác nhận, rồi tải lại', async () => {
     const { list } = setup(H, [H, SA]);
     const setStatus = vi.spyOn(apiClient.accounts, 'setStatus').mockResolvedValue({ ...SA, status: 'locked' });

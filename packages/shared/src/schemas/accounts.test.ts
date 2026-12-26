@@ -52,6 +52,18 @@ describe('accountUpdateSchema', () => {
   it('nhận một trường, trim họ tên', () => {
     expect(accountUpdateSchema.parse({ fullName: '  B  ' })).toEqual({ fullName: 'B' });
   });
+
+  it('Mã NV: giữ số 0 đầu, bỏ khoảng trắng hai đầu, rỗng là null', () => {
+    expect(accountUpdateSchema.parse({ employeeCode: ' 0417 ' })).toEqual({ employeeCode: '0417' });
+    expect(accountUpdateSchema.parse({ employeeCode: '' })).toEqual({ employeeCode: null });
+    expect(accountUpdateSchema.parse({ employeeCode: null })).toEqual({ employeeCode: null });
+  });
+
+  it.each(['a b', 'x'.repeat(21), 'é'])('Mã NV %s bị từ chối', (employeeCode) => {
+    expect(accountUpdateSchema.safeParse({ employeeCode }).error?.issues[0]?.message).toBe(
+      'Mã NV chỉ gồm chữ, số, dấu gạch ngang, tối đa 20 ký tự',
+    );
+  });
 });
 
 describe('các schema khác', () => {

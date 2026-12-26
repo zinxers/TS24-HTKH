@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "app_user": {
                   Row: {
-                    "avatar_key": string | null,"created_at": string,"deleted_at": string | null,"deleted_by": string | null,"email": string,"failed_login_count": number,"full_name": string,"id": string,"login_blocked_until": string | null,"must_change_password": boolean,"password_hash": string | null,"role": string,"status": string,"team_id": string | null,"updated_at": string
+                    "avatar_key": string | null,"created_at": string,"deleted_at": string | null,"deleted_by": string | null,"email": string,"employee_code": string | null,"failed_login_count": number,"full_name": string,"id": string,"login_blocked_until": string | null,"must_change_password": boolean,"password_hash": string | null,"role": string,"status": string,"team_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_key"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"email": string,"failed_login_count"?: number,"full_name": string,"id"?: string,"login_blocked_until"?: string | null,"must_change_password"?: boolean,"password_hash"?: string | null,"role": string,"status"?: string,"team_id"?: string | null,"updated_at"?: string
+                    "avatar_key"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"email": string,"employee_code"?: string | null,"failed_login_count"?: number,"full_name": string,"id"?: string,"login_blocked_until"?: string | null,"must_change_password"?: boolean,"password_hash"?: string | null,"role": string,"status"?: string,"team_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_key"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"email"?: string,"failed_login_count"?: number,"full_name"?: string,"id"?: string,"login_blocked_until"?: string | null,"must_change_password"?: boolean,"password_hash"?: string | null,"role"?: string,"status"?: string,"team_id"?: string | null,"updated_at"?: string
+                    "avatar_key"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"email"?: string,"employee_code"?: string | null,"failed_login_count"?: number,"full_name"?: string,"id"?: string,"login_blocked_until"?: string | null,"must_change_password"?: boolean,"password_hash"?: string | null,"role"?: string,"status"?: string,"team_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {

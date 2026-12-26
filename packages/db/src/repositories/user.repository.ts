@@ -34,6 +34,7 @@ export interface UpdateUserPatch {
   role?: Role;
   teamId?: string | null;
   avatarKey?: string | null;
+  employeeCode?: string | null;
 }
 
 /** Email đã có tài khoản còn hoạt động (23505 trên ux_app_user_email). */
@@ -41,6 +42,14 @@ export class EmailTakenError extends Error {
   constructor() {
     super('Email đã có tài khoản');
     this.name = 'EmailTakenError';
+  }
+}
+
+/** Mã NV đang thuộc tài khoản khác chưa xóa (23505 trên ux_app_user_employee_code). */
+export class EmployeeCodeTakenError extends Error {
+  constructor() {
+    super('Mã NV đã dùng cho người khác');
+    this.name = 'EmployeeCodeTakenError';
   }
 }
 
@@ -55,7 +64,7 @@ export class UserRepository extends BaseRepository<UserRow> {
   private columns() {
     return this.sql`
       id, email, full_name, role, team_id, status, failed_login_count, login_blocked_until,
-      avatar_key, must_change_password, created_at, updated_at, deleted_at, deleted_by`;
+      avatar_key, employee_code, must_change_password, created_at, updated_at, deleted_at, deleted_by`;
   }
 
   override async findById(id: string): Promise<UserRow | null> {
@@ -75,7 +84,7 @@ export class UserRepository extends BaseRepository<UserRow> {
     const byTeam = filter.teamId === undefined ? this.sql`` : this.sql`and u.team_id = ${filter.teamId}`;
     return this.sql<UserListRow[]>`
       select u.id, u.email, u.full_name, u.role, u.team_id, u.status, u.failed_login_count,
-        u.login_blocked_until, u.avatar_key, u.must_change_password, u.created_at, u.updated_at,
+        u.login_blocked_until, u.avatar_key, u.employee_code, u.must_change_password, u.created_at, u.updated_at,
         u.deleted_at, u.deleted_by,
         t.name as team_name
       from app_user u left join team t on t.id = u.team_id
@@ -104,11 +113,18 @@ export class UserRepository extends BaseRepository<UserRow> {
     if (patch.role !== undefined) set.role = patch.role;
     if (patch.teamId !== undefined) set.team_id = patch.teamId;
     if (patch.avatarKey !== undefined) set.avatar_key = patch.avatarKey;
-    const [row] = await this.sql<UserRow[]>`
-      update app_user set ${this.sql(set)} where id = ${id} and deleted_at is null
-      returning ${this.columns()}`;
-    if (!row) throw new Error(`app_user ${id} không tồn tại`);
-    return row;
+    if (patch.employeeCode !== undefined) set.employee_code = patch.employeeCode;
+    try {
+      const [row] = await this.sql<UserRow[]>`
+        update app_user set ${this.sql(set)} where id = ${id} and deleted_at is null
+        returning ${this.columns()}`;
+      if (!row) throw new Error(`app_user ${id} không tồn tại`);
+      return row;
+    } catch (error) {
+      const e = error as { code?: string; constraint_name?: string };
+      if (e.code === '23505' && e.constraint_name === 'ux_app_user_employee_code') throw new EmployeeCodeTakenError();
+      throw error;
+    }
   }
 
   async setStatus(id: string, status: 'active' | 'locked'): Promise<UserRow> {
