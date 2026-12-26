@@ -3,6 +3,7 @@ import { kpiRangeSchema, reconcileFileNameAscii } from '@ts24-htkh/shared';
 import { handle } from '../../../_lib/handle';
 import { parseVi } from '../../../_lib/parse-vi';
 import { requireUser } from '../../../_lib/require-user';
+import { xlsxResponse } from '../../../_lib/xlsx-response';
 
 export function GET(req: Request): Promise<Response> {
   return handle(async () => {
@@ -11,14 +12,6 @@ export function GET(req: Request): Promise<Response> {
     reconcileService.assertCanView(user);
     const q = new URL(req.url).searchParams;
     const range = parseVi(kpiRangeSchema, { from: q.get('from'), to: q.get('to') });
-    const { fileName, bytes } = await reconcileService.file(user, range);
-    const ascii = reconcileFileNameAscii(range);
-    return new Response(bytes as BodyInit, {
-      headers: {
-        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'Content-Disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
-        'Cache-Control': 'no-store',
-      },
-    });
+    return xlsxResponse(await reconcileService.file(user, range), reconcileFileNameAscii(range));
   });
 }

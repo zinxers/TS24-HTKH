@@ -35,11 +35,8 @@ export const postJson = (body: unknown) => sendJson('POST', body);
 export const patchJson = (body: unknown) => sendJson('PATCH', body);
 export const putJson = (body: unknown) => sendJson('PUT', body);
 
-/** Khóa mới mỗi lần đổi ảnh nên URL cũ trong cache không bị dùng lại. */
-export const avatarUrl = (userId: string, avatarKey: string) => `/api/v1/users/${userId}/avatar?v=${avatarKey}`;
-
 /** Chuỗi %-encode hỏng coi như không có. */
-export function decodeOrNull(s: string | undefined): string | null {
+function decodeOrNull(s: string | undefined): string | null {
   try {
     return s === undefined ? null : decodeURIComponent(s);
   } catch {
@@ -47,8 +44,8 @@ export function decodeOrNull(s: string | undefined): string | null {
   }
 }
 
-/** Tải file mẫu .xlsx; đọc `filename*` (tiếng Việt) trước, rồi `filename`. */
-export async function downloadTemplate(url: string, fallback: string) {
+/** Tải file .xlsx; lỗi ném ApiError thay vì để trình duyệt lưu JSON lỗi thành file. Đọc `filename*` (tiếng Việt) trước, rồi `filename`. */
+export async function downloadXlsx(url: string, fallback: string) {
   const res = await fetch(url, { credentials: 'same-origin' });
   if (!res.ok) return throwApiError(res);
   const cd = res.headers.get('content-disposition') ?? '';

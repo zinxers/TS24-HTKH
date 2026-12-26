@@ -93,7 +93,7 @@ describe('report routes', () => {
     expect(res.headers.get('Content-Type')).toBe(
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    expect(res.headers.get('Content-Disposition')).toBe('attachment; filename="WR.xlsx"');
+    expect(res.headers.get('Content-Disposition')).toBe(`attachment; filename="WR.xlsx"; filename*=UTF-8''WR.xlsx`);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(new TextDecoder().decode(await res.arrayBuffer()).startsWith('PK')).toBe(true);
     expect(reportService.file).toHaveBeenCalledWith(USER, 'WR', '2026-11-20');

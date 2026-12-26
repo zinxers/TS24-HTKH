@@ -14,7 +14,7 @@ import type {
   Ts24TemplateKind,
   Ts24TicketTemplate,
 } from '@ts24-htkh/shared';
-import { downloadTemplate, postJson, putJson, request } from './api-request';
+import { downloadXlsx, postJson, putJson, request } from './api-request';
 
 /** Nhóm `apiClient.ts24`: kết nối TS24, Template, ticket, Excel, email. */
 export const ts24Api = {
@@ -45,7 +45,7 @@ export const ts24Api = {
         body: file,
       })
     ).rows,
-  excelTicketTemplate: () => downloadTemplate('/api/v1/ts24/excel/ticket/template', 'TS24-ticket-mau.xlsx'),
+  excelTicketTemplate: () => downloadXlsx('/api/v1/ts24/excel/ticket/template', 'TS24-ticket-mau.xlsx'),
   excelEmail: async (file: File) =>
     (
       await request<{ rows: Ts24EmailExcelRow[] }>('/ts24/excel/email', {
@@ -54,7 +54,7 @@ export const ts24Api = {
         body: file,
       })
     ).rows,
-  excelEmailTemplate: () => downloadTemplate('/api/v1/ts24/excel/email/template', 'TS24-email-mau.xlsx'),
+  excelEmailTemplate: () => downloadXlsx('/api/v1/ts24/excel/email/template', 'TS24-email-mau.xlsx'),
   sendEmail: (input: Ts24CreateEmailInput) =>
     request<{
       odooId: number;
