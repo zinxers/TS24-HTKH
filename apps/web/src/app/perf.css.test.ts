@@ -20,4 +20,8 @@ describe('hiệu năng trên máy yếu', () => {
   it('nền sau hộp thoại chỉ phủ tối, không blur cả màn hình', () => {
     expect(css('dialogs.css').match(/dialog::backdrop \{[^}]*\}/)![0]).not.toContain('backdrop-filter');
   });
+
+  it('hiệu ứng vào trang không animate filter', () => {
+    expect(css('motion.css')).not.toMatch(/filter:\s*blur/);
+  });
 });

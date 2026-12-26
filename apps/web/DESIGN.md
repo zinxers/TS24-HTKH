@@ -313,7 +313,7 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 - **Nguồn chung:** `src/components/shell/nav.ts` cho rail, dock và bảng lệnh.
 
 ### Motion
-Đường cong `--ease` `cubic-bezier(0.22,1,0.36,1)`, `--spring` `cubic-bezier(0.34,1.56,0.64,1)`. Keyframes: `rise`, `cardIn`, `rowIn`, `wordIn`, `popIn`, `railRise`, `dockIn`, `modalIn`, `toastIn`, `fade`. `prefers-reduced-motion: reduce` đổi vào trang, thẻ, dòng, chữ tiêu đề, rail, dock, toast, đăng nhập thành mờ dần 200ms, bỏ hover phóng/xoay và transition của nút, chip; vòng xoay quay chậm 2.4s.
+Đường cong `--ease` `cubic-bezier(0.22,1,0.36,1)`, `--spring` `cubic-bezier(0.34,1.56,0.64,1)`. Keyframes: `rise`, `cardIn`, `rowIn`, `wordIn`, `popIn`, `railRise`, `dockIn`, `modalIn`, `toastIn`, `fade`. `prefers-reduced-motion: reduce` đổi vào trang, thẻ, dòng, chữ tiêu đề, rail, dock, toast, đăng nhập thành mờ dần 200ms, bỏ hover phóng/xoay và transition của nút, chip; vòng xoay quay chậm 2.4s. Không animate `filter`: chỉ `opacity`, `transform` (và `clip-path` ở `rowIn`).
 
 ## Do's and Don'ts
 
