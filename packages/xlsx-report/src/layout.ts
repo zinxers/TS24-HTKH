@@ -8,7 +8,7 @@ export interface ReportLayout {
   total?: string;
   /** Độ rộng (ký tự) của C:E gộp trong mẫu. */
   merged: number;
-  /** Độ rộng ký tự của ô; 0 khi mẫu cũ không ghi (ô không xuống dòng). */
+  /** Độ rộng ký tự của ô. */
   summary: Record<string, { cell: string; width: number }>;
   /** `stacked`: mỗi team một dòng ở cột C (row, row+1, row+2); không thì mỗi team một cột C-E. */
   team: Record<string, { row: number; stacked?: true }>;
@@ -45,7 +45,7 @@ export const REPORT_LAYOUT: Record<ReportType, ReportLayout> = {
     summary: {
       mrSla: { cell: 'B11', width: 18 },
       mrMttr: { cell: 'B13', width: 18 },
-      mrBacklog: { cell: 'B15', width: 0 },
+      mrBacklog: { cell: 'B15', width: 18 },
       mrXuHuong: { cell: 'C17', width: 35 },
       mrKpiSla: { cell: 'B24', width: 18 },
       mrSoSla: { cell: 'C24', width: 35 },

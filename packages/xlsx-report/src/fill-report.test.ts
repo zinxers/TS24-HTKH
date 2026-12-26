@@ -29,6 +29,15 @@ describe('fillReport', () => {
     expect(() => fillReport(template, 'WR', { Z99: 1 })).toThrow('Không thấy ô Z99 trong file mẫu');
   });
 
+  it('MR: Backlog ghép 3 team xuống dòng như ô MTTR, dòng cao theo chữ', () => {
+    const mr = readFileSync(new URL('../../../templates/report-MR.xlsx', import.meta.url));
+    const text = 'TaxOnline: 12 ticket; iBHXH: 8; iXHD: 4'; // C15:E15 gộp ô nên chữ không tràn sang được
+    const sheet = strFromU8(unzipSync(fillReport(mr, 'MR', { B15: text }))['xl/worksheets/sheet1.xml']!);
+    const style = (ref: string) => new RegExp(`<c r="${ref}"[^>]* s="(\\d+)"`).exec(sheet)![1];
+    expect(style('B15')).toBe(style('B13'));
+    expect(Number(/<row r="15"[^>]* ht="([\d.]+)"/.exec(sheet)![1])).toBe(50.25); // ceil(39/18) = 3 dòng × 15,75 + 3
+  });
+
   it('YR: chữ dài 704 ký tự làm dòng cao hơn mẫu', () => {
     const yr = readFileSync(new URL('../../../templates/report-YR.xlsx', import.meta.url));
     const sheet = strFromU8(unzipSync(fillReport(yr, 'YR', { C40: 'a'.repeat(704) }))['xl/worksheets/sheet1.xml']!);

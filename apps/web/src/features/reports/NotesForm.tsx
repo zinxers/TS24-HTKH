@@ -26,10 +26,12 @@ interface Props {
   error?: string | null;
   onChange: (key: string, value: string) => void;
   onSave: () => void;
+  /** Nút Thống kê ở mục I; không truyền thì không có nút. */
+  stats?: { onRun: () => void; note: string | null; error: string | null };
 }
 
 /** Form chữ của một phạm vi: nhóm theo mục, ô ngắn xếp lưới, ô dài là textarea có bộ đếm. */
-export function NotesForm({ type, fields, values, meta, dirty, busy, error, onChange, onSave }: Props) {
+export function NotesForm({ type, fields, values, meta, dirty, busy, error, onChange, onSave, stats }: Props) {
   const sections = [...new Set(fields.map((f) => f.section))];
 
   const field = (f: ReportField, hideLabel: boolean) => {
@@ -59,7 +61,28 @@ export function NotesForm({ type, fields, values, meta, dirty, busy, error, onCh
         const short = list.filter((f) => !f.long);
         return (
           <section key={s}>
-            <h3>{title}</h3>
+            {stats && s === 'I' ? (
+              <>
+                <div className="notes-head">
+                  <h3>{title}</h3>
+                  <button className="btn btn-secondary" type="button" disabled={busy} onClick={stats.onRun}>
+                    Thống kê
+                  </button>
+                </div>
+                {stats.error && (
+                  <p role="alert" className="banner-error">
+                    {stats.error}
+                  </p>
+                )}
+                {stats.note && (
+                  <p role="status" className="muted notes-note">
+                    {stats.note}
+                  </p>
+                )}
+              </>
+            ) : (
+              <h3>{title}</h3>
+            )}
             {short.length > 0 && <div className="row2">{short.map((f) => field(f, false))}</div>}
             {list.filter((f) => f.long).map((f) => field(f, hideLabel))}
           </section>

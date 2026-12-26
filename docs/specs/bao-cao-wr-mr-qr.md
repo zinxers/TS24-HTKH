@@ -14,6 +14,7 @@ Chuyển sang `@ts24-htkh/shared` (`report.ts`), `@ts24-htkh/xlsx-report`, `pack
 - **MR:** `B9` = `B23` = tổng; `C23` = mũi tên so với tháng trước cùng phạm vi (`null` khi kỳ đang chạy); xóa trống `C24`-`C28`.
 - **QR:** `B9` = tổng; dòng 34 mỗi team = làm tròn(total / people, 1 chữ số) khi people > 0.
 - **YR:** số liệu như WR, không có ô tổng (xem mục Báo cáo năm).
+- **Mẫu MR:** khác bản gốc ở ô Backlog `B15`: dùng kiểu của `B13` để chữ xuống dòng (2026-12-26).
 - **Chiều cao dòng:** tự giãn theo độ dài chữ, 15,75 pt mỗi dòng + 3 pt, tối đa 409 pt.
 - **Xem trước và file** cùng tính từ một tập ô, nên luôn khớp.
 
@@ -50,6 +51,25 @@ Hàm thuần `canReport(actor, action, scope)` trong `packages/core/src/policies
 - **Khóa lạc quan:** mỗi lần lưu `version` tăng 1. Client gửi `expectedVersion` (`null` nếu chưa có dòng); lệch thì 409 "Nội dung vừa được người khác sửa, vui lòng tải lại". Không có thay đổi thì không ghi.
 - Ghi audit `report.note.save`, không chứa nội dung chữ. Bảng bật RLS, không có quyền delete.
 - Trường tóm tắt lấy từ Cả phòng ở file Trưởng phòng, từ team mình ở file Quản lý. Trường team ghi vào cột team; trường `stacked` ghi `C{row + i}`.
+
+## Thống kê Cả phòng
+
+Nút **Thống kê** ở mục I của tab Cả phòng (chỉ Trưởng phòng; WR, MR, QR; YR không có) điền mục I từ chữ **đã lưu** của 3 team. Bấm thì hỏi xác nhận, tải lại bản mới nhất rồi điền vào bảng; chỉ nút Lưu mới ghi. Tính bằng hàm thuần `deptStats` trong `packages/shared/src/report-stats.ts`. Thiết kế: `docs/superpowers/specs/2026-12-26-thong-ke-ca-phong-design.md`.
+
+| Loại | Trung bình cộng | Ghép theo team |
+|---|---|---|
+| WR | `sla`, `mttr` | `backlog`, `vanDe`, `ceo` |
+| MR | `mrSla`, `mrMttr` | `mrBacklog`, `mrXuHuong` |
+| QR | `qrSla`, `qrMttr`, `qrRepeat` | `qrXuHuong` |
+
+- **Kết quả trung bình:** tối đa 2 chữ số lẻ, dấu `.`: `98.67%`, `0.21h`.
+- **Đọc số:** nhận dấu thập phân `.` và `,`; cả ô phải đúng dạng.
+  - Phần trăm: `98%`, `99`. Không đọc được khi trên 100, hoặc thiếu `%` mà lớn hơn 0 và không quá 1 (`0.98`).
+  - Giờ: `0.2h`, `0,2 giờ`, `0.2` là giờ; `12 phút`, `90p` đổi ra giờ; `1h30` = 1,5 giờ. `2 ngày`, `<0.2h` không đọc được.
+- **Team trống hoặc không đọc được số:** tính trên các team còn lại và báo tên ô, tên team; không coi là 0.
+- **Ghép:** theo thứ tự team, tên team đứng trước, bỏ team trống. Ô dài: tên team một dòng, nội dung ở dòng sau. Backlog nối bằng `; ` vì là ô một dòng.
+- **Cả 3 team trống hoặc không đọc được:** giữ nguyên ô của Cả phòng.
+- **Quá 2.000 ký tự:** không tự cắt; Trưởng phòng rút gọn rồi mới lưu được.
 
 ## Tên file và API
 

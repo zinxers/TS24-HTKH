@@ -11,6 +11,7 @@ export * from './kpi';
 export * from './schemas/kpi';
 export * from './kpi-import';
 export * from './report';
+export * from './report-stats';
 export * from './schemas/report';
 export * from './kpi-team';
 export * from './reconcile';
