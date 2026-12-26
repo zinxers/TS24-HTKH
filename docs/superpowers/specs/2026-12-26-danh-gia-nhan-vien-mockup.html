@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mẫu: Đánh giá nhân viên (dữ liệu giả)</title>
+<link rel="stylesheet" href="../../../apps/web/src/app/globals.css">
+<link rel="stylesheet" href="../../../apps/web/src/app/controls.css">
+<style>
+:root{--font-inter:Inter}
+body{margin:0;font:14px/1.4 var(--font);color:var(--ink);background:#b9ad9e url("../../../apps/web/public/bg/wallpaper-blur.webp") center/cover fixed}
+.demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 24px;background:#181818;color:#fff;font-size:13px}
+.page{max-width:1360px;margin:20px auto 60px;padding:32px 38px;border-radius:var(--r-panel);background:var(--panel);box-sizing:border-box}
+h1{margin:0 0 4px;font-size:var(--fs-title);font-weight:600;letter-spacing:-.4px}
+.sub{margin:0 0 18px;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.mon{display:flex;align-items:center;gap:4px}.mon b{min-width:128px;text-align:center;font-size:var(--fs-lead);font-weight:600}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:var(--fs-small);font-weight:500}
+.st::before{content:"";width:9px;height:9px;box-sizing:border-box;border:2px solid var(--ink-2);border-radius:50%}
+.st.ok::before{border-color:var(--green);background:var(--green)}.st.wait::before{background:var(--amber)}
+.sp{flex:1}.acts{display:flex;flex-wrap:wrap;gap:8px}
+.teams{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px;padding:12px 16px;border:1.25px solid var(--edge);border-radius:var(--r-block);background:var(--card)}
+.note{margin:0 0 14px;padding:12px 16px;border-left:3px solid var(--amber);border-radius:var(--r-block);background:var(--amber-bg)}
+.wrap{overflow:auto;max-height:calc(100dvh - 120px);border:1.25px solid var(--edge);border-radius:var(--r-card);background:var(--card);box-shadow:var(--shadow-card)}
+table{width:100%;min-width:1150px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-small);font-variant-numeric:tabular-nums}
+th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:center}
+thead th{position:sticky;top:0;z-index:2;height:44px;background:var(--card-solid);color:var(--muted);font-size:var(--fs-badge);font-weight:500}
+thead tr.g th{height:34px;color:var(--ink);font-weight:600;text-align:left;border-left:1px solid var(--line-2)}
+thead tr+tr th{top:34px}
+.nm{position:sticky;left:0;z-index:1;padding-left:14px;background:var(--card-solid);text-align:left;font-weight:500}
+thead .nm{z-index:3}.nm small{display:block;color:var(--muted);font-weight:400}
+td input{width:54px;height:34px;box-sizing:border-box;border:1px solid var(--line-input);border-radius:var(--r-chip);background:var(--soft-2);color:var(--ink);font:inherit;text-align:center}
+td input:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+td input.bad{border:2px solid var(--red)}
+.sum{font-weight:600}.tot{font-size:var(--fs-control);font-weight:600}
+tr.team td{background:var(--fill);text-align:left;font-weight:600;padding:10px 14px}
+tr.avg td,tr.avg th{background:var(--card-solid);font-weight:600}
+.gr{display:inline-block;padding:3px 9px;border-radius:var(--r-chip);background:var(--fill);font-weight:600}
+.gr.A{background:var(--green-bg)}.gr.D{background:var(--red-bg)}.gr.C{background:var(--amber-bg)}
+select{height:34px;border:1px solid var(--line-input);border-radius:var(--r-chip);background:var(--soft-2);color:var(--ink);font:inherit}
+.lnk{border:0;background:none;color:var(--link);font:inherit;text-decoration:underline;cursor:pointer;min-height:34px}
+tr.work td{padding:10px 14px;text-align:left;background:var(--soft)}
+textarea{width:100%;min-height:110px;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line-input);border-radius:var(--r-input);background:var(--soft-2);color:var(--ink);font:inherit}
+tr.off td:not(.nm):not(.act){opacity:.4}
+tr.work label{display:block;margin:0 0 6px;font-weight:600}.chk{display:flex!important;gap:8px;align-items:center;margin:10px 0 0!important;font-weight:400!important}
+.lab{display:none}
+@media(max-width:767px){
+ .page{margin:0;padding:20px 14px 40px;border-radius:0}h1{font-size:var(--fs-display)}
+ .sp{display:none}.acts{width:100%}.acts .btn{flex:1}
+ .wrap{overflow:visible;max-height:none;border:0;background:none;box-shadow:none}
+ table{min-width:0;display:block}thead{display:none}tbody,tr,td,th{display:block}
+ tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:10px 8px;margin:0 0 12px;padding:14px;border:1.25px solid var(--edge);border-radius:var(--r-card);background:var(--card)}
+ th,td{padding:0;border:0}.nm{position:static;grid-column:1/-1;background:none;padding:0;font-size:var(--fs-control)}
+ .lab{display:block;margin:0 0 4px;color:var(--muted);font-size:var(--fs-badge)}
+ td input{width:100%;height:44px}select,.lnk{min-height:44px}td.act{grid-column:span 2;text-align:left}td.gc{grid-column:span 2}
+ tr.team{display:block;padding:0;background:none;border:0;margin:18px 0 8px}tr.team td{padding:0;background:none}
+ tr.work{display:block;margin-top:-6px}tr.avg th,tr.avg td{background:none}
+ .chip,.icon-btn{min-height:44px}.icon-btn{width:44px}
+}
+</style>
+</head>
+<body>
+<div class="demo">Mẫu để xem, dữ liệu giả. Xem với vai trò:
+ <button class="chip" data-role="manager" aria-pressed="true">Phó Trưởng phòng</button>
+ <button class="chip" data-role="head" aria-pressed="false">Trưởng phòng</button>
+ <button class="chip" id="theme">Sáng / Tối</button>
+</div>
+<main class="page">
+ <h1>Đánh giá nhân viên</h1>
+ <p class="sub" id="sub"></p>
+ <div class="bar">
+  <div class="mon"><button class="icon-btn" aria-label="Tháng trước">‹</button><b>Tháng 12/2026</b><button class="icon-btn" aria-label="Tháng sau">›</button></div>
+  <span class="st" id="st"></span><span class="sp"></span><div class="acts" id="acts"></div>
+ </div>
+ <div id="info"></div>
+ <div class="wrap"><table>
+  <colgroup><col style="width:190px"><col span="2" style="width:66px"><col style="width:58px"><col span="3" style="width:66px"><col style="width:58px"><col span="3" style="width:66px"><col style="width:58px"><col style="width:66px"><col style="width:92px"><col style="width:104px"></colgroup>
+  <thead><tr class="g"><th class="nm" style="border:0">Nhân viên</th><th colspan="3">Chất lượng hỗ trợ (40)</th><th colspan="4">Năng suất, tiến độ (35)</th><th colspan="4">Ticket, quy trình (25)</th><th colspan="3">Kết quả</th></tr>
+  <tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div>
+</main>
+<script>
+const C=[['CSAT',20],['QA Audit',20],['SLA',15],['Solved',10],['Re-open',10],['Chuẩn hóa',10],['Ghi chú',10],['Kỷ luật',5]];
+const G=[[0,1],[2,3,4],[5,6,7]],GN=['Nhóm 1','Nhóm 2','Nhóm 3'];
+const W='- Trực và hỗ trợ khách hàng qua chat, tổng đài và UltraViewer.\n- Tổng hợp, phân loại và gửi danh sách lỗi phát sinh.';
+const T=[['Nhóm 1 (Thuế, Kế toán và Hệ thống quản lý)',[['Trần Thị Quản Lý Một','Phó Trưởng phòng','1001',[15,17,13,8,7,9,9,4]],['Lê Văn Một A','Nhân viên','1002',[18,18,14,9,9,9,9,5]],['Phạm Thị Một B','Nhân viên','',[16,15,12,9,8,9,9,5],1],['Đinh Văn Một C','Nhân viên','1004',[12,12,8,7,6,8,8,3]]]],
+['Nhóm 2 (Bảo hiểm xã hội và Quản lý nhân sự)',[['Hoàng Văn Quản Lý Hai','Phó Trưởng phòng','2001',[17,14,13,9,8,9,8,5]],['Vũ Thị Hai A','Nhân viên','2002',[15,16,14,8,7,7,7,5]]]],
+['Nhóm 3 (Hóa đơn điện tử, Hải quan và Chuyển đổi số)',[['Bùi Thị Quản Lý Ba','Phó Trưởng phòng','3001',[17,15,14,8,7,9,8,5]],['Đỗ Văn Ba A','Nhân viên','3002',[16,16,15,7,10,9,5,3]]]]];
+let role='manager',open='0-1';
+const $=i=>document.getElementById(i),n=v=>String(+(+v).toFixed(1)).replace('.',','),s=(a,k)=>k.reduce((x,i)=>x+(+a[i]||0),0);
+$('hd').innerHTML='<th class="nm"></th>'+G.map(g=>g.map(i=>`<th>${C[i][0]}<br>/${C[i][1]}</th>`).join('')+'<th>Điểm nhóm</th>').join('')+'<th>Tổng<br>/100</th><th>Xếp loại</th><th>Công việc</th>';
+const cells=(a,ro)=>G.map((g,j)=>g.map(i=>`<td><span class="lab">${C[i][0]} /${C[i][1]}</span>${ro?n(a[i]):`<input inputmode="decimal" aria-label="${C[i][0]}" data-i="${i}" value="${a[i]}">`}</td>`).join('')+`<td class="sum"><span class="lab">${GN[j]}</span>${n(s(a,g))}</td>`).join('');
+const grade=(t,c)=>t>=85?'A':t>=70?(c?'C':'B'):'D';
+function row(p,k){const a=p[3],t=s(a,[0,1,2,3,4,5,6,7]),g=grade(t,p[4]);
+ const gr=t>=70&&t<85?`<select aria-label="Xếp loại"><option ${g=='B'?'selected':''}>Loại B</option><option ${g=='C'?'selected':''}>Loại C</option></select>`:`<span class="gr ${g}">Loại ${g}</span>`;
+ return `<tr data-k="${k}"><th class="nm">${p[0]}<small>${p[1]}${p[2]?' · '+p[2]:' · chưa có Mã NV'}</small></th>${cells(a)}<td class="tot"><span class="lab">Tổng</span>${n(t)}</td><td class="gc"><span class="lab">Xếp loại</span>${gr}</td><td class="act"><button class="lnk" data-o="${k}" aria-expanded="${open==k}">${open==k?'Đóng':'Công việc'}</button></td></tr>`+(open==k?work(k,1):'')}
+const work=(k,ex)=>`<tr class="work"><td colspan="15"><label for="w">Yêu cầu minh chứng và công việc</label><textarea id="w">${W}</textarea>${ex?'<label class="chk"><input type="checkbox" style="width:18px;height:18px"> Không đánh giá tháng này (nghỉ dài ngày); người này không vào file Excel và không tính trung bình</label>':''}</td></tr>`;
+function draw(){const head=role=='head',ts=head?T:T.slice(0,1),all=T.flatMap(t=>t[1]);
+ const av=C.map((_,i)=>all.reduce((x,p)=>x+(+p[3][i]||0),0)/all.length),at=s(av,[0,1,2,3,4,5,6,7]);
+ $('sub').textContent=head?'Bảng của cả phòng, gộp từ các team.':'Thuế, Kế toán và Hệ thống quản lý. Bạn chấm nhân viên của team và chính mình.';
+ $('st').className='st '+(head?'wait':'');$('st').textContent=head?'Đã duyệt, có thay đổi chưa duyệt lại':'Đang chấm, chưa gửi';
+ $('acts').innerHTML=head?'<button class="btn btn-secondary">Thêm người</button><button class="btn btn-secondary">Tải Excel bản đã duyệt</button><button class="btn btn-secondary">Lưu</button><button class="btn btn-primary">Duyệt lại</button>':'<button class="btn btn-secondary">Lưu</button><button class="btn btn-primary">Gửi Trưởng phòng</button>';
+ $('info').innerHTML=head?'<div class="teams"><span class="st ok">Nhóm 1 đã gửi 24/12</span><span class="st ok">Nhóm 2 đã gửi 24/12</span><span class="st ok">Nhóm 3 đã gửi 25/12</span><span>Trưởng phòng duyệt lần cuối 25/12/2026 16:20</span></div><p class="note">1 người chưa có Mã NV. Vẫn duyệt được, ô Mã NV trong Excel sẽ trống.</p>':'';
+ $('tb').innerHTML=(head?`<tr><th class="nm">Nguyễn Văn Trưởng<small>Trưởng phòng · 0001 · trung bình phòng</small></th>${cells(av,1)}<td class="tot"><span class="lab">Tổng</span>${n(at)}</td><td class="gc"><span class="lab">Xếp loại</span><span class="gr ${grade(at)}">Loại ${grade(at)}</span></td><td class="act"><button class="lnk" data-o="h">${open=='h'?'Đóng':'Công việc'}</button></td></tr>`+(open=='h'?work('h'):''):'')
+ +ts.map((t,i)=>(head?`<tr class="team"><td colspan="15">${t[0]}</td></tr>`:'')+t[1].map((p,j)=>row(p,i+'-'+j)).join('')).join('')
+ +(head?`<tr class="avg"><th class="nm">Trung bình phòng</th>${cells(av,1)}<td class="tot"><span class="lab">Tổng</span>${n(at)}</td><td></td><td></td></tr>`:'')}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.role){role=b.dataset.role;document.querySelectorAll('[data-role]').forEach(x=>x.setAttribute('aria-pressed',x==b));open='';draw()}
+ if(b.dataset.o){open=open==b.dataset.o?'':b.dataset.o;draw()}
+ if(b.id=='theme'){const r=document.documentElement;r.dataset.theme=r.dataset.theme=='dark'?'light':'dark'}});
+$('tb').addEventListener('change',e=>{const k=e.target.closest('tr')?.dataset.k;if(!k)return;const[i,j]=k.split('-'),p=T[i][1][j];
+ if(e.target.dataset.i){p[3][e.target.dataset.i]=Math.min(C[e.target.dataset.i][1],Math.max(0,+e.target.value.replace(',','.')||0))}else if(e.target.tagName=='SELECT')p[4]=e.target.value=='Loại C';draw()});
+const q=new URLSearchParams(location.search);if(q.get('role')){role=q.get('role');open=''}draw();
+document.querySelectorAll('[data-role]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.role==role));
+</script>
+</body></html>
