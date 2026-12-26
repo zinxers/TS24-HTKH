@@ -1,6 +1,6 @@
 import type { CurrentUser } from '@ts24-htkh/shared';
 import { describe, expect, it } from 'vitest';
-import { can, canAvatar, canHoliday, canKpi, canReconcile, canReport, canSchedule, canSee, canTeamKpi, canTs24, type AccountAction, type ReportAction } from './permissions';
+import { can, canAvatar, canEvaluate, canHoliday, canKpi, canReconcile, canReport, canSchedule, canSee, canTeamKpi, canTs24, type AccountAction, type EvaluationAction, type ReportAction } from './permissions';
 
 const A = 'team-a';
 const B = 'team-b';
@@ -179,6 +179,30 @@ describe('canReport', () => {
 
   it('Trưởng phòng mọi phạm vi', () => {
     for (const a of ACTIONS) for (const scope of ['dept', A, B]) expect(canReport(H, a, scope)).toBe(true);
+  });
+});
+
+describe('canEvaluate', () => {
+  const ACTIONS: EvaluationAction[] = ['evaluation.view', 'evaluation.score', 'evaluation.approve', 'evaluation.export'];
+
+  it('Trưởng phòng mọi việc, mọi phạm vi', () => {
+    for (const a of ACTIONS) for (const scope of ['dept', A, B]) expect(canEvaluate(H, a, scope)).toBe(true);
+  });
+
+  it('Quản lý chỉ xem, chấm team mình', () => {
+    for (const a of ACTIONS) {
+      expect(canEvaluate(M, a, A)).toBe(a === 'evaluation.view' || a === 'evaluation.score');
+      expect(canEvaluate(M, a, B)).toBe(false);
+      expect(canEvaluate(M, a, 'dept')).toBe(false);
+    }
+  });
+
+  it('Quản lý không có team và Nhân viên bị chặn hết', () => {
+    for (const a of ACTIONS)
+      for (const scope of ['dept', A, B, '']) {
+        expect(canEvaluate(user('M0', 'manager', null), a, scope)).toBe(false);
+        expect(canEvaluate(S, a, scope)).toBe(false);
+      }
   });
 });
 
