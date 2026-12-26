@@ -209,3 +209,28 @@ describe('apiClient ngày lễ, Tuần này, theo dõi báo cáo', () => {
     });
   });
 });
+
+describe('apiClient đánh giá nhân viên', () => {
+  const ROWS = [{ userId: 'u1', version: 1 }] as never;
+  it.each<[string, () => Promise<unknown>, string, string | undefined, unknown]>([
+    ['get', () => apiClient.evaluation.get('2026-12'), '', undefined, undefined],
+    ['save', () => apiClient.evaluation.save('2026-12', ROWS), '/rows', 'PUT', { rows: ROWS }],
+    ['submit', () => apiClient.evaluation.submit('2026-12', 't1'), '/submit', 'POST', { teamId: 't1' }],
+    ['addPerson', () => apiClient.evaluation.addPerson('2026-12', 'u1'), '/people', 'POST', { userId: 'u1' }],
+    ['approve', () => apiClient.evaluation.approve('2026-12', 4), '/approve', 'POST', { version: 4 }],
+  ])('%s gọi đúng đường dẫn, trả bảng', async (_n, call, path, method, body) => {
+    const fetch = mockFetch(200, { evaluation: { version: 5 } });
+    await expect(call()).resolves.toEqual({ version: 5 });
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(`/api/v1/evaluations/2026-12${path}`, {
+      credentials: 'same-origin',
+      ...(method && { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+    });
+  });
+
+  it('file tải về với tên từ server', async () => {
+    const fetch = vi.fn(async () => new Response('x', { headers: { 'content-disposition': 'attachment; filename="a.xlsx"' } }));
+    vi.stubGlobal('fetch', fetch);
+    expect((await apiClient.evaluation.file('2026-12')).fileName).toBe('a.xlsx');
+    expect(fetch).toHaveBeenCalledWith('/api/v1/evaluations/2026-12/file', { credentials: 'same-origin' });
+  });
+});
