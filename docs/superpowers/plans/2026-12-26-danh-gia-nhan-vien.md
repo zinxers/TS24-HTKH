@@ -397,8 +397,8 @@ export const evaluationApi: {
 ### Task 8: Màn hình
 
 **Files:**
-- Create: `apps/web/src/app/(pages)/(app)/reports/evaluation/page.tsx`, `apps/web/src/app/evaluation.css`; trong `apps/web/src/features/evaluation/`: `EvaluationScreen.tsx`, `EvaluationTable.tsx`, `EvaluationPersonRow.tsx`, `EvaluationToolbar.tsx`, `AddPersonDialog.tsx`, `useEvaluationDraft.ts`, `EvaluationScreen.test.tsx`, `useEvaluationDraft.test.ts`
-- Modify: `apps/web/src/app/layout.tsx` (import css sau `schedule.css`), `components/shell/nav.ts`, `nav.test.ts`, `touch-target.css.test.ts`, và test shell nào đổi số mục
+- Create: `apps/web/src/app/(pages)/(app)/evaluation/page.tsx`, `apps/web/src/app/evaluation.css`; trong `apps/web/src/features/evaluation/`: `EvaluationScreen.tsx`, `EvaluationTable.tsx`, `EvaluationPersonRow.tsx`, `EvaluationToolbar.tsx`, `AddPersonDialog.tsx`, `useEvaluationDraft.ts`, `EvaluationScreen.test.tsx`, `useEvaluationDraft.test.ts`
+- Modify: `apps/web/src/app/layout.tsx` (import css sau `schedule.css`), `apps/web/src/components/shell/nav.ts`, `icons.tsx`, `nav.test.ts`, `Rail.test.tsx`, `apps/web/src/app/shell.css`, `touch-target.css.test.ts`; trang chủ `apps/web/src/app/(pages)/(app)/page.tsx`, `page.test.tsx`
 
 **Interfaces:**
 - Consumes: Task 1, 7; `useCurrentUser`, `useConfirmAction`, `useDirtyGuard`, `LoadError`, `PageHead`, `FormDialog`, `saveBlob`.
@@ -412,7 +412,10 @@ export function useEvaluationDraft(view: EvaluationView | null): {
   dirty: boolean; invalid: boolean; toSave(): EvaluationSaveInput['rows']; reset(): void };
 ```
 
-- Nav: `NAV_ITEMS` thêm `{ href: '/reports/evaluation', label: 'Đánh giá nhân viên', icon: 'reports', lead: true }` sau Báo cáo tổng hợp; mục `/reports` của `NAV_SECTIONS` có `tabs`: `/reports` "Báo cáo tổng hợp", `/reports/evaluation` "Đánh giá nhân viên".
+- Thanh bên: cả `NAV_ITEMS` và `NAV_SECTIONS` thêm `{ href: '/evaluation', label: 'Đánh giá nhân viên', icon: 'evaluation', lead: true }` ngay sau Báo cáo tổng hợp, là mục riêng, không có `tabs`. Mục `/reports` giữ nguyên.
+- Icon mới `evaluation` trong `NavIcon` và `PATHS`: `<path d="M9 4H6v17h12V4h-3M9 3h6v3H9V3Zm0 10 2 2 4-4" />`.
+- Trang chủ: ô lối tắt tự có nhờ `navFor`; thêm phần diễn giải `LINK_DESC['/evaluation'] = 'Chấm điểm, duyệt, xuất Excel'`.
+- Thanh đáy điện thoại có 7 mục với Trưởng phòng, Phó Trưởng phòng: trong khối màn hẹp của `shell.css` đặt `.rail { gap: 0 }` (đang 12px làm nút bị bóp dưới 44px); 7 nút 46px vừa màn 375px.
 - Bố cục, chữ, cột, thẻ dưới 768px theo mẫu đã duyệt. CSS dùng token có sẵn (`--fs-*`, `--r-*`), lớp `.ev-*`; vùng chạm 44px trong khối `@media (max-width: 767px), (pointer: coarse)`.
 
 - [ ] **Step 1: Viết test fail**
@@ -421,11 +424,12 @@ export function useEvaluationDraft(view: EvaluationView | null): {
   - Màn hình Trưởng phòng: dòng Trưởng phòng và dòng trung bình tính theo điểm đang gõ, bỏ người `excluded`; Duyệt chỉ bật ở `ready`, `approved`, `changed` khi không có sửa chưa lưu; nhãn `Duyệt lại` khi đã có bản duyệt; cảnh báo `1 người chưa có Mã NV`; tải Excel gọi `saveBlob`; Gửi thay hiện cho từng team chưa gửi; Thêm người chỉ hiện khi `candidates` có người.
   - **Lưu gặp 409:** báo lỗi, ô vẫn giữ số vừa gõ; tải lại view để lấy version mới rồi lưu lại được.
   - Nhân viên mở thẳng URL: hiện lỗi quyền từ API, không hiện bảng. Tháng sau bị khóa khi tháng kế chưa bắt đầu. Rời trang khi `dirty` thì hỏi.
-  - Nav: `navFor('manager')` có 10 mục; `navFor('staff')` không đổi; `activeSection('/reports/evaluation')?.href` là `/reports`.
+  - Nav: `navFor('manager')` có 10 mục; `sectionsFor('manager')` và `sectionsFor('head')` có 7 mục, `/evaluation` ngay sau `/reports`; `navFor('staff')`, `sectionsFor('staff')` không đổi; `activeSection('/evaluation')?.href` là `/evaluation`. Rail của `head` có 7 link.
+  - Trang chủ: Trưởng phòng và Phó Trưởng phòng có ô "Đánh giá nhân viên" dẫn tới `/evaluation` kèm chữ `Chấm điểm, duyệt, xuất Excel`; số ô có mô tả từ 8 thành 9; Nhân viên vẫn 5 ô, không có ô này.
 - [ ] **Step 2:** `pnpm --filter @ts24-htkh/web test` → FAIL.
 - [ ] **Step 3:** Viết màn hình.
 - [ ] **Step 4:** Test PASS. Chạy web local với seed, đi hết luồng: hai Quản lý chấm và gửi, Trưởng phòng gửi thay team 3, duyệt, tải file, sửa, duyệt lại.
-- [ ] **Step 5:** Chụp vào `docs/superpowers/specs/danh-gia-nhan-vien-shots/` bằng dữ liệu seed: 1440 và 375px, sáng và tối, cả hai vai trò; mở app Tauri (`pnpm --filter @ts24-htkh/desktop dev:desktop`) thử tải file.
+- [ ] **Step 5:** Chụp vào `docs/superpowers/specs/danh-gia-nhan-vien-shots/` bằng dữ liệu seed: 1440 và 375px, sáng và tối, cả hai vai trò; kèm trang chủ và thanh bên ở 1440 và 375px (đo nút thanh đáy ≥ 44px); mở app Tauri (`pnpm --filter @ts24-htkh/desktop dev:desktop`) thử tải file.
 - [ ] **Step 6:** `git commit -m "feat(web): màn hình đánh giá nhân viên"`
 
 ---

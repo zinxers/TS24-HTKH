@@ -107,7 +107,9 @@ Quy tắc ghi:
 
 ## Giao diện
 
-- Trang `/reports/evaluation`, là tab "Đánh giá nhân viên" trong mục Báo cáo tổng hợp (mục này hiện chưa có tab, thêm hai tab). Chỉ hiện với Trưởng phòng và Phó Trưởng phòng.
+- Trang `/evaluation`, là mục riêng "Đánh giá nhân viên" trên thanh bên, ngang cấp và ngay sau Báo cáo tổng hợp, có icon riêng (người dùng quyết định 2026-12-26). Chỉ hiện với Trưởng phòng và Phó Trưởng phòng.
+- Trang chủ có ô lối tắt "Đánh giá nhân viên" với phần diễn giải "Chấm điểm, duyệt, xuất Excel", cùng kiểu các ô khác.
+- Điện thoại: thanh đáy thành 7 nút, bỏ khe giữa các nút để mỗi nút vẫn từ 44px ở màn 375px.
 - Máy tính: một bảng, cột tên dính trái; "Công việc" mở phần chữ ngay dưới dòng. Trưởng phòng thấy cả phòng trong một bảng, có dòng tên team, trạng thái từng team ở trên.
 - Dưới 768px: mỗi người một thẻ, không cuộn ngang.
 - Ô sai (vượt mức, không phải số) báo tại ô và không lưu được.

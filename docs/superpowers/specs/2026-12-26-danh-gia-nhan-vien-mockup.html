@@ -6,9 +6,12 @@
 <title>Mẫu: Đánh giá nhân viên (dữ liệu giả)</title>
 <link rel="stylesheet" href="../../../apps/web/src/app/globals.css">
 <link rel="stylesheet" href="../../../apps/web/src/app/controls.css">
+<link rel="stylesheet" href="../../../apps/web/src/app/home.css">
+<link rel="stylesheet" href="../../../apps/web/src/app/shell.css">
 <style>
 :root{--font-inter:Inter}
 body{margin:0;font:14px/1.4 var(--font);color:var(--ink);background:#b9ad9e url("../../../apps/web/public/bg/wallpaper-blur.webp") center/cover fixed}
+.holder{position:relative;max-width:1360px;margin:20px auto 60px;padding-left:34px}.holder .page{margin:0;max-width:none;padding-left:62px}[hidden]{display:none!important}
 .demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 24px;background:#181818;color:#fff;font-size:13px}
 .page{max-width:1360px;margin:20px auto 60px;padding:32px 38px;border-radius:var(--r-panel);background:var(--panel);box-sizing:border-box}
 h1{margin:0 0 4px;font-size:var(--fs-title);font-weight:600;letter-spacing:-.4px}
@@ -45,6 +48,7 @@ tr.off td:not(.nm):not(.act){opacity:.4}
 tr.work label{display:block;margin:0 0 6px;font-weight:600}.chk{display:flex!important;gap:8px;align-items:center;margin:10px 0 0!important;font-weight:400!important}
 .lab{display:none}
 @media(max-width:767px){
+ .holder{margin:0;padding:0}.holder .page{padding:20px 14px 100px}.rail{gap:0}
  .page{margin:0;padding:20px 14px 40px;border-radius:0}h1{font-size:var(--fs-display)}
  .sp{display:none}.acts{width:100%}.acts .btn{flex:1}
  .wrap{overflow:visible;max-height:none;border:0;background:none;box-shadow:none}
@@ -65,7 +69,9 @@ tr.work label{display:block;margin:0 0 6px;font-weight:600}.chk{display:flex!imp
  <button class="chip" data-role="head" aria-pressed="false">Trưởng phòng</button>
  <button class="chip" id="theme">Sáng / Tối</button>
 </div>
-<main class="page">
+<div class="holder"><nav class="rail" id="rail" aria-label="Điều hướng chính"></nav>
+<main class="page content" id="home" hidden><section class="home-hello"><h1>Xin chào, Nguyễn Văn Trưởng</h1><p><span class="role">Trưởng phòng</span></p></section><nav class="home-links" id="links"></nav></main>
+<main class="page" id="ev">
  <h1>Đánh giá nhân viên</h1>
  <p class="sub" id="sub"></p>
  <div class="bar">
@@ -77,7 +83,7 @@ tr.work label{display:block;margin:0 0 6px;font-weight:600}.chk{display:flex!imp
   <colgroup><col style="width:190px"><col span="2" style="width:66px"><col style="width:58px"><col span="3" style="width:66px"><col style="width:58px"><col span="3" style="width:66px"><col style="width:58px"><col style="width:66px"><col style="width:92px"><col style="width:104px"></colgroup>
   <thead><tr class="g"><th class="nm" style="border:0">Nhân viên</th><th colspan="3">Chất lượng hỗ trợ (40)</th><th colspan="4">Năng suất, tiến độ (35)</th><th colspan="4">Ticket, quy trình (25)</th><th colspan="3">Kết quả</th></tr>
   <tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div>
-</main>
+</main></div>
 <script>
 const C=[['CSAT',20],['QA Audit',20],['SLA',15],['Solved',10],['Re-open',10],['Chuẩn hóa',10],['Ghi chú',10],['Kỷ luật',5]];
 const G=[[0,1],[2,3,4],[5,6,7]],GN=['Nhóm 1','Nhóm 2','Nhóm 3'];
@@ -111,5 +117,14 @@ $('tb').addEventListener('change',e=>{const k=e.target.closest('tr')?.dataset.k;
  if(e.target.dataset.i){p[3][e.target.dataset.i]=Math.min(C[e.target.dataset.i][1],Math.max(0,+e.target.value.replace(',','.')||0))}else if(e.target.tagName=='SELECT')p[4]=e.target.value=='Loại C';draw()});
 const q=new URLSearchParams(location.search);if(q.get('role')){role=q.get('role');open=''}draw();
 document.querySelectorAll('[data-role]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.role==role));
+const P={"home": "<path d=\"M3 10.5 12 3l9 7.5M5 9.5V20h5v-6h4v6h5V9.5\" />", "kpi": "<path d=\"M4 20V10m6 10V4m6 16v-7m4 7H2\" />", "mine": "<path d=\"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0\" />", "rates": "<path d=\"M12 3v18M16 7.5c0-1.4-1.8-2.5-4-2.5s-4 1.1-4 2.5 1.8 2.5 4 2.5 4 1.1 4 2.5-1.8 2.5-4 2.5-4-1.1-4-2.5\" />", "team": "<path d=\"M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0m1-9.2a3 3 0 0 0 0-5.6M21 20a5 5 0 0 0-4-4.9\" />", "reports": "<path d=\"M6 3h9l4 4v14H6V3Zm8 0v5h5M9 13h7M9 17h7\" />", "accounts": "<path d=\"M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Zm-3 9 2 2 4-4\" />", "schedule": "<path d=\"M4 6h16v14H4V6Zm0 4h16M8 3v5m8-5v5M8 14h2m4 0h2m-8 3h2\" />", "ts24": "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1m1 5.7a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\" />", "evaluation": "<path d=\"M9 4H6v17h12V4h-3M9 3h6v3H9V3Zm0 10 2 2 4-4\" />"};
+const N=[['home','Trang chủ',''],['kpi','Báo cáo KPI','Nhập ticket kỳ đang chạy'],['ts24','TS24 Helpdesk','Tạo, đóng ticket, gửi email'],['schedule','Lịch làm việc','Trực T7, OFF chiều theo tuần'],['reports','Báo cáo tổng hợp','WR/MR/QR/YR, đối soát, xlsx'],['evaluation','Đánh giá nhân viên','Chấm điểm, duyệt, xuất Excel'],['accounts','Quản lý tài khoản','Thêm, khoá, phân team']];
+const H=[N[1],N[2],['mine','KPI của tôi','Các kỳ đã gửi, kết quả'],['rates','Đơn giá KPI','Đơn giá theo loại việc'],N[3],['team','KPI theo team','So sánh team, chi tiết người'],N[4],N[5],N[6]];
+const g=k=>`<svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
+let page=new URLSearchParams(location.search).get('page')||'evaluation';
+function shell(){$('rail').innerHTML=N.map(x=>`<a href="#" data-p="${x[0]}" aria-label="${x[1]}" ${x[0]==page?'aria-current="page"':''}>${x[0]==page?'<span class="rail-ind"></span>':''}${g(x[0])}<span class="tip">${x[1]}</span></a>`).join('');
+ $('ev').hidden=page=='home';$('home').hidden=page!='home';
+ $('links').innerHTML=H.map(x=>`<a class="home-link" href="#" data-p="${x[0]}"><span class="ic">${g(x[0])}</span><span class="tx"><span class="t">${x[1]}</span><span class="d">${x[2]}</span></span><span class="go" aria-hidden="true">›</span></a>`).join('')}
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-p]');if(!a)return;e.preventDefault();if(a.dataset.p=='home'||a.dataset.p=='evaluation'){page=a.dataset.p;shell()}});shell();
 </script>
 </body></html>
