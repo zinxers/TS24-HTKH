@@ -1,4 +1,4 @@
-import { EmailTakenError, type UpdateUserPatch, type UserRow } from '@ts24-htkh/db';
+import { EmailTakenError, EmployeeCodeTakenError, type UpdateUserPatch, type UserRow } from '@ts24-htkh/db';
 import type {
   AccountCreateInput,
   AccountStatus,
@@ -19,6 +19,7 @@ import { AccountPolicy, MSG_FORBIDDEN, MSG_NOT_FOUND } from './account.policy';
 
 const MSG_PASSWORD = 'Mật khẩu phải dài 8 đến 128 ký tự';
 const MSG_EMAIL_TAKEN = 'Email đã có tài khoản';
+const MSG_CODE_TAKEN = 'Mã NV đã dùng cho người khác';
 const MSG_FIRST_CHANGE =
   'Tài khoản này chưa đổi mật khẩu lần đầu. Chủ tài khoản cần đăng nhập và đổi mật khẩu trước';
 const MSG_NO_TEAM = 'Team không tồn tại';
@@ -94,10 +95,17 @@ export class AccountService {
         patch.teamId = input.teamId;
         detail.teamId = { from: target.team_id, to: input.teamId };
       }
+      if (input.employeeCode !== undefined && input.employeeCode !== target.employee_code) {
+        patch.employeeCode = input.employeeCode;
+        detail.employeeCode = { from: target.employee_code, to: input.employeeCode };
+      }
       if (Object.keys(patch).length === 0) return target;
 
       if (patch.role === 'manager') this.assertOwnPassword(target);
-      const updated = await users.update(id, patch);
+      const updated = await users.update(id, patch).catch((error: unknown) => {
+        if (error instanceof EmployeeCodeTakenError) throw new ConflictError(MSG_CODE_TAKEN);
+        throw error;
+      });
       await audit.record({ actorId: actor.id, action: 'account.update', targetId: id, detail });
       if (patch.role !== undefined || patch.teamId !== undefined) await sessions.deleteByUser(id);
       return updated;

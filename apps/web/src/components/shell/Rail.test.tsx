@@ -25,10 +25,10 @@ describe('Rail', () => {
     expect(screen.queryByRole('link', { name: 'Quản lý tài khoản' })).toBeNull();
   });
 
-  it('head ở /accounts: 6 mục, Quản lý tài khoản đang chọn', () => {
+  it('head ở /accounts: 7 mục, Quản lý tài khoản đang chọn', () => {
     path.current = '/accounts';
     render(<Rail role="head" />);
-    expect(screen.getAllByRole('link')).toHaveLength(6);
+    expect(screen.getAllByRole('link')).toHaveLength(7);
     expect(screen.getByRole('link', { name: 'Quản lý tài khoản' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Trang chủ' })).not.toHaveAttribute('aria-current');
   });

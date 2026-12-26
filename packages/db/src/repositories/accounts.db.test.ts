@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { Sql } from '../client';
 import { appSql, inRollback } from '../test/db';
 import { AuditLogRepository } from './audit-log.repository';
-import { EmailTakenError, UserRepository } from './user.repository';
+import { EmailTakenError, EmployeeCodeTakenError, UserRepository } from './user.repository';
 
 afterAll(async () => {
   await appSql().end();
@@ -113,6 +113,39 @@ describe('UserRepository: tài khoản', () => {
       expect((await users.findByIdForUpdate(u.id))?.avatar_key).toBe(key);
       expect((await users.listActive({})).find((x) => x.id === u.id)?.avatar_key).toBe(key);
       expect((await users.update(u.id, { avatarKey: null })).avatar_key).toBeNull();
+    });
+  });
+
+  it('employee_code: giữ số 0 đầu, đọc ở mọi truy vấn, gỡ về null', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const users = new UserRepository(tx);
+      const u = await newStaff(tx, 'ma.nv@example.com');
+      expect(u.employee_code).toBeNull();
+      expect((await users.update(u.id, { employeeCode: '0417' })).employee_code).toBe('0417');
+      expect((await users.findById(u.id))?.employee_code).toBe('0417');
+      expect((await users.listActive({})).find((x) => x.id === u.id)?.employee_code).toBe('0417');
+      expect((await users.update(u.id, { employeeCode: null })).employee_code).toBeNull();
+    });
+  });
+
+  it('employee_code trùng tài khoản chưa xóa → EmployeeCodeTakenError', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const users = new UserRepository(tx);
+      const a = await newStaff(tx, 'ma.a@example.com');
+      const b = await newStaff(tx, 'ma.b@example.com');
+      await users.update(a.id, { employeeCode: 'TEST-01' });
+      await expect(users.update(b.id, { employeeCode: 'TEST-01' })).rejects.toBeInstanceOf(EmployeeCodeTakenError);
+    });
+  });
+
+  it('xóa mềm một người thì mã dùng lại được', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const users = new UserRepository(tx);
+      const a = await newStaff(tx, 'ma.a@example.com');
+      const b = await newStaff(tx, 'ma.b@example.com');
+      await users.update(a.id, { employeeCode: 'TEST-01' });
+      await users.softDelete(a.id, await headId(tx));
+      expect((await users.update(b.id, { employeeCode: 'TEST-01' })).employee_code).toBe('TEST-01');
     });
   });
 

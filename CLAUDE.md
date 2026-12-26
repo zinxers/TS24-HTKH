@@ -77,6 +77,7 @@ Hệ thống cũ **đã dừng 2026-12-17**; TS24-HTKH chạy production (ADR-00
 
 - **Kỳ TS24:** tuần = thứ Sáu tuần trước → hết thứ Năm; tháng N = ngày 16 tháng N-1 → hết ngày 15 tháng N; quý cố định (Quý 4 = 16/09 → 15/12, Quý 1 = 16/12 năm trước → 15/03); năm N = 16/12 năm N-1 → hết 15/12 năm N. Chỉ tính bằng `@ts24-htkh/shared` (`period`, `quarter`).
 - **Lịch làm việc:** tuần lịch = thứ Hai → thứ Bảy; tháng N gồm các tuần có thứ Sáu nằm trong tháng dương lịch N. Chỉ Trưởng phòng sửa và công bố.
+- **Đánh giá nhân viên:** Phó Trưởng phòng (`manager`) chấm team mình và gửi; Trưởng phòng sửa, duyệt, tải Excel bản đã duyệt (`docs/specs/danh-gia-nhan-vien.md`).
 - **Đúng một Trưởng phòng** (unique index `ux_one_head`); tài khoản Trưởng phòng không xóa được.
 - **Email là ID cố định:** trigger chặn đổi email; cần email khác thì tạo tài khoản mới, khóa tài khoản cũ.
 - Phó phòng phụ trách team được cấp vai trò `manager` của team đó.

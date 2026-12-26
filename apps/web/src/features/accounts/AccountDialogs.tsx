@@ -113,6 +113,8 @@ export function EditAccountDialog({
       onSubmit={(d) => {
         const input: AccountUpdateInput = {};
         if (str(d, 'fullName').trim() !== account.fullName) input.fullName = str(d, 'fullName');
+        const code = str(d, 'employeeCode').trim();
+        if (code !== (account.employeeCode ?? '')) input.employeeCode = code || null;
         if (roleTeam && str(d, 'role') !== account.role) input.role = str(d, 'role') as AccountUpdateInput['role'];
         if (roleTeam && str(d, 'teamId') !== account.teamId) input.teamId = str(d, 'teamId');
         onSubmit(input);
@@ -120,6 +122,11 @@ export function EditAccountDialog({
     >
       <Field label="Họ tên">
         {(id) => <input id={id} name="fullName" defaultValue={account.fullName} required maxLength={100} />}
+      </Field>
+      <Field label="Mã NV">
+        {(id) => (
+          <input id={id} name="employeeCode" defaultValue={account.employeeCode ?? ''} maxLength={20} autoComplete="off" />
+        )}
       </Field>
       {roleTeam && <RoleTeamFields me={me} teams={teams} role={account.role} teamId={account.teamId} />}
     </FormDialog>

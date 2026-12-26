@@ -1,6 +1,6 @@
 import type { Role } from '@ts24-htkh/shared';
 
-export type NavIcon = 'home' | 'kpi' | 'mine' | 'rates' | 'team' | 'reports' | 'accounts' | 'schedule' | 'ts24';
+export type NavIcon = 'home' | 'kpi' | 'mine' | 'rates' | 'team' | 'reports' | 'accounts' | 'schedule' | 'ts24' | 'evaluation';
 /** lead: chỉ Trưởng phòng/Quản lý (gợi ý giao diện; luật nằm ở backend). */
 export interface NavItem {
   href: string;
@@ -18,6 +18,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/schedule', label: 'Lịch làm việc', icon: 'schedule' },
   { href: '/team', label: 'KPI theo team', icon: 'team', lead: true },
   { href: '/reports', label: 'Báo cáo tổng hợp', icon: 'reports', lead: true },
+  { href: '/evaluation', label: 'Đánh giá nhân viên', icon: 'evaluation', lead: true },
   { href: '/accounts', label: 'Quản lý tài khoản', icon: 'accounts', lead: true },
 ];
 
@@ -66,6 +67,7 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   { href: '/schedule', label: 'Lịch làm việc', icon: 'schedule' },
   { href: '/reports', label: 'Báo cáo tổng hợp', icon: 'reports', lead: true },
+  { href: '/evaluation', label: 'Đánh giá nhân viên', icon: 'evaluation', lead: true },
   { href: '/accounts', label: 'Quản lý tài khoản', icon: 'accounts', lead: true },
 ];
 

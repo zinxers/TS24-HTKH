@@ -126,3 +126,15 @@ export type Ts24Action = 'ts24.use';
 export function canTs24(actor: CurrentUser, action: Ts24Action): boolean {
   return action === 'ts24.use' && Boolean(actor.id);
 }
+
+export type EvaluationAction = 'evaluation.view' | 'evaluation.score' | 'evaluation.approve' | 'evaluation.export';
+
+/**
+ * Đánh giá nhân viên. `scope` = teamId, hoặc 'dept' cho dòng Trưởng phòng, duyệt, xuất.
+ * Trưởng phòng mọi việc; Quản lý chỉ xem và chấm team mình; Nhân viên không.
+ */
+export function canEvaluate(actor: CurrentUser, action: EvaluationAction, scope: string): boolean {
+  if (actor.role === 'head') return true;
+  const own = actor.role === 'manager' && actor.teamId !== null && actor.teamId === scope;
+  return own && (action === 'evaluation.view' || action === 'evaluation.score');
+}

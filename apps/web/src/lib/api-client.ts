@@ -32,6 +32,7 @@ import type {
 } from '@ts24-htkh/shared';
 import { downloadXlsx, patchJson, postJson, putJson, request } from './api-request';
 import { ts24Api } from './api-client-ts24';
+import { evaluationApi } from './api-client-evaluation';
 import { kpiExcelApi } from './api-client-kpi';
 
 export { ApiError } from './api-request';
@@ -107,6 +108,7 @@ export const apiClient = {
       downloadXlsx(`/api/v1/reports/reconcile/file?from=${range.from}&to=${range.to}`, 'doi-soat.xlsx'),
   },
   ts24: ts24Api,
+  evaluation: evaluationApi,
   holidays: {
     list: async (range: HolidayRange) =>
       (await request<{ holidays: Holiday[] }>(`/holidays?from=${range.from}&to=${range.to}`)).holidays,

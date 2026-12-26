@@ -112,6 +112,9 @@ describe('tương phản nền sáng và dấu chỗ đang đứng', () => {
   it.each([
     ['kpi.css', '.kin'],
     ['kpi.css', '.import-text'],
+    ['evaluation.css', '.ev-in'],
+    ['evaluation.css', '.ev-pick'],
+    ['evaluation.css', '.ev-work textarea'],
     ['reports.css', '.nf input'],
     ['reports.css', '.nf textarea'],
     ['ts24.css', '.ts24-card input'],

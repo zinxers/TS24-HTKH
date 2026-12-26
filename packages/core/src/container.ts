@@ -2,6 +2,7 @@ import {
   AuditLogRepository,
   createSql,
   Database,
+  EvaluationRepository,
   KpiRateRepository,
   KpiReportRepository,
   KpiTeamRepository,
@@ -30,6 +31,7 @@ import { TeamKpiService } from './modules/kpi/team-kpi.service';
 import { ReconcileService } from './modules/reports/reconcile.service';
 import { ReportService } from './modules/reports/report.service';
 import { HolidayService } from './modules/holidays/holiday.service';
+import { EvaluationService } from './modules/evaluation/evaluation.service';
 import { ScheduleService } from './modules/schedule/schedule.service';
 import { Ts24SessionService } from './modules/ts24/ts24-session.service';
 import { Ts24TemplateService } from './modules/ts24/ts24-template.service';
@@ -47,6 +49,7 @@ export interface Container {
   reportService: ReportService;
   reconcileService: ReconcileService;
   scheduleService: ScheduleService;
+  evaluationService: EvaluationService;
   holidayService: HolidayService;
   ts24SessionService: Ts24SessionService;
   ts24TemplateService: Ts24TemplateService;
@@ -73,6 +76,7 @@ export function getContainer(): Container {
           reportNotes: new ReportNoteRepository(tx),
           schedules: new WorkScheduleRepository(tx),
           holidays: new HolidayRepository(tx),
+          evaluations: new EvaluationRepository(tx),
           ts24Sessions: new Ts24SessionRepository(tx),
         }),
       ),
@@ -142,6 +146,13 @@ export function getContainer(): Container {
       uow,
       templates,
       holidays,
+    }),
+    evaluationService: new EvaluationService({
+      users,
+      teams,
+      evaluations: new EvaluationRepository(sql),
+      uow,
+      templates,
     }),
     holidayService: new HolidayService({ holidays, uow }),
     ts24SessionService,

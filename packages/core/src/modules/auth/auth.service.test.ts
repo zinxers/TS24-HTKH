@@ -173,6 +173,7 @@ class Fake {
       failed_login_count: u.failed_login_count,
       login_blocked_until: u.login_blocked_until,
       avatar_key: null,
+      employee_code: null,
       must_change_password: u.must_change_password,
       created_at: NOW.toISOString(),
       updated_at: NOW.toISOString(),

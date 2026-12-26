@@ -14,6 +14,7 @@ export function toAccountView(row: UserRow, teamName: string | null): AccountVie
     teamName,
     status: row.status as AccountStatus,
     avatarKey: row.avatar_key,
+    employeeCode: row.employee_code,
     createdAt: row.created_at,
   };
 }

@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "app_user": {
                   Row: {
-                    "avatar_key": string | null,"created_at": string,"deleted_at": string | null,"deleted_by": string | null,"email": string,"failed_login_count": number,"full_name": string,"id": string,"login_blocked_until": string | null,"must_change_password": boolean,"password_hash": string | null,"role": string,"status": string,"team_id": string | null,"updated_at": string
+                    "avatar_key": string | null,"created_at": string,"deleted_at": string | null,"deleted_by": string | null,"email": string,"employee_code": string | null,"failed_login_count": number,"full_name": string,"id": string,"login_blocked_until": string | null,"must_change_password": boolean,"password_hash": string | null,"role": string,"status": string,"team_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_key"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"email": string,"failed_login_count"?: number,"full_name": string,"id"?: string,"login_blocked_until"?: string | null,"must_change_password"?: boolean,"password_hash"?: string | null,"role": string,"status"?: string,"team_id"?: string | null,"updated_at"?: string
+                    "avatar_key"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"email": string,"employee_code"?: string | null,"failed_login_count"?: number,"full_name": string,"id"?: string,"login_blocked_until"?: string | null,"must_change_password"?: boolean,"password_hash"?: string | null,"role": string,"status"?: string,"team_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_key"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"email"?: string,"failed_login_count"?: number,"full_name"?: string,"id"?: string,"login_blocked_until"?: string | null,"must_change_password"?: boolean,"password_hash"?: string | null,"role"?: string,"status"?: string,"team_id"?: string | null,"updated_at"?: string
+                    "avatar_key"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"email"?: string,"employee_code"?: string | null,"failed_login_count"?: number,"full_name"?: string,"id"?: string,"login_blocked_until"?: string | null,"must_change_password"?: boolean,"password_hash"?: string | null,"role"?: string,"status"?: string,"team_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -70,6 +70,26 @@ isOneToOne: false
     },{
       foreignKeyName: "audit_log_target_id_fkey"
       columns: ["target_id"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"evaluation_month": {
+                  Row: {
+                    "approved": Json | null,"approved_at": string | null,"approved_by": string | null,"created_at": string,"month": string,"submissions": NonNullable<Json>,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved"?: Json | null,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"month": string,"submissions"?: NonNullable<Json>,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "approved"?: Json | null,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"month"?: string,"submissions"?: NonNullable<Json>,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "evaluation_month_approved_by_fkey"
+      columns: ["approved_by"]
 isOneToOne: false
       referencedRelation: "app_user"
       referencedColumns: ["id"]
@@ -174,6 +194,38 @@ isOneToOne: false
     },{
       foreignKeyName: "report_note_updated_by_fkey"
       columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"staff_evaluation": {
+                  Row: {
+                    "created_at": string,"csat": number | null,"discipline": number | null,"excluded": boolean,"id": string,"month": string,"notes": number | null,"qa": number | null,"reopen": number | null,"sla": number | null,"solved": number | null,"surplus": boolean,"tagging": number | null,"team_id": string | null,"updated_at": string,"updated_by": string,"user_id": string,"version": number,"work": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"csat"?: number | null,"discipline"?: number | null,"excluded"?: boolean,"id"?: string,"month": string,"notes"?: number | null,"qa"?: number | null,"reopen"?: number | null,"sla"?: number | null,"solved"?: number | null,"surplus"?: boolean,"tagging"?: number | null,"team_id"?: string | null,"updated_at"?: string,"updated_by": string,"user_id": string,"version"?: number,"work"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"csat"?: number | null,"discipline"?: number | null,"excluded"?: boolean,"id"?: string,"month"?: string,"notes"?: number | null,"qa"?: number | null,"reopen"?: number | null,"sla"?: number | null,"solved"?: number | null,"surplus"?: boolean,"tagging"?: number | null,"team_id"?: string | null,"updated_at"?: string,"updated_by"?: string,"user_id"?: string,"version"?: number,"work"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_evaluation_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "team"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "staff_evaluation_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "staff_evaluation_user_id_fkey"
+      columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "app_user"
       referencedColumns: ["id"]

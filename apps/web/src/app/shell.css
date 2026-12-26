@@ -52,7 +52,7 @@
 .rail .tip { position: absolute; left: 62px; z-index: 2; white-space: nowrap; padding: 6px 10px; border-radius: var(--r-chip); background: var(--glass-strong); backdrop-filter: var(--blur); color: var(--ink); font-size: var(--fs-small); font-weight: 500; box-shadow: var(--shadow-pop); opacity: 0; transform: translateX(-6px); pointer-events: none; transition: opacity 0.2s, transform 0.3s var(--ease); }
 .rail a:hover .tip, .rail a:focus-visible .tip { opacity: 1; transform: none; }
 @media (max-width: 767px) {
-  .rail { position: fixed; top: auto; left: 12px; right: 12px; bottom: 14px; z-index: 30; width: auto; padding: 7px; flex-direction: row; justify-content: space-between; }
+  .rail { position: fixed; top: auto; left: 12px; right: 12px; bottom: 14px; z-index: 30; width: auto; padding: 7px; flex-direction: row; justify-content: space-between; gap: 0; }
   .rail-logo, .rail .tip { display: none; }
   .rail a { width: 46px; height: 46px; }
 }

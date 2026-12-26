@@ -1,4 +1,4 @@
-import { EmailTakenError, type AuditEntry, type TeamRow, type UserRow } from '@ts24-htkh/db';
+import { EmailTakenError, EmployeeCodeTakenError, type AuditEntry, type TeamRow, type UserRow } from '@ts24-htkh/db';
 import type { CurrentUser, Role } from '@ts24-htkh/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AuthError, ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors';
@@ -22,6 +22,7 @@ function row(id: string, role: Role, teamId: string | null, status = 'active'): 
     login_blocked_until: null,
     avatar_key: null,
     must_change_password: false,
+    employee_code: null,
     created_at: '2026-11-18T00:00:00.000Z',
     updated_at: '2026-11-18T00:00:00.000Z',
     deleted_at: null,
@@ -46,6 +47,7 @@ class Fake {
   calls: string[] = [];
   hashes: [string, string, boolean][] = [];
   createError: Error | undefined;
+  updateError: Error | undefined;
 
   constructor() {
     for (const r of [
@@ -89,7 +91,8 @@ class Fake {
       this.users.set('NEW', r);
       return r;
     },
-    update: async (id: string, patch: { fullName?: string; role?: Role; teamId?: string | null }) => {
+    update: async (id: string, patch: { fullName?: string; role?: Role; teamId?: string | null; employeeCode?: string | null }) => {
+      if (this.updateError) throw this.updateError;
       this.calls.push(`update:${id}:${patch.role ?? ''}`);
       const r = this.users.get(id)!;
       const next = {
@@ -97,6 +100,7 @@ class Fake {
         full_name: patch.fullName ?? r.full_name,
         role: patch.role ?? r.role,
         team_id: patch.teamId === undefined ? r.team_id : patch.teamId,
+        employee_code: patch.employeeCode === undefined ? r.employee_code : patch.employeeCode,
       };
       this.users.set(id, next);
       return { ...next };
@@ -285,6 +289,26 @@ describe('ghi audit_log và xóa phiên', () => {
   it('Trưởng phòng đổi họ tên chính mình được; đổi vai trò chính mình → ForbiddenError', async () => {
     await expect(service.update(actor('H'), 'H', { fullName: 'TP' })).resolves.toMatchObject({ fullName: 'TP' });
     await expect(service.update(actor('H'), 'H', { role: 'manager' })).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it.each(['SA', 'H'])('Trưởng phòng sửa Mã NV của %s: ghi audit, không xóa phiên', async (id) => {
+    await expect(service.update(actor('H'), id, { employeeCode: '0417' })).resolves.toMatchObject({ employeeCode: '0417' });
+    expect(fake.audits).toEqual([
+      { actorId: 'H', action: 'account.update', targetId: id, detail: { employeeCode: { from: null, to: '0417' } } },
+    ]);
+    expect(fake.deletedSessions).toEqual([]);
+  });
+
+  it('Quản lý sửa Mã NV → ForbiddenError', async () => {
+    await expect(service.update(actor('M'), 'SA', { employeeCode: '0417' })).rejects.toBeInstanceOf(ForbiddenError);
+    expect(fake.audits).toEqual([]);
+  });
+
+  it('Mã NV trùng → ConflictError', async () => {
+    fake.updateError = new EmployeeCodeTakenError();
+    await expect(service.update(actor('H'), 'SA', { employeeCode: '0417' })).rejects.toEqual(
+      new ConflictError('Mã NV đã dùng cho người khác'),
+    );
   });
 
   it('lock: audit account.lock, xóa phiên và phiên TS24; unlock: account.unlock, không xóa phiên', async () => {
