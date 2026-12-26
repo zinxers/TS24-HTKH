@@ -21,7 +21,7 @@ const nva: Cand = { id: 2, name: 'Nguyễn A', vat: '0301', email: 'A@a.vn; b@a.
 
 /** `byVat` trả cho truy vấn `vat in`, `byName` cho `name ilike`. */
 function setup(byVat: Cand[], byName: Cand[] = [], sent: { mst: string; title: string }[] = []) {
-  const recentEmails = vi.fn(async (_userId: string, _since: Date) => sent);
+  const recentEmails = vi.fn<(userId: string, since: Date) => Promise<typeof sent>>(async () => sent);
   const load = vi.fn(async () => new Uint8Array([9]));
   const callKw = vi.fn(async (_sid: string, _m: string, _k: string, args: unknown[][][]) =>
     (args[0]![0]![1] === 'in' ? byVat : byName) as Cand[]);
