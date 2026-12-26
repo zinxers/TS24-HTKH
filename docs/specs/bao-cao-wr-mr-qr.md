@@ -14,6 +14,7 @@ Chuyển sang `@ts24-htkh/shared` (`report.ts`), `@ts24-htkh/xlsx-report`, `pack
 - **MR:** `B9` = `B23` = tổng; `C23` = mũi tên so với tháng trước cùng phạm vi (`null` khi kỳ đang chạy); xóa trống `C24`-`C28`.
 - **QR:** `B9` = tổng; dòng 34 mỗi team = làm tròn(total / people, 1 chữ số) khi people > 0.
 - **YR:** số liệu như WR, không có ô tổng (xem mục Báo cáo năm).
+- **Mẫu MR:** khác bản gốc ở ô Backlog `B15`: dùng kiểu của `B13` để chữ xuống dòng (2026-12-26).
 - **Chiều cao dòng:** tự giãn theo độ dài chữ, 15,75 pt mỗi dòng + 3 pt, tối đa 409 pt.
 - **Xem trước và file** cùng tính từ một tập ô, nên luôn khớp.
 

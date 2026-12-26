@@ -9,7 +9,7 @@ Trưởng phòng điền mục I của bảng Cả phòng (Báo cáo tổng hợ
 ## Phạm vi
 
 - Có: WR, MR, QR; chỉ phạm vi Cả phòng; chỉ các ô mục I.
-- Không: YR (không có Cả phòng), các mục khác (kể cả Repeat Rate ở mục III của WR và mục II của MR), tự lưu, đổi cơ sở dữ liệu, API hay mẫu Excel.
+- Không: YR (không có Cả phòng), các mục khác (kể cả Repeat Rate ở mục III của WR và mục II của MR), tự lưu, đổi cơ sở dữ liệu, API hay mẫu Excel (ngoại lệ người dùng duyệt 2026-12-26: ô Backlog `B15` của mẫu MR cho xuống dòng, vì `C15:E15` gộp ô làm chữ ghép bị cắt).
 
 ## Cách hoạt động
 
@@ -24,7 +24,7 @@ Trưởng phòng điền mục I của bảng Cả phòng (Báo cáo tổng hợ
 
 - **Trung bình:** trung bình cộng, tối đa 2 chữ số lẻ, ghi `98.67%` và `0.21h`. Nhận dấu thập phân `.` và `,`. MTTR ghi bằng phút đổi ra giờ.
 - **Team bỏ trống hoặc ghi chữ không đọc được số:** tính trên các team còn lại và báo rõ ô nào thiếu team nào.
-- **Ghép dòng:** theo thứ tự team, tên team đứng trước, bỏ team trống. Ô dài: tên team một dòng, nội dung ở các dòng sau. Backlog là ô một dòng (ô Excel của MR không xuống dòng) nên nối bằng `; `.
+- **Ghép dòng:** theo thứ tự team, tên team đứng trước, bỏ team trống. Ô dài: tên team một dòng, nội dung ở các dòng sau. Backlog là ô một dòng nên nối bằng `; `.
 - **Cả 3 team trống hoặc không đọc được:** giữ nguyên ô của Cả phòng.
 - **Quá 2.000 ký tự:** không tự cắt; Trưởng phòng rút gọn rồi mới lưu được.
 
