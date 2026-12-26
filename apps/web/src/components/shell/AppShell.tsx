@@ -107,6 +107,7 @@ export function AppShell({ userMenu, badges, passwordGate, children }: AppShellP
           <div className="frame">
             <Rail role={role} />
             <main ref={main} tabIndex={-1} className="panel">
+              <div className="panel-bg" aria-hidden="true" />
               {/* Chỉ phần này có transform; AppBar, rail ở ngoài để menu position:fixed đo đúng. */}
               <div key={pathname} className="content wide view-enter">
                 {body}

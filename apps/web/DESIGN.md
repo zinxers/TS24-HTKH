@@ -253,10 +253,11 @@ Dưới 768px: rail thành hàng cố định ở đáy, dock nằm dưới AppB
 - **Thẻ** (`--shadow-card`: inset sáng 1px + `0 18px 40px -30px`): thẻ trong panel.
 - **Nổi** (`--shadow-pop`: `0 30px 70px -22px rgba(30,22,14,.42), 0 4px 14px -6px rgba(30,22,14,.12)`): hộp thoại, menu, tooltip, toast.
 - **Chấm chỉ báo** (`--dot`: `0 8px 20px -8px rgba(0,0,0,.35)`): chỉ báo trắng của rail và dock.
-- **Làm mờ**: `--blur` = `blur(30px) saturate(1.6)`; panel dùng `blur(44px) saturate(1.5)`.
+- **Làm mờ**: `--blur` = `blur(30px) saturate(1.6)`; panel dùng ảnh `public/bg/wallpaper-blur.webp` đã làm mờ sẵn (tương đương `blur(44px) saturate(1.5)`).
 
 ### Named Rules
 **The Before-Layer Rule.** Kính là `::before` (`inset:0; z-index:-1; border-radius:inherit`) mang `background`, `backdrop-filter`, viền và bóng; phần tử cha `isolation: isolate`. Chỉ viết `backdrop-filter`, **không viết tay `-webkit-backdrop-filter`**: Lightningcss gộp cặp thành chỉ bản có tiền tố và Chrome bỏ blur. Test `src/app/glass.css.test.ts` canh điều này.
+**The Pre-Blurred Panel Rule.** Panel dài bằng cả trang nên không dùng `backdrop-filter`: `.panel-bg` (`clip-path` theo bo góc) chứa `::before` `position: fixed` vẽ ảnh nền mờ sẵn, `--veil` và `--panel`. Đo 2026-12-26 (không GPU, CPU chậm 4 lần, 60 dòng KPI): cuộn 12–15 → 60 khung/giây. Không dùng `background-attachment: fixed` (vẽ lại mỗi khung hình). Test `src/app/perf.css.test.ts` canh.
 **The Opaque Fallback Rule.** `prefers-reduced-transparency: reduce` bỏ `backdrop-filter` và đổi sang nền đặc `light-dark()` (rail, AppBar, dock `#5f5850`/`#1c1814`; panel `#ebe5dd`/`#1e1a17`; bảng lệnh, tooltip `#faf8f5`/`#241f1c`), cả hộp thoại, popover, toast, đăng nhập.
 
 ## Shapes
