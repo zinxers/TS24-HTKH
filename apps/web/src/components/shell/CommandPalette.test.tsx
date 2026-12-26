@@ -42,6 +42,7 @@ describe('CommandPalette', () => {
       'Cấu hình TS24',
       'Lịch làm việc',
       'Báo cáo tổng hợp',
+      'Đánh giá nhân viên',
       'Quản lý tài khoản',
     ]);
   });

@@ -11,6 +11,7 @@ const PATHS: Record<NavIcon, ReactNode> = {
   accounts: <path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Zm-3 9 2 2 4-4" />,
   schedule: <path d="M4 6h16v14H4V6Zm0 4h16M8 3v5m8-5v5M8 14h2m4 0h2m-8 3h2" />,
   ts24: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1m1 5.7a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
+  evaluation: <path d="M9 4H6v17h12V4h-3M9 3h6v3H9V3Zm0 10 2 2 4-4" />,
 };
 
 /** Icon 20px, nét 1.75, currentColor; trang trí nên ẩn khỏi trình đọc màn hình. */

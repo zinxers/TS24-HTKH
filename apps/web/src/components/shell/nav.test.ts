@@ -10,7 +10,7 @@ describe('nav', () => {
   });
   it('navFor theo vai trò', () => {
     expect(navFor('staff').map((i) => i.href)).toEqual(['/', '/kpi', '/ts24', '/kpi/mine', '/kpi/rates', '/schedule']);
-    expect(navFor('manager')).toHaveLength(9);
+    expect(navFor('manager')).toHaveLength(10);
   });
 });
 
@@ -20,9 +20,11 @@ describe('nav: mục và tab con', () => {
     expect(s.map((i) => i.href)).toEqual(['/', '/kpi', '/ts24', '/schedule']);
     expect(s.find((i) => i.href === '/kpi')?.tabs?.map((t) => t.href)).not.toContain('/team');
   });
-  it.each(['manager', 'head'] as const)('sectionsFor(%s) đủ 6 mục, tab KPI có /team', (role) => {
+  it.each(['manager', 'head'] as const)('sectionsFor(%s) đủ 7 mục, tab KPI có /team', (role) => {
     const s = sectionsFor(role);
-    expect(s).toHaveLength(6);
+    expect(s).toHaveLength(7);
+    const hrefs = s.map((i) => i.href);
+    expect(hrefs[hrefs.indexOf('/reports') + 1]).toBe('/evaluation');
     expect(s.find((i) => i.href === '/kpi')?.tabs?.map((t) => t.href)).toContain('/team');
   });
   it('sectionsFor không sửa NAV_SECTIONS', () => {
@@ -33,6 +35,7 @@ describe('nav: mục và tab con', () => {
     expect(activeSection('/')?.href).toBe('/');
     expect(activeSection('/kpi/mine/')?.href).toBe('/kpi');
     expect(activeSection('/team')?.href).toBe('/kpi');
+    expect(activeSection('/evaluation')?.href).toBe('/evaluation');
     expect(activeSection('/ts24/abc')?.href).toBe('/ts24');
     expect(activeSection('/kpix')).toBeNull();
     expect(activeSection('/khong-co')).toBeNull();

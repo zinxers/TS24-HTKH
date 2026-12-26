@@ -20,6 +20,7 @@ const LINK_DESC: Record<string, string> = {
   '/schedule': 'Trực T7, OFF chiều theo tuần',
   '/team': 'So sánh team, chi tiết người',
   '/reports': 'WR/MR/QR/YR, đối soát, xlsx',
+  '/evaluation': 'Chấm điểm, duyệt, xuất Excel',
   '/accounts': 'Thêm, khoá, phân team',
 };
 

@@ -47,6 +47,10 @@ describe('vùng chạm 44px: màn dưới 768px hoặc màn chạm', () => {
     ['schedule.css', '.sch-chip'],
     ['schedule.css', '.hol-card .btn'],
     ['schedule.css', '.sch-table td button'],
+    ['evaluation.css', '.ev-in'],
+    ['evaluation.css', '.ev-pick'],
+    ['evaluation.css', '.ev-table .text-btn'],
+    ['evaluation.css', '.ev-teams .text-btn'],
     ['ts24.css', '.ts24-card input:not([type=checkbox], [type=radio], [type=file])'],
     ['ts24.css', '.ts24-card select'],
     ['ts24.css', '.ts24-card .odoo-select-btn'],
@@ -73,6 +77,12 @@ describe('vùng chạm 44px: màn dưới 768px hoặc màn chạm', () => {
     // Hai nút + đệm 6px mỗi bên; một nút + đệm 6px mỗi bên.
     expect(touch('kpi.css', '.entry-table col.c-x')).toContain('width: 100px');
     expect(touch('accounts.css', '.accounts-table col.c-actions')).toContain('width: 56px');
+  });
+
+  it('thanh đáy điện thoại: 7 nút 46px sát nhau, vừa màn 375px', () => {
+    const narrow = blocks(css('shell.css'), '@media (max-width: 767px)');
+    expect(rules(narrow, '.rail')).toContain('gap: 0');
+    expect(rules(narrow, '.rail a')).toContain('width: 46px');
   });
 
   it('dấu "!" của ô lệch 40 giờ không chặn cú bấm vào ô', () => {

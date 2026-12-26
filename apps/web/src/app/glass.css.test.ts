@@ -14,7 +14,7 @@ describe('kính mờ', () => {
   });
 
   // --card trong suốt: cột dính phải đặc để chữ cuộn ngang không hiện xuyên qua.
-  it.each(['reports.css', 'schedule.css', 'team.css'])('%s: ô sticky không dùng nền --card', (f) => {
+  it.each(['reports.css', 'schedule.css', 'team.css', 'evaluation.css'])('%s: ô sticky không dùng nền --card', (f) => {
     const sticky = css(f)
       .split('}')
       .filter((r) => r.includes('position: sticky'));
