@@ -66,14 +66,14 @@ ts24-htkh/
 ├─ apps/
 │  ├─ web/                        @ts24-htkh/web — Next.js, deploy Vercel (Root Directory = apps/web)
 │  │  ├─ src/app/(pages)/          login; các trang còn lại nằm trong (app)/
-│  │  │  └─ (app)/                 nhóm route có khung app (AppShell): trang chủ, kpi (kpi, kpi/mine, kpi/rates), schedule, team, reports, accounts, ts24 (ts24/images, ts24/ticket, ts24/email, ts24/close, ts24/settings)
+│  │  │  └─ (app)/                 nhóm route có khung app (AppShell): trang chủ, kpi (kpi, kpi/mine, kpi/rates), schedule, team, reports, evaluation, accounts, ts24 (ts24/images, ts24/ticket, ts24/email, ts24/close, ts24/settings)
 │  │  ├─ src/app/api/v1/           route handler mỏng → @ts24-htkh/core
 │  │  │  └─ _lib/                  handle() (lỗi → JSON), parseVi() (thông báo zod tiếng Việt), readJson(), requireUser(), cookie phiên
 │  │  ├─ src/proxy.ts              gợi ý điều hướng theo cookie có/không (lớp giao diện, không phải luật)
 │  │  ├─ src/components/           Avatar (ảnh đại diện, lùi về chữ cái đầu), ConfirmDialog, useConfirmAction (hỏi xác nhận rồi chạy thao tác ghi), FormDialog, LoadError (câu lỗi tải + Thử lại), useFocusNext (đưa focus tới phần tử vừa thêm), PageHead (tiêu đề trang), Sparkline (SVG tay, không thư viện biểu đồ), Logo, DialogClose (nút × của hộp thoại), ThemeMenu, shell/ (AppShell, Rail, TopBar, CommandPalette, SubDock, PageSkeleton, nav.ts, greeting.ts)
 │  │  ├─ public/teams/              icon và ảnh team (webp), gán theo shortName ở features/team/team-art.ts
 │  │  ├─ public/bg/                 ảnh nền khung kính mờ wallpaper.webp và bản mờ sẵn cho panel wallpaper-blur.webp (nguồn ở CREDITS.md)
-│  │  ├─ src/features/<nghiệp vụ>/ màn hình + hook: accounts, auth, home, kpi, profile, reports, schedule, team, ts24
+│  │  ├─ src/features/<nghiệp vụ>/ màn hình + hook: accounts, auth, evaluation, home, kpi, profile, reports, schedule, team, ts24
 │  │  ├─ src/lib/api-client.ts     nơi duy nhất giao diện gọi API (nhóm ts24 ở api-client-ts24.ts, nhóm file KPI ở api-client-kpi.ts, phần fetch chung ở api-request.ts)
 │  │  ├─ src/lib/current-user.tsx  context người dùng hiện tại cho khung app
 │  │  └─ tests/e2e/               (chưa dựng)
@@ -81,13 +81,13 @@ ts24-htkh/
 │     ├─ src/offline.html, offline.js, updating.html, start.css (kiểu chung theo trang đăng nhập), bg/wallpaper.webp (bản chép ảnh nền web)
 │     └─ src-tauri/  (src/{main,lib,nav,reach,update}.rs, build.rs, capabilities/{remote,remote-dev,local}.json, tauri.conf.json, tauri.dev.conf.json, permissions/, icons/)
 ├─ packages/
-│  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, avatars, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy; schedule: ScheduleService, SchedulePolicy; holidays: HolidayService, HolidayPolicy; ts24: Ts24SessionService, Ts24TemplateService, Ts24TicketService, Ts24Policy), container.ts; integrations/ts24/ (OdooClient, session-crypto)
+│  ├─ core/                       src/policies/ (ma trận quyền), src/modules/ (auth, accounts, avatars, kpi: gồm team-kpi.service.ts, reports: ReportService, ReconcileService, ReportPolicy; schedule: ScheduleService, SchedulePolicy; evaluation: EvaluationService, EvaluationPolicy; holidays: HolidayService, HolidayPolicy; ts24: Ts24SessionService, Ts24TemplateService, Ts24TicketService, Ts24Policy), container.ts; integrations/ts24/ (OdooClient, session-crypto)
 │  ├─ db/  storage/  xlsx-report/  shared/  config/
 │  └─ platform/                   Platform, webPlatform, tauriPlatform, getPlatform
 ├─ tools/
 │  └─ set-password/               CLI đặt mật khẩu khẩn cấp; đường chính là trang /accounts (runbooks/dat-mat-khau.md)
-├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate, report_note, work_schedule, holiday, ts24_session, ts24_template, ts24_ticket; view kpi_report_priced), seed.sql, config.toml
-├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, report-YR.xlsx, doi-soat.xlsx, lich-lam-viec.xlsx, ke-hoach-nam.xlsx, ts24-ticket-mau.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
+├─ supabase/                      migrations/ (team, app_user, user_session, audit_log, kpi_report, kpi_rate, report_note, work_schedule, staff_evaluation, evaluation_month, holiday, ts24_session, ts24_template, ts24_ticket; view kpi_report_priced), seed.sql, config.toml
+├─ templates/                     file mẫu .xlsx gốc: report-WR.xlsx, report-MR.xlsx, report-QR.xlsx, report-YR.xlsx, doi-soat.xlsx, lich-lam-viec.xlsx, ke-hoach-nam.xlsx, danh-gia-nhan-vien.xlsx, ts24-ticket-mau.xlsx (đưa vào bản build Vercel qua outputFileTracingIncludes trong apps/web/next.config.ts)
 ├─ docs/                          architecture.md, adr/, specs/, superpowers/ (specs/, plans/ theo mốc), runbooks/, GLOSSARY.md
 ├─ .claude/rules/                 quy tắc cho Claude Code theo vùng code
 ├─ .github/workflows/             ci.yml (job `check`, job `desktop` Windows chỉ khi đổi `apps/desktop`/`packages/platform`); release-desktop.yml (tag `desktop-v*`, chờ duyệt, ADR-0020); backup.yml (sao lưu DB production hằng ngày, ADR-0017); restore.yml (phục hồi DB production, chạy tay, chờ duyệt, ADR-0018). Không có deploy.yml: Vercel tự deploy `main`. Ruleset: .github/rulesets/
@@ -102,7 +102,7 @@ Bên trong một module nghiệp vụ (ví dụ `accounts`):
 ```
 packages/core/src/policies/            permissions.ts (ma trận quyền dùng chung, ADR-0009) · *.test.ts
 packages/core/src/modules/accounts/   account.service.ts · account.policy.ts · account.dto.ts · *.test.ts
-packages/db/src/repositories/          user.repository.ts · team.repository.ts · kpi-team.repository.ts · work-schedule.repository.ts · holiday.repository.ts · audit-log.repository.ts · *.db.test.ts
+packages/db/src/repositories/          user.repository.ts · team.repository.ts · kpi-team.repository.ts · work-schedule.repository.ts · evaluation.repository.ts · holiday.repository.ts · audit-log.repository.ts · *.db.test.ts
 apps/web/src/app/api/v1/accounts/      route.ts · [id]/route.ts · [id]/status · [id]/password · transfer-head
 apps/web/src/features/accounts/        AccountsScreen.tsx · AccountDialogs.tsx · RowMenu.tsx
 ```
@@ -143,6 +143,8 @@ Chép dữ liệu Sheet (Mốc 15): đã chép xong một lần (tag `v0.15.0`),
 Chuyển động (`docs/superpowers/specs/2026-12-08-dong-bo-chuyen-dong-design.md`): token, keyframes và quy tắc giảm chuyển động gom ở `apps/web/src/app/motion.css` (nạp cuối). Vào trang: `AppShell` gắn `.content` theo đường dẫn với class `view-enter`; danh sách, biểu đồ, dòng báo gắn bằng bộ chọn CSS. Nút đang chạy dùng `components/BusyLabel.tsx` (vòng xoay + "Đang …", nút tự đặt `aria-busy`). Keyframes theo mẫu kính mờ (`rise`, `cardIn`, `rowIn`, `wordIn`, `popIn`, `railRise`, `dockIn`, `modalIn`, `toastIn`, `fade`); `PageHead` tách tiêu đề thành từng từ (`span.w`). Giảm chuyển động: chỉ mờ dần 200ms. Thư viện `motion` chỉ dùng cho chỉ báo trượt của rail/dock (`layoutId`) và toast thông báo chung trượt ra.
 
 Chịu lỗi giao diện (GĐ 2, plan `docs/superpowers/plans/2026-12-22-impeccable-gd2-chiu-loi.md`, mẫu `docs/superpowers/specs/2026-12-22-gd2-chiu-loi-mockup.html`): `LoadError` dùng ở mọi màn tải dữ liệu; `ConfirmDialog`/`useConfirmAction` có `cancelLabel`, `highlight`, `alt` (nút phụ), `finalFocus`. KPI: `features/kpi/useKpiSend.ts` (kiểm dòng trước khi gửi, chỉ gửi dòng hợp lệ), `SentList.tsx`, `lib/line-list.ts` (gộp số dòng thành câu). TS24: `features/ts24/BatchNotice.tsx` (khung đang chạy và kết quả, dùng cho ba màn lô), `excel/ExcelFilter.tsx` (lọc theo nhóm kết quả), `excel/last-batch.ts` + `LastBatchCard.tsx` (nhớ dòng lỗi, chưa rõ và chưa gửi của lô gần nhất trong `localStorage`). Lịch: `features/schedule/useDirtyGuard.ts` (hỏi lưu nháp trước khi rời). KPI team: `FollowUp.last8Days` (ngày của từng chấm). Ảnh chụp: `docs/superpowers/specs/gd2-shots/`.
+
+Module `evaluation` (`docs/specs/danh-gia-nhan-vien.md`): luật điểm thuần ở `packages/shared/src/evaluation.ts`, `packages/core/src/modules/evaluation/` (`evaluation.service.ts`, `evaluation-roster.ts` chia người vào bảng, `evaluation-view.ts` trạng thái và phần được xem, `evaluation-approve.ts` điều kiện duyệt và ảnh chụp, `evaluation.policy.ts`), `packages/db/src/repositories/evaluation.repository.ts` (bảng `staff_evaluation` mỗi người mỗi tháng một dòng, `evaluation_month` giữ việc gửi và bản đã duyệt; `version` ở cả dòng và tháng), `packages/xlsx-report/src/evaluation-*.ts` (mẫu `templates/danh-gia-nhan-vien.xlsx`), route `apps/web/src/app/api/v1/evaluations/[month]/` (`route.ts`, `rows`, `submit`, `people`, `approve`, `file`), màn hình `apps/web/src/features/evaluation/` tại trang `/evaluation` (mục riêng trên thanh bên, chỉ Trưởng phòng và Quản lý).
 
 Hệ thiết kế (GĐ 3, plan `docs/superpowers/plans/2026-12-22-impeccable-gd3-he-thiet-ke.md`, mẫu `docs/superpowers/specs/2026-12-22-gd3-he-thiet-ke-mockup.html`): cỡ chữ `--fs-*` và bo góc `--r-*` khai báo ở `globals.css`, `src/app/scale-tokens.css.test.ts` chặn ghi px trong CSS trang (ngoại lệ ghi trong `apps/web/DESIGN.md`). `/team`: `FollowUpCard` nằm trước `TeamTable`, bảng từng người trong `details` (mở sẵn khi không có câu "Hôm nay" vì kỳ không chứa hôm nay, hoặc hôm nay là Chủ nhật, ngày lễ, cả team nghỉ); bảng thành viên sắp xếp được (`sortRows`, `aria-sort`). `TeamTable` nhận `hold`: ở khung chờ tới khi thẻ theo dõi tải xong (`onSettled`) để số không nhảy chỗ. `/schedule`: `HolidayPanel` gập trong `details` phía trên bảng, `ScheduleScreen` giữ trạng thái đóng, mở khi đổi tháng; `ScheduleTable` nhận `meId` để đánh dấu hàng của mình, từ 768px cuộn trong khung riêng `.sch-wrap` với hai hàng tiêu đề dính. `src/app/schedule-status.css.test.ts` chặn dùng `--red` ở trang lịch. Ảnh trước/sau: `docs/superpowers/specs/gd3-shots/`.
 
