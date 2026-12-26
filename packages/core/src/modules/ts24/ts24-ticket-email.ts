@@ -24,6 +24,9 @@ export const TS24_PARTNER_FIELDS = ['name', 'vat', 'email', 'is_company', 'paren
 type Call = (cond: unknown[], limit: number) => Promise<Ts24PartnerCand[]>;
 export type Ts24Found = { cands: Ts24PartnerCand[]; byVat: boolean };
 type FindPartners = (msts: string[]) => Promise<Ts24Found[]>;
+type RecentEmails = (since: Date) => Promise<{ mst: string; title: string }[]>;
+const RESEND_MS = 7 * 86_400_000;
+const sentKey = (r: { mst: string; title: string }) => `${r.mst}|${r.title}`;
 
 /** Tra khách theo MST: `vat in` một lần, MST nào không có thì tìm theo tên (nhóm TS24_PARALLEL). Kết quả cùng thứ tự `msts`. */
 export async function ts24FindPartners(call: Call, msts: string[]): Promise<Ts24Found[]> {
@@ -44,8 +47,10 @@ export async function ts24FindPartners(call: Call, msts: string[]): Promise<Ts24
   return out;
 }
 
-/** Đọc file Excel Email: kiểm dòng, tra khách và liên hệ một lần cho mỗi MST hợp lệ. Chưa tạo gì trên TS24. */
-export async function ts24ReadEmailExcel(bytes: Uint8Array, find: FindPartners): Promise<{ rows: Ts24EmailExcelRow[] }> {
+/** Đọc file Excel Email: kiểm dòng, tra khách và liên hệ một lần cho mỗi MST hợp lệ, đánh dấu dòng có thể đã gửi. Chưa tạo gì trên TS24. */
+export async function ts24ReadEmailExcel(
+  bytes: Uint8Array, find: FindPartners, recent: RecentEmails,
+): Promise<{ rows: Ts24EmailExcelRow[] }> {
   let matrix: string[][];
   try {
     matrix = readFirstSheet(bytes);
@@ -59,11 +64,13 @@ export async function ts24ReadEmailExcel(bytes: Uint8Array, find: FindPartners):
   const msts = [...new Set(parsed.filter((r) => !r.error).map((r) => r.mst))];
   const found = new Map<string, Ts24Found>();
   if (msts.length) (await find(msts)).forEach((f, i) => found.set(msts[i]!, f));
+  const sent = new Set((await recent(new Date(Date.now() - RESEND_MS))).map(sentKey));
 
   return {
     rows: parsed.map((r): Ts24EmailExcelRow => {
-      const base = { ...r, company: null, contact: null, newContact: false, lookupError: '' };
-      if (r.error) return base;
+      const plain = { ...r, company: null, contact: null, newContact: false, lookupError: '' };
+      if (r.error) return plain;
+      const base = sent.has(sentKey(r)) ? { ...plain, maybeSent: true as const } : plain;
       const f = found.get(r.mst);
       if (!f?.cands.length) return { ...base, lookupError: `Không tìm thấy khách hàng có MST ${r.mst}` };
       const co = ts24Company(f.cands);

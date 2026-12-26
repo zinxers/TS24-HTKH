@@ -77,7 +77,11 @@ export class Ts24TicketService {
   /** Đọc file Excel Email: kiểm dòng, tra khách và liên hệ một lần; chưa tạo gì trên TS24. */
   async readEmailExcel(actor: CurrentUser, bytes: Uint8Array): Promise<{ rows: Ts24EmailExcelRow[] }> {
     Ts24Policy.assert(actor, 'ts24.use');
-    return ts24ReadEmailExcel(bytes, (msts) => this.findPartners(actor, msts, TS24_PARTNER_FIELDS));
+    return ts24ReadEmailExcel(
+      bytes,
+      (msts) => this.findPartners(actor, msts, TS24_PARTNER_FIELDS),
+      (since) => this.deps.tickets.recentEmails(actor.id, since),
+    );
   }
 
   async excelEmailTemplate(actor: CurrentUser): Promise<{ fileName: string; bytes: Uint8Array }> {

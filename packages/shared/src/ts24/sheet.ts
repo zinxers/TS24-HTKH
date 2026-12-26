@@ -73,6 +73,8 @@ export type Ts24EmailExcelRow = Ts24EmailSheetRow & {
   /** Sẽ tạo liên hệ mới. */
   newContact: boolean;
   lookupError: string;
+  /** Người này đã tạo ticket email cùng MST và Tiêu đề trong 7 ngày qua: khách có thể đã nhận mail. */
+  maybeSent?: true;
 };
 
 // Port từ Pure.js ts24SheetRows (nhánh email). Nội dung chỉ trim hai đầu, giữ xuống dòng giữa.

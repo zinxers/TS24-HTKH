@@ -67,6 +67,12 @@ describe('Ts24EmailScreen', () => {
     expect(screen.queryByRole('button', { name: /Tạo và gửi/ })).toBeNull();
   });
 
+  it('hộp xác nhận nêu các dòng có thể đã gửi trong 7 ngày qua', async () => {
+    await setup([row(2, '1', { maybeSent: true }), row(3, '2')]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo và gửi 2 email' }));
+    expect(dialog()).toHaveTextContent('Có thể đã gửi trong 7 ngày qua (cùng MST và Tiêu đề, vẫn gửi nếu bấm tiếp): dòng 2.');
+  });
+
   it('khung lô đứng ngay trước bảng; hộp Dừng có nút Chạy tiếp; quy cách cột ở vùng thả file', async () => {
     await setup([row(2, '1'), row(3, '1', { dup: 2 })]);
     vi.spyOn(apiClient.ts24, 'sendEmail').mockReturnValue(new Promise(() => {}));

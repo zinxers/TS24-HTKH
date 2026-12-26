@@ -72,6 +72,7 @@ export function Ts24EmailScreen() {
   const waiting = batch.rows.filter((r) => r.state === 'wait');
   const bad = batch.rows.filter((r) => r.state === 'err').length;
   const dups = waiting.filter((r) => r.dup).map((r) => ({ line: r.line, dup: r.dup! }));
+  const maybeSent = waiting.filter((r) => r.maybeSent).map((r) => r.line);
   const fresh = new Set(waiting.filter((r) => r.newContact).map((r) => `${r.mst}|${r.email.toLowerCase()}`)).size;
   // Đang chạy hoặc đã có tổng kết thì khung lô (BatchNotice) nói thay.
   const status =
@@ -149,6 +150,7 @@ export function Ts24EmailScreen() {
         fresh={fresh}
         rowCount={batch.rows.length}
         dups={dups}
+        maybeSent={maybeSent}
         progress={batch.progress}
         leaveOpen={guard.href !== null}
         onStay={guard.stay}

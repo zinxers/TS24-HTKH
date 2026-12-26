@@ -18,6 +18,8 @@ describe('emailStatus', () => {
   it('chờ, trùng dòng, đang tạo, lỗi', () => {
     expect(emailStatus(row())).toEqual({ text: 'Chờ', tone: 'wait' });
     expect(emailStatus(row({ r: { dup: 3 } }))).toEqual({ text: 'Chờ — Trùng dòng 3', tone: 'warn' });
+    expect(emailStatus(row({ r: { maybeSent: true } }))).toEqual({ text: 'Chờ — Có thể đã gửi trong 7 ngày qua', tone: 'warn' });
+    expect(emailStatus(row({ r: { dup: 3, maybeSent: true } })).text).toBe('Chờ — Có thể đã gửi trong 7 ngày qua, Trùng dòng 3');
     expect(emailStatus(row({ state: 'run' }))).toEqual({ text: 'Đang tạo…', tone: 'run' });
     expect(emailStatus(row({ state: 'err', r: { lookupError: 'Không có khách' } })).text).toBe('✗ Không có khách');
     expect(emailStatus(row({ state: 'err', error: 'Lỗi A', r: { lookupError: 'B' } })).text).toBe('✗ Lỗi A');

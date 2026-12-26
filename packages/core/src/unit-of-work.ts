@@ -84,7 +84,7 @@ export type Ts24TemplateStore = Methods<Ts24TemplateRepository, 'list' | 'upsert
 
 export type Ts24TicketStore = Methods<
   Ts24TicketRepository,
-  'insert' | 'setName' | 'ownedOpen' | 'markClosed' | 'listMine'
+  'insert' | 'setName' | 'ownedOpen' | 'markClosed' | 'listMine' | 'recentEmails'
 >;
 
 export interface Repos {

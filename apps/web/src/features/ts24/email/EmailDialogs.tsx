@@ -1,6 +1,7 @@
 'use client';
 
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { lineList } from '../../../lib/line-list';
 import { runningNotice } from '../BatchNotice';
 
 export type EmailAsk = 'create' | 'stop' | 'clear' | null;
@@ -12,6 +13,7 @@ type Props = {
   fresh: number;
   rowCount: number;
   dups: { line: number; dup: number }[];
+  maybeSent: number[];
   progress: { done: number; total: number };
   leaveOpen: boolean;
   onStay: () => void;
@@ -29,6 +31,9 @@ export function EmailDialogs(p: Props) {
     'Tiêu đề mail khách nhận do TS24 đặt: Re: TICKET/…; Tiêu đề trong file là tiêu đề ticket và dòng đầu in đậm của mail.\n' +
     'Mỗi ticket thêm 1 dòng nháp vào Báo cáo.' +
     (p.fresh > 0 ? `\nSẽ tạo ${p.fresh} liên hệ mới trên TS24 (tên là email, thuộc công ty có MST đó).` : '') +
+    (p.maybeSent.length
+      ? `\n\nCó thể đã gửi trong 7 ngày qua (cùng MST và Tiêu đề, vẫn gửi nếu bấm tiếp): dòng ${lineList(p.maybeSent)}.`
+      : '') +
     (p.dups.length
       ? `\n\nTrùng MST, Email và Tiêu đề trong file (vẫn gửi):\n${p.dups.map((d) => `Dòng ${d.line} (trùng dòng ${d.dup})`).join(', ')}`
       : '');

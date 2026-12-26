@@ -30,8 +30,10 @@ export function emailStatus(r: EmailRow): { text: string; tone: ExcelTone } {
       if (mailed === null) return { text, tone: 'unknown' };
       return { text, tone: mailed && closed && !res?.warning ? 'ok' : 'warn' };
     }
-    default:
-      return r.dup ? { text: `Chờ — Trùng dòng ${r.dup}`, tone: 'warn' } : { text: 'Chờ', tone: 'wait' };
+    default: {
+      const why = [r.maybeSent && 'Có thể đã gửi trong 7 ngày qua', r.dup && `Trùng dòng ${r.dup}`].filter(Boolean).join(', ');
+      return why ? { text: `Chờ — ${why}`, tone: 'warn' } : { text: 'Chờ', tone: 'wait' };
+    }
   }
 }
 
