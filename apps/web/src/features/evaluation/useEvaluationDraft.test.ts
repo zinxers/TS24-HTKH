@@ -53,6 +53,27 @@ describe('useEvaluationDraft', () => {
     ]);
   });
 
+  it('ô gõ rồi trả về số cũ thì theo bản mới, ô khác trong dòng vẫn giữ', () => {
+    const { result, rerender } = setup();
+    act(() => result.current.edit('a', { text: { csat: '17', qa: '5' }, work: 'x' }));
+    act(() => result.current.edit('a', { text: { csat: '16' }, work: '' }));
+    const fresh = row('a', 'An', 'staff', { scores: { ...FULL, csat: 18 }, work: 'Mới', version: 2 });
+    rerender({ v: managerView({ teams: [team('t1', 'Thuế', [fresh])] }) });
+    expect(result.current.toSave()).toEqual([
+      expect.objectContaining({ version: 2, scores: { ...FULL, csat: 18, qa: 5 }, work: 'Mới' }),
+    ]);
+  });
+
+  it('ô đang gõ trùng bản mới thì lần tải sau theo bản mới nhất', () => {
+    const at = (csat: number, version: number) =>
+      managerView({ teams: [team('t1', 'Thuế', [row('a', 'An', 'staff', { scores: { ...FULL, csat }, version })])] });
+    const { result, rerender } = setup();
+    act(() => result.current.edit('a', { text: { csat: '18' } }));
+    rerender({ v: at(18, 2) });
+    rerender({ v: at(15, 3) });
+    expect(result.current.dirty).toBe(false);
+  });
+
   it('team không còn sửa được thì chỗ đang gõ không tính là chưa lưu', () => {
     const { result, rerender } = setup();
     act(() => result.current.edit('a', { text: { csat: '10' } }));

@@ -51,9 +51,33 @@ const isChanged = (r: EvaluationRow, d: DraftRow) =>
   d.work !== r.work ||
   SCORE_KEYS.some((k) => parseScore(d.text[k], SCORE_MAX[k]) !== r.scores[k]);
 
+/** Bỏ các ô trùng giá trị trong bảng, để ô gõ rồi trả về số cũ không đè số mới của người khác. */
+function prune(all: Record<string, Patch>, view: EvaluationView): Record<string, Patch> {
+  const next = { ...all };
+  for (const r of [...(view.head ? [view.head] : []), ...view.teams.flatMap((t) => t.rows)]) {
+    const p = next[r.userId];
+    if (!p) continue;
+    const text = Object.fromEntries(
+      SCORE_KEYS.filter((k) => p.text?.[k] !== undefined && parseScore(p.text[k], SCORE_MAX[k]) !== r.scores[k]).map((k) => [k, p.text![k]]),
+    );
+    const kept: Patch = { ...p, text };
+    if (p.surplus === r.surplus) delete kept.surplus;
+    if (p.excluded === r.excluded) delete kept.excluded;
+    if (p.work === r.work) delete kept.work;
+    next[r.userId] = kept;
+  }
+  return next;
+}
+
 /** Chỉ giữ ô đã sửa; điểm giữ dạng chữ người dùng gõ. */
 export function useEvaluationDraft(view: EvaluationView | null) {
   const [patches, setPatches] = useState<Record<string, Patch>>({});
+  const [seen, setSeen] = useState(view);
+  // Bảng mới về: bỏ ô trùng bản cũ (đã trả về như trước) và ô trùng bản mới.
+  if (view && view !== seen) {
+    setSeen(view);
+    setPatches((all) => prune(seen ? prune(all, seen) : all, view));
+  }
   const rowOf = (r: EvaluationRow) => toDraft(r, patches[r.userId]);
 
   const editable = view
