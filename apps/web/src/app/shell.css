@@ -4,7 +4,10 @@
 .shell > * { min-width: 0; }
 .frame { position: relative; padding-left: calc(var(--rail-w) / 2); }
 .panel { position: relative; min-height: 70vh; padding: 38px 38px 46px 72px; border-radius: var(--r-panel); isolation: isolate; }
-.panel::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--panel); backdrop-filter: blur(44px) saturate(1.5); border: 1.25px solid var(--edge); box-shadow: var(--shadow-glass); }
+.panel::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; border: 1.25px solid var(--edge); box-shadow: var(--shadow-glass); }
+/* Kính của panel là ảnh nền làm mờ sẵn, đứng yên theo màn hình và cắt theo khung panel: backdrop-filter ở khối dài bằng cả trang làm máy yếu giật khi cuộn. */
+.panel-bg { position: absolute; inset: 0; z-index: -2; clip-path: inset(0 round var(--r-panel)); pointer-events: none; }
+.panel-bg::before { content: ''; position: fixed; inset: 0; background: linear-gradient(var(--panel), var(--panel)), var(--veil), url('/bg/wallpaper-blur.webp') center / cover; }
 
 /* Dock và rail nằm đè panel sáng: kính đậm hơn AppBar để chữ trắng đủ tương phản (số đo ở DESIGN.md). */
 .dock, .rail { --chrome: light-dark(rgba(98, 90, 82, 0.85), rgba(28, 24, 20, 0.45)); --chrome-hover: light-dark(rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.2)); }
@@ -116,6 +119,7 @@ dialog.palette { width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh 
   .shell { width: auto; padding: 12px 12px 110px; gap: 12px; }
   .frame { padding: 0; }
   .panel { padding: 22px 16px 28px; border-radius: var(--r-dialog); }
+  .panel-bg { clip-path: inset(0 round var(--r-dialog)); }
   .dock { position: relative; left: auto; bottom: auto; transform: none; max-width: none; justify-self: start; width: 100%; overflow: hidden; }
   .dock-in { overflow-x: auto; scrollbar-width: none; } /* chỉ tab cuộn, nền kính đứng yên */
   .dock-in::-webkit-scrollbar { display: none; }
@@ -124,7 +128,7 @@ dialog.palette { width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh 
   .toasts { right: 16px; bottom: 92px; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .panel::before { backdrop-filter: none; background: light-dark(#ebe5dd, #1e1a17); }
+  .panel-bg::before { background: light-dark(#ebe5dd, #1e1a17); }
   .dock::before { backdrop-filter: none; background: light-dark(#5f5850, #1c1814); }
 }
 @media (prefers-reduced-motion: reduce) {

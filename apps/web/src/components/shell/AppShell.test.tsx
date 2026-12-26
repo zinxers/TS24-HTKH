@@ -47,6 +47,12 @@ beforeEach(() => {
 });
 
 describe('AppShell', () => {
+  it('panel có lớp nền kính riêng, ẩn với trình đọc màn hình', () => {
+    vi.spyOn(apiClient.auth, 'me').mockResolvedValue(USER);
+    const { container } = shell();
+    expect(container.querySelector('.panel > .panel-bg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('đang chờ me: khung chờ, chưa render con', () => {
     vi.spyOn(apiClient.auth, 'me').mockReturnValue(new Promise(() => {}));
     shell();

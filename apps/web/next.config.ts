@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
     '/api/v1/ts24/excel/ticket/template': ['../../templates/ts24-ticket-mau.xlsx'],
     '/api/v1/ts24/excel/email/template': ['../../templates/ts24-email-mau.xlsx'],
   },
+  // Tên file không có mã băm: đổi ảnh nền thì đặt tên file mới (public/bg/CREDITS.md).
+  headers: async () => [
+    { source: '/bg/:file*.webp', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+  ],
   transpilePackages: [
     '@ts24-htkh/shared',
     '@ts24-htkh/platform',

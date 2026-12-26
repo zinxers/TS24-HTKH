@@ -253,10 +253,11 @@ Dưới 768px: rail thành hàng cố định ở đáy, dock nằm dưới AppB
 - **Thẻ** (`--shadow-card`: inset sáng 1px + `0 18px 40px -30px`): thẻ trong panel.
 - **Nổi** (`--shadow-pop`: `0 30px 70px -22px rgba(30,22,14,.42), 0 4px 14px -6px rgba(30,22,14,.12)`): hộp thoại, menu, tooltip, toast.
 - **Chấm chỉ báo** (`--dot`: `0 8px 20px -8px rgba(0,0,0,.35)`): chỉ báo trắng của rail và dock.
-- **Làm mờ**: `--blur` = `blur(30px) saturate(1.6)`; panel dùng `blur(44px) saturate(1.5)`.
+- **Làm mờ**: `--blur` = `blur(30px) saturate(1.6)`; panel dùng ảnh `public/bg/wallpaper-blur.webp` đã làm mờ sẵn (tương đương `blur(44px) saturate(1.5)`).
 
 ### Named Rules
 **The Before-Layer Rule.** Kính là `::before` (`inset:0; z-index:-1; border-radius:inherit`) mang `background`, `backdrop-filter`, viền và bóng; phần tử cha `isolation: isolate`. Chỉ viết `backdrop-filter`, **không viết tay `-webkit-backdrop-filter`**: Lightningcss gộp cặp thành chỉ bản có tiền tố và Chrome bỏ blur. Test `src/app/glass.css.test.ts` canh điều này.
+**The Pre-Blurred Panel Rule.** Panel dài bằng cả trang nên không dùng `backdrop-filter`: `.panel-bg` (`clip-path` theo bo góc) chứa `::before` `position: fixed` vẽ ảnh nền mờ sẵn, `--veil` và `--panel`. Đo 2026-12-26 (không GPU, CPU chậm 4 lần, 60 dòng KPI): cuộn 12–15 → 60 khung/giây. Không dùng `background-attachment: fixed` (vẽ lại mỗi khung hình). Test `src/app/perf.css.test.ts` canh.
 **The Opaque Fallback Rule.** `prefers-reduced-transparency: reduce` bỏ `backdrop-filter` và đổi sang nền đặc `light-dark()` (rail, AppBar, dock `#5f5850`/`#1c1814`; panel `#ebe5dd`/`#1e1a17`; bảng lệnh, tooltip `#faf8f5`/`#241f1c`), cả hộp thoại, popover, toast, đăng nhập.
 
 ## Shapes
@@ -303,7 +304,7 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 - Rộng 340px, bo 18px, nền #181818 84% pha trong, chữ trắng, vào bằng `toastIn` 0.5s spring.
 
 ### Dialog
-- Rộng `min(520px, 100vw - 32px)`, đệm 22px, bo 24px, nền `--glass-strong`, `--shadow-pop`; nền sau mờ `blur(6px)`. Nút × tròn (`DialogClose`).
+- Rộng `min(520px, 100vw - 32px)`, đệm 22px, bo 24px, nền `--glass-strong`, `--shadow-pop`; nền sau chỉ phủ tối, không blur (blur cả màn hình làm máy yếu giật khi mở). Nút × tròn (`DialogClose`).
 
 ### Navigation
 - **Rail:** viên thuốc dọc, nút tròn 50px, chữ trắng; mục đang chọn là chấm trắng `rail-ind` (trượt bằng `layoutId`), mục chọn chữ tối. Hover phóng 1.06 spring; tooltip `.tip` kính đậm bên phải.
@@ -312,7 +313,7 @@ Không thêm class mới vào TSX: mỗi file CSS trang gom selector sẵn có t
 - **Nguồn chung:** `src/components/shell/nav.ts` cho rail, dock và bảng lệnh.
 
 ### Motion
-Đường cong `--ease` `cubic-bezier(0.22,1,0.36,1)`, `--spring` `cubic-bezier(0.34,1.56,0.64,1)`. Keyframes: `rise`, `cardIn`, `rowIn`, `wordIn`, `popIn`, `railRise`, `dockIn`, `modalIn`, `toastIn`, `fade`. `prefers-reduced-motion: reduce` đổi vào trang, thẻ, dòng, chữ tiêu đề, rail, dock, toast, đăng nhập thành mờ dần 200ms, bỏ hover phóng/xoay và transition của nút, chip; vòng xoay quay chậm 2.4s.
+Đường cong `--ease` `cubic-bezier(0.22,1,0.36,1)`, `--spring` `cubic-bezier(0.34,1.56,0.64,1)`. Keyframes: `rise`, `cardIn`, `rowIn`, `wordIn`, `popIn`, `railRise`, `dockIn`, `modalIn`, `toastIn`, `fade`. `prefers-reduced-motion: reduce` đổi vào trang, thẻ, dòng, chữ tiêu đề, rail, dock, toast, đăng nhập thành mờ dần 200ms, bỏ hover phóng/xoay và transition của nút, chip; vòng xoay quay chậm 2.4s. Không animate `filter`: chỉ `opacity`, `transform` (và `clip-path` ở `rowIn`).
 
 ## Do's and Don'ts
 
@@ -346,7 +347,7 @@ Trang đăng nhập là cảnh tối cố định, không theo giao diện sáng
 - Tiêu đề Space Grotesk 700 32px, chữ thứ hai màu xanh trời `#7dd3fc`. Ô nhập 44px, có icon thư/ổ khóa, nút con mắt hiện mật khẩu.
 - Nút gửi là màu nhấn riêng của trang này: gradient xanh trời `#7dd3fc → #0ea5e9`, chữ `#04121c`, bóng xanh. Không dùng màu này trong khung app (khung app giữ teal).
 - Chuyển động (đo từ mẫu, tự viết):
-  - Viền sáng chạy quanh thẻ: dải `conic-gradient` quay theo `@property --rim-angle` (10s, lặp mãi), chỉ hiện trên viền nhờ `mask-composite: exclude`, kèm một lớp quầng nhòe.
+  - Viền sáng chạy quanh thẻ: dải `conic-gradient` quay theo `@property --rim-angle` (10s một vòng, 3 vòng rồi dừng), chỉ hiện trên viền nhờ `mask-composite: exclude`, kèm một lớp quầng nhòe.
   - Vệt sáng lướt chéo qua thẻ một lần khi vào trang (1.5s).
   - Hai mảnh kính trôi ±3px (6s, qua lại).
   - Thẻ nghiêng 3D theo con trỏ chuột, tối đa 6° mỗi trục, `perspective(1200px)`. Chỉ áp khi đang rê chuột (`[data-tilt]`); khung thẻ đo một lần lúc con trỏ vào.

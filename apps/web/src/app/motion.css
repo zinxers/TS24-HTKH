@@ -15,7 +15,6 @@
   from {
     opacity: 0;
     transform: translateY(var(--rise-y));
-    filter: blur(6px);
   }
 }
 .view-enter > * {
@@ -240,7 +239,6 @@
   from {
     opacity: 0;
     transform: translateY(70%) rotate(2deg);
-    filter: blur(10px);
   }
 }
 @keyframes popIn {
