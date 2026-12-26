@@ -109,6 +109,16 @@ it('3 team chưa có gì: giữ nguyên ô, báo chưa có dữ liệu, Lưu v�
   expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled();
 });
 
+it('team có ghi nhưng không ô nào đọc được: báo ô và team, không nói là chưa có dữ liệu', async () => {
+  loads(scopes(DEPT, { sla: '0.98' }, {}, {}));
+  await asHead();
+  await run();
+  expect(screen.getByRole('status')).toHaveTextContent(
+    /^Chưa tính được: SLA đạt \(TaxOnline, iBHXH, iXHD\); MTTR \(TaxOnline, iBHXH, iXHD\)\. Ô trống hoặc không đúng dạng 98%, 0\.2h\.$/,
+  );
+  expect(sla()).toHaveValue('cũ');
+});
+
 it('tải lại lỗi: báo ở mục I, giữ chữ đang gõ', async () => {
   await asHead();
   fireEvent.change(sla(), { target: { value: 'của tôi' } });

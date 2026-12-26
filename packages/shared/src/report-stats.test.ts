@@ -12,6 +12,7 @@ describe('deptStats: trung bình', () => {
     ['WR', 'sla', ['98%', '99 %', '99'], '98.67%'],
     ['MR', 'mrSla', ['100%', '100%', '100%'], '100%'],
     ['QR', 'qrRepeat', ['0%', '0', '3%'], '1%'],
+    ['WR', 'mttr', ['0.21h', '0.22h', ''], '0.22h'], // 0.215 làm tròn lên
   ] as const)('%s %s %j = %s', (type, key, v, want) => {
     expect(deptStats(type, three(key, ...v)).values[key]).toBe(want);
   });

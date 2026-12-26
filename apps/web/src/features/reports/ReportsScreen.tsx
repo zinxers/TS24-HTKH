@@ -177,18 +177,17 @@ export function ReportsScreen() {
         setStatsNote(null);
         const fresh = await apiClient.reports.preview(type, start);
         const fieldsOf = (s: string) => fresh.notes.scopes.find((n) => n.scope === s)?.fields ?? {};
-        const { values: stats, missing } = deptStats(
-          type,
-          fresh.teams.flatMap((t) => (t ? [{ name: t.shortName, fields: fieldsOf(t.id) }] : [])),
-        );
+        const notes = fresh.teams.flatMap((t) => (t ? [{ name: t.shortName, fields: fieldsOf(t.id) }] : []));
+        const { values: stats, missing } = deptStats(type, notes);
+        const blank = !reportFieldsFor(type, DEPT_SCOPE).some((f) => f.section === 'I' && notes.some((n) => n.fields[f.key]?.trim()));
         setPreview(fresh);
         setDraft((d) => mergeDraft(d, stats, fieldsOf(DEPT_SCOPE)));
         const lack = missing.map((m) => `${m.label} (${m.teams.join(', ')})`).join('; ');
-        setStatsNote(
-          Object.keys(stats).length === 0
-            ? '3 team chưa có dữ liệu mục I để thống kê.'
-            : `Đã điền mục I từ dữ liệu đã lưu của 3 team. Kiểm tra rồi bấm Lưu.${lack && ` Chưa tính được: ${lack}. Ô trống hoặc không đúng dạng 98%, 0.2h.`}`,
-        );
+        const parts = [
+          Object.keys(stats).length > 0 && 'Đã điền mục I từ dữ liệu đã lưu của 3 team. Kiểm tra rồi bấm Lưu.',
+          lack && `Chưa tính được: ${lack}. Ô trống hoặc không đúng dạng 98%, 0.2h.`,
+        ];
+        setStatsNote(blank ? '3 team chưa có dữ liệu mục I để thống kê.' : parts.filter(Boolean).join(' '));
       },
     });
   };

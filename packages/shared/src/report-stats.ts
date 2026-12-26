@@ -37,6 +37,8 @@ const READ: Record<NonNullable<ReportField['stat']>, (s: string) => number | nul
     return hours && num(hours[1]!);
   },
 };
+/** 2 chữ số lẻ, nửa làm tròn lên; cộng số rất nhỏ vì 0.215 lưu dạng nhị phân thành 0.21499… */
+const round2 = (n: number) => Math.round(n * 100 + 1e-9) / 100;
 const UNIT = { percent: '%', hours: 'h' };
 
 /** Tính mục I Cả phòng từ chữ của các team: ô `stat` lấy trung bình cộng, ô khác ghép theo team. */
@@ -49,7 +51,7 @@ export function deptStats(type: ReportType, teams: readonly TeamNote[]): DeptSta
       const read = notes.map((n) => ({ name: n.name, value: READ[stat](n.text) }));
       const nums = read.flatMap((r) => r.value ?? []);
       const missing = read.filter((r) => r.value === null).map((r) => r.name);
-      if (nums.length) out.values[key] = `${Number((nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2))}${UNIT[stat]}`;
+      if (nums.length) out.values[key] = `${round2(nums.reduce((a, b) => a + b, 0) / nums.length)}${UNIT[stat]}`;
       if (missing.length) out.missing.push({ label, teams: missing });
     } else {
       const text = notes
