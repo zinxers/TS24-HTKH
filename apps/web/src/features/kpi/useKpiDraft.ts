@@ -54,6 +54,10 @@ function load(userId: string): DraftRow[] {
   }
 }
 
+/** Báo trong cùng tab: sự kiện `storage` chỉ tới tab khác. */
+const ADDED = 'ts24-htkh:kpi-draft-added';
+type Added = { userId: string; rows: DraftRow[] };
+
 /**
  * Nối dòng vào nháp đã lưu và ghi ngay localStorage, không chờ React: gọi được cả khi màn hình đã rời
  * (vd lô ticket TS24 chạy xong sau khi người dùng chuyển trang). Trả về các dòng mới.
@@ -65,6 +69,7 @@ export function appendDraftRows(userId: string, add: Editable[]): DraftRow[] {
   } catch {
     /* không lưu được thì thôi */
   }
+  window.dispatchEvent(new CustomEvent<Added>(ADDED, { detail: { userId, rows } }));
   return rows;
 }
 
@@ -102,7 +107,16 @@ export function useKpiDraft(userId: string) {
       if (e.key === keyOf(userId)) setRows(load(userId));
     };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    // Màn đang mở giữ `rows` riêng: không nhận dòng mới thì lần sửa kế tiếp ghi đè mất chúng.
+    const onAdded = (e: Event) => {
+      const { userId: owner, rows: added } = (e as CustomEvent<Added>).detail;
+      if (owner === userId) setRows((rs) => [...rs, ...added.map(withErrors)]);
+    };
+    window.addEventListener(ADDED, onAdded);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(ADDED, onAdded);
+    };
   }, [userId]);
 
   useEffect(() => {
@@ -144,11 +158,7 @@ export function useKpiDraft(userId: string) {
       return copy.rowId;
     },
     /** Nối các dòng có sẵn nội dung (vd ticket TS24 vừa tạo), mỗi dòng một rowId mới. */
-    addRows: (add: Editable[]) => {
-      const added = appendDraftRows(userId, add).map(withErrors);
-      setRows((rs) => [...rs, ...added]);
-      return added;
-    },
+    addRows: (add: Editable[]) => appendDraftRows(userId, add).map(withErrors),
     /** Xóa toàn bộ nháp; effect ghi localStorage `[]`. */
     clearRows: () => setRows([]),
     /** Thay toàn bộ nháp bằng các dòng này (rowId mới); lưu máy qua effect như mọi thay đổi khác. */
