@@ -95,6 +95,49 @@ describe('Tải ĐG tháng trước', () => {
     expect(input('CSAT, An')).toHaveValue('1');
   });
 
+  it('đang hỏi "chưa lưu" lúc tải xong: giữ hộp đó, không điền', async () => {
+    let resolve!: (v: EvaluationView) => void;
+    await open(thue(FRESH), () => new Promise((r) => (resolve = r)));
+    type('CSAT, An', '1');
+    fireEvent.click(button(LOAD));
+    const link = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/schedule' }));
+    fireEvent.click(link);
+    link.remove();
+    expect(screen.getByRole('dialog', { name: 'Có thay đổi chưa lưu' })).toBeInTheDocument();
+    await act(async () => resolve(managerView()));
+    expect(screen.getByRole('dialog', { name: 'Có thay đổi chưa lưu' })).toBeInTheDocument();
+    expect(input('CSAT, An')).toHaveValue('1');
+    expect(input('CSAT, Quản Lý Một')).toHaveValue('');
+  });
+
+  it('nút bị khóa lúc tải làm mất focus: tải xong hoặc Hủy thì focus về nút', async () => {
+    // jsdom giữ focus ở nút bị khóa, trình duyệt thật thì không: tự bỏ focus.
+    const press = () => {
+      button(LOAD).focus();
+      fireEvent.click(button(LOAD));
+      (document.activeElement as HTMLElement).blur();
+    };
+    await open(thue(FRESH), async () => managerView());
+    press();
+    await screen.findByText(DONE);
+    await waitFor(() => expect(button(LOAD)).toHaveFocus());
+    press();
+    await screen.findByRole('dialog');
+    confirm('Hủy');
+    await waitFor(noDialog);
+    expect(button(LOAD)).toHaveFocus();
+  });
+
+  it('đang gõ lúc tải xong thì focus ở lại ô đang gõ', async () => {
+    let resolve!: (v: EvaluationView) => void;
+    await open(thue(FRESH), () => new Promise((r) => (resolve = r)));
+    fireEvent.click(button(LOAD));
+    input('CSAT, An').focus();
+    await act(async () => resolve(managerView()));
+    expect(screen.getByText(DONE)).toBeInTheDocument();
+    expect(input('CSAT, An')).toHaveFocus();
+  });
+
   it('tháng trước chưa ai có điểm: chỉ báo, không hỏi', async () => {
     await open(managerView(), async () => thue(FRESH));
     fireEvent.click(button(LOAD));

@@ -45,7 +45,16 @@ export function EvaluationScreen() {
   const { focusNext, finalFocus } = useFocusNext();
   const monthLabel = monthText(month);
   const label = `tháng ${monthLabel}`;
-  const previous = usePreviousMonth({ month, view, draft, ask: actions.ask, setError: actions.setError, leave: () => void leave() });
+  const previous = usePreviousMonth({
+    month,
+    view,
+    draft,
+    asking: actions.dialogProps.open,
+    ask: actions.ask,
+    setError: actions.setError,
+    leave: () => void leave(),
+    focusNext,
+  });
   const { clearNotice } = previous;
 
   useEffect(() => {
@@ -200,9 +209,9 @@ export function EvaluationScreen() {
         </p>
       )}
       {previous.notice && (
-        <p role="status" className="ev-note">
+        <div role="status" className="ev-note">
           {previous.notice}
-        </p>
+        </div>
       )}
       {!view && !loadError && <ContentSkeleton />}
       {view?.head && <EvaluationInfo view={view} busy={busy} dirty={dirty} onSubmit={askSubmit} />}

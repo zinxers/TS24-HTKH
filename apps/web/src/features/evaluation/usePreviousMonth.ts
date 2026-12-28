@@ -9,13 +9,19 @@ import { monthText } from './labels';
 import { fillRows, hasInput, previousFill } from './previous-month';
 import type { EvaluationDraft } from './useEvaluationDraft';
 
+/** Nút bị khóa lúc tải nên mất focus: tải xong trả focus về đây. */
+export const EV_LOAD_ID = 'ev-load-previous';
+
 interface Params {
   month: YearMonth;
   view: EvaluationView | null;
   draft: EvaluationDraft;
+  /** Đang mở hộp xác nhận khác (vd bấm link lúc đang tải). */
+  asking: boolean;
   ask: (action: PendingAction) => void;
   setError: (message: string | null) => void;
   leave: () => void;
+  focusNext: (id: string) => void;
 }
 
 /** Điền bảng đang chấm bằng đánh giá tháng liền trước. Chỉ điền trên màn hình, ghi khi bấm Lưu. */
@@ -35,8 +41,9 @@ export function usePreviousMonth(p: Params) {
     p.setError(null);
     try {
       const previous = await apiClient.evaluation.get(from);
-      const { view, draft } = latest.current;
-      if (!view) return;
+      const { view, draft, asking } = latest.current;
+      // Hộp "chưa lưu" đang mở: đè lên thì nút Lưu đổi thành Tải và thay ngay dưới con trỏ.
+      if (!view || asking) return;
       const { edits, filled, missing } = previousFill(view, previous, draft);
       if (!filled) return setNotice(`Tháng ${monthText(from)} chưa có đánh giá cho người nào trong bảng.`);
       const fill = () => {
@@ -55,6 +62,7 @@ export function usePreviousMonth(p: Params) {
       if (e instanceof ApiError && e.status === 401) p.leave();
       else p.setError(errorMessage(e));
     } finally {
+      if (document.activeElement === document.body) p.focusNext(EV_LOAD_ID);
       setLoading(false);
     }
   };

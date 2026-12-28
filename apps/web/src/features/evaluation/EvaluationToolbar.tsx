@@ -1,6 +1,7 @@
 import type { EvaluationTeam, EvaluationView } from '@ts24-htkh/shared';
 import { BusyLabel } from '../../components/BusyLabel';
 import { dateTime, dayMonth, EV_STATUS, shownTeams } from './labels';
+import { EV_LOAD_ID } from './usePreviousMonth';
 
 /** Nhãn trạng thái nhận focus sau khi lưu, gửi, duyệt vì nút vừa bấm đã tắt. */
 export const EV_STATUS_ID = 'ev-status';
@@ -70,7 +71,14 @@ export function EvaluationToolbar(p: Props) {
             </button>
           )}
           {p.canLoadPrevious && (
-            <button type="button" className="btn btn-secondary" disabled={p.busy} aria-busy={p.loadingPrevious} onClick={p.onLoadPrevious}>
+            <button
+              id={EV_LOAD_ID}
+              type="button"
+              className="btn btn-secondary"
+              disabled={p.busy}
+              aria-busy={p.loadingPrevious}
+              onClick={p.onLoadPrevious}
+            >
               <BusyLabel busy={p.loadingPrevious} label="Tải ĐG tháng trước" busyLabel="Đang tải…" />
             </button>
           )}
