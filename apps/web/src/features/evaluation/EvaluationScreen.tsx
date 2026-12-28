@@ -23,7 +23,9 @@ import { useDirtyGuard } from '../schedule/useDirtyGuard';
 import { AddPersonDialog } from './AddPersonDialog';
 import { EvaluationTable } from './EvaluationTable';
 import { EV_STATUS_ID, EvaluationInfo, EvaluationToolbar } from './EvaluationToolbar';
+import { monthText } from './labels';
 import { peopleOf, useEvaluationDraft } from './useEvaluationDraft';
+import { usePreviousMonth } from './usePreviousMonth';
 
 const api = apiClient.evaluation;
 
@@ -41,13 +43,16 @@ export function EvaluationScreen() {
   const { dirty, invalid, reset } = draft;
   const actions = useConfirmAction(() => void leave());
   const { focusNext, finalFocus } = useFocusNext();
-  const monthLabel = `${month.slice(5)}/${month.slice(0, 4)}`;
+  const monthLabel = monthText(month);
   const label = `tháng ${monthLabel}`;
+  const previous = usePreviousMonth({ month, view, draft, ask: actions.ask, setError: actions.setError, leave: () => void leave() });
+  const { clearNotice } = previous;
 
   useEffect(() => {
     let stale = false;
     setView(null);
     reset();
+    clearNotice();
     setLoadError(null);
     api.get(month).then(
       (v) => !stale && setView(v),
@@ -60,7 +65,7 @@ export function EvaluationScreen() {
     return () => {
       stale = true;
     };
-  }, [me.id, month, leave, reloadKey, reset]);
+  }, [me.id, month, leave, reloadKey, reset, clearNotice]);
 
   /**
    * Ghi rồi hiện bảng mới. 409: lấy bảng mới nhất, giữ các ô đang gõ, báo để kiểm lại.
@@ -69,6 +74,7 @@ export function EvaluationScreen() {
   const write = async (call: () => Promise<EvaluationView>) => {
     try {
       setView(await call());
+      clearNotice();
       focusNext(EV_STATUS_ID);
     } catch (e) {
       if (!(e instanceof ApiError && (e.status === 409 || (e.status === 403 && dirty)))) throw e;
@@ -161,7 +167,7 @@ export function EvaluationScreen() {
     }
   };
 
-  const busy = actions.busy || downloading;
+  const busy = actions.busy || downloading || previous.loading;
   const desc =
     me.role === 'head'
       ? 'Bảng của cả phòng, gộp từ các team.'
@@ -178,6 +184,9 @@ export function EvaluationScreen() {
         downloading={downloading}
         dirty={dirty}
         invalid={invalid}
+        canLoadPrevious={previous.canLoad}
+        loadingPrevious={previous.loading}
+        onLoadPrevious={() => void previous.load()}
         onSave={askSave}
         onSubmit={askSubmit}
         onApprove={askApprove}
@@ -188,6 +197,11 @@ export function EvaluationScreen() {
       {actions.error && (
         <p role="alert" className="banner-error">
           {actions.error}
+        </p>
+      )}
+      {previous.notice && (
+        <p role="status" className="ev-note">
+          {previous.notice}
         </p>
       )}
       {!view && !loadError && <ContentSkeleton />}
