@@ -32,6 +32,7 @@ Code: `@ts24-htkh/shared` (`evaluation.ts`, `schemas/evaluation.ts`), `packages/
 2. Phó Trưởng phòng chấm, **Lưu** nhiều lần, rồi **Gửi Trưởng phòng** khi mọi người đủ điểm. Gửi xong chỉ xem.
 3. Trưởng phòng sửa mọi team bất cứ lúc nào, gửi thay được, **Duyệt** khi mọi team có người đều đã gửi và đủ điểm. Thiếu Mã NV chỉ cảnh báo.
 4. Sửa sau khi duyệt: bản đã duyệt giữ nguyên và vẫn tải được cho tới khi **Duyệt lại**.
+5. **Tải ĐG tháng trước** điền điểm, Loại C và phần công việc của tháng liền trước vào các team chưa gửi của tháng chưa duyệt; dòng Trưởng phòng chỉ nhận phần công việc. Không chép dấu không đánh giá, ô tháng trước để trống thì giữ số đang có. Bảng đã lưu hoặc đang gõ dở thì hỏi trước khi thay. Chỉ điền trên màn hình, ghi khi bấm **Lưu**. Thiết kế: `docs/superpowers/specs/2026-12-28-tai-danh-gia-thang-truoc-design.md`.
 
 Trạng thái: `scoring` (đang chấm) → `ready` (gửi đủ) → `approved` (đã duyệt) → `changed` (có thay đổi chưa duyệt lại). `changed` chỉ so điểm, Loại C, đánh dấu không đánh giá, phần công việc và danh sách người.
 

@@ -1,4 +1,4 @@
-import { type EvaluationRow, type EvaluationStatus, type EvaluationTeam, type Role, toVnDate } from '@ts24-htkh/shared';
+import { type EvaluationRow, type EvaluationStatus, type EvaluationTeam, type Role, toVnDate, type YearMonth } from '@ts24-htkh/shared';
 
 /** Chức vụ như trên mẫu Excel, khác nhãn vai trò chung của app. */
 export const EV_ROLE: Record<Role, string> = { head: 'Trưởng phòng', manager: 'Phó Trưởng phòng', staff: 'Nhân viên' };
@@ -11,6 +11,9 @@ export const EV_STATUS: Record<EvaluationStatus, string> = {
 
 /** Điểm hiện một chữ số lẻ, dấu phẩy. */
 export const fmtScore = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+/** "2026-12" → "12/2026". */
+export const monthText = (m: YearMonth) => m.split('-').reverse().join('/');
 
 /** Team có người, kèm số thứ tự như dòng "NHÓM n" của file Excel. */
 export const shownTeams = (teams: EvaluationTeam[]) =>

@@ -1,6 +1,7 @@
 import type { EvaluationTeam, EvaluationView } from '@ts24-htkh/shared';
 import { BusyLabel } from '../../components/BusyLabel';
 import { dateTime, dayMonth, EV_STATUS, shownTeams } from './labels';
+import { EV_LOAD_ID } from './usePreviousMonth';
 
 /** Nhãn trạng thái nhận focus sau khi lưu, gửi, duyệt vì nút vừa bấm đã tắt. */
 export const EV_STATUS_ID = 'ev-status';
@@ -15,6 +16,9 @@ interface Props {
   downloading: boolean;
   dirty: boolean;
   invalid: boolean;
+  canLoadPrevious: boolean;
+  loadingPrevious: boolean;
+  onLoadPrevious: () => void;
   onSave: () => void;
   onSubmit: (team: EvaluationTeam, label: string) => void;
   onApprove: () => void;
@@ -64,6 +68,18 @@ export function EvaluationToolbar(p: Props) {
           {isHead && view.approvedAt && (
             <button type="button" className="btn btn-secondary" disabled={p.busy} aria-busy={p.downloading} onClick={p.onDownload}>
               <BusyLabel busy={p.downloading} label="Tải Excel bản đã duyệt" busyLabel="Đang tạo file…" />
+            </button>
+          )}
+          {p.canLoadPrevious && (
+            <button
+              id={EV_LOAD_ID}
+              type="button"
+              className="btn btn-secondary"
+              disabled={p.busy}
+              aria-busy={p.loadingPrevious}
+              onClick={p.onLoadPrevious}
+            >
+              <BusyLabel busy={p.loadingPrevious} label="Tải ĐG tháng trước" busyLabel="Đang tải…" />
             </button>
           )}
           <button type="button" className="btn btn-secondary" disabled={p.busy || !p.dirty || p.invalid} onClick={p.onSave}>

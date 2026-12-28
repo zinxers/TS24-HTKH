@@ -23,10 +23,11 @@ import { useDirtyGuard } from '../schedule/useDirtyGuard';
 import { AddPersonDialog } from './AddPersonDialog';
 import { EvaluationTable } from './EvaluationTable';
 import { EV_STATUS_ID, EvaluationInfo, EvaluationToolbar } from './EvaluationToolbar';
-import { useEvaluationDraft } from './useEvaluationDraft';
+import { monthText } from './labels';
+import { peopleOf, useEvaluationDraft } from './useEvaluationDraft';
+import { usePreviousMonth } from './usePreviousMonth';
 
 const api = apiClient.evaluation;
-const peopleOf = (v: EvaluationView) => [...(v.head ? [v.head] : []), ...v.teams.flatMap((t) => t.rows)];
 
 /** Trang /evaluation: Phó Trưởng phòng chấm team mình và gửi; Trưởng phòng sửa, duyệt, tải Excel. API kiểm quyền. */
 export function EvaluationScreen() {
@@ -42,13 +43,25 @@ export function EvaluationScreen() {
   const { dirty, invalid, reset } = draft;
   const actions = useConfirmAction(() => void leave());
   const { focusNext, finalFocus } = useFocusNext();
-  const monthLabel = `${month.slice(5)}/${month.slice(0, 4)}`;
+  const monthLabel = monthText(month);
   const label = `tháng ${monthLabel}`;
+  const previous = usePreviousMonth({
+    month,
+    view,
+    draft,
+    asking: actions.dialogProps.open,
+    ask: actions.ask,
+    setError: actions.setError,
+    leave: () => void leave(),
+    focusNext,
+  });
+  const { clearNotice } = previous;
 
   useEffect(() => {
     let stale = false;
     setView(null);
     reset();
+    clearNotice();
     setLoadError(null);
     api.get(month).then(
       (v) => !stale && setView(v),
@@ -61,7 +74,7 @@ export function EvaluationScreen() {
     return () => {
       stale = true;
     };
-  }, [me.id, month, leave, reloadKey, reset]);
+  }, [me.id, month, leave, reloadKey, reset, clearNotice]);
 
   /**
    * Ghi rồi hiện bảng mới. 409: lấy bảng mới nhất, giữ các ô đang gõ, báo để kiểm lại.
@@ -70,6 +83,7 @@ export function EvaluationScreen() {
   const write = async (call: () => Promise<EvaluationView>) => {
     try {
       setView(await call());
+      clearNotice();
       focusNext(EV_STATUS_ID);
     } catch (e) {
       if (!(e instanceof ApiError && (e.status === 409 || (e.status === 403 && dirty)))) throw e;
@@ -162,7 +176,7 @@ export function EvaluationScreen() {
     }
   };
 
-  const busy = actions.busy || downloading;
+  const busy = actions.busy || downloading || previous.loading;
   const desc =
     me.role === 'head'
       ? 'Bảng của cả phòng, gộp từ các team.'
@@ -179,6 +193,9 @@ export function EvaluationScreen() {
         downloading={downloading}
         dirty={dirty}
         invalid={invalid}
+        canLoadPrevious={previous.canLoad}
+        loadingPrevious={previous.loading}
+        onLoadPrevious={() => void previous.load()}
         onSave={askSave}
         onSubmit={askSubmit}
         onApprove={askApprove}
@@ -190,6 +207,11 @@ export function EvaluationScreen() {
         <p role="alert" className="banner-error">
           {actions.error}
         </p>
+      )}
+      {previous.notice && (
+        <div role="status" className="ev-note">
+          {previous.notice}
+        </div>
       )}
       {!view && !loadError && <ContentSkeleton />}
       {view?.head && <EvaluationInfo view={view} busy={busy} dirty={dirty} onSubmit={askSubmit} />}
