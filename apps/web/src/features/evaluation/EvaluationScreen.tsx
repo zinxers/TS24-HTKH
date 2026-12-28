@@ -78,15 +78,19 @@ export function EvaluationScreen() {
       const still = new Set(peopleOf(latest).map((r) => r.userId));
       const gone = peopleOf(view!).filter((r) => typed.includes(r.userId) && !still.has(r.userId));
       if (e.status === 403 && !gone.length) throw e;
+      // Đã khóa sửa thì giữ bảng cũ: đưa số đang gõ vào bảng chỉ xem sẽ trông như điểm đã gửi.
+      if (e.status === 403 && !latest.teams.some((t) => t.editable))
+        throw new ApiError(e.code, e.status, 'Bảng đã khóa sửa, chỉ Trưởng phòng sửa được. Số vừa gõ không được lưu.');
       setView(latest);
       const left = gone.length
-        ? ` Không còn trong bảng: ${gone.map((r) => r.fullName).join(', ')}. Số vừa gõ cho người này không được lưu.`
+        ? ` Không còn trong bảng nên số vừa gõ không được lưu: ${gone.map((r) => r.fullName).join(', ')}.`
         : '';
       const next =
         typed.length > gone.length
           ? `Số bạn đang gõ${gone.length ? ' cho người khác' : ''} vẫn còn, kiểm tra rồi lưu lại.`
           : 'Kiểm tra lại rồi thao tác tiếp.';
-      throw new ApiError(e.code, e.status, `Bảng vừa được sửa ở nơi khác, đã lấy bản mới nhất.${left} ${next}`);
+      const what = e.status === 409 ? 'Bảng vừa được sửa ở nơi khác, đã lấy bản mới nhất.' : 'Đã lấy bảng mới nhất.';
+      throw new ApiError(e.code, e.status, `${what}${left} ${next}`);
     }
   };
   const save = () =>

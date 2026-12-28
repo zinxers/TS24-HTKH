@@ -139,8 +139,9 @@ describe('Phó Trưởng phòng', () => {
     fireEvent.click(button('Lưu'));
     confirm('Lưu');
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Không còn trong bảng: An.');
+    expect(alert).toHaveTextContent('Không còn trong bảng nên số vừa gõ không được lưu: An.');
     expect(alert).toHaveTextContent('Số bạn đang gõ cho người khác vẫn còn');
+    expect(alert).not.toHaveTextContent('sửa ở nơi khác');
     expect(input('CSAT, Quản Lý Một')).toHaveValue('11');
     fireEvent.click(button('Lưu'));
     confirm('Lưu');
@@ -155,8 +156,24 @@ describe('Phó Trưởng phòng', () => {
     fireEvent.click(button('Lưu'));
     confirm('Lưu');
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Không còn trong bảng: An.');
+    expect(alert).toHaveTextContent('Không còn trong bảng nên số vừa gõ không được lưu: An.');
     expect(alert).not.toHaveTextContent('vẫn còn');
+  });
+
+  it('có người rời team mà bảng cũng đã khóa sửa: báo đã khóa, không hứa lưu lại được', async () => {
+    vi.spyOn(api, 'save').mockRejectedValue(new ApiError('FORBIDDEN', 403, 'x'));
+    await asManager();
+    type('CSAT, An', '10');
+    type('CSAT, Quản Lý Một', '11');
+    get.mockResolvedValue(
+      managerView({ teams: [team('t1', 'Thuế', [row('m', 'Quản Lý Một', 'manager')], { editable: false, submitted: SENT })] }),
+    );
+    fireEvent.click(button('Lưu'));
+    confirm('Lưu');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Bảng đã khóa sửa, chỉ Trưởng phòng sửa được');
+    expect(alert).not.toHaveTextContent('vẫn còn');
+    expect(input('CSAT, Quản Lý Một')).toHaveValue('11');
   });
 
   it('403 mà không ai rời bảng: giữ nguyên lý do của API và số đang gõ', async () => {
