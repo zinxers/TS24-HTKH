@@ -4,7 +4,7 @@ Hệ thống báo cáo và hỗ trợ công việc của Phòng Hỗ trợ khác
 
 [![CI](https://github.com/zinxers/TS24-HTKH/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zinxers/TS24-HTKH/actions/workflows/ci.yml)
 
-Phiên bản hiện tại: [v1.3.0](https://github.com/zinxers/TS24-HTKH/releases/tag/v1.3.0) (25/12/2026). App desktop đánh số phiên bản riêng, xem [Cài app Windows](#cài-app-windows).
+Phiên bản hiện tại: [v1.3.2](https://github.com/zinxers/TS24-HTKH/releases/tag/v1.3.2) (28/12/2026). App desktop đánh số phiên bản riêng, xem [Cài app Windows](#cài-app-windows).
 
 ![Màn hình Báo cáo KPI](docs/superpowers/specs/gd5-shots/sau/kpi-1440-light.webp)
 
@@ -30,6 +30,7 @@ Phiên bản hiện tại: [v1.3.0](https://github.com/zinxers/TS24-HTKH/release
 - **TS24 Helpdesk:** tạo ticket hàng loạt từ ảnh hoặc Excel, gửi email thông báo từ Excel, đóng ticket.
 - **Lịch làm việc:** xếp lịch trực thứ Bảy và nghỉ chiều theo tuần, quản lý ngày lễ, xuất Excel và kế hoạch năm.
 - **Báo cáo tổng hợp:** báo cáo tuần (WR), tháng (MR), quý (QR), năm (YR) theo mẫu Excel có sẵn; đối soát KPI, cảnh báo ticket ghi lặp cùng kênh.
+- **Đánh giá nhân viên:** Quản lý chấm 8 điểm (tổng 100) mỗi tháng cho team mình rồi gửi; Trưởng phòng sửa, duyệt và tải Excel theo mẫu.
 - **Quản lý tài khoản:** tạo, khóa, đặt lại mật khẩu, bàn giao vai trò Trưởng phòng. Mỗi người tự đổi mật khẩu của mình.
 
 ### Phân quyền
@@ -39,6 +40,8 @@ Phiên bản hiện tại: [v1.3.0](https://github.com/zinxers/TS24-HTKH/release
 | Gửi KPI, xem KPI của mình, dùng TS24 Helpdesk | Có | Có | Có |
 | Xem đơn giá KPI, xem lịch đã công bố | Có | Có | Có |
 | KPI theo team, báo cáo WR/MR/QR/YR | Không | Team mình | Toàn phòng |
+| Chấm và gửi đánh giá nhân viên | Không | Team mình | Toàn phòng |
+| Duyệt, tải Excel đánh giá nhân viên | Không | Không | Có |
 | Quản lý tài khoản | Không | Nhân viên team mình | Toàn phòng |
 | Đổi đơn giá, sửa và công bố lịch, ngày lễ, đối soát | Không | Không | Có |
 
@@ -82,6 +85,15 @@ Tài khoản do Quản lý hoặc Trưởng phòng cấp, không có trang tự 
 
 - **Lịch làm việc:** mọi người xem bản đã công bố. Trưởng phòng tạo và sửa bản nháp, xử lý cảnh báo, rồi bấm **Công bố**.
 - **Báo cáo tổng hợp:** Quản lý và Trưởng phòng chọn loại báo cáo và kỳ, điền ghi chú, rồi tải file Excel.
+
+### Đánh giá nhân viên
+
+1. Mở **Đánh giá nhân viên**, chọn tháng. Trang mở sẵn ở tháng vừa kết thúc.
+2. Nhập điểm từng người. **Tải ĐG tháng trước** điền sẵn điểm và phần công việc của tháng liền trước.
+3. Bấm **Lưu**. Khi mọi người đủ điểm, Quản lý bấm **Gửi Trưởng phòng**; gửi rồi thì chỉ Trưởng phòng sửa được.
+4. Trưởng phòng bấm **Duyệt** khi các team đã gửi đủ, rồi **Tải Excel bản đã duyệt**. Sửa sau khi duyệt thì bấm **Duyệt lại** để file lấy số mới.
+
+Mã NV trong file Excel lấy từ tài khoản, Trưởng phòng nhập ở **Quản lý tài khoản**.
 
 ### Cách tính kỳ
 
@@ -220,7 +232,7 @@ Luồng chính: giao diện → API → `core` → `db` / `storage`. Quy tắc p
 
 - [Kiến trúc](docs/architecture.md) và [các quyết định kiến trúc (ADR)](docs/adr/)
 - [Thuật ngữ](docs/GLOSSARY.md)
-- Quy tắc nghiệp vụ: [KPI](docs/specs/kpi.md), [kỳ TS24](docs/specs/ky-ts24.md), [lịch làm việc](docs/specs/lich-lam-viec.md), [báo cáo WR/MR/QR/YR](docs/specs/bao-cao-wr-mr-qr.md), [đối soát](docs/specs/doi-soat.md), [TS24](docs/specs/ts24.md)
+- Quy tắc nghiệp vụ: [KPI](docs/specs/kpi.md), [kỳ TS24](docs/specs/ky-ts24.md), [lịch làm việc](docs/specs/lich-lam-viec.md), [báo cáo WR/MR/QR/YR](docs/specs/bao-cao-wr-mr-qr.md), [đối soát](docs/specs/doi-soat.md), [đánh giá nhân viên](docs/specs/danh-gia-nhan-vien.md), [TS24](docs/specs/ts24.md)
 - Vận hành: [production](docs/runbooks/production.md), [phát hành desktop](docs/runbooks/phat-hanh-desktop.md), [khôi phục bản sao lưu](docs/runbooks/khoi-phuc-backup.md), [đặt mật khẩu](docs/runbooks/dat-mat-khau.md)
 
 ## Đóng góp
