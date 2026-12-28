@@ -127,6 +127,65 @@ describe('Phó Trưởng phòng', () => {
     await waitFor(() => expect(saveApi).toHaveBeenLastCalledWith('2026-12', [expect.objectContaining({ version: 7 })]));
   });
 
+  it('người rời team khi đang chấm: nêu tên, giữ số của người khác, lưu lại được', async () => {
+    const saveApi = vi
+      .spyOn(api, 'save')
+      .mockRejectedValueOnce(new ApiError('FORBIDDEN', 403, 'Người này không có trong bảng bạn được chấm'))
+      .mockResolvedValue(managerView());
+    await asManager();
+    type('CSAT, An', '10');
+    type('CSAT, Quản Lý Một', '11');
+    get.mockResolvedValue(managerView({ teams: [team('t1', 'Thuế', [row('m', 'Quản Lý Một', 'manager')])] }));
+    fireEvent.click(button('Lưu'));
+    confirm('Lưu');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Không còn trong bảng nên số vừa gõ không được lưu: An.');
+    expect(alert).toHaveTextContent('Số bạn đang gõ cho người khác vẫn còn');
+    expect(alert).not.toHaveTextContent('sửa ở nơi khác');
+    expect(input('CSAT, Quản Lý Một')).toHaveValue('11');
+    fireEvent.click(button('Lưu'));
+    confirm('Lưu');
+    await waitFor(() => expect(saveApi).toHaveBeenLastCalledWith('2026-12', [expect.objectContaining({ userId: 'm' })]));
+  });
+
+  it('chỉ sửa đúng người đã rời team: không hứa còn số đang gõ', async () => {
+    vi.spyOn(api, 'save').mockRejectedValue(new ApiError('FORBIDDEN', 403, 'x'));
+    await asManager();
+    type('CSAT, An', '10');
+    get.mockResolvedValue(managerView({ teams: [team('t1', 'Thuế', [row('m', 'Quản Lý Một', 'manager')])] }));
+    fireEvent.click(button('Lưu'));
+    confirm('Lưu');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Không còn trong bảng nên số vừa gõ không được lưu: An.');
+    expect(alert).not.toHaveTextContent('vẫn còn');
+  });
+
+  it('có người rời team mà bảng cũng đã khóa sửa: báo đã khóa, không hứa lưu lại được', async () => {
+    vi.spyOn(api, 'save').mockRejectedValue(new ApiError('FORBIDDEN', 403, 'x'));
+    await asManager();
+    type('CSAT, An', '10');
+    type('CSAT, Quản Lý Một', '11');
+    get.mockResolvedValue(
+      managerView({ teams: [team('t1', 'Thuế', [row('m', 'Quản Lý Một', 'manager')], { editable: false, submitted: SENT })] }),
+    );
+    fireEvent.click(button('Lưu'));
+    confirm('Lưu');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Bảng đã khóa sửa, chỉ Trưởng phòng sửa được');
+    expect(alert).not.toHaveTextContent('vẫn còn');
+    expect(input('CSAT, Quản Lý Một')).toHaveValue('11');
+  });
+
+  it('403 mà không ai rời bảng: giữ nguyên lý do của API và số đang gõ', async () => {
+    vi.spyOn(api, 'save').mockRejectedValue(new ApiError('FORBIDDEN', 403, 'Bảng đã gửi, chỉ Trưởng phòng sửa được'));
+    await asManager();
+    type('CSAT, An', '10');
+    fireEvent.click(button('Lưu'));
+    confirm('Lưu');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bảng đã gửi, chỉ Trưởng phòng sửa được');
+    expect(input('CSAT, An')).toHaveValue('10');
+  });
+
   it('phần công việc và "không đánh giá" nằm trong hàng mở ra', async () => {
     await asManager();
     const toggle = button('Công việc: An');

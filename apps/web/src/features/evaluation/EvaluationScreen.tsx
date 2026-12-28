@@ -26,6 +26,7 @@ import { EV_STATUS_ID, EvaluationInfo, EvaluationToolbar } from './EvaluationToo
 import { useEvaluationDraft } from './useEvaluationDraft';
 
 const api = apiClient.evaluation;
+const peopleOf = (v: EvaluationView) => [...(v.head ? [v.head] : []), ...v.teams.flatMap((t) => t.rows)];
 
 /** Trang /evaluation: Phó Trưởng phòng chấm team mình và gửi; Trưởng phòng sửa, duyệt, tải Excel. API kiểm quyền. */
 export function EvaluationScreen() {
@@ -62,16 +63,34 @@ export function EvaluationScreen() {
     };
   }, [me.id, month, leave, reloadKey, reset]);
 
-  /** Ghi rồi hiện bảng mới. 409: lấy bảng mới nhất, giữ các ô đang gõ, báo để kiểm lại. */
+  /**
+   * Ghi rồi hiện bảng mới. 409: lấy bảng mới nhất, giữ các ô đang gõ, báo để kiểm lại.
+   * 403 khi người đang chấm vừa rời bảng (đổi team, bị khóa): cũng vậy, và nêu tên người đó.
+   */
   const write = async (call: () => Promise<EvaluationView>) => {
     try {
       setView(await call());
       focusNext(EV_STATUS_ID);
     } catch (e) {
-      if (!(e instanceof ApiError && e.status === 409)) throw e;
-      setView(await api.get(month));
-      const next = dirty ? 'Số bạn đang gõ vẫn còn, kiểm tra rồi lưu lại.' : 'Kiểm tra lại rồi thao tác tiếp.';
-      throw new ApiError(e.code, e.status, `Bảng vừa được sửa ở nơi khác, đã lấy bản mới nhất. ${next}`);
+      if (!(e instanceof ApiError && (e.status === 409 || (e.status === 403 && dirty)))) throw e;
+      const latest = await api.get(month);
+      const typed = draft.toSave().map((r) => r.userId);
+      const still = new Set(peopleOf(latest).map((r) => r.userId));
+      const gone = peopleOf(view!).filter((r) => typed.includes(r.userId) && !still.has(r.userId));
+      if (e.status === 403 && !gone.length) throw e;
+      // Đã khóa sửa thì giữ bảng cũ: đưa số đang gõ vào bảng chỉ xem sẽ trông như điểm đã gửi.
+      if (e.status === 403 && !latest.teams.some((t) => t.editable))
+        throw new ApiError(e.code, e.status, 'Bảng đã khóa sửa, chỉ Trưởng phòng sửa được. Số vừa gõ không được lưu.');
+      setView(latest);
+      const left = gone.length
+        ? ` Không còn trong bảng nên số vừa gõ không được lưu: ${gone.map((r) => r.fullName).join(', ')}.`
+        : '';
+      const next =
+        typed.length > gone.length
+          ? `Số bạn đang gõ${gone.length ? ' cho người khác' : ''} vẫn còn, kiểm tra rồi lưu lại.`
+          : 'Kiểm tra lại rồi thao tác tiếp.';
+      const what = e.status === 409 ? 'Bảng vừa được sửa ở nơi khác, đã lấy bản mới nhất.' : 'Đã lấy bảng mới nhất.';
+      throw new ApiError(e.code, e.status, `${what}${left} ${next}`);
     }
   };
   const save = () =>
