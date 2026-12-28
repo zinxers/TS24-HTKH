@@ -57,7 +57,7 @@ Tháng đã duyệt thì Phó Trưởng phòng thấy bản đã duyệt, không
 - `staff_evaluation`: mỗi người mỗi tháng một dòng, có `version` riêng. Lưu gửi kèm `version` từng dòng; một dòng lệch thì cả lần lưu không ghi và trả 409.
 - `evaluation_month`: việc gửi của từng team, ảnh chụp bản đã duyệt, `version` của tháng. Mọi thao tác ghi khóa dòng này trước khi đọc bảng và tăng `version` một lần. Duyệt gửi kèm `version` đang xem nên không duyệt điều chưa thấy.
 - Ảnh chụp đóng băng họ tên, chức vụ, tên team. Duyệt lại giữ các giá trị này của bản trước, riêng Mã NV lấy mã mới nhất (bị gỡ thì giữ mã cũ).
-- Màn hình chỉ giữ các ô khác với bản đã lưu. Gặp 409 thì tải bảng mới, ô đang gõ còn nguyên, ô khác theo bản mới.
+- Màn hình chỉ giữ các ô khác với bản đã lưu. Gặp 409 thì tải bảng mới, ô đang gõ còn nguyên, ô khác theo bản mới. Người đang chấm vừa rời bảng (đổi team, bị khóa) thì API trả 403: màn hình cũng tải bảng mới, nêu tên người đó và giữ số đang gõ của người khác.
 - `audit_log`: `evaluation.submit`, `evaluation.approve`, `evaluation.add_person`; không ghi điểm.
 - Mã NV: `app_user.employee_code`, dạng chữ, 1 đến 20 ký tự chữ, số hoặc `-`, không trùng giữa các tài khoản chưa xóa. Trưởng phòng nhập ở hộp sửa tài khoản.
 
