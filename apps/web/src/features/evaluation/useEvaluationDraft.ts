@@ -19,7 +19,7 @@ export interface DraftRow {
   work: string;
 }
 /** Chỉ những ô đã sửa: tải lại bảng thì ô không sửa theo bản mới. */
-type Patch = Partial<Omit<DraftRow, 'text'>> & { text?: Partial<DraftRow['text']> };
+export type Patch = Partial<Omit<DraftRow, 'text'>> & { text?: Partial<DraftRow['text']> };
 
 /** Ô trống hoặc sai coi như chưa có điểm. */
 export function scoresOf(d: DraftRow): Scores {
@@ -32,15 +32,17 @@ export function scoresOf(d: DraftRow): Scores {
 }
 export const isBad = (d: DraftRow, k: ScoreKey) => parseScore(d.text[k], SCORE_MAX[k]) === 'invalid';
 
+/** Điểm thành chữ trong ô nhập, dấu phẩy. */
+export const scoreText = (v: number | null) => (v === null ? '' : String(v).replace('.', ','));
+export const peopleOf = (v: EvaluationView) => [...(v.head ? [v.head] : []), ...v.teams.flatMap((t) => t.rows)];
+
 const toDraft = (r: EvaluationRow, p?: Patch): DraftRow => ({
   surplus: r.surplus,
   excluded: r.excluded,
   work: r.work,
   ...p,
   text: {
-    ...(Object.fromEntries(
-      SCORE_KEYS.map((k) => [k, r.scores[k] === null ? '' : String(r.scores[k]).replace('.', ',')]),
-    ) as DraftRow['text']),
+    ...(Object.fromEntries(SCORE_KEYS.map((k) => [k, scoreText(r.scores[k])])) as DraftRow['text']),
     ...p?.text,
   },
 });
@@ -54,7 +56,7 @@ const isChanged = (r: EvaluationRow, d: DraftRow) =>
 /** Bỏ các ô trùng giá trị trong bảng, để ô gõ rồi trả về số cũ không đè số mới của người khác. */
 function prune(all: Record<string, Patch>, view: EvaluationView): Record<string, Patch> {
   const next = { ...all };
-  for (const r of [...(view.head ? [view.head] : []), ...view.teams.flatMap((t) => t.rows)]) {
+  for (const r of peopleOf(view)) {
     const p = next[r.userId];
     if (!p) continue;
     const text = Object.fromEntries(

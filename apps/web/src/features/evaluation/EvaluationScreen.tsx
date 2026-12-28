@@ -23,10 +23,9 @@ import { useDirtyGuard } from '../schedule/useDirtyGuard';
 import { AddPersonDialog } from './AddPersonDialog';
 import { EvaluationTable } from './EvaluationTable';
 import { EV_STATUS_ID, EvaluationInfo, EvaluationToolbar } from './EvaluationToolbar';
-import { useEvaluationDraft } from './useEvaluationDraft';
+import { peopleOf, useEvaluationDraft } from './useEvaluationDraft';
 
 const api = apiClient.evaluation;
-const peopleOf = (v: EvaluationView) => [...(v.head ? [v.head] : []), ...v.teams.flatMap((t) => t.rows)];
 
 /** Trang /evaluation: Phó Trưởng phòng chấm team mình và gửi; Trưởng phòng sửa, duyệt, tải Excel. API kiểm quyền. */
 export function EvaluationScreen() {
