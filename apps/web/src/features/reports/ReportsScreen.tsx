@@ -19,10 +19,11 @@ import { ContentSkeleton } from '../../components/shell/PageSkeleton';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { errorMessage } from '../accounts/labels';
 import { useConfirmAction } from '../../components/useConfirmAction';
+import { useFocusNext } from '../../components/useFocusNext';
 import { fmtDate } from '../../lib/format';
 import { useCurrentUser } from '../../lib/current-user';
 import { useDirtyGuard } from '../schedule/useDirtyGuard';
-import { NotesForm } from './NotesForm';
+import { NOTES_SAVED_ID, NotesForm } from './NotesForm';
 import { ReconcilePanel } from './ReconcilePanel';
 import { ReportTable } from './ReportTable';
 import { saveBlob } from './saveBlob';
@@ -71,6 +72,7 @@ export function ReportsScreen() {
   const [downloading, setDownloading] = useState(false);
   const [recon, setRecon] = useState(false);
   const actions = useConfirmAction(() => void leave());
+  const { focusNext, finalFocus } = useFocusNext();
 
   const isHead = me.role === 'head';
   const teams = preview?.teams.filter((t) => t !== null) ?? [];
@@ -156,6 +158,7 @@ export function ReportsScreen() {
           setPreview((p) => p && { ...p, notes });
           setDraft(null);
           setStatsNote(null);
+          focusNext(NOTES_SAVED_ID);
         } catch (e) {
           if (!(e instanceof ApiError && e.status === 409)) throw e;
           // Giữ bản đang gõ để người dùng chép lại; tải lại để biết version mới.
@@ -352,7 +355,7 @@ export function ReportsScreen() {
         </>
       )}
 
-      <ConfirmDialog {...actions.dialogProps} />
+      <ConfirmDialog {...actions.dialogProps} finalFocus={finalFocus} />
     </>
   );
 }
