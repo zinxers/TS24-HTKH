@@ -21,7 +21,8 @@
 .ev-table thead tr.grp th.nm { z-index: 3; border-left: 0; }
 .ev-table .nm small { display: block; color: var(--muted); font-size: var(--fs-badge); font-weight: 400; }
 .ev-table .nm small.ev-off { color: var(--ink); font-weight: 600; }
-.ev-table tr.off :is(.ev-sum, .ev-tot, .ev-gc) { opacity: 0.4; }
+.ev-table tr.off :is(.ev-sum, .ev-tot, .ev-gc) { color: var(--muted); font-weight: 400; }
+.ev-table tr.off .ev-gr { background: var(--fill); font-weight: 400; }
 .ev-lab { display: none; }
 .ev-in { width: 52px; height: 34px; box-sizing: border-box; border: 1px solid var(--line-input); border-radius: var(--r-chip); background: var(--soft-2); color: var(--ink); font: inherit; text-align: center; }
 .ev-in[aria-invalid] { border: 2px solid var(--red); }
@@ -48,6 +49,7 @@
   .ev-acts { width: 100%; }
   .ev-acts .btn { flex: 1; }
   .ev-hint { flex-basis: 100%; }
+  .ev-teams .sch-status { flex-basis: 100%; }
   .ev-wrap { overflow: visible; max-height: none; border: 0; background: none; box-shadow: none; }
   .ev-table { display: block; min-width: 0; }
   .ev-table :is(thead, colgroup) { display: none; }

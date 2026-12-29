@@ -39,6 +39,7 @@ export function EvaluationScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [downloading, setDownloading] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [saved, setSaved] = useState(false);
   const draft = useEvaluationDraft(view);
   const { dirty, invalid, reset } = draft;
   const actions = useConfirmAction(() => void leave());
@@ -62,6 +63,7 @@ export function EvaluationScreen() {
     setView(null);
     reset();
     clearNotice();
+    setSaved(false);
     setLoadError(null);
     api.get(month).then(
       (v) => !stale && setView(v),
@@ -81,6 +83,7 @@ export function EvaluationScreen() {
    * 403 khi người đang chấm vừa rời bảng (đổi team, bị khóa): cũng vậy, và nêu tên người đó.
    */
   const write = async (call: () => Promise<EvaluationView>) => {
+    setSaved(false);
     try {
       setView(await call());
       clearNotice();
@@ -111,6 +114,7 @@ export function EvaluationScreen() {
     write(async () => {
       const v = await api.save(month, draft.toSave());
       reset();
+      setSaved(true);
       return v;
     });
 
@@ -192,6 +196,7 @@ export function EvaluationScreen() {
         busy={busy}
         downloading={downloading}
         dirty={dirty}
+        saved={saved && !dirty}
         invalid={invalid}
         canLoadPrevious={previous.canLoad}
         loadingPrevious={previous.loading}
