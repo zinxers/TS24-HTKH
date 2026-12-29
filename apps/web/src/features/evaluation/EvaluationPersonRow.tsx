@@ -41,6 +41,7 @@ export function ScoreCells({ scores, cell }: { scores: Scores; cell?: (key: Scor
           ))}
           <td className={`ev-sum g${i + 1}`}>
             <Label>
+              <span className="visually-hidden">Điểm nhóm </span>
               {g.label} /{g.max}
             </Label>
             {fmtScore(sumScores(scores, g.keys))}

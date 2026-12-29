@@ -110,6 +110,28 @@ describe('Phó Trưởng phòng', () => {
     expect(status).not.toHaveTextContent('Đã lưu');
   });
 
+  it('đổi tháng hoặc gửi thì hết "Đã lưu"', async () => {
+    vi.spyOn(api, 'save').mockResolvedValue(managerView());
+    vi.spyOn(api, 'submit').mockResolvedValue(managerView());
+    await asManager();
+    const saveOnce = async () => {
+      type('CSAT, An', '10');
+      fireEvent.click(button('Lưu'));
+      confirm('Lưu');
+      await screen.findByText(/Đã lưu/);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    };
+    await saveOnce();
+    fireEvent.click(button('Tháng trước'));
+    await screen.findByRole('table', { name: /11\/2026/ });
+    expect(screen.queryByText(/Đã lưu/)).toBeNull();
+    await saveOnce();
+    fireEvent.click(button('Gửi Trưởng phòng'));
+    confirm('Gửi');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByText(/Đã lưu/)).toBeNull();
+  });
+
   it('nhãn cột trong ô: đọc được ở ô chỉ hiện số, ẩn ở ô nhập vì ô nhập đã có tên', async () => {
     await asManager(managerView({ teams: [{ ...managerView().teams[0]!, editable: false, submitted: SENT }] }));
     const labels = (r: HTMLElement) => [...r.querySelectorAll('.ev-lab')];
@@ -123,7 +145,7 @@ describe('Phó Trưởng phòng', () => {
   it('nhãn điểm nhóm nêu tên nhóm và điểm tối đa', async () => {
     await asManager();
     const sums = [...rowOf(/^An/).querySelectorAll('.ev-sum .ev-lab')].map((l) => l.textContent);
-    expect(sums).toEqual(['Chất lượng hỗ trợ /40', 'Năng suất, tiến độ /35', 'Ticket, quy trình /25']);
+    expect(sums).toEqual(['Điểm nhóm Chất lượng hỗ trợ /40', 'Điểm nhóm Năng suất, tiến độ /35', 'Điểm nhóm Ticket, quy trình /25']);
   });
 
   it('gửi xong thì chỉ xem', async () => {
