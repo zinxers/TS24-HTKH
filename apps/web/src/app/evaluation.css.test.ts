@@ -14,3 +14,9 @@ it('màn hẹp: mỗi nhóm "chưa gửi" một hàng, chữ không bị ép xu�
   const narrow = css.slice(css.indexOf('@media (max-width: 767px) {'));
   expect(narrow).toMatch(/\.ev-teams \.sch-status \{[^}]*flex-basis: 100%/);
 });
+
+it('thẻ điểm màn hẹp: tên và điểm nhóm đứng trên các ô của nhóm đó', () => {
+  const narrow = css.slice(css.indexOf('@media (max-width: 767px) {'));
+  const order = (sel: string) => Number(new RegExp(`${sel.replaceAll('.', '\\.')} \\{[^}]*order: (\\d)`).exec(narrow)?.[1]);
+  expect(['.ev-sum.g1', '.ev-table .g1', '.ev-sum.g2', '.ev-table .g2', '.ev-sum.g3', '.ev-table .g3'].map(order)).toEqual([1, 2, 3, 4, 5, 6]);
+});

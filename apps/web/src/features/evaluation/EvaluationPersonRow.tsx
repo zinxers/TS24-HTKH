@@ -32,15 +32,17 @@ export function ScoreCells({ scores, cell }: { scores: Scores; cell?: (key: Scor
       {SCORE_GROUPS.map((g, i) => (
         <Fragment key={g.label}>
           {g.keys.map((k) => (
-            <td key={k}>
+            <td key={k} className={`g${i + 1}`}>
               <Label named={!!cell}>
                 {SCORE_LABEL[k]} /{SCORE_MAX[k]}
               </Label>
               {cell ? cell(k) : scores[k] === null ? '–' : fmtScore(scores[k])}
             </td>
           ))}
-          <td className="ev-sum">
-            <Label>Điểm nhóm {i + 1}</Label>
+          <td className={`ev-sum g${i + 1}`}>
+            <Label>
+              {g.label} /{g.max}
+            </Label>
             {fmtScore(sumScores(scores, g.keys))}
           </td>
         </Fragment>

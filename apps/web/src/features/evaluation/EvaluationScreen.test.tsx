@@ -120,6 +120,12 @@ describe('Phó Trưởng phòng', () => {
     expect(hidden).toHaveLength(9); // 8 ô điểm và ô chọn xếp loại
   });
 
+  it('nhãn điểm nhóm nêu tên nhóm và điểm tối đa', async () => {
+    await asManager();
+    const sums = [...rowOf(/^An/).querySelectorAll('.ev-sum .ev-lab')].map((l) => l.textContent);
+    expect(sums).toEqual(['Chất lượng hỗ trợ /40', 'Năng suất, tiến độ /35', 'Ticket, quy trình /25']);
+  });
+
   it('gửi xong thì chỉ xem', async () => {
     const submit = vi.spyOn(api, 'submit').mockResolvedValue(
       managerView({ teams: [{ ...managerView().teams[0]!, editable: false, submitted: SENT }] }),

@@ -54,13 +54,21 @@
   .ev-table { display: block; min-width: 0; }
   .ev-table :is(thead, colgroup) { display: none; }
   .ev-table :is(tbody, th, td) { display: block; }
-  .ev-table tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: 10px 8px; margin: 0 0 12px; padding: 14px; border: 1.25px solid var(--edge); border-radius: var(--r-card); background: var(--card); }
-  .ev-table :is(th, td) { padding: 0; border: 0; }
-  .ev-table .nm { position: static; grid-column: 1 / -1; padding: 0; background: none; font-size: var(--fs-control); }
+  .ev-table tbody tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 10px 8px; margin: 0 0 12px; padding: 14px; border: 1.25px solid var(--edge); border-radius: var(--r-card); background: var(--card); }
+  .ev-table :is(th, td) { grid-column: span 2; order: 7; padding: 0; border: 0; }
+  .ev-table .nm { position: static; grid-column: 1 / -1; order: 0; padding: 0; background: none; font-size: var(--fs-control); }
   .ev-table .nm small { font-size: var(--fs-small); }
   .ev-lab { display: block; margin: 0 0 4px; color: var(--muted); font-size: var(--fs-badge); font-weight: 400; }
   .ev-in { width: 100%; }
-  .ev-table :is(.ev-gc, .ev-act) { grid-column: span 2; }
+  /* Mỗi nhóm: hàng tên và điểm nhóm, rồi các ô điểm (nhóm 1 có 2 ô, nhóm 2 và 3 có 3 ô). */
+  .ev-table .g1 { grid-column: span 3; order: 2; }
+  .ev-table .g2 { order: 4; }
+  .ev-table .g3 { order: 6; }
+  .ev-table .ev-sum { display: flex; justify-content: space-between; align-items: baseline; grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid var(--line-2); font-size: var(--fs-control); }
+  .ev-table .ev-sum.g1 { order: 1; }
+  .ev-table .ev-sum.g2 { order: 3; }
+  .ev-table .ev-sum.g3 { order: 5; }
+  .ev-sum .ev-lab { margin: 0; color: var(--ink); font-size: var(--fs-small); font-weight: 600; }
   .ev-table .ev-act { align-self: end; text-align: left; }
   .ev-table .ev-act:empty { display: none; }
   .ev-table tbody tr.ev-team { display: block; margin: 18px 0 8px; padding: 0; border: 0; background: none; }
