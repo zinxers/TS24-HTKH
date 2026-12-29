@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
@@ -97,6 +97,57 @@ describe('Phó Trưởng phòng', () => {
     await waitFor(() => expect(button('Gửi Trưởng phòng')).toBeEnabled());
   });
 
+  it('lưu xong nhãn trạng thái nhận focus và ghi "Đã lưu"; sửa tiếp thì hết', async () => {
+    vi.spyOn(api, 'save').mockResolvedValue(managerView());
+    await asManager();
+    const status = screen.getByText('Đang chấm, chưa gửi');
+    type('CSAT, An', '10');
+    fireEvent.click(button('Lưu'));
+    confirm('Lưu');
+    await waitFor(() => expect(status).toHaveFocus());
+    expect(status).toHaveTextContent('Đang chấm, chưa gửi · Đã lưu');
+    type('CSAT, An', '11');
+    expect(status).not.toHaveTextContent('Đã lưu');
+  });
+
+  it('đổi tháng hoặc gửi thì hết "Đã lưu"', async () => {
+    vi.spyOn(api, 'save').mockResolvedValue(managerView());
+    vi.spyOn(api, 'submit').mockResolvedValue(managerView());
+    await asManager();
+    const saveOnce = async () => {
+      type('CSAT, An', '10');
+      fireEvent.click(button('Lưu'));
+      confirm('Lưu');
+      await screen.findByText(/Đã lưu/);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    };
+    await saveOnce();
+    fireEvent.click(button('Tháng trước'));
+    await screen.findByRole('table', { name: /11\/2026/ });
+    expect(screen.queryByText(/Đã lưu/)).toBeNull();
+    await saveOnce();
+    fireEvent.click(button('Gửi Trưởng phòng'));
+    confirm('Gửi');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByText(/Đã lưu/)).toBeNull();
+  });
+
+  it('nhãn cột trong ô: đọc được ở ô chỉ hiện số, ẩn ở ô nhập vì ô nhập đã có tên', async () => {
+    await asManager(managerView({ teams: [{ ...managerView().teams[0]!, editable: false, submitted: SENT }] }));
+    const labels = (r: HTMLElement) => [...r.querySelectorAll('.ev-lab')];
+    expect(labels(rowOf(/^An/)).every((l) => !l.hasAttribute('aria-hidden'))).toBe(true);
+    cleanup();
+    await asManager();
+    const hidden = labels(rowOf(/^An/)).filter((l) => l.getAttribute('aria-hidden') === 'true');
+    expect(hidden).toHaveLength(9); // 8 ô điểm và ô chọn xếp loại
+  });
+
+  it('nhãn điểm nhóm nêu tên nhóm và điểm tối đa', async () => {
+    await asManager();
+    const sums = [...rowOf(/^An/).querySelectorAll('.ev-sum .ev-lab')].map((l) => l.textContent);
+    expect(sums).toEqual(['Điểm nhóm Chất lượng hỗ trợ /40', 'Điểm nhóm Năng suất, tiến độ /35', 'Điểm nhóm Ticket, quy trình /25']);
+  });
+
   it('gửi xong thì chỉ xem', async () => {
     const submit = vi.spyOn(api, 'submit').mockResolvedValue(
       managerView({ teams: [{ ...managerView().teams[0]!, editable: false, submitted: SENT }] }),
@@ -189,6 +240,9 @@ describe('Phó Trưởng phòng', () => {
   it('phần công việc và "không đánh giá" nằm trong hàng mở ra', async () => {
     await asManager();
     const toggle = button('Công việc: An');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAccessibleName('Đóng công việc: An'); // chứa chữ đang hiện trên nút
+    fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');

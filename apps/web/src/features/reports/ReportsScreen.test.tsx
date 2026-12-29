@@ -106,6 +106,17 @@ describe('ReportsScreen', () => {
     );
   });
 
+  it('lưu xong: focus tới dòng "Sửa lần cuối" để trình đọc đọc, không rơi về đầu trang', async () => {
+    const saved = { version: 1, updatedAt: '2026-11-23T03:00:00.000Z', updatedByName: 'Trưởng Phòng' };
+    vi.spyOn(apiClient.reports, 'saveNotes').mockResolvedValue({ scopes: [scopeNote(DEPT_SCOPE, saved), ...TEAMS.map((t) => scopeNote(t.id))] });
+    await asHead();
+    fireEvent.change(screen.getByLabelText('SLA đạt'), { target: { value: '96%' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    fireEvent.click(within(confirmDialog()).getByRole('button', { name: 'Lưu' }));
+    const line = await screen.findByText(/^Sửa lần cuối: Trưởng Phòng/);
+    await waitFor(() => expect(line).toHaveFocus());
+  });
+
   it('saveNotes 409: báo, giữ chữ đang gõ, tải lại preview', async () => {
     vi.spyOn(apiClient.reports, 'saveNotes').mockRejectedValue(new ApiError('CONFLICT', 409, CONFLICT));
     await asHead();

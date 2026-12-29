@@ -18,9 +18,9 @@ import { type EvaluationDraft, isBad, scoresOf } from './useEvaluationDraft';
 /** Số cột của bảng: tên, 8 điểm, 3 điểm nhóm, tổng, xếp loại, công việc. */
 export const COLUMNS = SCORE_KEYS.length + SCORE_GROUPS.length + 4;
 
-/** Nhãn cột chỉ hiện khi mỗi người là một thẻ (màn hẹp). */
-const Label = ({ children }: { children: ReactNode }) => (
-  <span className="ev-lab" aria-hidden="true">
+/** Nhãn cột chỉ hiện khi mỗi người là một thẻ (màn hẹp). `named`: ô nhập trong ô đã có tên, trình đọc bỏ qua nhãn. */
+const Label = ({ named = false, children }: { named?: boolean; children: ReactNode }) => (
+  <span className="ev-lab" aria-hidden={named || undefined}>
     {children}
   </span>
 );
@@ -32,15 +32,18 @@ export function ScoreCells({ scores, cell }: { scores: Scores; cell?: (key: Scor
       {SCORE_GROUPS.map((g, i) => (
         <Fragment key={g.label}>
           {g.keys.map((k) => (
-            <td key={k}>
-              <Label>
+            <td key={k} className={`g${i + 1}`}>
+              <Label named={!!cell}>
                 {SCORE_LABEL[k]} /{SCORE_MAX[k]}
               </Label>
               {cell ? cell(k) : scores[k] === null ? '–' : fmtScore(scores[k])}
             </td>
           ))}
-          <td className="ev-sum">
-            <Label>Điểm nhóm {i + 1}</Label>
+          <td className={`ev-sum g${i + 1}`}>
+            <Label>
+              <span className="visually-hidden">Điểm nhóm </span>
+              {g.label} /{g.max}
+            </Label>
             {fmtScore(sumScores(scores, g.keys))}
           </td>
         </Fragment>
@@ -58,7 +61,7 @@ export function GradeCell({ scores, surplus, children }: { scores: Scores; surpl
   const grade = isComplete(scores) ? gradeOf(sumScores(scores), surplus) : null;
   return (
     <td className="ev-gc">
-      <Label>Xếp loại</Label>
+      <Label named={!!children}>Xếp loại</Label>
       {children || (grade ? <span className={`ev-gr ${grade}`}>Loại {grade}</span> : '–')}
     </td>
   );
@@ -81,7 +84,6 @@ export function EvaluationPersonRow({ row, draft, editable, average, open, onTog
   const scores = average ?? scoresOf(d);
   const total = sumScores(scores);
   const canPick = editable && !average && !d.excluded && isComplete(scores) && total >= 70 && total < 85;
-  const label = open ? 'Đóng' : 'Công việc';
 
   const input = (k: ScoreKey) => {
     const bad = isBad(d, k);
@@ -133,8 +135,8 @@ export function EvaluationPersonRow({ row, draft, editable, average, open, onTog
           )}
         </GradeCell>
         <td className="ev-act">
-          <button type="button" className="text-btn" aria-expanded={open} aria-label={`Công việc: ${row.fullName}`} onClick={onToggle}>
-            {label}
+          <button type="button" className="text-btn" aria-expanded={open} aria-label={`${open ? 'Đóng công việc' : 'Công việc'}: ${row.fullName}`} onClick={onToggle}>
+            {open ? 'Đóng' : 'Công việc'}
           </button>
         </td>
       </tr>

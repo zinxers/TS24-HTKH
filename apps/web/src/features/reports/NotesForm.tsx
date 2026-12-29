@@ -10,6 +10,8 @@ const SECTIONS: Record<ReportType, Record<string, string>> = {
   QR: { I: 'I. Tổng quan hỗ trợ quý', II: 'II. Phân tích xu hướng', III: 'III. Hiệu suất đội ngũ', IV: 'IV. Rủi ro', V: 'V. Đề xuất chiến lược quý tới' },
   YR: { II: 'II. Hiệu quả xử lý yêu cầu', III: 'III. Đánh giá và đề xuất cải tiến', IV: 'IV. Kế hoạch năm tới' },
 };
+/** Dòng "Sửa lần cuối" nhận focus sau khi lưu vì nút Lưu vừa bấm đã khóa. */
+export const NOTES_SAVED_ID = 'notes-saved';
 const WARN_AT = MAX_NOTE_TEXT - 200;
 
 const vnTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -94,7 +96,7 @@ export function NotesForm({ type, fields, values, meta, dirty, busy, error, onCh
         </p>
       )}
       <div className="notes-foot">
-        <span className="muted">{meta?.updatedAt && meta.updatedByName ? `Sửa lần cuối: ${meta.updatedByName}, ${fmtInstant(meta.updatedAt)}` : 'Chưa có nội dung đã lưu'}</span>
+        <span id={NOTES_SAVED_ID} tabIndex={-1} className="muted">{meta?.updatedAt && meta.updatedByName ? `Sửa lần cuối: ${meta.updatedByName}, ${fmtInstant(meta.updatedAt)}` : 'Chưa có nội dung đã lưu'}</span>
         <button className="btn btn-primary" type="button" disabled={!dirty || busy} onClick={onSave}>
           Lưu
         </button>

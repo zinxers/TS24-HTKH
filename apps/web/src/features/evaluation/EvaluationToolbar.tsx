@@ -15,6 +15,8 @@ interface Props {
   busy: boolean;
   downloading: boolean;
   dirty: boolean;
+  /** Vừa lưu xong, chưa sửa thêm. */
+  saved: boolean;
   invalid: boolean;
   canLoadPrevious: boolean;
   loadingPrevious: boolean;
@@ -54,6 +56,7 @@ export function EvaluationToolbar(p: Props) {
       {status && (
         <span id={EV_STATUS_ID} role="status" tabIndex={-1} className={`sch-status ${status.kind}`}>
           {status.text}
+          {p.saved && ' · Đã lưu'}
         </span>
       )}
       <span className="sch-sp" />
