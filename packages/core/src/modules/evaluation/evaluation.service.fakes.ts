@@ -103,10 +103,17 @@ export class Fake {
     latestWork: async (month, ids) =>
       new Map(
         ids.flatMap((id) => {
-          const last = [...this.rows]
-            .filter(([k, r]) => r.userId === id && k.slice(0, 7) < month && r.work)
-            .sort(([a], [b]) => b.localeCompare(a))[0];
-          return last ? [[id, last[1].work] as const] : [];
+          const teamId = this.people.find((p) => p.id === id)!.team_id;
+          const work = [...this.rows]
+            .filter(([k, r]) => r.userId === id && r.teamId === teamId && k.slice(0, 7) < month)
+            .sort(([a], [b]) => b.localeCompare(a))
+            .map(([k, r]) => {
+              const approved = this.months.get(k.slice(0, 7))?.approved;
+              if (!approved) return r.work;
+              return [approved.head, ...approved.teams.flatMap((t) => t.rows)].find((p) => p.userId === id)?.work;
+            })
+            .find(Boolean);
+          return work ? [[id, work] as const] : [];
         }),
       ),
     setSubmission: async (month, teamId, s) => {

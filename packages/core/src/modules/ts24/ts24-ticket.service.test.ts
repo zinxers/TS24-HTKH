@@ -2,7 +2,7 @@ import type { Ts24SessionRow } from '@ts24-htkh/db';
 import { TS24_PARALLEL, type CurrentUser, type Ts24CreateTicketInput } from '@ts24-htkh/shared';
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { ForbiddenError, Ts24AuthError, Ts24UnknownError, ValidationError } from '../../errors';
+import { ConflictError, ForbiddenError, Ts24AuthError, Ts24UnknownError, ValidationError } from '../../errors';
 import { OdooClient } from '../../integrations/ts24/odoo-client';
 import { sealSessionId } from '../../integrations/ts24/session-crypto';
 import type { Ts24SessionStore, Ts24TicketStore, UnitOfWork } from '../../unit-of-work';
@@ -191,6 +191,16 @@ describe('Ts24TicketService.lookup', () => {
 });
 
 describe('Ts24TicketService.create', () => {
+  it('lô của người khác (trình duyệt đã đổi tài khoản): ConflictError, không gọi Odoo', async () => {
+    const t = setup(created());
+    await expect(t.svc.create(actor, input({ userId: '00000000-0000-4000-8000-000000000002' }))).rejects.toBeInstanceOf(ConflictError);
+    expect(t.calls).toEqual([]);
+  });
+
+  it.each([actor.id, undefined])('lô của mình hoặc bản cũ không gửi userId (%s): tạo', async (userId) => {
+    await expect(setup(created()).svc.create(actor, input({ userId }))).resolves.toMatchObject({ odooId: 55 });
+  });
+
   it('create lưu noiDung và draft; sends the legacy create fields, inserts ts24_ticket before reading name, returns name', async () => {
     const t = setup(created());
     const r = await t.svc.create(actor, input());

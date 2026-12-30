@@ -101,14 +101,28 @@ export class EvaluationRepository {
     return rows.length > 0;
   }
 
-  /** Phần công việc khác rỗng gần nhất trước `month` của từng người. */
+  /**
+   * Phần công việc khác rỗng gần nhất trước `month` của từng người, chỉ tính dòng ở team hiện tại của họ.
+   * Tháng đã duyệt lấy chữ của bản đã duyệt, không lấy chữ đang sửa lại.
+   */
   async latestWork(month: YearMonth, userIds: string[]): Promise<Map<string, string>> {
     if (!userIds.length) return new Map();
     const rows = await this.sql<{ userId: string; work: string }[]>`
-      select distinct on (user_id) user_id as "userId", work
-      from staff_evaluation
-      where user_id in ${this.sql(userIds)} and month < ${month} and work <> ''
-      order by user_id, month desc`;
+      select distinct on (e.user_id) e.user_id as "userId", w.work
+      from staff_evaluation e
+      join app_user u on u.id = e.user_id and u.team_id is not distinct from e.team_id
+      left join evaluation_month m on m.month = e.month
+      cross join lateral (
+        select case when m.approved is null then e.work else (
+          select p->>'work'
+          from jsonb_array_elements(
+            jsonb_build_array(m.approved->'head') || jsonb_path_query_array(m.approved, '$.teams[*].rows[*]')
+          ) p
+          where p->>'userId' = e.user_id::text
+        ) end as work
+      ) w
+      where e.user_id in ${this.sql(userIds)} and e.month < ${month} and w.work <> ''
+      order by e.user_id, e.month desc`;
     return new Map(rows.map((r) => [r.userId, r.work]));
   }
 

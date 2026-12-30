@@ -136,6 +136,8 @@ export const ts24CloseSchema = z.object({
 const pickOrNull = ts24Pick.nullable();
 
 export const ts24CreateTicketSchema = z.object({
+  /** Chủ của lô trên máy gửi; tab mở từ bản cũ không có. */
+  userId: z.uuid().optional(),
   kind: z.enum(['image', 'excel'], 'Loại ticket không hợp lệ'),
   autoClose: z.boolean(),
   partnerId: z.number().int('Khách không hợp lệ').positive('Khách không hợp lệ'),

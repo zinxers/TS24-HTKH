@@ -89,6 +89,47 @@ describe('EvaluationRepository', () => {
       expect(await repo.latestWork(M, [])).toEqual(new Map());
     }));
 
+  /** Ảnh chụp tối thiểu: latestWork chỉ đọc userId và work. */
+  const approvedOf = (month: string, headId: string, rows: { userId: string; work: string }[], headWork = '') =>
+    ({ month, head: { userId: headId, work: headWork }, teams: [{ id: 't', name: 'Team', rows }] }) as unknown as ApprovedEvaluation;
+
+  it('latestWork, tháng đã duyệt: lấy chữ của bản đã duyệt', () =>
+    run(async (repo, _tx, { head, a }) => {
+      await repo.lockMonth('2031-09');
+      await repo.saveRow('2031-09', input(a, { work: 'Bản duyệt' }), null, head.id);
+      await repo.setApproved('2031-09', approvedOf('2031-09', head.id, [{ userId: a.id, work: 'Bản duyệt' }]), head.id);
+      await repo.saveRow('2031-09', input(a, { work: 'Đang sửa' }), 1, head.id);
+      expect(await repo.latestWork(M, [a.id])).toEqual(new Map([[a.id, 'Bản duyệt']]));
+    }));
+
+  it('latestWork, người không có trong bản đã duyệt: lấy tháng trước đó', () =>
+    run(async (repo, _tx, { head, a, b }) => {
+      await repo.saveRow('2031-08', input(a, { work: 'Tháng 8' }), null, head.id);
+      await repo.lockMonth('2031-09');
+      await repo.setApproved('2031-09', approvedOf('2031-09', head.id, [{ userId: b.id, work: 'Khác' }]), head.id);
+      await repo.saveRow('2031-09', input(a, { work: 'Thêm sau' }), null, head.id);
+      expect(await repo.latestWork(M, [a.id])).toEqual(new Map([[a.id, 'Tháng 8']]));
+    }));
+
+  it('latestWork, đã chuyển team: không có chữ', () =>
+    run(async (repo, tx, { head, a }) => {
+      await repo.saveRow('2031-09', input(a), null, head.id);
+      const [other] = await tx<{ id: string }[]>`select id from team where id <> ${a.team_id} limit 1`;
+      await tx`update app_user set team_id = ${other!.id} where id = ${a.id}`;
+      expect(await repo.latestWork(M, [a.id])).toEqual(new Map());
+    }));
+
+  it('latestWork, Trưởng phòng: lấy từ dòng Trưởng phòng, cả khi đã duyệt', () =>
+    run(async (repo, _tx, { head }) => {
+      const row = { id: head.id, team_id: null as unknown as string };
+      await repo.lockMonth('2031-09');
+      await repo.saveRow('2031-09', input(row, { scores: EMPTY_SCORES, work: 'Điều hành' }), null, head.id);
+      expect(await repo.latestWork(M, [head.id])).toEqual(new Map([[head.id, 'Điều hành']]));
+      await repo.setApproved('2031-09', approvedOf('2031-09', head.id, [], 'Điều hành'), head.id);
+      await repo.saveRow('2031-09', input(row, { scores: EMPTY_SCORES, work: 'Đang sửa' }), 1, head.id);
+      expect(await repo.latestWork(M, [head.id])).toEqual(new Map([[head.id, 'Điều hành']]));
+    }));
+
   it('setSubmission giữ các team khác; setApproved lưu ảnh chụp và người duyệt', () =>
     run(async (repo, _tx, { head, a, b }) => {
       await repo.lockMonth(M);

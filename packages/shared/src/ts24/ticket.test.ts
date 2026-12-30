@@ -128,6 +128,9 @@ describe('schemas', () => {
   };
   it('create ticket', () => {
     expect(ts24CreateTicketSchema.safeParse(base).success).toBe(true);
+    const userId = '00000000-0000-4000-8000-000000000001';
+    expect(ts24CreateTicketSchema.parse({ ...base, userId }).userId).toBe(userId);
+    expect(ts24CreateTicketSchema.safeParse({ ...base, userId: 'x' }).success).toBe(false);
     const img = { name: 'a.jpg', mimeType: 'image/jpeg', base64: 'QUJD' };
     expect(ts24CreateTicketSchema.safeParse({ ...base, image: img }).success).toBe(true);
     expect(ts24CreateTicketSchema.safeParse({ ...base, image: { ...img, base64: 'QU JD' } }).success).toBe(false);

@@ -55,6 +55,22 @@ describe('reconcileFlags', () => {
     expect(run(U3, recs, 1)[0]!.text).toBe('40% Trường hợp khó / Chăm sóc KH, team 20% (2,0 lần) · 10 dòng');
   });
 
+  it.each([
+    ['TICKET/0123', 'TICKET/123'],
+    ['TICKET/0', 'TICKET/00'],
+  ])('%s và %s là một ticket: QT4 khi hai người ghi, QT5 khi một người ghi lặp', (x, y) => {
+    const qt4 = run(U3, [line('a', NT, x), line('b', NT, y)], 4);
+    expect(qt4.map((f) => f.people.map((p) => p.userId))).toEqual([['a', 'b']]);
+    expect(qt4[0]!.items.map((i) => i.ticket)).toEqual([x, y]); // hiện đúng như đã nhập
+    const qt5 = run(U3, [line('a', NT, x), line('a', NT, y)], 5);
+    expect(qt5.map((f) => f.count)).toEqual([2]);
+    expect(qt5[0]!.items.map((i) => i.ticket)).toEqual([x, y]);
+  });
+
+  it('số 0 ở giữa hay cuối vẫn là ticket khác nhau', () => {
+    expect(run(U3, [line('a', NT, 'TICKET/1203'), line('b', NT, 'TICKET/123'), line('c', NT, 'TICKET/1230')])).toEqual([]);
+  });
+
   it('QT1 im khi team không có kênh giá cao', () => {
     expect(run(U3, [...many(12, 'a', NT), ...many(12, 'b', 'PI Hoàn Thành')])).toEqual([]);
   });

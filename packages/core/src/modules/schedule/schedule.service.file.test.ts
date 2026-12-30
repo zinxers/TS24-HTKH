@@ -98,6 +98,21 @@ describe('ScheduleService.file', () => {
     await svc.file(H, '2027-07', 'draft');
     expect(captured.at(-1)!.prevLastSat[who]).toBe(!sat);
   });
+  it('tháng trước chưa công bố: chỉ Trưởng phòng thấy cột T7 tháng trước', async () => {
+    const f = new Fake();
+    const svc = f.service();
+    const jun = (await svc.create(H, '2027-06')).draft!;
+    await svc.create(H, '2027-07');
+    await svc.publish(H, '2027-07', 1);
+    for (const who of [S, M]) {
+      await svc.file(who, '2027-07', 'published');
+      expect(captured.at(-1)).toMatchObject({ prevLastSatLabel: null, prevLastSat: {} });
+    }
+    await svc.file(H, '2027-07', 'published');
+    const d = captured.at(-1)!;
+    expect(d.prevLastSatLabel).toBe('T7 T6 (26/06)');
+    expect(d.prevLastSat[jun.people[0]!.userId]).toBe(jun.people[0]!.weeks.at(-1)!.sat);
+  });
   it('ngày dự kiến giống nhau ở file công bố và file nháp', async () => {
     const f = new Fake();
     const svc = f.service();

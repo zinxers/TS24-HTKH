@@ -56,9 +56,6 @@ export class AuthService {
       throw new AuthError(after && after.failedLoginCount >= MAX_LOGIN_FAILS ? MSG_BLOCKED : MSG_WRONG);
     }
 
-    // Kiểm khóa sau mật khẩu: đoán sai không lộ tài khoản bị khóa.
-    if (cred.status === 'locked') throw new AuthError(MSG_LOCKED);
-
     const row = await users.findByEmail(email);
     if (!row) throw new AuthError(MSG_WRONG);
     const token = newToken();
@@ -69,6 +66,8 @@ export class AuthService {
         const current = await tx.users.findCredentialsByEmail(email);
         throw new AuthError(current?.passwordHash === verifiedHash ? MSG_BLOCKED : MSG_WRONG);
       }
+      // Kiểm khóa sau mật khẩu và sau chặn: đoán sai không lộ tài khoản bị khóa. Ném lỗi thì số lần sai được hoàn lại.
+      if (cred.status === 'locked') throw new AuthError(MSG_LOCKED);
       await tx.sessions.deleteExpiredByUser(cred.id);
       // Lúc tạo, hạn tối đa tính từ đồng hồ app; về sau tính từ created_at của DB. Hai đồng hồ lệch vài giây: chấp nhận.
       await tx.sessions.create(cred.id, hashToken(token, this.deps.sessionSecret), expiryFrom(now, remember, now), remember);
@@ -117,6 +116,7 @@ export class AuthService {
   async changePassword(actor: CurrentUser, token: string, current: string, next: string): Promise<void> {
     AccountPolicy.assert(actor, 'profile.change_password', actor);
     assertPassword(next);
+    if (next === current) throw new ValidationError('Mật khẩu mới phải khác mật khẩu hiện tại');
     const { users, hasher, uow } = this.deps;
     const cred = await users.findCredentialsByEmail(actor.email);
     const verifiedHash = cred?.passwordHash;
@@ -127,8 +127,6 @@ export class AuthService {
       const after = await users.recordFailedLogin(cred.id, MAX_LOGIN_FAILS, LOGIN_BLOCK_SECONDS);
       throw new ValidationError(after && after.failedLoginCount >= MAX_LOGIN_FAILS ? MSG_BLOCKED : MSG_WRONG_CURRENT);
     }
-    if (next === current) throw new ValidationError('Mật khẩu mới phải khác mật khẩu hiện tại');
-
     const hash = await hasher.hash(next);
     await uow.transaction(async (tx) => {
       // Khóa hàng rồi kiểm lại: khóa, chặn hoặc mật khẩu mới có thể vừa được đặt trong lúc verify và băm.

@@ -18,6 +18,7 @@ import {
 import { ApiError, apiClient } from '../../../lib/api-client';
 import { errorMessage } from '../../../lib/errors';
 import type { Editable } from '../../kpi/useKpiDraft';
+import { holdBatchLock } from '../batch-lock';
 import { isTs24Auth } from '../ts24-errors';
 import { prepareImage } from './prepare-image';
 import { runTicketBatch, type BatchItem } from './ticket-batch';
@@ -45,7 +46,7 @@ function parseRow(file: File): ImageRow {
   return file.size > MAX_FILE ? { ...row, state: 'err', error: 'Ảnh lớn hơn 5 MB' } : row;
 }
 
-export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> }) {
+export function useTicketBatch({ userId, addRows, onAuth }: { userId: string; addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> }) {
   const [rows, setRows] = useState<ImageRow[]>([]);
   const [phase, setPhase] = useState<'idle' | 'lookup' | 'run'>('idle');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -81,9 +82,15 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
     }
   }
 
-  async function start({ template: t, dateKey, fullName }: Ctx): Promise<void> {
+  async function start(ctx: Ctx): Promise<void> {
     const items = rowsRef.current.filter((r) => r.state === 'wait').map((r) => ({ ...r }));
     if (items.length === 0) return;
+    // Giữ tới khi đóng xong ticket cuối lô: đăng xuất giữa chừng thì ticket còn mở, nháp thiếu dòng.
+    const unlock = holdBatchLock('draft', userId);
+    await run(items, ctx).finally(unlock);
+  }
+
+  async function run(items: ImageRow[], { template: t, dateKey, fullName }: Ctx): Promise<void> {
     signal.current = { stopped: false };
     setPhase('run');
     setError(null);
@@ -118,6 +125,7 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
         }
         const kenh = ts24KenhRows(t.ticketType.name, t.tag.name, r.kenhCode);
         const res = await apiClient.ts24.createTicket({
+          userId,
           kind: 'image',
           autoClose: false,
           partnerId: r.partner!.id,

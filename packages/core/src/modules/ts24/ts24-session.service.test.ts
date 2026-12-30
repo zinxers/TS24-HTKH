@@ -23,6 +23,7 @@ const actor: CurrentUser = {
 class Fake {
   rows = new Map<string, Ts24SessionRow>();
   userStatus: string | null = 'active';
+  mustChangePassword = false;
   calls: string[] = [];
   odooUsername = 'nv@example.com';
   sessionInfoError: Error | undefined;
@@ -68,7 +69,7 @@ class Fake {
 
   users = {
     findByIdForUpdate: async (id: string) =>
-      this.userStatus ? ({ id, status: this.userStatus } as UserRow) : null,
+      this.userStatus ? ({ id, status: this.userStatus, must_change_password: this.mustChangePassword } as UserRow) : null,
   } as unknown as UserStore;
 
   uow: UnitOfWork = {
@@ -137,6 +138,13 @@ describe('login', () => {
     expect(fake.calls).toContain(`destroy:${SID}`);
     fake.calls.length = 0;
     fake.userStatus = null;
+    await expect(service.login(actor, PW)).rejects.toBeInstanceOf(AuthError);
+    expect(fake.rows.size).toBe(0);
+    expect(fake.calls).toContain(`destroy:${SID}`);
+  });
+
+  it('mật khẩu vừa được đặt lại trong lúc đăng nhập TS24: AuthError, không lưu, hủy phiên Odoo', async () => {
+    fake.mustChangePassword = true;
     await expect(service.login(actor, PW)).rejects.toBeInstanceOf(AuthError);
     expect(fake.rows.size).toBe(0);
     expect(fake.calls).toContain(`destroy:${SID}`);

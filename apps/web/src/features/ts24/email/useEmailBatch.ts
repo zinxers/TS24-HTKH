@@ -5,6 +5,7 @@ import { TS24_EXCEL_MAX_BYTES, ts24DraftRows, ts24KenhRows, type Ts24CreateEmail
 import { apiClient } from '../../../lib/api-client';
 import { errorMessage } from '../../../lib/errors';
 import type { Editable } from '../../kpi/useKpiDraft';
+import { holdBatchLock } from '../batch-lock';
 import { isTs24Auth } from '../ts24-errors';
 import { runTicketBatch } from '../images/ticket-batch';
 import type { ReadyTemplate } from '../images/useTicketBatch';
@@ -13,7 +14,7 @@ import { emailSummary, type EmailRow } from './email-status';
 type Ctx = { template: ReadyTemplate; ticketType?: ReadyTemplate['ticketType']; tag?: ReadyTemplate['tag'] };
 
 /** Lô Email: tuần tự (parallel 1), vì mỗi dòng gửi mail thật cho khách. Khuôn useExcelBatch. */
-export function useEmailBatch({ addRows, onAuth }: { addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> }) {
+export function useEmailBatch({ userId, addRows, onAuth }: { userId: string; addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> }) {
   const [rows, setRows] = useState<EmailRow[]>([]);
   const [phase, setPhase] = useState<'idle' | 'read' | 'run'>('idle');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -61,6 +62,7 @@ export function useEmailBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
     const items = rowsRef.current.filter((r) => r.state === 'wait').map((r) => ({ ...r }));
     if (running.current || items.length === 0) return;
     running.current = true;
+    const unlock = holdBatchLock('draft', userId);
     signal.current = { stopped: false };
     setPhase('run');
     setError(null);
@@ -82,7 +84,7 @@ export function useEmailBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
       send: async (item) => {
         const r = byId.get(item.id)!;
         const input: Ts24CreateEmailInput = {
-          mst: r.mst, email: r.email, title: r.title, mailBody: r.body,
+          userId, mst: r.mst, email: r.email, title: r.title, mailBody: r.body,
           ticketType, tag, team: t.team, teamHead: t.teamHead, user: t.user, subject: t.subject,
           category: t.category, subCategory: t.subCategory,
           draft: { ...kenh, count: 1 },
@@ -91,7 +93,10 @@ export function useEmailBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
         if (res.mailed === true) addRows(ts24DraftRows(res.name, kenh, r.title, 1)); // chỉ khi mail đã gửi
         return res;
       },
-    }).finally(() => (running.current = false));
+    }).finally(() => {
+      running.current = false;
+      unlock();
+    });
 
     const ok = items.filter((i) => i.state === 'ok');
     if (ok.length > 0) window.dispatchEvent(new Event('ts24:tickets-changed'));

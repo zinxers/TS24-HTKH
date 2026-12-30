@@ -8,6 +8,7 @@ import { greeting } from '../../components/shell/greeting';
 import { usePopover } from '../../components/usePopover';
 import { apiClient } from '../../lib/api-client';
 import { useCurrentUser } from '../../lib/current-user';
+import { batchRunning } from '../ts24/batch-lock';
 import { AvatarDialog } from './AvatarDialog';
 import { CHANGE_PASSWORD_CONFIRM, ChangePasswordDialog } from './ChangePasswordDialog';
 import { clearDeviceData, deviceData } from './device-data';
@@ -35,8 +36,24 @@ export function UserMenu() {
   const closeDialog = () => setDialog(null);
   const logout = useLogout(setNotice);
 
+  /** Lô TS24 đang chạy (mọi tab) thì báo và trả true: chưa cho đăng xuất. */
+  async function blockedByBatch(): Promise<boolean> {
+    if (!(await batchRunning(user.id))) return false;
+    setNotice('Lô TS24 đang chạy. Dừng lô hoặc đợi xong rồi đăng xuất.');
+    return true;
+  }
+
+  /** Lô có thể vừa bắt đầu ở tab khác trong lúc hộp hỏi đang mở: kiểm lại. */
+  async function confirmedLogout(onDone?: () => void): Promise<void> {
+    if (!(await blockedByBatch())) await logout(onDone);
+  }
+
   /** Máy còn nháp KPI hoặc lô Excel thì hỏi giữ hay xóa trước khi đăng xuất. */
-  function askLogout(): boolean {
+  async function askLogout(): Promise<boolean> {
+    if (await blockedByBatch()) {
+      close();
+      return true;
+    }
     const { draft, batch, unknown } = deviceData(user.id);
     if (draft + batch === 0) return false;
     close();
@@ -47,8 +64,8 @@ export function UserMenu() {
       message: `Dùng máy chung thì nên xóa để người sau không đọc được.${unknown > 0 ? '\nLô còn dòng chưa rõ: kiểm tra trên TS24 trước khi xóa.' : ''}`,
       confirmLabel: 'Xóa và đăng xuất',
       danger: true,
-      alt: { label: 'Giữ và đăng xuất', run: () => logout() },
-      run: () => logout(() => clearDeviceData(user.id)),
+      alt: { label: 'Giữ và đăng xuất', run: () => confirmedLogout() },
+      run: () => confirmedLogout(() => clearDeviceData(user.id)),
     });
     return true;
   }

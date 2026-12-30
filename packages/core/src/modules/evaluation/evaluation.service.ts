@@ -1,3 +1,4 @@
+import type { TeamRow } from '@ts24-htkh/db';
 import {
   type CurrentUser,
   EMPTY_SCORES,
@@ -53,7 +54,7 @@ export class EvaluationService {
   async get(actor: CurrentUser, month: YearMonth): Promise<EvaluationView> {
     EvaluationPolicy.assert(actor, 'evaluation.view', ownScope(actor));
     this.assertOpen(month);
-    return toView(actor, await this.load(this.deps, month));
+    return toView(actor, await this.load(this.deps, month, await this.deps.teams.list()));
   }
 
   /** Lưu các dòng đã sửa. Một dòng lệch version thì cả lần lưu không ghi. */
@@ -155,28 +156,27 @@ export class EvaluationService {
   ): Promise<EvaluationView> {
     EvaluationPolicy.assert(actor, action, scope);
     this.assertOpen(month);
+    // Đọc ngoài transaction: nếu không, mỗi lần lưu giữ hai kết nối, nhiều lần lưu cùng lúc làm cạn pool.
+    const teams = await this.deps.teams.list();
     return this.deps.uow.transaction(async (repos) => {
       const me = await lockActor(repos.users, actor.id);
       EvaluationPolicy.assert(me, action, scope);
       await repos.evaluations.lockMonth(month);
-      await fn({ me, repos, state: await this.load(repos, month) });
+      await fn({ me, repos, state: await this.load(repos, month, teams) });
       await repos.evaluations.bumpMonth(month);
-      return toView(me, await this.load(repos, month));
+      return toView(me, await this.load(repos, month, teams));
     });
   }
 
   private async load(
     { users, evaluations }: { users: EvaluationUserStore; evaluations: EvaluationStore },
     month: YearMonth,
+    teams: TeamRow[],
   ): Promise<MonthState> {
     // Đọc dòng tháng trước các dòng điểm: ai ghi chen giữa thì version cũ đi kèm số mới, Duyệt sẽ báo 409.
     // Đọc ngược lại thì version mới đi kèm số cũ và Trưởng phòng duyệt điều chưa thấy.
     const row = await evaluations.findMonth(month);
-    const [people, teams, rows] = await Promise.all([
-      users.listActive({}),
-      this.deps.teams.list(),
-      evaluations.listRows(month),
-    ]);
+    const [people, rows] = await Promise.all([users.listActive({}), evaluations.listRows(month)]);
     const hasRow = new Set(rows.map((r) => r.userId));
     const previousWork = await evaluations.latestWork(
       month,

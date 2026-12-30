@@ -15,6 +15,7 @@ import {
 import { ValidationError } from '../../errors';
 import type { OdooClient } from '../../integrations/ts24/odoo-client';
 import type { AuditStore, Ts24TicketStore } from '../../unit-of-work';
+import { assertOwner } from '../auth/assert-owner';
 import type { Ts24SessionService } from './ts24-session.service';
 import type { TemplateStore } from '../reports/template-store';
 import { WARN, WARN_NAME, msgOf, ts24CreateTicket, ts24WriteClose } from './ts24-ticket-create';
@@ -91,6 +92,7 @@ export class Ts24TicketService {
 
   async create(actor: CurrentUser, input: Ts24CreateTicketInput): Promise<{ odooId: number; name: string; warning: string; closed: boolean }> {
     Ts24Policy.assert(actor, 'ts24.use');
+    assertOwner(actor, input.userId);
     // autoClose dùng cho Excel/Email (bản cũ); ảnh đóng cuối lô để ít lệnh write (spec 5.4).
     // withSession gọi fn đúng một lần, không thử lại; fn không ném lỗi nào sau create nên phiên không bị xóa.
     return this.deps.session.withSession(actor, async (sid, row) => {
@@ -141,6 +143,7 @@ export class Ts24TicketService {
   /** Email thông báo: liên hệ → ticket → message_post → đóng (bản cũ Ts24.js:394-482). Không bao giờ gửi lại create hay message_post. */
   async createEmail(actor: CurrentUser, input: Ts24CreateEmailInput): Promise<Ts24EmailResult> {
     Ts24Policy.assert(actor, 'ts24.use');
+    assertOwner(actor, input.userId);
     return this.deps.session.withSession(actor, (sid, row) => ts24CreateEmail(this.deps, sid, row.odooUid, actor, input));
   }
 

@@ -2,6 +2,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../lib/api-client';
 import { renderWithUser } from '../../test/render-with-user';
+import { installFakeLocks } from '../../test/fake-locks';
+import { batchRunning, holdBatchLock } from '../ts24/batch-lock';
 import { resizeAvatar } from './resize-image';
 import { UserMenu } from './UserMenu';
 
@@ -216,7 +218,7 @@ describe('UserMenu: đăng xuất', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Đăng xuất' }));
     return view;
   }
-  const answer = (name: string) => fireEvent.click(within(screen.getByRole('dialog', { name: 'Đăng xuất?' })).getByRole('button', { name }));
+  const answer = async (name: string) => fireEvent.click(within(await screen.findByRole('dialog', { name: 'Đăng xuất?' })).getByRole('button', { name }));
 
   beforeEach(() => {
     localStorage.clear();
@@ -227,9 +229,9 @@ describe('UserMenu: đăng xuất', () => {
   it('máy không còn dữ liệu: đăng xuất ngay, không hỏi', async () => {
     const logout = logoutOk();
     clickLogout();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
     expect(logout).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog')).toBeNull();
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
   });
 
   it('localStorage bị chặn: vẫn đăng xuất được', async () => {
@@ -249,12 +251,12 @@ describe('UserMenu: đăng xuất', () => {
     draft(3);
     batch('unknown', 'err', 'wait', 'wait', 'wait');
     clickLogout();
-    const dialog = screen.getByRole('dialog', { name: 'Đăng xuất?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Đăng xuất?' });
     expect(within(dialog).getByText('Máy này còn 3 dòng KPI chưa gửi và 5 dòng của lô Excel gần nhất.')).toBeInTheDocument();
     expect(dialog).toHaveTextContent('Lô còn dòng chưa rõ: kiểm tra trên TS24 trước khi xóa.');
     expect(screen.queryByRole('menu')).toBeNull();
     expect(logout).not.toHaveBeenCalled();
-    answer('Hủy');
+    await answer('Hủy');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('button', { name: /^Tài khoản / })).toHaveFocus();
     expect(logout).not.toHaveBeenCalled();
@@ -264,10 +266,10 @@ describe('UserMenu: đăng xuất', () => {
   it.each([
     [() => draft(2), 'Máy này còn 2 dòng KPI chưa gửi.'],
     [() => batch('wait'), 'Máy này còn 1 dòng của lô Excel gần nhất.'],
-  ])('chỉ còn một loại: bỏ vế bằng 0, không nhắc dòng chưa rõ', (fill, text) => {
+  ])('chỉ còn một loại: bỏ vế bằng 0, không nhắc dòng chưa rõ', async (fill, text) => {
     fill();
     clickLogout();
-    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.getByRole('dialog')).not.toHaveTextContent('chưa rõ');
   });
 
@@ -281,7 +283,7 @@ describe('UserMenu: đăng xuất', () => {
     draft(1);
     batch('wait');
     clickLogout();
-    answer(button);
+    await answer(button);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
     expect(logout).toHaveBeenCalledOnce();
     // Hộp còn mở và khóa tới khi trang đổi: không gõ thêm được vào nháp đang hiện phía sau.
@@ -296,12 +298,60 @@ describe('UserMenu: đăng xuất', () => {
     draft(1);
     batch('wait');
     const { value } = clickLogout();
-    answer('Xóa và đăng xuất');
+    await answer('Xóa và đăng xuất');
     await waitFor(() => expect(value.setNotice).toHaveBeenLastCalledWith('Đăng xuất không thành công: Lỗi máy chủ'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('button', { name: /^Tài khoản / })).toHaveFocus();
     expect(localStorage.getItem(DRAFT)).not.toBeNull();
     expect(localStorage.getItem(BATCH)).not.toBeNull();
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('lô TS24 đang chạy: báo dừng lô, không hỏi, không đăng xuất; lô xong thì như cũ', async () => {
+    const uninstall = installFakeLocks();
+    const logout = logoutOk();
+    draft(1);
+    const release = holdBatchLock('draft', USER.id);
+    const { value } = clickLogout();
+    await waitFor(() =>
+      expect(value.setNotice).toHaveBeenCalledWith('Lô TS24 đang chạy. Dừng lô hoặc đợi xong rồi đăng xuất.'),
+    );
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Tài khoản / })).toHaveFocus();
+    expect(logout).not.toHaveBeenCalled();
+
+    release();
+    await waitFor(async () => expect(await batchRunning(USER.id)).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: /^Tài khoản / }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Đăng xuất' }));
+    expect(await screen.findByRole('dialog', { name: 'Đăng xuất?' })).toBeInTheDocument();
+    uninstall();
+  });
+
+  it.each(['Xóa và đăng xuất', 'Giữ và đăng xuất'])('lô bắt đầu ở tab khác khi hộp hỏi đang mở, bấm "%s": không đăng xuất, dữ liệu còn', async (button) => {
+    const uninstall = installFakeLocks();
+    const logout = logoutOk();
+    draft(1);
+    const { value } = clickLogout();
+    await screen.findByRole('dialog', { name: 'Đăng xuất?' });
+    holdBatchLock('excel', USER.id);
+    await answer(button);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(value.setNotice).toHaveBeenLastCalledWith('Lô TS24 đang chạy. Dừng lô hoặc đợi xong rồi đăng xuất.');
+    expect(logout).not.toHaveBeenCalled();
+    expect(localStorage.getItem(DRAFT)).not.toBeNull();
+    uninstall();
+  });
+
+  it('bấm hai lần liền: chỉ đăng xuất một lần', async () => {
+    const logout = logoutOk();
+    renderWithUser(<UserMenu />, USER);
+    fireEvent.click(screen.getByRole('button', { name: /^Tài khoản / }));
+    const item = screen.getByRole('menuitem', { name: 'Đăng xuất' });
+    fireEvent.click(item);
+    fireEvent.click(item);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
+    expect(logout).toHaveBeenCalledOnce();
   });
 });

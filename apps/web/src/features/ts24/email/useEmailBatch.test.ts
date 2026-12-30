@@ -2,6 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { ts24DraftRows, ts24KenhRows, TS24_NAME_ONLY_MSG, type Ts24EmailExcelRow } from '@ts24-htkh/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../../lib/api-client';
+import { installFakeLocks } from '../../../test/fake-locks';
+import { batchRunning } from '../batch-lock';
 import type { ReadyTemplate } from '../images/useTicketBatch';
 import { emailStatus } from './email-status';
 import { useEmailBatch } from './useEmailBatch';
@@ -24,7 +26,7 @@ const AUTH = new ApiError('TS24_AUTH', 401, 'Phiên TS24 đã hết hạn');
 
 function setup(onAuth = vi.fn(async () => true)) {
   const addRows = vi.fn();
-  const hook = renderHook(() => useEmailBatch({ addRows, onAuth }));
+  const hook = renderHook(() => useEmailBatch({ userId: 'u1', addRows, onAuth }));
   return { addRows, onAuth, hook };
 }
 const load = async (h: ReturnType<typeof setup>['hook'], rows: Ts24EmailExcelRow[]) => {
@@ -70,6 +72,23 @@ describe('useEmailBatch', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
+  it('giữ khóa lô suốt lúc chạy, kể cả khi màn đã đóng; xong thì nhả', async () => {
+    const uninstall = installFakeLocks();
+    const { hook } = setup();
+    await load(hook, [erow(1)]);
+    let release!: () => void;
+    const send = vi.spyOn(apiClient.ts24, 'sendEmail').mockImplementation(() => new Promise((r) => (release = () => r(sent('M1')))));
+    let p!: Promise<void>;
+    act(() => void (p = hook.result.current.start({ template: T })));
+    await vi.waitFor(() => expect(send).toHaveBeenCalled());
+    hook.unmount();
+    expect(await batchRunning('u1')).toBe(true);
+    release();
+    await p;
+    expect(await batchRunning('u1')).toBe(false);
+    uninstall();
+  });
+
   it('payload sendEmail và dòng nháp chỉ khi mailed === true; tổng kết', async () => {
     const { hook, addRows } = setup();
     await load(hook, [erow(1), erow(2), erow(3)]);
@@ -80,7 +99,7 @@ describe('useEmailBatch', () => {
       .mockResolvedValueOnce(sent('M3', null));
     await run(hook);
     expect(send.mock.calls[0]![0]).toEqual({
-      mst: 'M1', email: 'a1@x.vn', title: 'Tiêu đề 1', mailBody: 'Nội dung 1',
+      userId: 'u1', mst: 'M1', email: 'a1@x.vn', title: 'Tiêu đề 1', mailBody: 'Nội dung 1',
       ticketType: T.ticketType, tag: T.tag, team: T.team, teamHead: null, user: null, subject: null,
       category: null, subCategory: null,
       draft: { ...ts24KenhRows(T.ticketType.name, T.tag.name, 'C'), count: 1 },

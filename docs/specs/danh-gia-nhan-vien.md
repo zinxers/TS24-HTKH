@@ -23,7 +23,7 @@ Code: `@ts24-htkh/shared` (`evaluation.ts`, `schemas/evaluation.ts`), `packages/
 - App tự cộng điểm nhóm và tổng. Phép cộng chỉ khử sai số số thực, không làm tròn.
 - **Xếp loại:** từ 85 là A; từ 70 đến dưới 85 là B, hoặc C khi người chấm chọn dư công suất; dưới 70 là D. Trên màn hình, người chưa đủ 8 điểm thì chưa xếp loại (hiện "–").
 - **Trung bình phòng** tính từng cột trên mọi người được đánh giá, trừ Trưởng phòng; bỏ ô trống như `AVERAGE` của Excel. Điểm Trưởng phòng là trung bình phòng, Trưởng phòng chỉ nhập phần công việc.
-- **Phần công việc** tối đa 5.000 ký tự, không bắt buộc. Người chưa có dòng của tháng được điền sẵn chữ của dòng gần nhất trước đó.
+- **Phần công việc** tối đa 5.000 ký tự, không bắt buộc. Người chưa có dòng của tháng được điền sẵn chữ của dòng gần nhất trước đó trong cùng team; tháng đã duyệt thì lấy chữ của bản đã duyệt. Vừa chuyển team thì để trống.
 - **Không đánh giá tháng này** (`excluded`): không cần điểm, không vào file, không tính trung bình.
 
 ## Luồng

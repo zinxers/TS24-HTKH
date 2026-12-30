@@ -2,6 +2,8 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { ts24DraftRows, ts24KenhRows, ts24Stamp, ts24Title, type Ts24ExcelRow } from '@ts24-htkh/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../../lib/api-client';
+import { installFakeLocks } from '../../../test/fake-locks';
+import { batchRunning } from '../batch-lock';
 import type { ReadyTemplate } from '../images/useTicketBatch';
 import { loadLastBatch, saveLastBatch } from './last-batch';
 import { useExcelBatch } from './useExcelBatch';
@@ -96,7 +98,7 @@ describe('useExcelBatch.start', () => {
     const kenh = ts24KenhRows(T.ticketType.name, T.tag.name, 'C');
     expect(create).toHaveBeenCalledTimes(1);
     expect(create.mock.calls[0]![0]).toMatchObject({
-      kind: 'excel', autoClose: true, partnerId: 1, mst: 'M1', kenhCode: 'C', noiDung: 'ND 1',
+      userId: 'u1', kind: 'excel', autoClose: true, partnerId: 1, mst: 'M1', kenhCode: 'C', noiDung: 'ND 1',
       title: ts24Title('C', 'NM', 'M1', '08/12'),
       draft: { ...kenh, count: 1 },
       logNote: `Nguyễn Minh ${ts24Stamp('08/12', NOW)} ${ts24Stamp('08/12', NOW + 600_000)}`,
@@ -133,6 +135,31 @@ describe('useExcelBatch.start', () => {
 
     await run(hook); // chạy lại: không còn dòng chờ, unknown không gửi lại
     expect(create).toHaveBeenCalledTimes(7);
+  });
+
+  it('trình duyệt đã đổi tài khoản (409): dòng là lỗi chắc chắn, không phải chưa rõ', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1)]);
+    vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValue(new ApiError('CONFLICT', 409, 'Tải lại trang rồi gửi lại.'));
+    const { hook } = setup();
+    await act(() => hook.result.current.load(file()));
+    await run(hook);
+    expect(hook.result.current.rows[0]).toMatchObject({ state: 'err', error: 'Tải lại trang rồi gửi lại.' });
+  });
+
+  it('giữ khóa lô suốt lúc chạy; xong thì nhả', async () => {
+    const uninstall = installFakeLocks();
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1)]);
+    const during: boolean[] = [];
+    vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation(async (i) => {
+      during.push(await batchRunning('u1'));
+      return created(i.mst);
+    });
+    const { hook } = setup();
+    await act(() => hook.result.current.load(file()));
+    await run(hook);
+    expect(during).toEqual([true]);
+    expect(await batchRunning('u1')).toBe(false);
+    uninstall();
   });
 
   it('đóng hộp đăng nhập: dòng còn lại giữ Chờ, tổng kết có "Còn N dòng chờ"', async () => {
