@@ -310,6 +310,16 @@ describe('login', () => {
     await expect(service.login(user().email, 'sai')).rejects.toThrow(MSG_WRONG);
     expect(fake.sessions).toHaveLength(0);
   });
+
+  it('tài khoản khóa, vừa bị chặn trong lúc kiểm mật khẩu: báo chặn, không báo khóa', async () => {
+    user().status = 'locked';
+    hasher.verify = async () => {
+      user().login_blocked_until = new Date(NOW.getTime() + 900_000).toISOString();
+      return true;
+    };
+    await expect(service.login(user().email, CORRECT)).rejects.toEqual(new AuthError(MSG_BLOCKED));
+    expect(fake.sessions).toHaveLength(0);
+  });
 });
 
 describe('authenticate', () => {
@@ -496,6 +506,16 @@ describe('changePassword', () => {
     await expect(service.changePassword(actor, token, CORRECT, CORRECT)).rejects.toEqual(
       new ValidationError('Mật khẩu mới phải khác mật khẩu hiện tại'),
     );
+    unchanged();
+  });
+
+  it('mật khẩu mới trùng mật khẩu nhập ở ô hiện tại: từ chối trước khi kiểm', async () => {
+    const { token, actor } = await signIn();
+    await expect(service.changePassword(actor, token, 'sai-nhung-trung', 'sai-nhung-trung')).rejects.toEqual(
+      new ValidationError('Mật khẩu mới phải khác mật khẩu hiện tại'),
+    );
+    expect(hasher.verifyCalls).toEqual([]);
+    expect(fake.calls).toEqual([]);
     unchanged();
   });
 
