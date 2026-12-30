@@ -113,6 +113,12 @@ export function useKpiDraft(userId: string) {
       if (owner === userId) setRows((rs) => [...rs, ...added.map(withErrors)]);
     };
     window.addEventListener(ADDED, onAdded);
+    // Dòng thêm sau lần vẽ đầu nhưng trước khi kịp nghe: đọc ngay ở đây, trước khi effect lưu bên dưới ghi đè.
+    const stored = load(userId);
+    setRows((rs) => {
+      const missed = stored.filter((s) => !rs.some((r) => r.rowId === s.rowId));
+      return missed.length ? [...rs, ...missed.map(withErrors)] : rs;
+    });
     return () => {
       window.removeEventListener('storage', onStorage);
       window.removeEventListener(ADDED, onAdded);
