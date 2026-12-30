@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installFakeLocks } from '../../test/fake-locks';
 import { batchLockName, batchRunning, holdBatchLock } from './batch-lock';
 
@@ -22,6 +22,11 @@ describe('batch-lock', () => {
 
   it('khóa của người khác không tính', async () => {
     holdBatchLock('excel', 'u2');
+    expect(await batchRunning('u1')).toBe(false);
+  });
+
+  it('trình duyệt lỗi khi hỏi khóa: không ném, coi như không có lô', async () => {
+    vi.spyOn(navigator.locks, 'query').mockRejectedValue(new Error('hỏng'));
     expect(await batchRunning('u1')).toBe(false);
   });
 });

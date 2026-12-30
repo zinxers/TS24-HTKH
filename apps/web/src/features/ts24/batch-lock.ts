@@ -13,9 +13,9 @@ export function holdBatchLock(kind: Kind, userId: string): () => void {
   return release;
 }
 
-/** Người này có lô TS24 nào đang chạy không, ở mọi tab. */
+/** Người này có lô TS24 nào đang chạy không, ở mọi tab. Trình duyệt lỗi khi hỏi thì coi như không có, để vẫn đăng xuất được. */
 export async function batchRunning(userId: string): Promise<boolean> {
   const names = [batchLockName('excel', userId), batchLockName('draft', userId)];
-  const locks = await navigator.locks?.query();
+  const locks = await navigator.locks?.query().catch(() => undefined);
   return !!locks?.held?.some((l) => names.includes(l.name ?? ''));
 }
