@@ -1,7 +1,7 @@
 # ADR-0019: Bắt đổi mật khẩu do người khác đặt
 
 - Ngày: 2026-12-24
-- Trạng thái: Đã chấp nhận
+- Trạng thái: Đã chấp nhận. Bổ sung bởi ADR-0021 (hạn 30 ngày)
 - Người quyết định: Trưởng phòng HTKH
 - Sửa: ADR-0008 (mục Mật khẩu ban đầu; phương án "Mật khẩu tạm + bắt đổi" nay được chọn)
 

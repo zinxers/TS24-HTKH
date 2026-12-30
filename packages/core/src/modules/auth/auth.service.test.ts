@@ -15,6 +15,7 @@ const CORRECT = 'matkhau-dung';
 const MSG_WRONG = 'Email hoặc mật khẩu không đúng';
 const MSG_BLOCKED = 'Nhập sai quá nhiều lần, vui lòng thử lại sau 15 phút';
 const MSG_LOCKED = 'Tài khoản đã bị khóa, liên hệ Quản lý hoặc Trưởng phòng';
+const MSG_TEMP_EXPIRED = 'Mật khẩu tạm đã hết hạn. Nhờ Quản lý hoặc Trưởng phòng đặt lại.';
 const MSG_EXPIRED = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại';
 
 interface FakeUser {
@@ -28,6 +29,7 @@ interface FakeUser {
   failed_login_count: number;
   login_blocked_until: string | null;
   must_change_password: boolean;
+  password_set_at: string | null;
 }
 
 interface FakeSession {
@@ -70,6 +72,8 @@ class Fake {
             status: u.status,
             failedLoginCount: u.failed_login_count,
             loginBlockedUntil: u.login_blocked_until,
+            mustChangePassword: u.must_change_password,
+            passwordSetAt: u.password_set_at,
           }
         : null;
     },
@@ -109,6 +113,7 @@ class Fake {
       const u = this.users.find((x) => x.id === id)!;
       u.password_hash = hash;
       u.must_change_password = mustChange;
+      u.password_set_at = mustChange ? this.now.toISOString() : null;
     },
   } as UserStore;
 
@@ -200,6 +205,7 @@ beforeEach(() => {
     failed_login_count: 0,
     login_blocked_until: null,
     must_change_password: false,
+    password_set_at: null,
   });
   hasher = new FakeHasher();
   service = new AuthService({
@@ -213,6 +219,11 @@ beforeEach(() => {
 });
 
 const user = () => fake.users[0]!;
+/** Mật khẩu do người khác đặt cách NOW `ms`. */
+const setByOther = (ms: number) => {
+  user().must_change_password = true;
+  user().password_set_at = new Date(NOW.getTime() - ms).toISOString();
+};
 
 describe('login', () => {
   it('đúng mật khẩu: lưu hash token, hạn now + 6h, trả CurrentUser', async () => {
@@ -319,6 +330,40 @@ describe('login', () => {
     };
     await expect(service.login(user().email, CORRECT)).rejects.toEqual(new AuthError(MSG_BLOCKED));
     expect(fake.sessions).toHaveLength(0);
+  });
+
+  it('mật khẩu đặt hộ còn 1 phút tới hạn 30 ngày → vào được', async () => {
+    setByOther(30 * DAY - 60_000);
+    await expect(service.login(user().email, CORRECT)).resolves.toHaveProperty('token');
+  });
+
+  it('mật khẩu đặt hộ quá 30 ngày → báo hết hạn, không tạo phiên', async () => {
+    setByOther(30 * DAY + 60_000);
+    await expect(service.login(user().email, CORRECT)).rejects.toEqual(new AuthError(MSG_TEMP_EXPIRED));
+    expect(fake.sessions).toHaveLength(0);
+  });
+
+  it('mật khẩu đặt hộ quá hạn, nhập sai → câu chung, tính một lần sai', async () => {
+    setByOther(31 * DAY);
+    await expect(service.login(user().email, 'sai')).rejects.toEqual(new AuthError(MSG_WRONG));
+    expect(user().failed_login_count).toBe(1);
+  });
+
+  it('tài khoản khóa có mật khẩu đặt hộ quá hạn → báo khóa', async () => {
+    setByOther(31 * DAY);
+    user().status = 'locked';
+    await expect(service.login(user().email, CORRECT)).rejects.toEqual(new AuthError(MSG_LOCKED));
+  });
+
+  it('không còn cờ phải đổi → không tính hạn', async () => {
+    setByOther(31 * DAY);
+    user().must_change_password = false;
+    await expect(service.login(user().email, CORRECT)).resolves.toHaveProperty('token');
+  });
+
+  it('còn cờ nhưng chưa ghi thời điểm đặt → chưa hết hạn', async () => {
+    user().must_change_password = true;
+    await expect(service.login(user().email, CORRECT)).resolves.toHaveProperty('token');
   });
 });
 
@@ -571,6 +616,13 @@ describe('changePassword', () => {
       return true;
     };
     await expect(service.changePassword(actor, token, CORRECT, NEXT)).rejects.toEqual(new AuthError(MSG_LOCKED));
+    unchanged();
+  });
+
+  it('đăng nhập lúc còn hạn, đổi lúc mật khẩu đặt hộ đã quá 30 ngày → AuthError, không ghi', async () => {
+    const { token, actor } = await signIn();
+    setByOther(30 * DAY + 60_000);
+    await expect(service.changePassword(actor, token, CORRECT, NEXT)).rejects.toEqual(new AuthError(MSG_TEMP_EXPIRED));
     unchanged();
   });
 });
