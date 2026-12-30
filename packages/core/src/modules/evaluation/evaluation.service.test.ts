@@ -222,3 +222,31 @@ it('không đọc team trong lúc transaction đang mở', async () => {
   await expect(service.submit(M1, MONTH, T1)).resolves.toMatchObject({ version: 1 });
   expect(reads).toBe(1);
 });
+
+describe('phần công việc điền sẵn khi chuyển team', () => {
+  beforeEach(() => {
+    fake.put(4, T1, { work: 'Việc team cũ' }, '2026-11');
+    fake.move(4, 'staff', T2);
+  });
+
+  it('Phó phòng team mới không thấy chữ team cũ', async () => {
+    expect(find(await service.get(M2, MONTH), 4)!.work).toBe('');
+  });
+
+  it('Trưởng phòng thêm người vào team đã chốt: cũng để trống', async () => {
+    fake.put(3, T2);
+    fake.put(5, T2);
+    fake.month({ submissions: fake.sent(T2) });
+    await service.addPerson(H, MONTH, uid(4));
+    expect(fake.row(4)).toMatchObject({ teamId: T2, work: '' });
+  });
+});
+
+it('phần công việc điền sẵn của tháng đã duyệt theo bản đã duyệt', async () => {
+  fake.put(4, T1, { work: 'Đang sửa' }, '2026-11');
+  const approved = approvedReady();
+  approved.teams[0]!.rows[1]!.work = 'Bản duyệt';
+  fake.month();
+  fake.months.set('2026-11', { ...fake.months.get(MONTH)!, month: '2026-11', approved });
+  expect(find(await service.get(M1, MONTH), 4)!.work).toBe('Bản duyệt');
+});
