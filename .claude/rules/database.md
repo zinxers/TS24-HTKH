@@ -27,6 +27,6 @@ paths:
 - Yêu cầu xóa dữ liệu cá nhân: ẩn danh hóa, hỏi phòng pháp lý trước.
 
 ## Repository (`packages/db/src/repositories/`)
-- Mọi câu đọc bảng có soft delete lọc `deleted_at is null`. `BaseRepository` có sẵn `findById`, `softDelete(id, actorId)`; hiện chỉ `UserRepository` kế thừa, repository khác tự lọc hoặc đọc view `kpi_report_priced` (đã lọc sẵn).
+- Mọi câu đọc bảng có soft delete lọc `deleted_at is null`. Mỗi repository tự lọc (không có lớp cha chung, ADR-0007) hoặc đọc view `kpi_report_priced` (đã lọc sẵn).
 - Chỉ đọc/ghi một bảng (hoặc bảng phụ gắn chặt); không chứa luật nghiệp vụ.
 - Câu SQL dùng tham số (`$1`), không ghép chuỗi giá trị từ input.

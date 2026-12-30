@@ -2,7 +2,6 @@ import 'server-only';
 
 export { createSql, type Sql } from './client';
 export { Database } from './database';
-export { BaseRepository } from './repositories/base.repository';
 export { TeamRepository, type TeamRow } from './repositories/team.repository';
 export {
   EmailTakenError,

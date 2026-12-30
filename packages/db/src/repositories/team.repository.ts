@@ -3,7 +3,7 @@ import type { Database } from '../types.generated';
 
 export type TeamRow = Database['public']['Tables']['team']['Row'];
 
-/** team không xóa nên không kế thừa BaseRepository. */
+/** team không xóa nên không có cột deleted_at. */
 export class TeamRepository {
   constructor(private readonly sql: Sql) {}
 

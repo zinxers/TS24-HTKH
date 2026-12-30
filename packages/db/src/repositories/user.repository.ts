@@ -1,7 +1,6 @@
 import type { Role } from '@ts24-htkh/shared';
 import type { Sql } from '../client';
 import type { Database } from '../types.generated';
-import { BaseRepository } from './base.repository';
 
 export type UserRow = Omit<Database['public']['Tables']['app_user']['Row'], 'password_hash' | 'password_set_at'>;
 
@@ -58,10 +57,8 @@ export class EmployeeCodeTakenError extends Error {
 
 const normalize = (email: string) => email.trim().toLowerCase();
 
-export class UserRepository extends BaseRepository<UserRow> {
-  constructor(sql: Sql) {
-    super(sql, 'app_user');
-  }
+export class UserRepository {
+  constructor(private readonly sql: Sql) {}
 
   /** Cột trả cho tầng trên: không có password_hash. */
   private columns() {
@@ -70,7 +67,7 @@ export class UserRepository extends BaseRepository<UserRow> {
       avatar_key, employee_code, must_change_password, created_at, updated_at, deleted_at, deleted_by`;
   }
 
-  override async findById(id: string): Promise<UserRow | null> {
+  async findById(id: string): Promise<UserRow | null> {
     const [row] = await this.sql<UserRow[]>`
       select ${this.columns()} from app_user where id = ${id} and deleted_at is null`;
     return row ?? null;
@@ -129,6 +126,15 @@ export class UserRepository extends BaseRepository<UserRow> {
       if (e.code === '23505' && e.constraint_name === 'ux_app_user_employee_code') throw new EmployeeCodeTakenError();
       throw error;
     }
+  }
+
+  /** Trả true khi có dòng bị xóa (false: không có hoặc đã xóa trước đó). */
+  async softDelete(id: string, actorId: string): Promise<boolean> {
+    const rows = await this.sql`
+      update app_user set deleted_at = now(), deleted_by = ${actorId}
+      where id = ${id} and deleted_at is null
+      returning id`;
+    return rows.length > 0;
   }
 
   async setStatus(id: string, status: 'active' | 'locked'): Promise<UserRow> {

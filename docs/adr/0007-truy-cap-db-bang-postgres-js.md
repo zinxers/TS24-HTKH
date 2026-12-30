@@ -10,7 +10,7 @@ Mốc 2a dựng nền DB (PostgreSQL trên Supabase, ADR-0002) cho `packages/db`
 ## Quyết định
 - Dùng `postgres` (postgres.js), SQL thuần bằng tagged template; tên bảng động chỉ qua `sql(table)`.
 - Client tạo bằng `createSql(url)` với `prepare: false` (tương thích pooler transaction mode). `db` không đọc biến môi trường; URL truyền vào từ tầng trên.
-- Transaction qua `Database.transaction` (`sql.begin`). Repository: `BaseRepository` (lọc `deleted_at is null`, `softDelete`), `TeamRepository`, `UserRepository`.
+- Transaction qua `Database.transaction` (`sql.begin`). Repository: `BaseRepository` (lọc `deleted_at is null`, `softDelete`), `TeamRepository`, `UserRepository`. **Cập nhật 2026-12-30:** bỏ `BaseRepository` vì chỉ `UserRepository` kế thừa; mỗi repository tự lọc `deleted_at is null`.
 - Kiểu dòng lấy từ `src/types.generated.ts`, sinh bằng `pnpm --filter @ts24-htkh/db gen:types`; CI sinh lại và `git diff --exit-code` để bắt type lệch schema.
 - Backend kết nối bằng role `ts24_app`: chỉ `select, insert, update` trên bảng nghiệp vụ, không `delete`, `truncate`, không sở hữu bảng. Migration tạo role `nologin`; mật khẩu và `login` đặt ngoài migration (local: `supabase/seed.sql`, giá trị dev công khai; staging/production: người vận hành đặt ngoài repo).
 - RLS bật cho mọi bảng `public`, policy chỉ cho `ts24_app`; `anon`, `authenticated` không có quyền. `pnpm check:rls` kiểm trong CI.
