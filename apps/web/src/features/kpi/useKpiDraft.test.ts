@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { appendDraftRows, useKpiDraft } from './useKpiDraft';
 
@@ -10,6 +11,15 @@ beforeEach(() => {
 });
 
 describe('useKpiDraft', () => {
+  it('dòng được thêm khi màn đang mở lên (chưa kịp nghe) không bị mất', () => {
+    const { result } = renderHook(() => {
+      useLayoutEffect(() => void appendDraftRows('u1', [{ ticket: 'HT/9' }]), []);
+      return useKpiDraft('u1');
+    });
+    expect(result.current.rows).toMatchObject([{ ticket: 'HT/9' }]);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject([{ ticket: 'HT/9' }]);
+  });
+
   it('addRow thêm dòng trống với rowId UUID', () => {
     const { result } = renderHook(() => useKpiDraft('u1'));
     act(() => void result.current.addRow());

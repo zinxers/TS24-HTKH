@@ -57,6 +57,17 @@ describe('Tải ĐG tháng trước', () => {
     expect(button('Lưu')).toBeEnabled();
   });
 
+  it('điền trùng số đã lưu: không nhắc bấm Lưu', async () => {
+    await open(managerView(), async () => managerView());
+    fireEvent.click(button(LOAD));
+    await screen.findByRole('dialog');
+    confirm('Tải và thay');
+    expect(await screen.findByText(/Số trùng bảng đã lưu, không có gì phải lưu\./)).toBeInTheDocument();
+    expect(screen.queryByText(DONE)).toBeNull();
+    type('CSAT, An', '10');
+    expect(screen.getByText(DONE)).toBeInTheDocument();
+  });
+
   it('nêu tên người không có điểm tháng trước', async () => {
     await open(thue(FRESH), async () => managerView({ teams: [team('t1', 'Thuế', [row('m', 'Quản Lý Một', 'manager')])] }));
     fireEvent.click(button(LOAD));

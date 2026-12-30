@@ -27,7 +27,8 @@ interface Params {
 /** Điền bảng đang chấm bằng đánh giá tháng liền trước. Chỉ điền trên màn hình, ghi khi bấm Lưu. */
 export function usePreviousMonth(p: Params) {
   const [loading, setLoading] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  // Dạng hàm: câu nhắc bấm Lưu tùy bảng sau khi điền còn khác số đã lưu hay không.
+  const [notice, setNotice] = useState<string | ((dirty: boolean) => string) | null>(null);
   // Ô nhập không khóa lúc đang tải: tải xong phải xét số vừa gõ, không phải số lúc bấm nút.
   const latest = useRef(p);
   useEffect(() => {
@@ -49,7 +50,10 @@ export function usePreviousMonth(p: Params) {
       const fill = () => {
         for (const e of edits) draft.edit(e.userId, e.patch);
         const left = missing.length ? ` Không có điểm tháng trước: ${missing.join(', ')}.` : '';
-        setNotice(`Đã điền đánh giá tháng ${monthText(from)} cho ${filled} người. Kiểm tra rồi bấm Lưu.${left}`);
+        setNotice(() => (dirty: boolean) => {
+          const next = dirty ? 'Kiểm tra rồi bấm Lưu.' : 'Số trùng bảng đã lưu, không có gì phải lưu.';
+          return `Đã điền đánh giá tháng ${monthText(from)} cho ${filled} người. ${next}${left}`;
+        });
       };
       if (!hasInput(view, draft)) return fill();
       p.ask({
@@ -71,7 +75,7 @@ export function usePreviousMonth(p: Params) {
     canLoad: !!p.view && fillRows(p.view).length > 0,
     loading,
     load,
-    notice,
+    notice: typeof notice === 'function' ? notice(p.draft.dirty) : notice,
     clearNotice: useCallback(() => setNotice(null), []),
   };
 }
