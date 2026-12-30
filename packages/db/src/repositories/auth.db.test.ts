@@ -162,6 +162,24 @@ describe('UserRepository: cờ phải đổi mật khẩu', () => {
       expect((await users.findById(id))?.must_change_password).toBe(false);
     });
   });
+
+  it('setPasswordHash: đặt hộ ghi thời điểm, đặt lại tính từ đầu, tự đổi thì xóa', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const email = 'nhan.vien.2b@example.com';
+      const users = new UserRepository(tx);
+      const id = await idOf(tx, email);
+      const cred = async () => (await users.findCredentialsByEmail(email))!;
+      expect(await cred()).toMatchObject({ mustChangePassword: false, passwordSetAt: null });
+      await users.setPasswordHash(id, '$argon2id$moi', true);
+      expect((await cred()).mustChangePassword).toBe(true);
+      expect(Math.abs(inSeconds((await cred()).passwordSetAt))).toBeLessThan(5);
+      await tx`update app_user set password_set_at = now() - interval '40 days' where id = ${id}`;
+      await users.setPasswordHash(id, '$argon2id$moi-2', true);
+      expect(Math.abs(inSeconds((await cred()).passwordSetAt))).toBeLessThan(5);
+      await users.setPasswordHash(id, '$argon2id$moi-3', false);
+      expect(await cred()).toMatchObject({ mustChangePassword: false, passwordSetAt: null });
+    });
+  });
 });
 
 describe('SessionRepository', () => {

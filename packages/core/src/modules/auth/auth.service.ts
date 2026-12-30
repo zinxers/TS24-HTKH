@@ -1,3 +1,4 @@
+import type { UserCredentials } from '@ts24-htkh/db';
 import type { CurrentUser } from '@ts24-htkh/shared';
 import { AuthError, NotFoundError, PasswordChangeRequiredError, ValidationError } from '../../errors';
 import type { SessionStore, UnitOfWork, UserStore } from '../../unit-of-work';
@@ -13,12 +14,15 @@ export const SESSION_REFRESH_AFTER_SECONDS = 300;
 // Ghi nhớ đăng nhập (ADR-0014): hết sau 7 ngày không dùng, tối đa 30 ngày từ lúc đăng nhập.
 export const REMEMBER_IDLE_SECONDS = 604800;
 export const REMEMBER_MAX_SECONDS = 2592000;
+// Mật khẩu do người khác đặt mà chủ tài khoản chưa đổi (ADR-0021).
+export const TEMP_PASSWORD_DAYS = 30;
 
 const MSG_PASSWORD = 'Mật khẩu phải dài 8 đến 128 ký tự';
 const MSG_WRONG = 'Email hoặc mật khẩu không đúng';
 const MSG_WRONG_CURRENT = 'Mật khẩu hiện tại không đúng';
 const MSG_BLOCKED = 'Nhập sai quá nhiều lần, vui lòng thử lại sau 15 phút';
 const MSG_LOCKED = 'Tài khoản đã bị khóa, liên hệ Quản lý hoặc Trưởng phòng';
+const MSG_TEMP_EXPIRED = 'Mật khẩu tạm đã hết hạn. Nhờ Quản lý hoặc Trưởng phòng đặt lại.';
 const MSG_EXPIRED = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại';
 
 export interface AuthServiceDeps {
@@ -68,6 +72,7 @@ export class AuthService {
       }
       // Kiểm khóa sau mật khẩu và sau chặn: đoán sai không lộ tài khoản bị khóa. Ném lỗi thì số lần sai được hoàn lại.
       if (cred.status === 'locked') throw new AuthError(MSG_LOCKED);
+      if (tempPasswordExpired(cred, now)) throw new AuthError(MSG_TEMP_EXPIRED);
       await tx.sessions.deleteExpiredByUser(cred.id);
       // Lúc tạo, hạn tối đa tính từ đồng hồ app; về sau tính từ created_at của DB. Hai đồng hồ lệch vài giây: chấp nhận.
       await tx.sessions.create(cred.id, hashToken(token, this.deps.sessionSecret), expiryFrom(now, remember, now), remember);
@@ -128,17 +133,24 @@ export class AuthService {
       throw new ValidationError(after && after.failedLoginCount >= MAX_LOGIN_FAILS ? MSG_BLOCKED : MSG_WRONG_CURRENT);
     }
     const hash = await hasher.hash(next);
-    await uow.transaction(async (tx) => {
+    const expired = await uow.transaction(async (tx) => {
       // Khóa hàng rồi kiểm lại: khóa, chặn hoặc mật khẩu mới có thể vừa được đặt trong lúc verify và băm.
       const row = await tx.users.findByIdForUpdate(actor.id);
       const latest = await tx.users.findCredentialsByEmail(actor.email);
       if (!row || latest?.passwordHash !== verifiedHash) throw new AuthError(MSG_EXPIRED);
       if (row.status === 'locked') throw new AuthError(MSG_LOCKED);
       if (isBlocked(row.login_blocked_until, this.now())) throw new ValidationError(MSG_BLOCKED);
+      if (tempPasswordExpired(latest, this.now())) {
+        // Cắt phiên để giao diện về trang đăng nhập; ném lỗi ở đây thì việc xóa bị hoàn lại.
+        await tx.sessions.deleteByUser(actor.id);
+        return true;
+      }
       await tx.users.setPasswordHash(actor.id, hash, false);
       await tx.sessions.deleteOthersByUser(actor.id, hashToken(token, this.deps.sessionSecret));
       await tx.audit.record({ actorId: actor.id, action: 'profile.change_password', targetId: actor.id, detail: {} });
+      return false;
     });
+    if (expired) throw new AuthError(MSG_TEMP_EXPIRED);
   }
 
   /** Đặt hộ từ dòng lệnh: chủ tài khoản phải đổi ở lần đăng nhập đầu. */
@@ -161,6 +173,12 @@ function assertPassword(password: string): void {
 
 function isBlocked(until: string | null, now: Date): boolean {
   return until !== null && Date.parse(until) > now.getTime();
+}
+
+/** Chưa ghi nhận thời điểm đặt thì coi như còn hạn: bản web cũ có thể vừa đặt mật khẩu mà không ghi cột này. */
+function tempPasswordExpired(cred: UserCredentials, now: Date): boolean {
+  if (!cred.mustChangePassword || cred.passwordSetAt === null) return false;
+  return now.getTime() - Date.parse(cred.passwordSetAt) > TEMP_PASSWORD_DAYS * 86400_000;
 }
 
 function idleSeconds(remember: boolean): number {

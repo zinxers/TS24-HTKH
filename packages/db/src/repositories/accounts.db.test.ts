@@ -52,6 +52,17 @@ describe('UserRepository: tài khoản', () => {
     });
   });
 
+  it('create ghi thời điểm đặt mật khẩu chỉ khi có cờ', async () => {
+    await inRollback(appSql(), async (tx) => {
+      const users = new UserRepository(tx);
+      await newStaff(tx, 'co.co@example.com', 1, true);
+      await newStaff(tx, 'khong.co@example.com');
+      const setAt = (await users.findCredentialsByEmail('co.co@example.com'))!.passwordSetAt;
+      expect(Math.abs(Date.parse(setAt!) - Date.now())).toBeLessThan(5000);
+      expect((await users.findCredentialsByEmail('khong.co@example.com'))!.passwordSetAt).toBeNull();
+    });
+  });
+
   it('create trùng email còn hoạt động → EmailTakenError', async () => {
     await inRollback(appSql(), async (tx) => {
       await newStaff(tx, 'trung.mail@example.com');
