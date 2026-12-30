@@ -64,6 +64,8 @@ describe('Tải ĐG tháng trước', () => {
     confirm('Tải và thay');
     expect(await screen.findByText(/Số trùng bảng đã lưu, không có gì phải lưu\./)).toBeInTheDocument();
     expect(screen.queryByText(DONE)).toBeNull();
+    type('CSAT, An', '10');
+    expect(screen.getByText(DONE)).toBeInTheDocument();
   });
 
   it('nêu tên người không có điểm tháng trước', async () => {
