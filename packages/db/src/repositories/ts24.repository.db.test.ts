@@ -144,27 +144,63 @@ describe('Ts24TicketRepository', () => {
     });
   });
 
-  it('setName lưu tên; insert trùng odoo_id lỗi', async () => {
+  it('setNames lưu tên; insert trùng odoo_id lỗi', async () => {
     await inRollback(adminSql(), async (tx) => {
       const repo = new Ts24TicketRepository(tx);
       const me = await someUser(tx);
       await repo.insert(t(me, 1004));
-      await repo.setName(me, 1004, 'TICKET/0001');
+      await repo.setNames(me, { 1004: 'TICKET/0001' });
       const [r] = await tx<{ name: string }[]>`select name from ts24_ticket where odoo_id = 1004`;
       expect(r!.name).toBe('TICKET/0001');
       await expect(repo.insert(t(me, 1004))).rejects.toThrow();
     });
   });
 
-  it('setName không ghi đè tên đã lưu', async () => {
+  it('setNames không ghi đè tên đã lưu', async () => {
     await inRollback(adminSql(), async (tx) => {
       const repo = new Ts24TicketRepository(tx);
       const me = await someUser(tx);
       await repo.insert(t(me, 1006));
-      await repo.setName(me, 1006, 'TICKET/0001');
-      await repo.setName(me, 1006, 'TICKET/9999');
+      await repo.setNames(me, { 1006: 'TICKET/0001' });
+      await repo.setNames(me, { 1006: 'TICKET/9999' });
       const [r] = await tx<{ name: string }[]>`select name from ts24_ticket where odoo_id = 1006`;
       expect(r!.name).toBe('TICKET/0001');
+    });
+  });
+
+  it('markClosed và setNames ghi cả lô bằng một câu, mỗi dòng đúng giá trị của nó, bỏ qua dòng người khác', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      let queries = 0;
+      const counted = new Proxy(tx, {
+        apply: (fn, self, args) => (queries++, Reflect.apply(fn, self, args)),
+      });
+      const repo = new Ts24TicketRepository(tx);
+      const batch = new Ts24TicketRepository(counted);
+      const me = await someUser(tx);
+      const [other] = await tx<{ id: string }[]>`
+        select id from app_user where deleted_at is null and id <> ${me} limit 1`;
+      for (const id of [1020, 1021]) await repo.insert(t(me, id));
+      await repo.insert(t(other!.id, 1022));
+
+      await batch.setNames(me, { 1020: 'TICKET/20', 1021: 'TICKET/21', 1022: 'TICKET/22' });
+      await batch.markClosed(me, [1020, 1021, 1022], { 1020: '2026-11-01T00:00:00Z' });
+      expect(queries).toBe(2);
+
+      const rows = await tx<{ id: number; name: string; status: string; closed: string | null; now: string }[]>`
+        select odoo_id as id, name, status, closed_at as closed, now() as now from ts24_ticket
+        where odoo_id in (1020, 1021, 1022) order by odoo_id`;
+      expect(rows.map((r) => [r.id, r.name, r.status])).toEqual([
+        [1020, 'TICKET/20', 'closed'],
+        [1021, 'TICKET/21', 'closed'],
+        [1022, '', 'created'],
+      ]);
+      expect(new Date(rows[0]!.closed!).toISOString()).toBe('2026-11-01T00:00:00.000Z');
+      expect(rows[1]!.closed).toEqual(rows[1]!.now); // thiếu closedAt: giờ hiện tại
+      expect(rows[2]!.closed).toBeNull();
+
+      await batch.setNames(me, {});
+      await batch.markClosed(me, []);
+      expect(queries).toBe(2);
     });
   });
 

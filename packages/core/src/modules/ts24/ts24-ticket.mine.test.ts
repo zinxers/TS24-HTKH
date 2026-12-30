@@ -50,11 +50,11 @@ function setup(routes: Record<string, Handler>, initial: Ts24TicketRow[] = []) {
   let db = [...initial];
   const since: Date[] = [];
   const closed: [string, number[], Record<number, string> | undefined][] = [];
-  const named: [string, number, string][] = [];
+  const named: [string, Record<number, string>][] = [];
   const tickets = {
-    setName: async (u: string, id: number, name: string) => {
-      named.push([u, id, name]);
-      db = db.map((r) => (r.odooId === id && !r.name ? { ...r, name } : r));
+    setNames: async (u: string, names: Record<number, string>) => {
+      named.push([u, { ...names }]);
+      db = db.map((r) => (names[r.odooId] && !r.name ? { ...r, name: names[r.odooId]! } : r));
     },
     listMine: async (_u: string, s: Date) => {
       since.push(s);
@@ -116,7 +116,7 @@ describe('Ts24TicketService.mine', () => {
       ],
     }, [row(1, { name: '' }), row(2, { name: '', status: 'closed', closedAt: '2026-12-07T00:00:00.000Z' })]);
     const r = await t.svc.mine(actor, { sync: true });
-    expect(t.named).toEqual([[actor.id, 1, 'TICKET/77'], [actor.id, 2, 'TICKET/78']]);
+    expect(t.named).toEqual([[actor.id, { 1: 'TICKET/77', 2: 'TICKET/78' }]]);
     expect(t.closed).toEqual([]);
     expect(r.synced).toEqual([]);
     expect(r.items.map((i) => [i.odooId, i.name, i.stage])).toEqual([[1, 'TICKET/77', 'Đang xử lý'], [2, 'TICKET/78', 'Đã đóng']]);

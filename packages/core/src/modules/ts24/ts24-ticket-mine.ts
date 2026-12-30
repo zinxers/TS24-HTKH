@@ -49,7 +49,7 @@ export async function ts24MineTickets(deps: Deps, actor: CurrentUser, sync: bool
   }
 
   // Lỗi ghi tên không làm hỏng trang: lần đồng bộ sau đọc lại.
-  for (const [id, name] of names) await deps.tickets.setName(actor.id, id, name).catch(() => undefined);
+  await deps.tickets.setNames(actor.id, Object.fromEntries(names)).catch(() => undefined);
   if (closedIds.length > 0) await deps.tickets.markClosed(actor.id, closedIds, closedAt);
   const fresh = await deps.tickets.listMine(actor.id, since);
   const synced = open.filter((r) => closedIds.includes(r.odooId)).map((r) => r.name || names.get(r.odooId) || String(r.odooId));

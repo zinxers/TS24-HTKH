@@ -159,11 +159,9 @@ export class Ts24TicketService {
       const names: Record<number, string> = {};
       try {
         const recs = await odoo.callKw<{ id: number; name: string }[]>(sid, 'helpdesk.ticket', 'read', [owned], { fields: ['name'] });
-        for (const r of recs) {
-          names[r.id] = r.name;
-          // setName chỉ ghi khi dòng chưa có tên (lần create đọc tên lỗi), không ghi đè.
-          await this.deps.tickets.setName(actor.id, r.id, r.name);
-        }
+        for (const r of recs) names[r.id] = r.name;
+        // setNames chỉ ghi khi dòng chưa có tên (lần create đọc tên lỗi), không ghi đè.
+        await this.deps.tickets.setNames(actor.id, names);
       } catch {
         // Ticket đã đóng: lỗi đọc/lưu tên không đổi kết quả.
       }

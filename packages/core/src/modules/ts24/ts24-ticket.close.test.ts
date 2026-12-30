@@ -44,14 +44,14 @@ function setup(routes: Record<string, Handler>, open: number[], failMark = false
   } as unknown as Ts24SessionStore;
   const session = new Ts24SessionService({ odoo: () => odoo, sessions, uow: {} as UnitOfWork, sessionKey: () => KEY });
   const closed: number[] = [];
-  const names: [number, string][] = [];
+  const names: Record<number, string>[] = [];
   const tickets = {
     ownedOpen: async (_u: string, ids: number[]) => ids.filter((i) => open.includes(i)),
     markClosed: async (_u: string, ids: number[]) => {
       if (failMark) throw new Error('update ts24_ticket failed');
       closed.push(...ids);
     },
-    setName: async (_u: string, id: number, name: string) => void names.push([id, name]),
+    setNames: async (_u: string, n: Record<number, string>) => void names.push({ ...n }),
   } as unknown as Ts24TicketStore;
   const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets, templates: {} as TemplateStore, audit: {} as never });
   return { svc, calls, closed, names, rows };
@@ -72,7 +72,7 @@ describe('Ts24TicketService.close', () => {
     expect(writes[0]?.args).toEqual([[1, 2, 3], { close_by: 7, stage_id: 1 }]);
     expect(t.closed).toEqual([1, 2, 3]);
     expect(r).toEqual({ closed: [1, 2, 3], names: { 1: 'TICKET/1', 2: 'TICKET/2', 3: 'TICKET/3' } });
-    expect(t.names).toEqual([[1, 'TICKET/1'], [2, 'TICKET/2'], [3, 'TICKET/3']]);
+    expect(t.names).toEqual([{ 1: 'TICKET/1', 2: 'TICKET/2', 3: 'TICKET/3' }]);
   });
 
   it('close: ids of another user are ignored', async () => {

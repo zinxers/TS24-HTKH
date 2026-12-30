@@ -48,7 +48,7 @@ function setup(over: Record<string, H> = {}, find: { byVat?: Cand[]; byName?: Ca
       }
     },
   };
-  const tickets = { insert: vi.fn(async () => undefined), setName: vi.fn(async () => undefined), markClosed: vi.fn(async () => undefined) };
+  const tickets = { insert: vi.fn(async () => undefined), setNames: vi.fn(async () => undefined), markClosed: vi.fn(async () => undefined) };
   const audit = { record: vi.fn(async () => undefined) };
   const svc = new Ts24TicketService({
     session: session as never, odoo: () => odoo as never, tickets: tickets as never, templates: {} as TemplateStore, audit,

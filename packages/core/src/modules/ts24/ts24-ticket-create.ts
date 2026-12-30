@@ -52,7 +52,7 @@ export async function ts24CreateTicket(
   const readName = async () => {
     const [r] = await call<{ name: string }[]>('helpdesk.ticket', 'read', [[odooId]], { fields: ['name'] });
     const name = r?.name ?? '';
-    await tickets.setName(rec.userId, odooId, name).catch(() => {
+    await tickets.setNames(rec.userId, { [odooId]: name }).catch(() => {
       warnings.push(`Đã tạo ticket ${name} nhưng lỗi khi lưu tên vào hệ thống`);
     });
     return name;
