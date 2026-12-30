@@ -35,7 +35,7 @@ cũng tải được. DB: Postgres 17.12, 39 MB.
   secret (`PROD_BACKUP_DATABASE_URL`, `BACKUP_GPG_PASSPHRASE`) thì lộ dữ liệu: rủi ro người dùng đã chấp nhận thay vì
   khóa công khai.
 - Không sao lưu file Storage (`avatars`): mất thì người dùng đặt lại ảnh.
-- GitHub tắt `schedule` sau 60 ngày repo không có commit: runbook ghi cách bật lại.
+- GitHub tắt `schedule` sau 60 ngày repo không có commit: job `keepalive` trong `backup.yml` bật lại mỗi đêm (GitHub không cam kết cách này), runbook ghi cách bật lại bằng tay.
 - Gói free tạm dừng project khi lâu không hoạt động; bị dừng thì cả app lẫn sao lưu lỗi (runbook production mục 6).
 - Nợ: lớp sao lưu 2–3 của ADR-0002 (lưu nơi khác, giữ 4 tuần/12 tháng) và `tools/backup-verify` (kiểm tự động hằng
   tháng) chưa làm; tạm thay bằng thử khôi phục tay mỗi tháng.

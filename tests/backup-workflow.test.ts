@@ -11,6 +11,8 @@ const sh = read('../scripts/backup-db.sh');
 // Không có thư viện YAML trong repo: kiểm bằng văn bản như release-desktop-workflow.test.ts.
 const block = (name: string) => wf.match(new RegExp(`^${name}:\\n((?:[ \\t]+.*\\n|\\n)*)`, 'm'))?.[1] ?? '';
 
+const job = (name: string) => wf.match(new RegExp(`^ {2}${name}:\\n((?: {4}.*\\n|\\n)*)`, 'm'))?.[1] ?? '';
+
 describe('backup.yml', () => {
   it('chạy 02:00 giờ Việt Nam hằng ngày và chạy tay được', () => {
     const on = block('on');
@@ -21,8 +23,15 @@ describe('backup.yml', () => {
   it('GITHUB_TOKEN chỉ đọc repo, không chạy hai bản song song', () => {
     expect(block('permissions')).toBe('  contents: read\n\n');
     expect(wf).toMatch(/persist-credentials: false/);
-    expect(wf).not.toMatch(/^ +permissions:/m);
+    expect(job('backup')).not.toContain('permissions:');
     expect(wf).toMatch(/^concurrency:\n {2}group: backup\n {2}cancel-in-progress: false$/m);
+  });
+  it('giữ lịch không bị GitHub tắt: job riêng có quyền actions: write, không cầm secret, không chạy code repo', () => {
+    const j = job('keepalive');
+    expect(j).toContain("if: github.event_name == 'schedule'");
+    expect(j).toMatch(/permissions:\n {6}actions: write\n/);
+    expect(j).toContain('gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/backup.yml/enable"');
+    expect(j).not.toMatch(/secrets\.|uses:|needs:/);
   });
   it('mọi action ghim theo SHA (job này giữ DB URL và khóa mã hóa)', () => {
     const uses = wf.match(/uses: .*/g) ?? [];

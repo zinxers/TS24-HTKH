@@ -46,3 +46,17 @@ jobs:
           path: backup/*.gpg
           retention-days: 30
           if-no-files-found: error
+
+  # GitHub tắt schedule của repo public sau 60 ngày không có commit; bật lại mỗi đêm để đặt lại mốc đó.
+  # Tài liệu GitHub không cam kết cách này. Job riêng: quyền ghi không đi cùng secret sao lưu.
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Bật lại workflow Backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/backup.yml/enable"
