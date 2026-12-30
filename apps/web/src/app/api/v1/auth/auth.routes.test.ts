@@ -35,12 +35,14 @@ const COOKIE = '__Host-ts24-htkh-session';
 const USER = { id: 'u1', email: 'a@b.vn', fullName: 'A', role: 'staff', teamId: 't1' };
 const TOKEN = 'token-bi-mat-123';
 
-const post = (body: unknown) =>
+const post = (body: unknown, headers: Record<string, string> = {}) =>
   new Request('http://localhost/api/v1/auth/login', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
+const postLogout = (headers: Record<string, string> = {}) =>
+  new Request('http://localhost/api/v1/auth/logout', { method: 'POST', headers });
 
 beforeEach(() => {
   jar.clear();
@@ -80,7 +82,7 @@ describe('POST /auth/login', () => {
     service.login.mockResolvedValue({ token: TOKEN, user: USER });
     await login.POST(post({ email: 'a@b.vn', password: 'x', remember: true }));
     service.logout.mockResolvedValue(undefined);
-    await logout.POST();
+    await logout.POST(postLogout());
     expect(jar.get(COOKIE)).toEqual({ value: '', options: { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 } });
   });
 
@@ -94,6 +96,25 @@ describe('POST /auth/login', () => {
   it('body không phải JSON → 400', async () => {
     const req = new Request('http://localhost/api/v1/auth/login', { method: 'POST', body: 'khong-json' });
     expect((await login.POST(req)).status).toBe(400);
+  });
+
+  it.each(['cross-site', 'same-site'])('sec-fetch-site %s → 403, không gọi service, không đặt cookie', async (site) => {
+    const res = await login.POST(post({ email: 'a@b.vn', password: 'x' }, { 'sec-fetch-site': site }));
+    expect(res.status).toBe(403);
+    expect((await res.json()).error.message).toBe('Yêu cầu không hợp lệ');
+    expect(service.login).not.toHaveBeenCalled();
+    expect(jar.has(COOKIE)).toBe(false);
+  });
+
+  it.each(['same-origin', 'none'])('sec-fetch-site %s → 200', async (site) => {
+    service.login.mockResolvedValue({ token: TOKEN, user: USER });
+    expect((await login.POST(post({ email: 'a@b.vn', password: 'x' }, { 'sec-fetch-site': site }))).status).toBe(200);
+  });
+
+  it('content-type không phải JSON → 400, không gọi service', async () => {
+    const res = await login.POST(post({ email: 'a@b.vn', password: 'x' }, { 'content-type': 'text/plain' }));
+    expect(res.status).toBe(400);
+    expect(service.login).not.toHaveBeenCalled();
   });
 
   it('AuthError → 401, không đặt cookie', async () => {
@@ -143,7 +164,7 @@ describe('POST /auth/logout', () => {
   it('có cookie → 204, xóa phiên và cookie', async () => {
     jar.set(COOKIE, { value: TOKEN, options: {} });
     service.logout.mockResolvedValue(undefined);
-    const res = await logout.POST();
+    const res = await logout.POST(postLogout());
     expect(res.status).toBe(204);
     expect(service.logout).toHaveBeenCalledWith(TOKEN);
     expect(jar.get(COOKIE)).toEqual({
@@ -154,8 +175,16 @@ describe('POST /auth/logout', () => {
 
   it('không cookie → 204', async () => {
     service.logout.mockResolvedValue(undefined);
-    const res = await logout.POST();
+    const res = await logout.POST(postLogout());
     expect(res.status).toBe(204);
     expect(service.logout).toHaveBeenCalledWith(undefined);
+  });
+
+  it.each(['cross-site', 'same-site'])('sec-fetch-site %s → 403, phiên và cookie giữ nguyên', async (site) => {
+    jar.set(COOKIE, { value: TOKEN, options: {} });
+    const res = await logout.POST(postLogout({ 'sec-fetch-site': site }));
+    expect(res.status).toBe(403);
+    expect(service.logout).not.toHaveBeenCalled();
+    expect(jar.get(COOKIE)).toEqual({ value: TOKEN, options: {} });
   });
 });
