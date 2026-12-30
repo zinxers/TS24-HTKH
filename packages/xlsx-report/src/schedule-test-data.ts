@@ -2,7 +2,6 @@
 import {
   addDays,
   buildSchedulePlan,
-  plannedPm,
   type Holiday,
   type ScheduleMember,
   type SchedulePlan,
@@ -63,7 +62,7 @@ export function workbookData(
     prevLastSatLabel: last
       ? `T7 T${Number(last.slice(5, 7))} (${last.slice(8, 10)}/${last.slice(5, 7)})`
       : null,
-    planned: plannedPm(plan, prev),
+    planned: plan.people.map((p) => p.weeks.map((w) => (w.sat ? 3 : null))),
     holidays,
   };
 }

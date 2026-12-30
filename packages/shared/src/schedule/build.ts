@@ -1,12 +1,9 @@
 // Thuật toán tạo lịch làm việc tháng (spec Mốc 10a mục 6). Hàm thuần, không dùng `Date`.
 import type { IsoDate } from '../date';
 import { scheduleWeeks, type YearMonth } from '../schedule-weeks';
-import { isPeak } from './peak';
 import { fillPm, placePm } from './pm-assign';
 import {
   isManager,
-  scheduleDay,
-  type PmDay,
   type ScheduleRole,
   type SchedulePerson,
   type SchedulePlan,
@@ -78,48 +75,6 @@ function firstSats(ordered: ScheduleMember[], prev: SchedulePlan | null): boolea
     if (out[i] === null) out[i] = newSat(known(), m.teamId);
   });
   return out as boolean[];
-}
-
-/** Chỉ số team theo thứ tự xuất hiện trong lịch (team đầu = 1); không team (Trưởng phòng) = 0. */
-function teamIndexes(people: { teamId: string | null }[]): Map<string | null, number> {
-  const out = new Map<string | null, number>([[null, 0]]);
-  for (const p of people) if (!out.has(p.teamId)) out.set(p.teamId, out.size);
-  return out;
-}
-
-/** Ngày OFF của tuần làm T7 cuối để xoay tiếp. Theo ngày thực tế (kể cả sửa tay), trừ tuần mà
- * ngày xoay tới trùng cao điểm: khi đó lấy ngày xoay tới (kể cả ô đã sửa tay), để ô bị đẩy không kéo
- * cả nhóm về một ngày. Chưa xét ngày lễ tháng trước (hàm không nhận danh sách lễ). */
-function lastRotation(weeks: ScheduleWeek[], fridays: IsoDate[]): PmDay | null {
-  let e: PmDay | null = null;
-  weeks.forEach((w, j) => {
-    if (!w.sat) return;
-    const next = e === null ? null : (((e + 1) % 4) as PmDay);
-    if (next !== null && (w.pm === null || isPeak(scheduleDay(fridays[j]!, next)))) e = next;
-    else if (w.pm !== null) e = w.pm;
-  });
-  return e;
-}
-
-/** Ngày OFF chiều dự kiến trước bước xử lý cao điểm, `[người][tuần]`. */
-export function plannedPm(plan: SchedulePlan, prev: SchedulePlan | null): (PmDay | null)[][] {
-  const prevById = new Map(prev?.people.map((p) => [p.userId, p]));
-  const teamIdx = teamIndexes(plan.people);
-  const groupRank = new Map<string, number>();
-  return plan.people.map((p) => {
-    const pw = prevById.get(p.userId)?.weeks;
-    const last = pw && lastRotation(pw, prev!.weeks);
-    let start: number;
-    if (last != null) start = last + 1;
-    else {
-      const key = `${p.teamId}|${isManager(p)}|${p.weeks[0]?.sat ?? false}`;
-      const r = groupRank.get(key) ?? 0;
-      groupRank.set(key, r + 1);
-      start = r + teamIdx.get(p.teamId)!;
-    }
-    let k = 0;
-    return p.weeks.map((w) => (w.sat ? (((start + k++) % 4) as PmDay) : null));
-  });
 }
 
 export function buildSchedulePlan(
