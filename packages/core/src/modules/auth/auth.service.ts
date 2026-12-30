@@ -3,6 +3,7 @@ import type { CurrentUser } from '@ts24-htkh/shared';
 import { AuthError, NotFoundError, PasswordChangeRequiredError, ValidationError } from '../../errors';
 import type { SessionStore, UnitOfWork, UserStore } from '../../unit-of-work';
 import { AccountPolicy } from '../accounts/account.policy';
+import { assertPassword } from './assert-password';
 import { toCurrentUser, type LoginResult } from './auth.dto';
 import { DUMMY_HASH, type PasswordHasher } from './password-hasher';
 import { hashToken, newToken } from './session-token';
@@ -17,7 +18,6 @@ export const REMEMBER_MAX_SECONDS = 2592000;
 // Mật khẩu do người khác đặt mà chủ tài khoản chưa đổi (ADR-0021).
 export const TEMP_PASSWORD_DAYS = 30;
 
-const MSG_PASSWORD = 'Mật khẩu phải dài 8 đến 128 ký tự';
 const MSG_WRONG = 'Email hoặc mật khẩu không đúng';
 const MSG_WRONG_CURRENT = 'Mật khẩu hiện tại không đúng';
 const MSG_BLOCKED = 'Nhập sai quá nhiều lần, vui lòng thử lại sau 15 phút';
@@ -165,10 +165,6 @@ export class AuthService {
       await ts24Sessions.deleteByUser(user.id);
     });
   }
-}
-
-function assertPassword(password: string): void {
-  if (password.length < 8 || password.length > 128) throw new ValidationError(MSG_PASSWORD);
 }
 
 function isBlocked(until: string | null, now: Date): boolean {

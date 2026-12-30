@@ -5,7 +5,8 @@ const MSG_CURRENT = 'Mật khẩu hiện tại không đúng';
 const MSG_PASSWORD = 'Mật khẩu phải dài 8 đến 128 ký tự';
 
 const fullName = z.string().trim().min(1).max(100);
-const password = z.string().min(8, MSG_PASSWORD).max(128, MSG_PASSWORD);
+/** Luật độ dài mật khẩu mới, dùng cho cả schema API lẫn service. */
+export const passwordSchema = z.string().min(8, MSG_PASSWORD).max(128, MSG_PASSWORD);
 const MSG_EMPLOYEE_CODE = 'Mã NV chỉ gồm chữ, số, dấu gạch ngang, tối đa 20 ký tự';
 /** Mã NV dạng chữ để giữ số 0 đầu; ô trống là gỡ mã. */
 const employeeCode = z
@@ -21,7 +22,7 @@ export const accountCreateSchema = z.object({
   fullName,
   role: assignableRole,
   teamId: z.uuid(),
-  password,
+  password: passwordSchema,
 });
 
 export const accountUpdateSchema = z
@@ -35,12 +36,12 @@ export const accountUpdateSchema = z
 
 export const accountStatusSchema = z.object({ status: z.enum(['active', 'locked']) });
 
-export const setPasswordSchema = z.object({ password });
+export const setPasswordSchema = z.object({ password: passwordSchema });
 
 /** Tự đổi mật khẩu của mình. */
 export const changePasswordSchema = z.object({
   current: z.string().min(1, MSG_CURRENT).max(128, MSG_CURRENT),
-  next: password,
+  next: passwordSchema,
 });
 
 /** Vai trò và team mới của Trưởng phòng hiện tại sau khi bàn giao. */

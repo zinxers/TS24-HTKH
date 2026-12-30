@@ -11,13 +11,13 @@ import type {
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors';
 import { canSee } from '../../policies/permissions';
 import type { Repos, TeamStore, UnitOfWork, UserStore } from '../../unit-of-work';
+import { assertPassword } from '../auth/assert-password';
 import { toCurrentUser } from '../auth/auth.dto';
 import { lockActor, lockActorAndTarget } from '../auth/lock-actor';
 import type { PasswordHasher } from '../auth/password-hasher';
 import { toAccountView, toTarget } from './account.dto';
 import { AccountPolicy, MSG_FORBIDDEN, MSG_NOT_FOUND } from './account.policy';
 
-const MSG_PASSWORD = 'Mật khẩu phải dài 8 đến 128 ký tự';
 const MSG_EMAIL_TAKEN = 'Email đã có tài khoản';
 const MSG_CODE_TAKEN = 'Mã NV đã dùng cho người khác';
 const MSG_FIRST_CHANGE =
@@ -54,7 +54,7 @@ export class AccountService {
   async create(actor: CurrentUser, input: AccountCreateInput): Promise<AccountView> {
     AccountPolicy.assert(actor, 'account.create', undefined, { role: input.role, teamId: input.teamId });
     const teamName = await this.teamName(input.teamId);
-    this.assertPassword(input.password);
+    assertPassword(input.password);
     const passwordHash = await this.deps.hasher.hash(input.password);
     try {
       return await this.deps.uow.transaction(async ({ users, audit }) => {
@@ -146,7 +146,7 @@ export class AccountService {
   }
 
   async setPassword(actor: CurrentUser, id: string, password: string): Promise<void> {
-    this.assertPassword(password);
+    assertPassword(password);
     // Băm trước khi mở transaction: argon2 chậm, không giữ khóa hàng trong lúc băm.
     const hash = await this.deps.hasher.hash(password);
     await this.deps.uow.transaction(async ({ users, sessions, audit, ts24Sessions }) => {
@@ -217,10 +217,6 @@ export class AccountService {
   /** Không nâng quyền tài khoản còn dùng mật khẩu do người khác đặt. */
   private assertOwnPassword(target: UserRow): void {
     if (target.must_change_password) throw new ValidationError(MSG_FIRST_CHANGE);
-  }
-
-  private assertPassword(password: string): void {
-    if (password.length < 8 || password.length > 128) throw new ValidationError(MSG_PASSWORD);
   }
 
   /** Tên team; team không tồn tại → 400 (tránh lỗi khóa ngoại lộ ra thành 500). */
