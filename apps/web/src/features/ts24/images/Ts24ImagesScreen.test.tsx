@@ -3,6 +3,8 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../../lib/api-client';
 import { renderWithUser } from '../../../test/render-with-user';
+import { installFakeLocks } from '../../../test/fake-locks';
+import { batchRunning } from '../batch-lock';
 import { clearOdooOptions } from '../useOdooOptions';
 import { Ts24ImagesScreen } from './Ts24ImagesScreen';
 import { LOAD_FAIL, expectRetry } from '../../../test/retry';
@@ -130,6 +132,24 @@ describe('Ts24ImagesScreen', () => {
         image: { name: '0101234567-C-In HĐ.jpg', mimeType: 'image/jpeg', base64: 'AAAA' },
       }),
     );
+  });
+
+  it('giữ khóa lô tới khi đóng xong ticket cuối lô', async () => {
+    const uninstall = installFakeLocks();
+    setup();
+    vi.spyOn(apiClient.ts24, 'createTicket').mockResolvedValue({ odooId: 7, name: 'HT/7', warning: '', closed: false });
+    let closed!: () => void;
+    const close = vi
+      .spyOn(apiClient.ts24, 'closeTickets')
+      .mockImplementation(() => new Promise((r) => (closed = () => r({ closed: [7], names: {} }))));
+    await drop([img('0101234567-C-A.jpg')]);
+    await create(1);
+    await waitFor(() => expect(close).toHaveBeenCalled());
+    expect(await batchRunning('u1')).toBe(true);
+    closed();
+    await screen.findByText('✓ HT/7 · đã đóng');
+    await waitFor(async () => expect(await batchRunning('u1')).toBe(false));
+    uninstall();
   });
 
   const many = (mst: string) => [1, 2, 3].map((n) => ({ id: Number(mst) * 10 + n, name: `Cty ${mst}`, vat: mst, email: `kh${n}@x.vn` }));

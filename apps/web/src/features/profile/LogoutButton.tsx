@@ -35,8 +35,8 @@ export function LogoutButton({
   role,
 }: {
   onError: (message: string | null) => void;
-  /** Trả true: nơi gọi đã mở hộp hỏi, nút không tự đăng xuất. */
-  onAsk: () => boolean;
+  /** Trả true: nơi gọi đã mở hộp hỏi hoặc báo lý do, nút không tự đăng xuất. */
+  onAsk: () => Promise<boolean>;
   className?: string;
   role?: 'menuitem';
 }) {
@@ -44,9 +44,8 @@ export function LogoutButton({
   const [pending, setPending] = useState(false);
 
   async function onClick() {
-    if (onAsk()) return;
-    setPending(true);
-    await logout();
+    setPending(true); // trước khi hỏi: bấm hai lần không gửi hai lần
+    if (!(await onAsk())) await logout();
     setPending(false);
   }
 

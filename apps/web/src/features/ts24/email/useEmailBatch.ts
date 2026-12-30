@@ -5,6 +5,7 @@ import { TS24_EXCEL_MAX_BYTES, ts24DraftRows, ts24KenhRows, type Ts24CreateEmail
 import { apiClient } from '../../../lib/api-client';
 import { errorMessage } from '../../../lib/errors';
 import type { Editable } from '../../kpi/useKpiDraft';
+import { holdBatchLock } from '../batch-lock';
 import { isTs24Auth } from '../ts24-errors';
 import { runTicketBatch } from '../images/ticket-batch';
 import type { ReadyTemplate } from '../images/useTicketBatch';
@@ -61,6 +62,7 @@ export function useEmailBatch({ userId, addRows, onAuth }: { userId: string; add
     const items = rowsRef.current.filter((r) => r.state === 'wait').map((r) => ({ ...r }));
     if (running.current || items.length === 0) return;
     running.current = true;
+    const unlock = holdBatchLock('draft', userId);
     signal.current = { stopped: false };
     setPhase('run');
     setError(null);
@@ -91,7 +93,10 @@ export function useEmailBatch({ userId, addRows, onAuth }: { userId: string; add
         if (res.mailed === true) addRows(ts24DraftRows(res.name, kenh, r.title, 1)); // chỉ khi mail đã gửi
         return res;
       },
-    }).finally(() => (running.current = false));
+    }).finally(() => {
+      running.current = false;
+      unlock();
+    });
 
     const ok = items.filter((i) => i.state === 'ok');
     if (ok.length > 0) window.dispatchEvent(new Event('ts24:tickets-changed'));

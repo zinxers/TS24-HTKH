@@ -2,6 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { ts24DraftRows, ts24KenhRows, TS24_NAME_ONLY_MSG, type Ts24EmailExcelRow } from '@ts24-htkh/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../../lib/api-client';
+import { installFakeLocks } from '../../../test/fake-locks';
+import { batchRunning } from '../batch-lock';
 import type { ReadyTemplate } from '../images/useTicketBatch';
 import { emailStatus } from './email-status';
 import { useEmailBatch } from './useEmailBatch';
@@ -68,6 +70,23 @@ describe('useEmailBatch', () => {
       await p;
     });
     expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('giữ khóa lô suốt lúc chạy, kể cả khi màn đã đóng; xong thì nhả', async () => {
+    const uninstall = installFakeLocks();
+    const { hook } = setup();
+    await load(hook, [erow(1)]);
+    let release!: () => void;
+    const send = vi.spyOn(apiClient.ts24, 'sendEmail').mockImplementation(() => new Promise((r) => (release = () => r(sent('M1')))));
+    let p!: Promise<void>;
+    act(() => void (p = hook.result.current.start({ template: T })));
+    await vi.waitFor(() => expect(send).toHaveBeenCalled());
+    hook.unmount();
+    expect(await batchRunning('u1')).toBe(true);
+    release();
+    await p;
+    expect(await batchRunning('u1')).toBe(false);
+    uninstall();
   });
 
   it('payload sendEmail và dòng nháp chỉ khi mailed === true; tổng kết', async () => {

@@ -14,6 +14,7 @@ import {
 import { apiClient } from '../../../lib/api-client';
 import { errorMessage } from '../../../lib/errors';
 import type { Editable } from '../../kpi/useKpiDraft';
+import { batchLockName, holdBatchLock } from '../batch-lock';
 import { isTs24Auth } from '../ts24-errors';
 import { runTicketBatch } from '../images/ticket-batch';
 import type { ReadyTemplate } from '../images/useTicketBatch';
@@ -23,9 +24,6 @@ import { excelDups, excelSummary, type ExcelRow } from './excel-status';
 type Ctx = { template: ReadyTemplate; dateKey: string; fullName: string; count: 1 | 2 };
 
 type Options = { userId: string; addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> };
-
-/** Khóa giữ suốt lúc chạy lô: tab khác biết các dòng "chưa gửi" đang có nơi gửi. */
-const lockName = (userId: string) => `ts24-htkh:ts24-batch:${userId}`;
 
 export function useExcelBatch({ userId, addRows, onAuth }: Options) {
   const [rows, setRows] = useState<ExcelRow[]>([]);
@@ -82,7 +80,7 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
   async function restore(waiting: LastBatch['rows']): Promise<void> {
     if (running.current) return;
     const locks = await navigator.locks?.query();
-    if (locks?.held?.some((l) => l.name === lockName(userId))) return setError('Một lô đang chạy ở tab khác. Đợi lô đó xong rồi nạp lại.');
+    if (locks?.held?.some((l) => l.name === batchLockName('excel', userId))) return setError('Một lô đang chạy ở tab khác. Đợi lô đó xong rồi nạp lại.');
     if (running.current) return; // vừa bấm Tạo trong lúc hỏi khóa
     reset();
     old.current = { id: crypto.randomUUID(), claim: waiting };
@@ -105,9 +103,7 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
       clearLastBatch(userId);
     }
     running.current = true;
-    let unlock = () => {};
-    const done = new Promise<void>((r) => (unlock = r));
-    void navigator.locks?.request(lockName(userId), { mode: 'shared' }, () => done);
+    const unlock = holdBatchLock('excel', userId);
     signal.current = { stopped: false };
     setPhase('run');
     setError(null);

@@ -2,6 +2,8 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { ts24DraftRows, ts24KenhRows, ts24Stamp, ts24Title, type Ts24ExcelRow } from '@ts24-htkh/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../../lib/api-client';
+import { installFakeLocks } from '../../../test/fake-locks';
+import { batchRunning } from '../batch-lock';
 import type { ReadyTemplate } from '../images/useTicketBatch';
 import { loadLastBatch, saveLastBatch } from './last-batch';
 import { useExcelBatch } from './useExcelBatch';
@@ -142,6 +144,22 @@ describe('useExcelBatch.start', () => {
     await act(() => hook.result.current.load(file()));
     await run(hook);
     expect(hook.result.current.rows[0]).toMatchObject({ state: 'err', error: 'Tải lại trang rồi gửi lại.' });
+  });
+
+  it('giữ khóa lô suốt lúc chạy; xong thì nhả', async () => {
+    const uninstall = installFakeLocks();
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1)]);
+    const during: boolean[] = [];
+    vi.spyOn(apiClient.ts24, 'createTicket').mockImplementation(async (i) => {
+      during.push(await batchRunning('u1'));
+      return created(i.mst);
+    });
+    const { hook } = setup();
+    await act(() => hook.result.current.load(file()));
+    await run(hook);
+    expect(during).toEqual([true]);
+    expect(await batchRunning('u1')).toBe(false);
+    uninstall();
   });
 
   it('đóng hộp đăng nhập: dòng còn lại giữ Chờ, tổng kết có "Còn N dòng chờ"', async () => {
