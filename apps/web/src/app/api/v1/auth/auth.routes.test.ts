@@ -94,7 +94,7 @@ describe('POST /auth/login', () => {
   });
 
   it('body không phải JSON → 400', async () => {
-    const req = new Request('http://localhost/api/v1/auth/login', { method: 'POST', body: 'khong-json' });
+    const req = new Request('http://localhost/api/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'khong-json' });
     expect((await login.POST(req)).status).toBe(400);
   });
 

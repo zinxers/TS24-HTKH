@@ -329,6 +329,21 @@ describe('UserMenu: đăng xuất', () => {
     uninstall();
   });
 
+  it.each(['Xóa và đăng xuất', 'Giữ và đăng xuất'])('lô bắt đầu ở tab khác khi hộp hỏi đang mở, bấm "%s": không đăng xuất, dữ liệu còn', async (button) => {
+    const uninstall = installFakeLocks();
+    const logout = logoutOk();
+    draft(1);
+    const { value } = clickLogout();
+    await screen.findByRole('dialog', { name: 'Đăng xuất?' });
+    holdBatchLock('excel', USER.id);
+    await answer(button);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(value.setNotice).toHaveBeenLastCalledWith('Lô TS24 đang chạy. Dừng lô hoặc đợi xong rồi đăng xuất.');
+    expect(logout).not.toHaveBeenCalled();
+    expect(localStorage.getItem(DRAFT)).not.toBeNull();
+    uninstall();
+  });
+
   it('bấm hai lần liền: chỉ đăng xuất một lần', async () => {
     const logout = logoutOk();
     renderWithUser(<UserMenu />, USER);
