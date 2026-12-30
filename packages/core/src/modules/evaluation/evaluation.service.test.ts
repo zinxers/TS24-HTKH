@@ -198,3 +198,27 @@ describe('save', () => {
     expect(fake.row(4)!.scores).toEqual(le);
   });
 });
+
+it('không đọc team trong lúc transaction đang mở', async () => {
+  fake.put(2, T1);
+  fake.put(4, T1);
+  let inTx = false;
+  let reads = 0;
+  const { list } = fake.teams;
+  fake.teams.list = async () => {
+    if (inTx) throw new Error('đọc team trong transaction');
+    reads++;
+    return list();
+  };
+  const { transaction } = fake.uow;
+  fake.uow.transaction = async (fn) => {
+    inTx = true;
+    try {
+      return await transaction(fn);
+    } finally {
+      inTx = false;
+    }
+  };
+  await expect(service.submit(M1, MONTH, T1)).resolves.toMatchObject({ version: 1 });
+  expect(reads).toBe(1);
+});
