@@ -3,7 +3,7 @@ import type { Sql } from '../client';
 import type { Database } from '../types.generated';
 import { BaseRepository } from './base.repository';
 
-export type UserRow = Omit<Database['public']['Tables']['app_user']['Row'], 'password_hash'>;
+export type UserRow = Omit<Database['public']['Tables']['app_user']['Row'], 'password_hash' | 'password_set_at'>;
 
 export interface UserCredentials {
   id: string;
@@ -11,6 +11,9 @@ export interface UserCredentials {
   status: string;
   failedLoginCount: number;
   loginBlockedUntil: string | null;
+  mustChangePassword: boolean;
+  /** Lúc người khác đặt mật khẩu này; null khi chủ tài khoản tự đặt hoặc chưa ghi nhận. */
+  passwordSetAt: string | null;
 }
 
 export interface FailedLoginResult {
@@ -95,9 +98,10 @@ export class UserRepository extends BaseRepository<UserRow> {
   async create(input: CreateUserInput): Promise<UserRow> {
     try {
       const [row] = await this.sql<UserRow[]>`
-        insert into app_user (email, full_name, role, team_id, password_hash, must_change_password)
+        insert into app_user (email, full_name, role, team_id, password_hash, must_change_password,
+          password_set_at)
         values (${normalize(input.email)}, ${input.fullName}, ${input.role}, ${input.teamId}, ${input.passwordHash},
-          ${input.mustChangePassword})
+          ${input.mustChangePassword}, case when ${input.mustChangePassword} then now() end)
         returning ${this.columns()}`;
       return row!;
     } catch (error) {
@@ -144,7 +148,8 @@ export class UserRepository extends BaseRepository<UserRow> {
   async findCredentialsByEmail(email: string): Promise<UserCredentials | null> {
     const [row] = await this.sql<UserCredentials[]>`
       select id, password_hash as "passwordHash", status, failed_login_count as "failedLoginCount",
-        login_blocked_until as "loginBlockedUntil"
+        login_blocked_until as "loginBlockedUntil", must_change_password as "mustChangePassword",
+        password_set_at as "passwordSetAt"
       from app_user where email = ${normalize(email)} and deleted_at is null`;
     return row ?? null;
   }
@@ -189,7 +194,8 @@ export class UserRepository extends BaseRepository<UserRow> {
   async setPasswordHash(id: string, hash: string, mustChange: boolean): Promise<void> {
     await this.sql`
       update app_user
-      set password_hash = ${hash}, must_change_password = ${mustChange}, failed_login_count = 0, login_blocked_until = null
+      set password_hash = ${hash}, must_change_password = ${mustChange},
+        password_set_at = case when ${mustChange} then now() end, failed_login_count = 0, login_blocked_until = null
       where id = ${id}`;
   }
 }
