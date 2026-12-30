@@ -619,10 +619,21 @@ describe('changePassword', () => {
     unchanged();
   });
 
-  it('đăng nhập lúc còn hạn, đổi lúc mật khẩu đặt hộ đã quá 30 ngày → AuthError, không ghi', async () => {
+  it('đăng nhập lúc còn hạn, đổi lúc mật khẩu đặt hộ đã quá 30 ngày → AuthError, không ghi, hết mọi phiên', async () => {
     const { token, actor } = await signIn();
     setByOther(30 * DAY + 60_000);
+    // Ném lỗi trong transaction thì việc xóa phiên bị hoàn lại.
+    let committed = false;
+    const run = fake.uow.transaction.bind(fake.uow);
+    fake.uow.transaction = async (fn) => {
+      const result = await run(fn);
+      committed = true;
+      return result;
+    };
     await expect(service.changePassword(actor, token, CORRECT, NEXT)).rejects.toEqual(new AuthError(MSG_TEMP_EXPIRED));
-    unchanged();
+    expect(committed).toBe(true);
+    expect(user().password_hash).toBe(`h:${CORRECT}`);
+    expect(fake.sessions).toEqual([]);
+    expect(fake.audits).toEqual([]);
   });
 });

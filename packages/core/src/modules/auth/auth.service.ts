@@ -133,18 +133,24 @@ export class AuthService {
       throw new ValidationError(after && after.failedLoginCount >= MAX_LOGIN_FAILS ? MSG_BLOCKED : MSG_WRONG_CURRENT);
     }
     const hash = await hasher.hash(next);
-    await uow.transaction(async (tx) => {
+    const expired = await uow.transaction(async (tx) => {
       // Khóa hàng rồi kiểm lại: khóa, chặn hoặc mật khẩu mới có thể vừa được đặt trong lúc verify và băm.
       const row = await tx.users.findByIdForUpdate(actor.id);
       const latest = await tx.users.findCredentialsByEmail(actor.email);
       if (!row || latest?.passwordHash !== verifiedHash) throw new AuthError(MSG_EXPIRED);
       if (row.status === 'locked') throw new AuthError(MSG_LOCKED);
       if (isBlocked(row.login_blocked_until, this.now())) throw new ValidationError(MSG_BLOCKED);
-      if (tempPasswordExpired(latest, this.now())) throw new AuthError(MSG_TEMP_EXPIRED);
+      if (tempPasswordExpired(latest, this.now())) {
+        // Cắt phiên để giao diện về trang đăng nhập; ném lỗi ở đây thì việc xóa bị hoàn lại.
+        await tx.sessions.deleteByUser(actor.id);
+        return true;
+      }
       await tx.users.setPasswordHash(actor.id, hash, false);
       await tx.sessions.deleteOthersByUser(actor.id, hashToken(token, this.deps.sessionSecret));
       await tx.audit.record({ actorId: actor.id, action: 'profile.change_password', targetId: actor.id, detail: {} });
+      return false;
     });
+    if (expired) throw new AuthError(MSG_TEMP_EXPIRED);
   }
 
   /** Đặt hộ từ dòng lệnh: chủ tài khoản phải đổi ở lần đăng nhập đầu. */
