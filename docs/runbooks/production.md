@@ -43,6 +43,7 @@ Migration `20261216030913_user_session_remember.sql` đã chạy trên staging n
 Migration `20261224021053_must_change_password.sql` đã chạy trên production ngày 2026-12-24, trước khi push nhánh tự đổi mật khẩu.
 Migration `20261225025217_report_note_yr.sql` đã chạy trên production ngày 2026-12-25, trước khi push nhánh báo cáo năm (YR).
 Migration `20261226035337_employee_code.sql` và `20261226040500_staff_evaluation.sql` đã chạy trên production ngày 2026-12-26, trước khi push nhánh đánh giá nhân viên.
+Migration `20261230022123_password_set_at.sql` đã chạy trên production ngày 2026-12-30, trước khi push nhánh mật khẩu đặt hộ có hạn.
 
 Không có biến nào mang tiền tố `NEXT_PUBLIC_`. Giá trị không ghi vào repo, log hay chat.
 
