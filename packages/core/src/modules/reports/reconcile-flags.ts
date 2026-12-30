@@ -6,7 +6,8 @@ import { ratesOn, type ReconcileInput, type ReconcileLine } from './reconcile';
 const HIGH_TEXT = RECONCILE_HIGH.join(' / ');
 const isHigh = (l: ReconcileLine): boolean => RECONCILE_HIGH.includes(l.kenh);
 const isHt = (l: ReconcileLine): boolean => l.kenh.endsWith(' Hoàn Thành');
-const ticketKey = (l: ReconcileLine): string => l.ticket;
+/** Số 0 ở đầu không tạo ra ticket khác. */
+const ticketKey = (l: ReconcileLine): string => l.ticket.replace(/^TICKET\/0+(?=\d)/, 'TICKET/');
 const ticketKenhKey = (l: ReconcileLine): string | null => (ticketKey(l) ? `${ticketKey(l)}\n${l.kenh}` : null);
 
 function group<T>(rows: T[], keyFn: (r: T) => string | null): { key: string; rows: T[] }[] {

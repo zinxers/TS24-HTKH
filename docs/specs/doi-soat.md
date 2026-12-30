@@ -45,7 +45,7 @@ Chỉ xét dòng được trả tiền: team có thật, người không phải 
 ## Khác biệt có chủ ý với bản cũ
 
 - **QT5** (ticket ghi lặp cùng kênh) là quy tắc mới, bản cũ không có.
-- **Ticket không chuẩn hóa** khi gắn cờ. Bản cũ chuẩn hóa cách viết ticket; ở đây ticket được gộp đúng như lưu, vì DB đã ràng buộc dạng `TICKET/<số>`.
+- **Ticket chỉ bỏ số 0 ở đầu** khi gộp để gắn cờ (`TICKET/0123` là `TICKET/123`); danh sách trong cờ hiện đúng như đã lưu. DB đã ràng buộc dạng `TICKET/<số>`.
 - **Kỳ tự do** tối đa 400 ngày (theo `kpiRangeSchema`). Giao diện mặc định chọn "Tháng trước" (tháng TS24 gần nhất đã kết thúc).
 - **Nhãn "Quản lý, không tính KPI"** chỉ hiện trên web, ở dòng Quản lý. Trong file dòng Quản lý chỉ có tên, các ô số trống, như `doiSoatSheetXml`.
 - **Tên file** là `HTKH - Đối soát KPI dd.MM.yyyy-dd.MM.yyyy.xlsx` (`reconcileFileName`).
