@@ -55,7 +55,7 @@ function setup(routes: Record<string, Handler>, opts: { failInsert?: boolean } =
 
   const inserted: unknown[] = [];
   const closedMarks: number[][] = [];
-  const names: [number, string][] = [];
+  const names: Record<number, string>[] = [];
   const tickets = {
     insert: async (r: unknown) => {
       log.push('db:insert');
@@ -63,7 +63,7 @@ function setup(routes: Record<string, Handler>, opts: { failInsert?: boolean } =
       inserted.push(r);
     },
     markClosed: async (_u: string, ids: number[]) => void closedMarks.push(ids),
-    setName: async (_u: string, id: number, name: string) => void names.push([id, name]),
+    setNames: async (_u: string, n: Record<number, string>) => void names.push({ ...n }),
   } as unknown as Ts24TicketStore;
 
   const svc = new Ts24TicketService({ session, odoo: () => odoo, tickets, templates: {} as TemplateStore, audit: {} as never });
@@ -213,7 +213,7 @@ describe('Ts24TicketService.create', () => {
     expect(t.calls[0]).toMatchObject({ args: [[['id', '=', 9]]], kwargs: { fields: ['email'], limit: 1 } });
     expect(t.log).toEqual(['res.partner/search_read', 'helpdesk.ticket/create', 'db:insert', 'helpdesk.ticket/read']);
     expect(t.inserted).toEqual([{ userId: actor.id, odooId: 55, mst: '0101234567', kenh: 'PI', title: 'NVAN - PI - Lỗi ký số', kind: 'image', noiDung: 'Lỗi ký số', draft: input().draft }]);
-    expect(t.names).toEqual([[55, 'TICKET/0055']]);
+    expect(t.names).toEqual([{ 55: 'TICKET/0055' }]);
   });
 
   it('conn error during create gives TS24_UNKNOWN and no retry', async () => {

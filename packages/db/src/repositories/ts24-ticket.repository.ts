@@ -23,10 +23,15 @@ export class Ts24TicketRepository {
         ${r.draft === null ? null : this.sql.json(r.draft)})`;
   }
 
-  /** Chỉ ghi khi dòng chưa có tên: không ghi đè tên đã lưu. */
-  async setName(userId: string, odooId: number, name: string): Promise<void> {
+  /** `names`: odooId → tên. Chỉ ghi khi dòng chưa có tên: không ghi đè tên đã lưu. */
+  async setNames(userId: string, names: Record<number, string>): Promise<void> {
+    // Odoo trả false khi ô trống: bỏ qua để lần đồng bộ sau đọc lại.
+    const ids = Object.keys(names).map(Number).filter((id) => names[id]);
+    if (ids.length === 0) return;
     await this.sql`
-      update ts24_ticket set name = ${name} where user_id = ${userId} and odoo_id = ${odooId} and name = ''`;
+      update ts24_ticket t set name = v.name
+      from unnest(${ids}::int[], ${ids.map((id) => names[id]!)}::text[]) as v(id, name)
+      where t.user_id = ${userId} and t.odoo_id = v.id and t.name = ''`;
   }
 
   /** Id thuộc người đó và chưa đóng. */
@@ -62,10 +67,10 @@ export class Ts24TicketRepository {
     odooIds: number[],
     closedAt: Record<number, string> = {},
   ): Promise<void> {
-    for (const id of odooIds) {
-      await this.sql`
-        update ts24_ticket set status = 'closed', closed_at = coalesce(${closedAt[id] ?? null}::timestamptz, now())
-        where user_id = ${userId} and odoo_id = ${id}`;
-    }
+    if (odooIds.length === 0) return;
+    await this.sql`
+      update ts24_ticket t set status = 'closed', closed_at = coalesce(v.at, now())
+      from unnest(${odooIds}::int[], ${odooIds.map((id) => closedAt[id] ?? null)}::timestamptz[]) as v(id, at)
+      where t.user_id = ${userId} and t.odoo_id = v.id`;
   }
 }

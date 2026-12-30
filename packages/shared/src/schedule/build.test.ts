@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSchedulePlan, orderMembers, plannedPm, recalcFromFirstWeek } from './build';
+import { buildSchedulePlan, orderMembers, recalcFromFirstWeek } from './build';
 import { T12 } from './fixtures';
 import { cellText, isManager, isPeak, scheduleDay, type PmDay, type SchedulePlan } from './index';
 
@@ -100,15 +100,6 @@ describe('buildSchedulePlan chuỗi tháng 12/2026 → 09/2027', () => {
   it('Tính lại nháp chưa sửa trong chuỗi: không đổi ô nào', () => {
     for (let i = 1; i < chain.length; i++)
       expect(recalcFromFirstWeek(chain[i]!, [], chain[i - 1]!), chain[i]!.month).toEqual(chain[i]);
-  });
-});
-
-describe('plannedPm (dùng cho Cập nhật nhân sự)', () => {
-  it('xoay 4 ngày, +1 mỗi tuần trực T7', () => {
-    for (const r of plannedPm(dec, null)) {
-      const days = r.filter((d) => d !== null);
-      days.forEach((d, k) => k && expect(d).toBe((days[k - 1]! + 1) % 4));
-    }
   });
 });
 

@@ -31,7 +31,10 @@ describe('sheet đối chiếu', () => {
 
   it('ô xử lý cao điểm tuần 4 có nhãn cao điểm', () => {
     expect(cellOf(decXml, 'I8')).toContain('Cao điểm iBHXH/iXHD');
-    expect(cellOf(decXml, 'I8')).toMatch(/đổi ngày OFF chiều: \d+ người/);
+    // Mặc định OFF chiều T6: tuần cao điểm mọi người trực T7 đều bị dời, tuần 1 không ai dời.
+    const onDuty = dec.plan.people.filter((p) => p.weeks[3]!.sat).length;
+    expect(cellOf(decXml, 'I8')).toContain(`đổi ngày OFF chiều: ${onDuty} người`);
+    expect(cellOf(decXml, 'I5')).not.toContain('đổi ngày');
   });
 
   it('khối 2: mỗi người một dòng, số là công thức tham chiếu sheet 1', () => {
