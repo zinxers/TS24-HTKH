@@ -3,8 +3,8 @@ import { StorageError, type FileStorage } from '@ts24-htkh/storage';
 import { randomUUID } from 'node:crypto';
 import { NotFoundError, ValidationError } from '../../errors';
 import type { UnitOfWork, UserStore } from '../../unit-of-work';
-import { MSG_NOT_FOUND } from '../accounts/account.policy';
 import { toCurrentUser } from '../auth/auth.dto';
+import { lockActor } from '../auth/lock-actor';
 import { AvatarPolicy } from './avatar.policy';
 
 export interface AvatarServiceDeps {
@@ -56,12 +56,11 @@ export class AvatarService {
   /** Khóa cũ lấy từ hàng đã khóa: hai lần tải song song không xóa nhầm file đang dùng. */
   private async change(actor: CurrentUser, key: string | null): Promise<CurrentUser> {
     const { oldKey, user } = await this.deps.uow.transaction(async ({ users, audit }) => {
-      const me = await users.findByIdForUpdate(actor.id);
-      if (!me) throw new NotFoundError(MSG_NOT_FOUND);
-      if (me.avatar_key === key) return { oldKey: null, user: toCurrentUser(me) };
+      const me = await lockActor(users, actor.id);
+      if (me.avatarKey === key) return { oldKey: null, user: me };
       const updated = await users.update(actor.id, { avatarKey: key });
       await audit.record({ actorId: actor.id, action: key ? 'avatar.set' : 'avatar.remove', targetId: actor.id });
-      return { oldKey: me.avatar_key, user: toCurrentUser(updated) };
+      return { oldKey: me.avatarKey, user: toCurrentUser(updated) };
     });
     if (oldKey) await this.tryRemove(pathOf(actor.id, oldKey));
     return user;

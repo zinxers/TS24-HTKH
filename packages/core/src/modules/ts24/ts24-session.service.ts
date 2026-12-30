@@ -62,7 +62,7 @@ export class Ts24SessionService {
       if (auth.username.toLowerCase() !== actor.email.toLowerCase()) throw new Ts24LoginError(MSG_EMAIL);
       await this.deps.uow.transaction(async ({ users, ts24Sessions }) => {
         const me = await users.findByIdForUpdate(actor.id);
-        if (!me || me.status !== 'active') throw new AuthError(MSG_EXPIRED);
+        if (!me || me.status !== 'active' || me.must_change_password) throw new AuthError(MSG_EXPIRED);
         await ts24Sessions.upsert({
           userId: actor.id,
           sessionIdEnc: sealSessionId(key, auth.sessionId),

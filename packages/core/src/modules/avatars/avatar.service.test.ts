@@ -2,7 +2,7 @@ import type { AuditEntry, UpdateUserPatch, UserRow } from '@ts24-htkh/db';
 import { AVATAR_MAX_BYTES, type CurrentUser } from '@ts24-htkh/shared';
 import { StorageError, type FileStorage } from '@ts24-htkh/storage';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import { NotFoundError, ValidationError } from '../../errors';
+import { AuthError, NotFoundError, ValidationError } from '../../errors';
 import type { Repos, UnitOfWork, UserStore } from '../../unit-of-work';
 import { AvatarService } from './avatar.service';
 
@@ -184,10 +184,19 @@ describe('set', () => {
     expect([...fake.files.keys()]).toEqual(['U/moi1.jpg']);
   });
 
-  it('tài khoản vừa bị xóa: NotFoundError, dọn file mới', async () => {
+  it('tài khoản vừa bị xóa: AuthError, dọn file mới', async () => {
     fake.row = null;
-    await expect(fake.service.set(actor(), jpeg(10))).rejects.toThrow(NotFoundError);
+    await expect(fake.service.set(actor(), jpeg(10))).rejects.toThrow(AuthError);
     expect(fake.files.size).toBe(0);
+  });
+
+  it('tài khoản vừa bị khóa: AuthError, dọn file mới, không audit', async () => {
+    fake.withAvatar('cu');
+    fake.row = { ...fake.row!, status: 'locked' };
+    await expect(fake.service.set(actor('cu'), jpeg(10))).rejects.toThrow(AuthError);
+    expect([...fake.files.keys()]).toEqual(['U/cu.jpg']);
+    expect(fake.row?.avatar_key).toBe('cu');
+    expect(fake.audits).toEqual([]);
   });
 
   it('xóa file cũ lỗi: vẫn thành công, cảnh báo không chứa bí mật', async () => {
