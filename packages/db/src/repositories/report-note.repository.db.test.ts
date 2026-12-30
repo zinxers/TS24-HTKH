@@ -30,7 +30,7 @@ describe('ReportNoteRepository', () => {
       expect(b!.updatedByName).toBe('Tên');
       expect(await repo.findForUpdate('WR', P, teamId)).toMatchObject({ version: 2 });
       expect(await repo.findForUpdate('MR', P, teamId)).toBeNull();
-      const [c] = await tx<{ n: number }[]>`select count(*)::int as n from report_note`;
+      const [c] = await tx<{ n: number }[]>`select count(*)::int as n from report_note where period_start = ${P}::date and team_id = ${teamId}::uuid`;
       expect(c!.n).toBe(1);
     });
   });
