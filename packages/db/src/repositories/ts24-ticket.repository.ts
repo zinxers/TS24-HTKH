@@ -25,7 +25,8 @@ export class Ts24TicketRepository {
 
   /** `names`: odooId → tên. Chỉ ghi khi dòng chưa có tên: không ghi đè tên đã lưu. */
   async setNames(userId: string, names: Record<number, string>): Promise<void> {
-    const ids = Object.keys(names).map(Number);
+    // Odoo trả false khi ô trống: bỏ qua để lần đồng bộ sau đọc lại.
+    const ids = Object.keys(names).map(Number).filter((id) => names[id]);
     if (ids.length === 0) return;
     await this.sql`
       update ts24_ticket t set name = v.name

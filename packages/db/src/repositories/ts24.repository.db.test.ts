@@ -204,6 +204,18 @@ describe('Ts24TicketRepository', () => {
     });
   });
 
+  it('setNames bỏ qua tên trống hoặc false (Odoo), vẫn lưu tên khác trong lô', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const repo = new Ts24TicketRepository(tx);
+      const me = await someUser(tx);
+      for (const id of [1030, 1031]) await repo.insert(t(me, id));
+      await repo.setNames(me, { 1030: false as unknown as string, 1031: 'TICKET/31' });
+      const rows = await tx<{ name: string }[]>`
+        select name from ts24_ticket where odoo_id in (1030, 1031) order by odoo_id`;
+      expect(rows.map((r) => r.name)).toEqual(['', 'TICKET/31']);
+    });
+  });
+
   it('insert lưu noiDung và draft', async () => {
     await inRollback(adminSql(), async (tx) => {
       const repo = new Ts24TicketRepository(tx);
