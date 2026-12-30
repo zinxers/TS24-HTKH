@@ -68,7 +68,7 @@ ts24-htkh/
 │  │  ├─ src/app/(pages)/          login; các trang còn lại nằm trong (app)/
 │  │  │  └─ (app)/                 nhóm route có khung app (AppShell): trang chủ, kpi (kpi, kpi/mine, kpi/rates), schedule, team, reports, evaluation, accounts, ts24 (ts24/images, ts24/ticket, ts24/email, ts24/close, ts24/settings)
 │  │  ├─ src/app/api/v1/           route handler mỏng → @ts24-htkh/core
-│  │  │  └─ _lib/                  handle() (lỗi → JSON), parseVi() (thông báo zod tiếng Việt), readJson(), requireUser(), cookie phiên
+│  │  │  └─ _lib/                  handle() (lỗi → JSON), parseVi() (thông báo zod tiếng Việt), readJson(), readXlsx(), requireUser(), cookie phiên
 │  │  ├─ src/proxy.ts              gợi ý điều hướng theo cookie có/không (lớp giao diện, không phải luật)
 │  │  ├─ src/components/           Avatar (ảnh đại diện, lùi về chữ cái đầu), ConfirmDialog, useConfirmAction (hỏi xác nhận rồi chạy thao tác ghi), FormDialog, LoadError (câu lỗi tải + Thử lại), useFocusNext (đưa focus tới phần tử vừa thêm), PageHead (tiêu đề trang), Sparkline (SVG tay, không thư viện biểu đồ), Logo, DialogClose (nút × của hộp thoại), ThemeMenu, shell/ (AppShell, Rail, TopBar, CommandPalette, SubDock, PageSkeleton, nav.ts, greeting.ts)
 │  │  ├─ public/teams/              icon và ảnh team (webp), gán theo shortName ở features/team/team-art.ts
