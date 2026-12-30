@@ -215,8 +215,9 @@ export class ScheduleService {
       this.deps.templates.load('lich-lam-viec'),
       monthHolidays(this.deps.holidays, month),
     ]);
-    // Cột T7 tháng trước của bản công bố theo bản công bố tháng trước (chưa công bố thì theo nháp).
-    const shownPrev = which === 'draft' ? prev?.draft : (prev?.published ?? prev?.draft);
+    // Cột T7 tháng trước của bản công bố theo bản công bố tháng trước; chưa công bố thì chỉ người xem được nháp mới có.
+    const prevDraft = canSchedule(actor, 'schedule.view_draft') ? prev?.draft : null;
+    const shownPrev = which === 'draft' ? prevDraft : (prev?.published ?? prevDraft);
     const data = scheduleFileData(plan, shownPrev ?? null, teams, holidays);
     const bytes = scheduleWorkbook(template, data);
     return { fileName: scheduleFileName(month), bytes };

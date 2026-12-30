@@ -66,7 +66,7 @@ Bàn phím trong bảng đang sửa (`features/schedule/useCellGrid.ts`): cả b
 
 ## File Excel
 
-Dựng từ `templates/lich-lam-viec.xlsx` (style, cột, biểu đồ của mẫu T12; dữ liệu dựng lại bằng code, 4 hoặc 5 tuần). Tên file `Lich-lam-viec-T{m}.{yyyy}.xlsx`, sheet 1 `Lịch T{m}.{yyyy}`, sheet 2 `Đối chiếu Team & Xoay tua`. Tên team dùng tên ngắn. Cột "T7 tháng trước" lấy từ bản công bố tháng trước khi tải bản công bố (chưa công bố thì lấy nháp), từ nháp tháng trước khi tải bản nháp. "Đổi ngày OFF chiều" đếm người trực T7 có `pm` khác T6 (tuần đặc biệt, gồm cả sửa tay). Công thức có giá trị cache; Excel tính lại khi mở.
+Dựng từ `templates/lich-lam-viec.xlsx` (style, cột, biểu đồ của mẫu T12; dữ liệu dựng lại bằng code, 4 hoặc 5 tuần). Tên file `Lich-lam-viec-T{m}.{yyyy}.xlsx`, sheet 1 `Lịch T{m}.{yyyy}`, sheet 2 `Đối chiếu Team & Xoay tua`. Tên team dùng tên ngắn. Cột "T7 tháng trước" lấy từ bản công bố tháng trước khi tải bản công bố (chưa công bố thì để trống; riêng Trưởng phòng tải thì lấy nháp), từ nháp tháng trước khi tải bản nháp. "Đổi ngày OFF chiều" đếm người trực T7 có `pm` khác T6 (tuần đặc biệt, gồm cả sửa tay). Công thức có giá trị cache; Excel tính lại khi mở.
 
 ## Ngày lễ, dòng "Tuần này", theo dõi báo cáo (Mốc 10b)
 
