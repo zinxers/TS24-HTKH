@@ -12,15 +12,13 @@ import {
   type MyKpi,
   type PhanLoai,
 } from '@ts24-htkh/shared';
-import { ConflictError } from '../../errors';
 import type { KpiRateStore, KpiReportStore, UnitOfWork } from '../../unit-of-work';
 import { buildTableWorkbook } from '@ts24-htkh/xlsx-report';
+import { assertOwner } from '../auth/assert-owner';
 import { lockActor } from '../auth/lock-actor';
 import { myKpiSheets } from './kpi-export';
 import { kpiExcelTemplate, kpiReadExcel } from './kpi-excel';
 import { KpiPolicy } from './kpi.policy';
-
-const MSG_OTHER_ACCOUNT = 'Trình duyệt đã đăng nhập tài khoản khác. Tải lại trang rồi gửi lại.';
 
 export interface KpiReportServiceDeps {
   kpiReports: KpiReportStore;
@@ -39,7 +37,7 @@ export class KpiReportService {
    */
   async submit(actor: CurrentUser, rows: unknown[], ownerId?: string): Promise<KpiSubmitResult> {
     KpiPolicy.assert(actor, 'kpi.submit');
-    if (ownerId !== undefined && ownerId !== actor.id) throw new ConflictError(MSG_OTHER_ACCOUNT);
+    assertOwner(actor, ownerId);
     const createdAt = (this.deps.now?.() ?? new Date()).toISOString();
     const toInsert = new Map<string, KpiRowInput>();
     const results = rows.map((input): KpiRowResult => {

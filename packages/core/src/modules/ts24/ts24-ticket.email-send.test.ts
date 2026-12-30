@@ -1,6 +1,6 @@
 import { TS24_MAIL_UNSURE_MSG, TS24_NAME_ONLY_MSG, type CurrentUser, type Ts24CreateEmailInput } from '@ts24-htkh/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { ForbiddenError, Ts24AuthError, Ts24ConnError, Ts24Error, Ts24UnknownError, ValidationError } from '../../errors';
+import { ConflictError, ForbiddenError, Ts24AuthError, Ts24ConnError, Ts24Error, Ts24UnknownError, ValidationError } from '../../errors';
 import type { TemplateStore } from '../reports/template-store';
 import { Ts24TicketService } from './ts24-ticket.service';
 
@@ -70,6 +70,16 @@ describe('Ts24TicketService.createEmail', () => {
     const t = setup();
     await expect(t.svc.createEmail({ ...actor, id: '' }, input())).rejects.toBeInstanceOf(ForbiddenError);
     expect(t.calls).toHaveLength(0);
+  });
+
+  it('lô của người khác (trình duyệt đã đổi tài khoản): ConflictError, không gọi Odoo', async () => {
+    const t = setup();
+    await expect(t.svc.createEmail(actor, input({ userId: '00000000-0000-4000-8000-000000000002' }))).rejects.toBeInstanceOf(ConflictError);
+    expect(t.calls).toHaveLength(0);
+  });
+
+  it.each([actor.id, undefined])('lô của mình hoặc bản cũ không gửi userId (%s): tạo', async (userId) => {
+    await expect(setup().svc.createEmail(actor, input({ userId }))).resolves.toMatchObject({ mailed: true });
   });
 
   it('liên hệ có sẵn: tạo ticket, gửi mail, đóng, ghi nhật ký sent', async () => {

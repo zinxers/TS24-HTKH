@@ -67,6 +67,11 @@ describe('ts24CreateEmailSchema', () => {
     expect(r.success).toBe(false);
     expect(r.error?.issues[0]?.message).toBe('Email không đúng định dạng');
   });
+  it('userId tùy chọn, có thì phải là uuid', () => {
+    const userId = '00000000-0000-4000-8000-000000000001';
+    expect(ts24CreateEmailSchema.parse({ ...base, userId }).userId).toBe(userId);
+    expect(ts24CreateEmailSchema.safeParse({ ...base, userId: 'x' }).success).toBe(false);
+  });
   it('draft.count chỉ nhận 1', () => {
     expect(ts24CreateEmailSchema.safeParse({ ...base, draft: { ...base.draft, count: 2 } }).success).toBe(false);
   });

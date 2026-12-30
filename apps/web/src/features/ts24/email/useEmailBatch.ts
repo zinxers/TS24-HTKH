@@ -13,7 +13,7 @@ import { emailSummary, type EmailRow } from './email-status';
 type Ctx = { template: ReadyTemplate; ticketType?: ReadyTemplate['ticketType']; tag?: ReadyTemplate['tag'] };
 
 /** Lô Email: tuần tự (parallel 1), vì mỗi dòng gửi mail thật cho khách. Khuôn useExcelBatch. */
-export function useEmailBatch({ addRows, onAuth }: { addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> }) {
+export function useEmailBatch({ userId, addRows, onAuth }: { userId: string; addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> }) {
   const [rows, setRows] = useState<EmailRow[]>([]);
   const [phase, setPhase] = useState<'idle' | 'read' | 'run'>('idle');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -82,7 +82,7 @@ export function useEmailBatch({ addRows, onAuth }: { addRows: (rows: Editable[])
       send: async (item) => {
         const r = byId.get(item.id)!;
         const input: Ts24CreateEmailInput = {
-          mst: r.mst, email: r.email, title: r.title, mailBody: r.body,
+          userId, mst: r.mst, email: r.email, title: r.title, mailBody: r.body,
           ticketType, tag, team: t.team, teamHead: t.teamHead, user: t.user, subject: t.subject,
           category: t.category, subCategory: t.subCategory,
           draft: { ...kenh, count: 1 },

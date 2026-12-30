@@ -45,7 +45,7 @@ function parseRow(file: File): ImageRow {
   return file.size > MAX_FILE ? { ...row, state: 'err', error: 'Ảnh lớn hơn 5 MB' } : row;
 }
 
-export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> }) {
+export function useTicketBatch({ userId, addRows, onAuth }: { userId: string; addRows: (rows: Editable[]) => void; onAuth: () => Promise<boolean> }) {
   const [rows, setRows] = useState<ImageRow[]>([]);
   const [phase, setPhase] = useState<'idle' | 'lookup' | 'run'>('idle');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -118,6 +118,7 @@ export function useTicketBatch({ addRows, onAuth }: { addRows: (rows: Editable[]
         }
         const kenh = ts24KenhRows(t.ticketType.name, t.tag.name, r.kenhCode);
         const res = await apiClient.ts24.createTicket({
+          userId,
           kind: 'image',
           autoClose: false,
           partnerId: r.partner!.id,

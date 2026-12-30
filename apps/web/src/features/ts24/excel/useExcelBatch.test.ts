@@ -96,7 +96,7 @@ describe('useExcelBatch.start', () => {
     const kenh = ts24KenhRows(T.ticketType.name, T.tag.name, 'C');
     expect(create).toHaveBeenCalledTimes(1);
     expect(create.mock.calls[0]![0]).toMatchObject({
-      kind: 'excel', autoClose: true, partnerId: 1, mst: 'M1', kenhCode: 'C', noiDung: 'ND 1',
+      userId: 'u1', kind: 'excel', autoClose: true, partnerId: 1, mst: 'M1', kenhCode: 'C', noiDung: 'ND 1',
       title: ts24Title('C', 'NM', 'M1', '08/12'),
       draft: { ...kenh, count: 1 },
       logNote: `Nguyễn Minh ${ts24Stamp('08/12', NOW)} ${ts24Stamp('08/12', NOW + 600_000)}`,
@@ -133,6 +133,15 @@ describe('useExcelBatch.start', () => {
 
     await run(hook); // chạy lại: không còn dòng chờ, unknown không gửi lại
     expect(create).toHaveBeenCalledTimes(7);
+  });
+
+  it('trình duyệt đã đổi tài khoản (409): dòng là lỗi chắc chắn, không phải chưa rõ', async () => {
+    vi.spyOn(apiClient.ts24, 'excelTicket').mockResolvedValue([xrow(1)]);
+    vi.spyOn(apiClient.ts24, 'createTicket').mockRejectedValue(new ApiError('CONFLICT', 409, 'Tải lại trang rồi gửi lại.'));
+    const { hook } = setup();
+    await act(() => hook.result.current.load(file()));
+    await run(hook);
+    expect(hook.result.current.rows[0]).toMatchObject({ state: 'err', error: 'Tải lại trang rồi gửi lại.' });
   });
 
   it('đóng hộp đăng nhập: dòng còn lại giữ Chờ, tổng kết có "Còn N dòng chờ"', async () => {

@@ -136,6 +136,7 @@ export function useExcelBatch({ userId, addRows, onAuth }: Options) {
         const kenh = ts24KenhRows(t.ticketType.name, t.tag.name, code);
         const now = Date.now();
         const res = await apiClient.ts24.createTicket({
+          userId,
           kind: 'excel',
           autoClose: true,
           partnerId: r.partner!.id,

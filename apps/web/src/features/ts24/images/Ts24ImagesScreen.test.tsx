@@ -115,6 +115,7 @@ describe('Ts24ImagesScreen', () => {
     await screen.findByText('✓ HT/7 · đã đóng');
     expect(createTicket).toHaveBeenCalledWith(
       expect.objectContaining({
+        userId: 'u1',
         kind: 'image',
         autoClose: false,
         partnerId: 101234567,

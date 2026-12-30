@@ -24,7 +24,7 @@ const AUTH = new ApiError('TS24_AUTH', 401, 'Phiên TS24 đã hết hạn');
 
 function setup(onAuth = vi.fn(async () => true)) {
   const addRows = vi.fn();
-  const hook = renderHook(() => useEmailBatch({ addRows, onAuth }));
+  const hook = renderHook(() => useEmailBatch({ userId: 'u1', addRows, onAuth }));
   return { addRows, onAuth, hook };
 }
 const load = async (h: ReturnType<typeof setup>['hook'], rows: Ts24EmailExcelRow[]) => {
@@ -80,7 +80,7 @@ describe('useEmailBatch', () => {
       .mockResolvedValueOnce(sent('M3', null));
     await run(hook);
     expect(send.mock.calls[0]![0]).toEqual({
-      mst: 'M1', email: 'a1@x.vn', title: 'Tiêu đề 1', mailBody: 'Nội dung 1',
+      userId: 'u1', mst: 'M1', email: 'a1@x.vn', title: 'Tiêu đề 1', mailBody: 'Nội dung 1',
       ticketType: T.ticketType, tag: T.tag, team: T.team, teamHead: null, user: null, subject: null,
       category: null, subCategory: null,
       draft: { ...ts24KenhRows(T.ticketType.name, T.tag.name, 'C'), count: 1 },

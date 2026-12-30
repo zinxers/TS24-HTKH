@@ -42,7 +42,7 @@ export function Ts24EmailScreen() {
   const [ask, setAsk] = useState<EmailAsk>(null);
   const [sampleError, setSampleError] = useState<string | null>(null);
   const { open: login, ask: askLogin, done: loginDone } = useLoginPrompt();
-  const batch = useEmailBatch({ addRows, onAuth: askLogin });
+  const batch = useEmailBatch({ userId: me.id, addRows, onAuth: askLogin });
   const running = batch.phase === 'run';
   const busy = batch.phase !== 'idle';
   const guard = useLeaveGuard(running);
