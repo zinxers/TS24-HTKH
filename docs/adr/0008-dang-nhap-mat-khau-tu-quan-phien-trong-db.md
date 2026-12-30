@@ -12,6 +12,7 @@ Mốc 2b cần đăng nhập cho web và cửa sổ Tauri (cùng tên miền, co
 - **Nhập sai**: sai 10 lần → tạm chặn 15 phút (`app_user.login_blocked_until`), tự hết. Đếm tăng nguyên tử trong một câu `update … returning`; về 0 khi đăng nhập đúng hoặc được đặt lại mật khẩu; lần sai đầu tiên sau khi hết chặn đếm lại từ 1. `status = 'locked'` chỉ do quản lý đặt, kiểm sau khi đúng mật khẩu.
 - **Phiên**: bảng `user_session`. Cookie `__Host-ts24-htkh-session` chứa token ngẫu nhiên 32 byte (base64url); DB chỉ lưu `HMAC-SHA256(SESSION_SECRET, token)`. Hết hạn sau 6 giờ không thao tác; gia hạn tối đa mỗi 5 phút một lần ghi DB.
 - **Cookie**: `HttpOnly; Secure; SameSite=Lax; Path=/`, không `Max-Age`, không `Domain`. Chống CSRF bằng `SameSite=Lax` + mọi thao tác ghi chỉ qua `POST/PUT/PATCH/DELETE`.
+- **Đăng nhập, đăng xuất** (bổ sung 2026-12-30): `POST /auth/login` và `POST /auth/logout` chỉ nhận request do chính trang gửi (`Sec-Fetch-Site` là `same-origin` hoặc `none`), khác thì trả 403. Trình duyệt hay WebView cũ không gửi header này thì vẫn nhận.
 - **API**: `requireUser()` (`apps/web/src/app/api/v1/_lib/require-user.ts`) là bước đầu của mọi route có xác thực; lỗi qua `handle()` chung. `proxy.ts` ở lớp giao diện chỉ gợi ý điều hướng theo cookie có/không.
 - **Transaction nhiều repository**: service nhận `UnitOfWork` qua constructor; `container.ts` cài bằng `Database.transaction`.
 - **Mật khẩu ban đầu**: CLI `tools/set-password` cho người vận hành (`docs/runbooks/dat-mat-khau.md`). Seed local có bản băm của mật khẩu dev công khai `matkhau-dev-ts24`.

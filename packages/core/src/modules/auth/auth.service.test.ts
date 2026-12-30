@@ -150,7 +150,8 @@ class Fake {
   readonly uow: UnitOfWork = {
     transaction: async (fn) => {
       this.transactions += 1;
-      return fn({
+      const before = structuredClone(this.users);
+      const work = fn({
         users: this.userStore,
         sessions: this.sessionStore,
         ts24Sessions: {
@@ -164,6 +165,11 @@ class Fake {
           },
         },
       } as Partial<Repos> as Repos);
+      // Ném lỗi thì hoàn lại hàng user như DB thật; gán vào chính object cũ vì test giữ tham chiếu.
+      return work.catch((error: unknown) => {
+        this.users.forEach((u, i) => Object.assign(u, before[i]));
+        throw error;
+      });
     },
   };
 
@@ -320,6 +326,13 @@ describe('login', () => {
     await expect(service.login(user().email, CORRECT)).rejects.toThrow(MSG_LOCKED);
     await expect(service.login(user().email, 'sai')).rejects.toThrow(MSG_WRONG);
     expect(fake.sessions).toHaveLength(0);
+  });
+
+  it('tài khoản khóa: đúng mật khẩu không xóa số lần nhập sai', async () => {
+    Object.assign(user(), { status: 'locked', failed_login_count: 9 });
+    await expect(service.login(user().email, CORRECT)).rejects.toThrow(MSG_LOCKED);
+    expect(user().failed_login_count).toBe(9);
+    await expect(service.login(user().email, 'sai')).rejects.toThrow(MSG_BLOCKED);
   });
 
   it('tài khoản khóa, vừa bị chặn trong lúc kiểm mật khẩu: báo chặn, không báo khóa', async () => {
