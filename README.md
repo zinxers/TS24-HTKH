@@ -4,7 +4,7 @@ Hệ thống báo cáo và hỗ trợ công việc của Phòng Hỗ trợ khác
 
 [![CI](https://github.com/zinxers/TS24-HTKH/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zinxers/TS24-HTKH/actions/workflows/ci.yml)
 
-Phiên bản hiện tại: [v1.3.3](https://github.com/zinxers/TS24-HTKH/releases/tag/v1.3.3) (30/12/2026). App desktop đánh số phiên bản riêng, xem [Cài app Windows](#cài-app-windows).
+Phiên bản hiện tại: [v1.3.4](https://github.com/zinxers/TS24-HTKH/releases/tag/v1.3.4) (30/12/2026). App desktop đánh số phiên bản riêng, xem [Cài app Windows](#cài-app-windows).
 
 ![Màn hình Báo cáo KPI](docs/superpowers/specs/gd5-shots/sau/kpi-1440-light.webp)
 
