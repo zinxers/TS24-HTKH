@@ -49,7 +49,7 @@ describe('ReportService.preview', () => {
     expect(p.rows[0]!.values).toEqual([1, 5, 0]);
     expect(p.rows[1]!.values).toEqual([1, 0, 0]);
     expect(p.notes.scopes.map((s) => s.scope)).toEqual(['dept', T1, T2, T3]);
-    expect(p.notes.scopes[0]).toEqual({ scope: 'dept', fields: {}, version: null, updatedAt: null, updatedByName: null });
+    expect(p.notes.scopes[0]).toEqual({ scope: 'dept', fields: {}, version: null, updatedAt: null, updatedByName: null, previous: null });
   });
 
   it('Quản lý: chỉ team mình, phạm vi chữ chỉ team mình', async () => {

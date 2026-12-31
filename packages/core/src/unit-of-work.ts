@@ -67,7 +67,7 @@ export type KpiTeamStore = Methods<
 
 export type ReconcileStore = Methods<ReconcileRepository, 'lines' | 'users'>;
 
-export type ReportNoteStore = Methods<ReportNoteRepository, 'list' | 'findForUpdate' | 'upsert'>;
+export type ReportNoteStore = Methods<ReportNoteRepository, 'list' | 'latestBefore' | 'findForUpdate' | 'upsert'>;
 
 export type WorkScheduleStore = Methods<
   WorkScheduleRepository,

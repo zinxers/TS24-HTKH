@@ -34,7 +34,7 @@ describe('NotesForm', () => {
         dirty={false}
         fields={reportFieldsFor('WR', DEPT_SCOPE)}
         values={{}}
-        meta={{ scope: DEPT_SCOPE, fields: {}, version: 2, updatedAt: '2026-11-22T03:32:00Z', updatedByName: 'Nguyễn Văn Hùng' }}
+        meta={{ scope: DEPT_SCOPE, fields: {}, version: 2, updatedAt: '2026-11-22T03:32:00Z', updatedByName: 'Nguyễn Văn Hùng', previous: null }}
       />,
     );
     expect(screen.getByText('Sửa lần cuối: Nguyễn Văn Hùng, 10:32 22/11/2026')).toBeInTheDocument();

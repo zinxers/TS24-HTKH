@@ -74,6 +74,12 @@ export class Fake {
 
   reportNotes: ReportNoteStore = {
     list: async (type, start) => [...this.notes.values()].filter((n) => n.type === type && n.periodStart === start),
+    latestBefore: async (type, from, before) => {
+      const rows = [...this.notes.values()]
+        .filter((n) => n.type === type && n.periodStart >= from && n.periodStart < before && Object.keys(n.fields).length > 0)
+        .sort((a, b) => b.periodStart.localeCompare(a.periodStart));
+      return rows.filter((n, i) => rows.findIndex((x) => x.teamId === n.teamId) === i);
+    },
     findForUpdate: async (type, start, teamId) => this.notes.get(this.key(type, start, teamId)) ?? null,
     upsert: async (i: ReportNoteInput) => {
       this.upserts++;

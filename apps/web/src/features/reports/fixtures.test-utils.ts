@@ -14,6 +14,7 @@ export const scopeNote = (scope: string, over: Partial<ReportNoteScope> = {}): R
   version: null,
   updatedAt: null,
   updatedByName: null,
+  previous: null,
   ...over,
 });
 
