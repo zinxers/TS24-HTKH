@@ -9,6 +9,12 @@ export interface ReportNoteRow {
   updatedByName: string;
 }
 
+export interface ReportNoteLatest {
+  teamId: string | null;
+  periodStart: IsoDate;
+  fields: Record<string, string>;
+}
+
 export interface ReportNoteInput {
   type: ReportType;
   periodStart: IsoDate;
@@ -44,6 +50,17 @@ export class ReportNoteRepository {
       select team_id, fields, version, updated_at, updated_by_name
       from report_note where report_type = ${type} and period_start = ${periodStart}::date`;
     return rows.map(toRow);
+  }
+
+  /** Dòng mới nhất có chữ của mỗi phạm vi, kỳ trong [from, before). */
+  async latestBefore(type: ReportType, from: IsoDate, before: IsoDate): Promise<ReportNoteLatest[]> {
+    const rows = await this.sql<{ team_id: string | null; period_start: IsoDate; fields: Record<string, string> }[]>`
+      select distinct on (team_id) team_id, period_start::text, fields
+      from report_note
+      where report_type = ${type} and period_start >= ${from}::date and period_start < ${before}::date
+        and fields <> '{}'::jsonb
+      order by team_id, report_note.period_start desc`;
+    return rows.map((r) => ({ teamId: r.team_id, periodStart: r.period_start, fields: r.fields }));
   }
 
   async findForUpdate(type: ReportType, periodStart: IsoDate, teamId: string | null): Promise<ReportNoteRow | null> {

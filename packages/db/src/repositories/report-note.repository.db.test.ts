@@ -64,6 +64,25 @@ describe('ReportNoteRepository', () => {
     });
   });
 
+  it('latestBefore: dòng mới nhất có chữ của mỗi phạm vi, trong [from, before)', async () => {
+    await inRollback(adminSql(), async (tx) => {
+      const { actorId, teamId } = await fixture(tx);
+      const repo = new ReportNoteRepository(tx);
+      const add = (type: 'WR' | 'MR', periodStart: string, team: string | null, fields: Record<string, string>) =>
+        repo.upsert({ type, periodStart: periodStart as IsoDate, teamId: team, actorId, actorName: 'Tên', fields, expectedVersion: null });
+      await add('WR', '2031-09-04', null, { sla: 'ngoài khoảng' });
+      await add('WR', '2031-09-11', teamId, { sla: 'cũ' });
+      await add('WR', '2031-09-18', teamId, { sla: 'gần nhất' });
+      await add('WR', '2031-09-25', teamId, {}); // rỗng: bỏ qua
+      await add('WR', '2031-10-02', teamId, { sla: 'chính kỳ này' });
+      await add('MR', '2031-09-25', teamId, { mrSla: 'loại khác' });
+      const get = (from: string) => repo.latestBefore('WR', from as IsoDate, P);
+      expect(await get('2031-09-11')).toEqual([{ teamId, periodStart: '2031-09-18', fields: { sla: 'gần nhất' } }]);
+      expect(await get('2031-09-04')).toHaveLength(2);
+      expect(await get('2031-09-04')).toContainEqual({ teamId: null, periodStart: '2031-09-04', fields: { sla: 'ngoài khoảng' } });
+    });
+  });
+
   it('nhận loại YR, vẫn chặn loại lạ', async () => {
     await inRollback(adminSql(), async (tx) => {
       const { actorId, teamId } = await fixture(tx);
