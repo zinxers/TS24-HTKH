@@ -1,6 +1,6 @@
 # Tự nạp chữ kỳ trước cho kỳ đang chạy: thiết kế
 
-Trạng thái: chờ người dùng duyệt. Người dùng đã chọn phạm vi (chỉ kỳ đang chạy) và phương án 1 ngày 2026-12-31.
+Người dùng duyệt 2026-12-31 (chỉ kỳ đang chạy, phương án 1).
 
 ## Mục đích
 
