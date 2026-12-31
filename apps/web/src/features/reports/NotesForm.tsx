@@ -23,6 +23,8 @@ interface Props {
   values: Record<string, string>;
   meta: ReportNoteScope | undefined;
   dirty: boolean;
+  /** Nhãn kỳ nguồn khi form đang điền sẵn chữ kỳ trước; có thì lưu được dù chưa sửa. */
+  previousLabel?: string;
   busy: boolean;
   /** Lỗi của lần lưu gần nhất. */
   error?: string | null;
@@ -33,7 +35,7 @@ interface Props {
 }
 
 /** Form chữ của một phạm vi: nhóm theo mục, ô ngắn xếp lưới, ô dài là textarea có bộ đếm. */
-export function NotesForm({ type, fields, values, meta, dirty, busy, error, onChange, onSave, stats }: Props) {
+export function NotesForm({ type, fields, values, meta, dirty, previousLabel, busy, error, onChange, onSave, stats }: Props) {
   const sections = [...new Set(fields.map((f) => f.section))];
 
   const field = (f: ReportField, hideLabel: boolean) => {
@@ -55,6 +57,7 @@ export function NotesForm({ type, fields, values, meta, dirty, busy, error, onCh
 
   return (
     <div className="notes">
+      {previousLabel && <p className="muted notes-note">Đang dùng chữ của {previousLabel}. Kiểm tra rồi bấm Lưu.</p>}
       {sections.map((s) => {
         const list = fields.filter((f) => f.section === s);
         const title = SECTIONS[type][s] ?? s;
@@ -97,7 +100,7 @@ export function NotesForm({ type, fields, values, meta, dirty, busy, error, onCh
       )}
       <div className="notes-foot">
         <span id={NOTES_SAVED_ID} tabIndex={-1} className="muted">{meta?.updatedAt && meta.updatedByName ? `Sửa lần cuối: ${meta.updatedByName}, ${fmtInstant(meta.updatedAt)}` : 'Chưa có nội dung đã lưu'}</span>
-        <button className="btn btn-primary" type="button" disabled={!dirty || busy} onClick={onSave}>
+        <button className="btn btn-primary" type="button" disabled={(!dirty && !previousLabel) || busy} onClick={onSave}>
           Lưu
         </button>
       </div>
