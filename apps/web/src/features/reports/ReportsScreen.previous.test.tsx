@@ -156,3 +156,14 @@ it('Thống kê: ô chỉ khác khoảng trắng không đè bản người khá
   await confirm('Thống kê');
   expect(ceo()).toHaveValue('người khác');
 });
+
+it('409: ô chỉ khác khoảng trắng không đè bản người khác vừa lưu, ô đã sửa thì giữ', async () => {
+  vi.spyOn(apiClient.reports, 'saveNotes').mockRejectedValue(new ApiError('CONFLICT', 409, CONFLICT));
+  await openRunning();
+  fireEvent.change(ceo(), { target: { value: 'giữ ' } });
+  fireEvent.change(sla(), { target: { value: 'của tôi' } });
+  loads(scopes(scopeNote(DEPT_SCOPE, { version: 1, fields: { sla: 'người khác', ceo: 'người khác' } })));
+  await confirm('Lưu');
+  await waitFor(() => expect(ceo()).toHaveValue('người khác'));
+  expect(sla()).toHaveValue('của tôi');
+});
