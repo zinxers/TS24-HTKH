@@ -48,7 +48,7 @@ Hàm thuần `canReport(actor, action, scope)` trong `packages/core/src/policies
 - `team_id` null = Cả phòng. Cột `fields jsonb`: khóa trường (`REPORT_FIELDS`) → chữ. Ô rỗng bị bỏ; chữ rỗng thì giữ ô như mẫu.
 - Mỗi ô tối đa `MAX_NOTE_TEXT = 2000` ký tự ("Mỗi ô tối đa 2.000 ký tự"); khóa lạ là 400 "Nội dung không hợp lệ". Chuẩn hóa NFC, `\r\n` thành `\n`, trim.
 - Kỳ đã qua vẫn sửa được.
-- **Nạp chữ kỳ trước:** chỉ kỳ đang chạy và phạm vi chưa lưu lần nào. Màn hình điền sẵn mọi ô từ kỳ gần nhất có chữ (cùng loại, cùng phạm vi, trong danh sách kỳ của màn hình) và ghi "Đang dùng chữ của {nhãn kỳ}. Kiểm tra rồi bấm Lưu."; chỉ nút Lưu mới ghi, file chỉ dùng chữ đã lưu. Lưu trống vẫn tạo dòng, lần sau không nạp lại. Thiết kế: `docs/superpowers/specs/2026-12-31-nap-chu-ky-truoc-design.md`.
+- **Nạp chữ kỳ trước:** chỉ kỳ đang chạy, kỳ vừa kết thúc (kỳ màn hình mở mặc định), và phạm vi chưa lưu lần nào; kỳ cũ hơn để trống. Màn hình điền sẵn mọi ô từ kỳ gần nhất có chữ đứng trước kỳ đang xem (cùng loại, cùng phạm vi, trong danh sách kỳ của màn hình) và ghi "Đang dùng chữ của {nhãn kỳ}. Kiểm tra rồi bấm Lưu."; chỉ nút Lưu mới ghi, file chỉ dùng chữ đã lưu. Lưu trống vẫn tạo dòng, lần sau không nạp lại. Thiết kế: `docs/superpowers/specs/2026-12-31-nap-chu-ky-truoc-design.md`.
 - **Khóa lạc quan:** mỗi lần lưu `version` tăng 1. Client gửi `expectedVersion` (`null` nếu chưa có dòng); lệch thì 409 "Nội dung vừa được người khác sửa, vui lòng tải lại". Đã có dòng mà không có thay đổi thì không ghi.
 - Ghi audit `report.note.save`, không chứa nội dung chữ. Bảng bật RLS, không có quyền delete.
 - Trường tóm tắt lấy từ Cả phòng ở file Trưởng phòng, từ team mình ở file Quản lý. Trường team ghi vào cột team; trường `stacked` ghi `C{row + i}`.

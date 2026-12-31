@@ -35,7 +35,7 @@ export interface ReportNoteScope {
   version: number | null;
   updatedAt: string | null;
   updatedByName: string | null;
-  /** Chữ kỳ gần nhất để điền sẵn; chỉ khác null khi kỳ đang chạy và phạm vi chưa lưu lần nào. */
+  /** Chữ kỳ gần nhất để điền sẵn; chỉ khác null ở kỳ đang chạy, kỳ vừa kết thúc, và phạm vi chưa lưu lần nào. */
   previous: { label: string; fields: Record<string, string> } | null;
 }
 export interface ReportNotes {

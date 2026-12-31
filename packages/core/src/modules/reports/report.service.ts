@@ -170,10 +170,10 @@ export class ReportService {
     };
   }
 
-  /** Chữ kỳ gần nhất của từng phạm vi, chỉ cho kỳ đang chạy; bỏ khóa không còn trong biểu mẫu. */
+  /** Chữ kỳ gần nhất của từng phạm vi, chỉ cho kỳ đang chạy và kỳ vừa kết thúc; bỏ khóa không còn trong biểu mẫu. */
   private async previousNotes(type: ReportType, period: ReportPeriod): Promise<(scope: ReportScope) => ReportNoteScope['previous']> {
-    if (!period.running) return () => null;
     const periods = reportPeriods(type, this.today());
+    if (!periods.slice(0, 2).some((p) => p.start === period.start)) return () => null;
     const rows = await this.deps.reportNotes.latestBefore(type, periods.at(-1)!.start, period.start);
     return (scope) => {
       const row = rows.find((x) => (x.teamId ?? DEPT_SCOPE) === scope);

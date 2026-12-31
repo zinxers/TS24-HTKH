@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-31-nap-chu-ky-truoc-design.md`
 
+> **Bổ sung 2026-12-31 (người dùng yêu cầu sau khi duyệt giao diện):** nạp cho cả kỳ vừa kết thúc, không chỉ kỳ đang chạy. Luật hiện hành nằm ở spec; chỗ nào dưới đây ghi "chỉ kỳ đang chạy" là phạm vi ban đầu.
+
 ## Global Constraints
 
 - Chỉ kỳ đang chạy (`period.running`) và phạm vi chưa có dòng `report_note`. Kỳ đã kết thúc giữ nguyên như hiện nay.
