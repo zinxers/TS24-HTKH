@@ -88,7 +88,7 @@ describe('ReportService.saveNotes', () => {
     expect(f.upserts).toBe(0);
     expect(f.audits).toEqual([]);
     expect(out.scopes).toEqual([
-      { scope: T1, fields: { sla: 'a', keHoach: 'k' }, version: 2, updatedAt: '2026-11-22T03:00:00.000Z', updatedByName: 'Người cũ' },
+      { scope: T1, fields: { sla: 'a', keHoach: 'k' }, version: 2, updatedAt: '2026-11-22T03:00:00.000Z', updatedByName: 'Người cũ', previous: null },
     ]);
   });
 

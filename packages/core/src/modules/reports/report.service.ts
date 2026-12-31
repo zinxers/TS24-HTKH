@@ -9,6 +9,7 @@ import {
   type KpiRange,
   type Period,
   type ReportNoteSaveInput,
+  type ReportNoteScope,
   type ReportNotes,
   type ReportPeriod,
   type ReportPreview,
@@ -84,8 +85,7 @@ export class ReportService {
   async notes(actor: CurrentUser, type: ReportType, start: IsoDate): Promise<ReportNotes> {
     const teams = await this.deps.teams.list();
     const scopes = this.viewScopes(actor, teams);
-    this.findPeriod(type, start);
-    return this.readNotes(type, start, scopes);
+    return this.readNotes(type, this.findPeriod(type, start), scopes);
   }
 
   async saveNotes(actor: CurrentUser, type: ReportType, dto: ReportNoteSaveInput): Promise<ReportNotes> {
@@ -93,7 +93,7 @@ export class ReportService {
     const teams = await this.deps.teams.list();
     if (dto.scope !== DEPT_SCOPE && !teams.some((t) => t.id === dto.scope)) throw new ValidationError(MSG_NO_TEAM);
     ReportPolicy.assert(actor, 'report.note.edit', dto.scope);
-    this.findPeriod(type, dto.start);
+    const period = this.findPeriod(type, dto.start);
     const allowed = new Set(reportFieldsFor(type, dto.scope).map((f) => f.key));
     if (Object.keys(dto.fields).some((k) => !allowed.has(k))) throw new ValidationError(MSG_TEXT);
     const fields = Object.fromEntries(Object.entries(dto.fields).filter(([, v]) => v.trim() !== ''));
@@ -106,7 +106,8 @@ export class ReportService {
       const cur = await reportNotes.findForUpdate(type, dto.start, teamId);
       if ((cur?.version ?? null) !== dto.expectedVersion) throw new ConflictError(MSG_CONFLICT);
       const before = cur?.fields ?? {};
-      if (sameFields(before, fields)) return me;
+      // Chưa có dòng thì lưu trống vẫn tạo dòng, để lần sau không nạp lại chữ kỳ trước.
+      if (cur && sameFields(before, fields)) return me;
       const saved = await reportNotes.upsert({
         type,
         periodStart: dto.start,
@@ -129,7 +130,7 @@ export class ReportService {
       });
       return me;
     });
-    return this.readNotes(type, dto.start, this.viewScopes(me, teams));
+    return this.readNotes(type, period, this.viewScopes(me, teams));
   }
 
   private today(): IsoDate {
@@ -151,8 +152,9 @@ export class ReportService {
     return [own!.id];
   }
 
-  private async readNotes(type: ReportType, start: IsoDate, scopes: ReportScope[]): Promise<ReportNotes> {
-    const rows = await this.deps.reportNotes.list(type, start);
+  private async readNotes(type: ReportType, period: ReportPeriod, scopes: ReportScope[]): Promise<ReportNotes> {
+    const rows = await this.deps.reportNotes.list(type, period.start);
+    const previous = await this.previousNotes(type, period);
     return {
       scopes: scopes.map((scope) => {
         const r = rows.find((x) => (x.teamId ?? DEPT_SCOPE) === scope);
@@ -162,8 +164,24 @@ export class ReportService {
           version: r?.version ?? null,
           updatedAt: r?.updatedAt ?? null,
           updatedByName: r?.updatedByName ?? null,
+          previous: r ? null : previous(scope),
         };
       }),
+    };
+  }
+
+  /** Chữ kỳ gần nhất của từng phạm vi, chỉ cho kỳ đang chạy và kỳ vừa kết thúc; bỏ khóa không còn trong biểu mẫu. */
+  private async previousNotes(type: ReportType, period: ReportPeriod): Promise<(scope: ReportScope) => ReportNoteScope['previous']> {
+    const periods = reportPeriods(type, this.today());
+    if (!periods.slice(0, 2).some((p) => p.start === period.start)) return () => null;
+    const rows = await this.deps.reportNotes.latestBefore(type, periods.at(-1)!.start, period.start);
+    return (scope) => {
+      const row = rows.find((x) => (x.teamId ?? DEPT_SCOPE) === scope);
+      const label = periods.find((p) => p.start === row?.periodStart)?.label;
+      if (!row || !label) return null;
+      const known = new Set(reportFieldsFor(type, scope).map((f) => f.key));
+      const fields = Object.fromEntries(Object.entries(row.fields).filter(([k]) => known.has(k)));
+      return Object.keys(fields).length ? { label, fields } : null;
     };
   }
 
@@ -183,7 +201,7 @@ export class ReportService {
       type === 'MR'
         ? (await count(toRange(previousPeriod(period)))).reduce((s, c) => s + (c?.total ?? 0), 0)
         : 0;
-    const notes = await this.readNotes(type, start, scopes);
+    const notes = await this.readNotes(type, period, scopes);
     const cells: Cells = reportCells(type, counts, {
       label: period.label,
       sentDay: this.today(),

@@ -8,6 +8,7 @@ import {
   reportPeriods,
   toVnDate,
   type IsoDate,
+  type ReportNoteScope,
   type ReportPreview,
   type ReportType,
 } from '@ts24-htkh/shared';
@@ -44,12 +45,12 @@ const defaultPeriod = (type: ReportType, today: IsoDate) => {
   return list[1] ?? list[0]!;
 };
 
-/** Trộn chữ mới vào bản nháp. Ô giống bản đã lưu thì bỏ key, để bản mới của người khác (sau 409) không bị ghi đè. */
-const mergeDraft = (draft: Record<string, string> | null, changes: Record<string, string>, saved: Record<string, string>) => {
-  const next = { ...draft, ...changes };
-  for (const k of Object.keys(changes)) if (next[k]!.trim() === (saved[k] ?? '').trim()) delete next[k];
-  return Object.keys(next).length ? next : null;
-};
+/** Chữ nền của form: bản đã lưu, hoặc chữ kỳ trước khi chưa lưu lần nào. */
+const baseOf = (n?: ReportNoteScope) => n?.previous?.fields ?? n?.fields ?? {};
+
+/** Bỏ ô nháp chỉ khác chữ nền ở khoảng trắng. Gọi trước khi chữ nền đổi, để bản mới của người khác không bị ghi đè. */
+const pruneDraft = (draft: Record<string, string> | null, base: Record<string, string>) =>
+  draft && Object.fromEntries(Object.entries(draft).filter(([k, v]) => v.trim() !== (base[k] ?? '').trim()));
 
 /**
  * Trang /reports. Trưởng phòng: 3 cột team + chữ 4 phạm vi (Cả phòng, từng team; YR không có Cả phòng). Quản lý: chỉ team mình.
@@ -64,7 +65,7 @@ export function ReportsScreen() {
   const [preview, setPreview] = useState<ReportPreview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  // Chỉ các ô người dùng đã gõ của phạm vi hiện tại; ô khác lấy bản đã lưu mới nhất (sau 409 vẫn đúng).
+  // Chỉ các ô người dùng đã gõ của phạm vi hiện tại; ô khác lấy chữ nền mới nhất (sau 409 vẫn đúng).
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
   // Lỗi hiện cạnh nút vừa bấm: Lưu ở cuối form, Tải file ở trên form, Thống kê ở mục I.
   const [errorAt, setErrorAt] = useState<'save' | 'file' | 'stats'>('file');
@@ -104,9 +105,11 @@ export function ReportsScreen() {
   }, [me, type, start, reloadKey, leave, recon]);
 
   const meta = preview?.notes.scopes.find((s) => s.scope === curScope);
-  const saved = meta?.fields ?? {};
-  const values = { ...saved, ...draft };
-  const dirty = Object.entries(draft ?? {}).some(([k, v]) => v.trim() !== (saved[k] ?? '').trim());
+  const base = baseOf(meta);
+  const values = { ...base, ...draft };
+  const dirty = Object.entries(draft ?? {}).some(([k, v]) => v.trim() !== (base[k] ?? '').trim());
+  /** Màn hình khác bản đã lưu: đã sửa, hoặc đang dùng chữ kỳ trước. */
+  const unsaved = dirty || !!meta?.previous;
   const scopeName = (s: string) => (s === DEPT_SCOPE ? 'Cả phòng' : (teams.find((t) => t.id === s)?.shortName ?? ''));
 
   /** Có chữ chưa lưu thì hỏi trước khi bỏ. */
@@ -145,7 +148,7 @@ export function ReportsScreen() {
   const pickScope = (s: string) => s !== curScope && guard(() => setScope(s));
 
   const save = () => {
-    if (!dirty || !curScope) return;
+    if (!unsaved || !curScope) return;
     setErrorAt('save');
     const input = { start, scope: curScope, fields: values, expectedVersion: meta?.version ?? null };
     actions.ask({
@@ -162,6 +165,7 @@ export function ReportsScreen() {
         } catch (e) {
           if (!(e instanceof ApiError && e.status === 409)) throw e;
           // Giữ bản đang gõ để người dùng chép lại; tải lại để biết version mới.
+          setDraft((d) => pruneDraft(d, base));
           actions.setError(CONFLICT);
           setReloadKey((k) => k + 1);
         }
@@ -180,11 +184,12 @@ export function ReportsScreen() {
         setStatsNote(null);
         const fresh = await apiClient.reports.preview(type, start);
         const fieldsOf = (s: string) => fresh.notes.scopes.find((n) => n.scope === s)?.fields ?? {};
+        // Chỉ chữ team đã lưu; chữ nạp sẵn chưa lưu coi như trống.
         const notes = fresh.teams.flatMap((t) => (t ? [{ name: t.shortName, fields: fieldsOf(t.id) }] : []));
         const { values: stats, missing } = deptStats(type, notes);
         const blank = !reportFieldsFor(type, DEPT_SCOPE).some((f) => f.section === 'I' && notes.some((n) => n.fields[f.key]?.trim()));
         setPreview(fresh);
-        setDraft((d) => mergeDraft(d, stats, fieldsOf(DEPT_SCOPE)));
+        setDraft((d) => ({ ...pruneDraft(d, base), ...stats }));
         const lack = missing.map((m) => `${m.label} (${m.teams.join(', ')})`).join('; ');
         const parts = [
           Object.keys(stats).length > 0 && 'Đã điền mục I từ dữ liệu đã lưu của 3 team. Kiểm tra rồi bấm Lưu.',
@@ -202,10 +207,10 @@ export function ReportsScreen() {
 
   const onDownload = () => {
     setErrorAt('file');
-    if (dirty) {
+    if (unsaved) {
       actions.ask({
         title: 'Tải file khi chưa lưu?',
-        message: 'File dùng nội dung chữ đã lưu; phần vừa gõ chưa lưu sẽ không có trong file.',
+        message: 'File dùng nội dung chữ đã lưu; chữ trên màn hình chưa lưu sẽ không có trong file.',
         confirmLabel: 'Tải file',
         run: saveFile,
       });
@@ -247,9 +252,10 @@ export function ReportsScreen() {
       values={values}
       meta={meta}
       dirty={dirty}
+      previousLabel={meta?.previous?.label}
       busy={actions.busy}
       error={errorAt === 'save' ? actions.error : null}
-      onChange={(k, v) => setDraft((d) => mergeDraft(d, { [k]: v }, saved))}
+      onChange={(k, v) => setDraft((d) => ({ ...d, [k]: v }))}
       onSave={save}
       stats={curScope === DEPT_SCOPE ? { onRun: runStats, note: statsNote, error: errorAt === 'stats' ? actions.error : null } : undefined}
     />
