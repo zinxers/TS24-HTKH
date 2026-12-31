@@ -48,12 +48,9 @@ const defaultPeriod = (type: ReportType, today: IsoDate) => {
 /** Chữ nền của form: bản đã lưu, hoặc chữ kỳ trước khi chưa lưu lần nào. */
 const baseOf = (n?: ReportNoteScope) => n?.previous?.fields ?? n?.fields ?? {};
 
-/** Trộn chữ mới vào bản nháp. Ô giống chữ nền thì bỏ key, để bản mới của người khác (sau 409) không bị ghi đè. */
-const mergeDraft = (draft: Record<string, string> | null, changes: Record<string, string>, base: Record<string, string>) => {
-  const next = { ...draft, ...changes };
-  for (const k of Object.keys(changes)) if (next[k]!.trim() === (base[k] ?? '').trim()) delete next[k];
-  return Object.keys(next).length ? next : null;
-};
+/** Bỏ ô nháp chỉ khác chữ nền ở khoảng trắng. Gọi trước khi chữ nền đổi, để bản mới của người khác không bị ghi đè. */
+const pruneDraft = (draft: Record<string, string> | null, base: Record<string, string>) =>
+  draft && Object.fromEntries(Object.entries(draft).filter(([k, v]) => v.trim() !== (base[k] ?? '').trim()));
 
 /**
  * Trang /reports. Trưởng phòng: 3 cột team + chữ 4 phạm vi (Cả phòng, từng team; YR không có Cả phòng). Quản lý: chỉ team mình.
@@ -168,6 +165,7 @@ export function ReportsScreen() {
         } catch (e) {
           if (!(e instanceof ApiError && e.status === 409)) throw e;
           // Giữ bản đang gõ để người dùng chép lại; tải lại để biết version mới.
+          setDraft((d) => pruneDraft(d, base));
           actions.setError(CONFLICT);
           setReloadKey((k) => k + 1);
         }
@@ -185,13 +183,13 @@ export function ReportsScreen() {
       run: async () => {
         setStatsNote(null);
         const fresh = await apiClient.reports.preview(type, start);
-        const noteOf = (s: string) => fresh.notes.scopes.find((n) => n.scope === s);
+        const fieldsOf = (s: string) => fresh.notes.scopes.find((n) => n.scope === s)?.fields ?? {};
         // Chỉ chữ team đã lưu; chữ nạp sẵn chưa lưu coi như trống.
-        const notes = fresh.teams.flatMap((t) => (t ? [{ name: t.shortName, fields: noteOf(t.id)?.fields ?? {} }] : []));
+        const notes = fresh.teams.flatMap((t) => (t ? [{ name: t.shortName, fields: fieldsOf(t.id) }] : []));
         const { values: stats, missing } = deptStats(type, notes);
         const blank = !reportFieldsFor(type, DEPT_SCOPE).some((f) => f.section === 'I' && notes.some((n) => n.fields[f.key]?.trim()));
         setPreview(fresh);
-        setDraft((d) => mergeDraft(d, stats, baseOf(noteOf(DEPT_SCOPE))));
+        setDraft((d) => ({ ...pruneDraft(d, base), ...stats }));
         const lack = missing.map((m) => `${m.label} (${m.teams.join(', ')})`).join('; ');
         const parts = [
           Object.keys(stats).length > 0 && 'Đã điền mục I từ dữ liệu đã lưu của 3 team. Kiểm tra rồi bấm Lưu.',
@@ -257,7 +255,7 @@ export function ReportsScreen() {
       previousLabel={meta?.previous?.label}
       busy={actions.busy}
       error={errorAt === 'save' ? actions.error : null}
-      onChange={(k, v) => setDraft((d) => mergeDraft(d, { [k]: v }, base))}
+      onChange={(k, v) => setDraft((d) => ({ ...d, [k]: v }))}
       onSave={save}
       stats={curScope === DEPT_SCOPE ? { onRun: runStats, note: statsNote, error: errorAt === 'stats' ? actions.error : null } : undefined}
     />

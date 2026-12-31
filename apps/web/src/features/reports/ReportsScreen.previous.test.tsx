@@ -140,3 +140,19 @@ it('Thống kê ra số bằng số nạp sẵn: thay được ô đã sửa', a
   await confirm('Thống kê');
   expect(sla()).toHaveValue('98%');
 });
+
+it.each([' ', '\n'])('gõ thêm vào cuối ô đã nạp: giữ dấu cách, xuống dòng (%j)', async (gap) => {
+  await openRunning();
+  fireEvent.change(ceo(), { target: { value: `giữ${gap}` } });
+  expect(ceo()).toHaveValue(`giữ${gap}`);
+  fireEvent.click(screen.getByRole('tab', { name: 'iBHXH' })); // chỉ khác khoảng trắng: chưa tính là sửa
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('Thống kê: ô chỉ khác khoảng trắng không đè bản người khác vừa lưu', async () => {
+  await openRunning();
+  fireEvent.change(ceo(), { target: { value: 'giữ ' } });
+  loads(scopes(scopeNote(DEPT_SCOPE, { version: 1, fields: { ceo: 'người khác' } })));
+  await confirm('Thống kê');
+  expect(ceo()).toHaveValue('người khác');
+});
